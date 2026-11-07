@@ -544,7 +544,13 @@ for line in sys.stdin:
             account_updated(None)
         result = {'rateLimits': {'limitId': 'codex', 'primary': {'usedPercent': reads}}}
     elif method == 'fixture/accountUpdated':
-        account_updated(params['authMode'])
+        mode = params['authMode']
+        # Send the marker ACK in the same pipe write as the notification.
+        # The service can reap this process immediately after observing it.
+        print(json.dumps({'method': 'account/updated', 'params': {
+            'authMode': mode, 'planType': 'plus' if mode == 'chatgpt' else None}})
+              + '\n' + json.dumps({'id': message['id'], 'result': {}}), flush=True)
+        continue
     elif method == 'fixture/revokeActive':
         thread, turn = waiting
         account_updated(None)
@@ -703,7 +709,13 @@ async def test_service_account_revocation_cancels_pending_workspace_write(accoun
                 assert await client.call("runs.start", request) == {
                     "run_id": run_id, "status": "cancelled"}
                 wire = (state / "home" / "account-wire.txt").read_text().splitlines()
-                assert wire.count("turn/start") == 1 and wire.count("turn/interrupt") == 1
+                assert wire.count("turn/start") == 1
+                interrupts = wire.count("turn/interrupt")
+                assert interrupts <= 1
+                if interrupts == 0:
+                    # Runtime cancellation may win the interrupt race. Then
+                    # the original process must be reaped before settlement.
+                    assert provider._process is None
         finally:
             await service.aclose()
 
