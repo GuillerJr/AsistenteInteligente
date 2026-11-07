@@ -1,5 +1,10 @@
 # Variante propia inspirada en OpenClaw — base limpia
 
+El [cierre de A-23](REA_OC31_A23_CODEX_USAGE_LIMITS.md#cualificación-de-a-23)
+acredita límites de uso en Jarvis con Codex real y revocación durante una
+ejecución con el peer sintético de CI. La matriz actual registra 60 familias
+parciales, 18 sin implementar y dos cualificadas con límites, A-21 y A-23.
+
 El [seguimiento del motor PDF de OpenClaw](REA_OC26_PDF_ENGINE_FOLLOWUP.md)
 completa con REA la parte del plugin extractor que faltaba en OC-26: el código
 extrae texto y renderiza páginas para un modelo con visión; no ejecuta el OCR
@@ -84,7 +89,7 @@ acreditaba un clic OS. Clientes, Git, preguntas y paneles conservan sus recorrid
 finitos; la publicación real de GitHub sigue sin ejercitarse. La
 [revisión OC-28](REA_OC28_PRODUCT_COORDINATION.md) conserva sus fuentes y límites.
 Desde el cierre de A-21 (06-11-2026, [plan](PHASE_A_A21_QUALIFICATION_PLAN.md)) la matriz
-queda en **61 familias parciales, 18 sin implementar y una completa (A-21, con límites)**; REA conserva **51 lotes y 231 rutas TS/JS únicas** seleccionadas; [OC-31](REA_OC31_A23_CODEX_USAGE_LIMITS.md) abre A-23.
+quedó entonces en **61 familias parciales, 18 sin implementar y una completa (A-21, con límites)**. REA registró **51 lotes y 231 rutas TS/JS únicas** seleccionadas hasta [OC-31](REA_OC31_A23_CODEX_USAGE_LIMITS.md).
 La fase A sigue abierta y B aplazada.
 
 La reanudación del 4 de noviembre conserva tres preparaciones fallidas y cerradas

@@ -98,9 +98,12 @@ No se respondió ni repitió ese run; los datos RPC no sustituyen la UI.
 La navegación OS está cualificada en ese caso, el bloque completo aún no.
 La publicación real de GitHub sigue sin ejercitarse. Desde el cierre de A-21
 (06-11-2026, [plan](rebuild/PHASE_A_A21_QUALIFICATION_PLAN.md)) la matriz queda en
-**61 familias parciales, 18 sin implementar y una completa (A-21, con límites)**; REA registra
-**51 lotes y 231 rutas TS/JS únicas** seleccionadas (OC-31 añade A-23). La fase A sigue abierta y B
-aplazada. Las cifras históricas siguientes pertenecen a sus propios checkpoints.
+**61 familias parciales, 18 sin implementar y una completa (A-21, con límites)** en
+ese checkpoint. El [cierre de A-23](rebuild/REA_OC31_A23_CODEX_USAGE_LIMITS.md#cualificación-de-a-23)
+añade la lectura real de límites en Jarvis y la prueba sintética de revocación
+durante una ejecución. La matriz actual registra **60 parciales, 18 sin
+implementar y dos cualificadas con límites (A-21 y A-23)**. La fase A sigue
+abierta y B aplazada.
 
 La reanudación del 4 de noviembre conserva tres preparaciones fallidas y cerradas
 sin abrir la app. La CI exacta aprobó después el artefacto nativo ligero de

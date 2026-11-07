@@ -45,7 +45,7 @@
       "Contratos declarados y rutas UI no acreditan disponibilidad ni funcionamiento real.",
       "No se ejecutó OpenClaw ni se leyó configuración/cuenta del dueño."
     ],
-    "current_jarvis_state": "CI46c10a1/run41890910372 fallida sólo en Swift:4062 Python Ubuntu(47 omitidas),4109macOS,725Swift(1omitida,7fallos/4métodos). Fast v3 reconoce en CI; precise v3 falla nilObjC0, causa remota no atribuida. Comparación local REA: mismo source_before completo,26 casos pasan host sin Seatbelt y control26 tiene8fallos; diferencia de aislamiento agregado local, sin regla concreta ni causaCI. Host mantiene cuota/plazo/recibo pero no confina filesystem/red/XPC.146 regresiones del guard y11 del selector pasaron por separado; selección remota Xcode27.2 aún sin ejecutar. H ejecutó un run y cerró normalmente, pero watcher263399>262144 y selección GUI inesperada impiden cualificarlo. GNOEXEC intacto; GitHub publicación real pendiente.62familias parciales/18sin implementar/0completas;REA48lotes/186rutas;Aabierta/Baplazada."
+    "current_jarvis_state": "A-21 y A-23 cualificadas con límites. CI 309e03b/run42421282128 aprobada en macOS y Ubuntu. El caso X verificó límites reales en Jarvis con Codex oficial. La revocación en un turno se probó mediante peer sintético. H/I sigue sin cualificar. Ver progress_snapshot y los registros de cada recorrido."
   },
   "status_vocabulary": {
     "no_implementado": "Sin evidencia productiva propia de cierre.",
@@ -1014,7 +1014,7 @@
       "family": "providers",
       "name": "Autenticación, renovación, cuentas, uso y límites",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "completa_cualificada",
       "implementation_evidence": [
         {
           "progress_id": "P-CODEX",
@@ -1022,7 +1022,7 @@
         },
         {
           "progress_id": "P-CODEX",
-          "scope": "OC-31 (REA_OC31_A23_CODEX_USAGE_LIMITS.md) fija las brechas de cierre: G1 lectura de límites account/rateLimits/read sin convertir ausencias en cero, G2 actualizaciones account/rateLimits/updated, G3 errores de turno por codexErrorInfo (límite de uso, 429, sobrecarga, no autorizado), G4 revocación por account/updated pendiente de revisar, G5 uso por run con proveedor y sesión. No cierra la capacidad."
+          "scope": "OC-31 y su seguimiento (REA_OC31_A23_CODEX_USAGE_LIMITS.md) acreditan G1–G5 en el alcance elegido. CI 42421282128 de 309e03b aprobada en Ubuntu y macOS. Caso X verifica una ventana de uso y renovación en Jarvis con Codex real. W1 acredita login y logout oficiales. El peer de CI comprueba revocación durante lecturas y operaciones pendientes, y uso medido por run y sesión."
         }
       ],
       "acceptance": {
@@ -1036,9 +1036,15 @@
         "E028",
         "E029",
         "E030",
-        "ev_d6cf3649a8a66ecaf1594273aee9d9f72dc7788498cdda6b3543a9e8580ae008"
+        "ev_d6cf3649a8a66ecaf1594273aee9d9f72dc7788498cdda6b3543a9e8580ae008",
+        "ev_beca1a10f9817cb6edc045e9d7e8311ba7bdbd3e519db35f0c0e29f1394af4a5"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "equivalencia_productiva_acreditada_con_limites",
+      "closure_limits": [
+        "Una cuenta ChatGPT gestionada y un cliente oficial en un perfil sintético. Caso X acredita la consulta real de límites sin retener cifras de cuenta.",
+        "El evento de revocación durante un turno y los errores de cuota se ejercieron con un peer sintético. El logout oficial fue acreditado en W1.",
+        "La renovación de tokens es responsabilidad del cliente oficial. El cambio entre cuentas con la misma modalidad no se distingue mediante authMode."
+      ]
     },
     {
       "id": "A-24",
@@ -14531,9 +14537,9 @@
     ]
   },
   "progress_snapshot": {
-    "date": "2026-11-06",
-    "revision_scope": "A-21 cerrada el 06-11-2026 con límites declarados (W1, W2a+W2c, W3a+W3c sobre CI completa en verde; G1–G4 implementados). CI 67fbd6b/run42223362660 completa en verde: 4170 Python Ubuntu (47 omitidas), 4217 macOS, 724 Swift (1 omitida, 0 fallos). Pausa de medios: catálogo Codex code_mode_only resuelto con namespace sólo directo jarvis_direct y respuesta sin commentary; caso nativo V pasó un PNG sintético con aprobación ligada y consumo de píxeles acreditado. H/I sigue sin cualificar. 61 familias parciales/18 sin implementar/1 completa (A-21); REA 50 lotes/216 rutas; A abierta/B aplazada.",
-    "complete_capability_count": 1,
+    "date": "2026-11-07",
+    "revision_scope": "A-23 cualificada con límites el 07-11-2026. CI 309e03b/run42421282128 con 4219 Python en Ubuntu (47 omitidas), 4266 en macOS y 728 Swift (una omitida, cero fallos). Caso X verifica límites reales en la app. Revocación durante un turno y errores de cuota acreditados por el peer sintético. A-21 sigue cualificada según W1–W3. Caso V acredita un PNG con aprobación ligada y consumo de píxeles. H/I sigue sin cualificar. 60 familias parciales, 18 sin implementar y dos cualificadas con límites (A-21 y A-23). Fase A abierta y B aplazada.",
+    "complete_capability_count": 2,
     "complete_reference_parity": false,
     "authenticated_inference_verified": true,
     "installed_previous_app_replaced": false,
@@ -15937,9 +15943,9 @@
       "No cierra ninguna familia amplia ni revisión global de OpenClaw."
     ],
     "capability_status_counts": {
-      "implementacion_parcial_contratos_probados": 61,
+      "implementacion_parcial_contratos_probados": 60,
       "no_implementado": 18,
-      "completa_cualificada": 1
+      "completa_cualificada": 2
     },
     "mac_browser_increment_file": "PHASE_A_MAC_BROWSER_CLOSEOUT.md",
     "mac_browser_contract_files": [

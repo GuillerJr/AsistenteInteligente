@@ -143,4 +143,37 @@ a cargo del cliente oficial y Jarvis no recibe sus credenciales.
 Se corrigen el entero fuera de rango que podía interrumpir el lector y el
 máximo de filas normalizadas, conservando el límite principal dentro de ocho.
 Ajustes limpia sus lecturas al observar la desconexión y descarta respuestas
-tardías. La cualificación requiere la CI exacta y la lectura nativa de límites.
+tardías.
+
+## Cualificación de A-23
+
+La [CI de `309e03b`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42421282128)
+aprobó 4219 pruebas Python en Ubuntu (47 omitidas), 4266 en macOS y 728 Swift
+(una omitida y cero fallos). Pasaron el bundle autocontenido, los paquetes y
+la instalación aislada. Las regresiones con peer sintético acreditan que
+una revocación descarta lecturas tardías, impide despachar herramientas y
+cancela una escritura pendiente. Su aprobación posterior se rechaza, el
+archivo queda ausente y repetir la identidad de solicitud devuelve el recibo
+cancelado. El [primer run](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42420840150)
+falló por exigir un mensaje de interrupción incluso cuando el proceso se
+había cerrado. El test final exige ese mensaje o que se haya recogido el
+proceso, además del recibo durable y la ausencia de efecto.
+
+El caso nativo X usó el artefacto ligero `13593546822` de la misma CI, con
+el cliente oficial y el perfil sintético W2 autorizado. Una pulsación de
+«Ver límites de uso» mostró una ventana con porcentaje de uso y renovación.
+La identidad del proceso oficial permaneció igual durante la consulta.
+El recibo saneado conserva el resultado sin cifras de la cuenta:
+`b55b1d226fa459e125dcb9cb97b050b231799451014f34afa1d497e973f80a48`.
+El cierre por la interfaz se confirmó en 160,32 s, con procesos conocidos
+ausentes, lease libre y desmontaje normal. Recibo de cierre:
+`d940955f5b27ae78644b2d0a1f9b5f265b2b45b1e2df5d5025317b6fb2ed10e2`.
+El pico fue de 592.003.072 bytes dentro de la cuota APFS de 2 GiB.
+
+A-23 queda cualificada con límites para Codex con ChatGPT gestionado.
+El login y logout oficiales se acreditaron en
+[W1](PHASE_A_A21_QUALIFICATION_PLAN.md#w1-ejecutado-06-11-2026-pasado).
+El caso X acredita la lectura de límites en la app, mientras la revocación
+durante una ejecución y los errores de cuota se verificaron con el peer
+sintético. La renovación interna queda a cargo de Codex. El protocolo no
+identifica un cambio entre dos cuentas que conservan la misma modalidad.
