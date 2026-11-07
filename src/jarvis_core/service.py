@@ -247,6 +247,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if isinstance(provider, CodexClient):
             provider.before_io = self._provider_io
             provider.child_custody = self.profile_lease.child_custody_fds
+            provider.on_account_revoked = self._provider_account_revoked
         self.maintenance_coordinator = None
         self._run_writers = {}
         self._run_clients = {}
@@ -446,8 +447,15 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     def _provider_turn_closed(self, context: RunContext) -> None:
         handle = self._handles.get(context.run_id)
         if handle is not None:
-            self._errors[context.run_id] = "provider_turn_closed"
+            self._errors.setdefault(context.run_id, "provider_turn_closed")
             handle.cancel()
+
+    def _provider_account_revoked(self) -> None:
+        # Cancel at the authority boundary while an approval or a tool can
+        # still be pending. Runtime owns settlement and any uncertain receipt.
+        for run_id, handle in tuple(self._handles.items()):
+            if self.host_tools.get(run_id) is None and handle.cancel().accepted:
+                self._errors[run_id] = "codex_login_required"
 
     def _client_revoked(self, client_id):
         self.product.revoked(client_id)

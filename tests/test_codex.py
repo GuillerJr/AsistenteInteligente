@@ -5,11 +5,14 @@ These do not prove account entitlement, model inference or provider tool isolati
 
 import asyncio
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
 
 from jarvis_core.codex import CodexClient, CodexError
+from jarvis_core.protocol import LocalRpcClient
+from jarvis_core.service import JarvisService
 from jarvis_core.state import StateError
 
 
@@ -442,6 +445,46 @@ async def test_rolling_limit_update_merges_after_a_read_and_keeps_sparse_metadat
         await client.aclose()
 
 
+async def test_large_integer_in_limit_update_does_not_disconnect_the_reader(tmp_path):
+    result = {"rateLimits": {"limitId": "codex", "primary": {"usedPercent": 12}}}
+    update = {"limitId": "codex", "primary": {"usedPercent": 10**400,
+                                             "windowDurationMins": 300}}
+    state = tmp_path / "state"
+    client = CodexClient(limits_peer(tmp_path / "peer", account_type="chatgpt",
+                                     result=result, update=update), state)
+    try:
+        assert (await client.read_limits())["connected"] is True
+        # The peer sends the update before reading this request. A successful
+        # response proves the reader survived the malformed numeric field.
+        assert (await client.account_status())["connected"] is True
+        [row] = client.limits_snapshot()["limits"]
+        assert row["windows"]["primary"] == {
+            "used_percent": None, "resets_at": None, "window_minutes": 300}
+        wire = (state / "home" / "limits-wire.jsonl").read_text().splitlines()
+        assert wire.count('"initialize"') == 1
+    finally:
+        await client.aclose()
+
+
+async def test_limit_list_caps_total_rows_without_dropping_the_root_limit(tmp_path):
+    by_id = {f"model-{index}": {"limitId": f"model-{index}",
+                                "primary": {"usedPercent": index}}
+             for index in range(8)}
+    result = {"rateLimits": {"limitId": "codex", "primary": {"usedPercent": 23}},
+              "rateLimitsByLimitId": by_id}
+    client = CodexClient(limits_peer(tmp_path / "peer", account_type="chatgpt", result=result),
+                         tmp_path / "state")
+    try:
+        rows = (await client.read_limits())["limits"]
+        ids = {row["limit_id"] for row in rows}
+        assert len(rows) == len(ids) == 8
+        assert ids <= {"codex", *by_id}
+        root = next(row for row in rows if row["limit_id"] == "codex")
+        assert root["windows"]["primary"]["used_percent"] == 23
+    finally:
+        await client.aclose()
+
+
 async def test_limits_without_a_chatgpt_account_are_not_read(tmp_path):
     client = CodexClient(limits_peer(tmp_path / "peer", account_type=None, result={}),
                          tmp_path / "state")
@@ -451,6 +494,218 @@ async def test_limits_without_a_chatgpt_account_are_not_read(tmp_path):
         assert "account/rateLimits/read" not in wire
     finally:
         await client.aclose()
+
+
+@pytest.fixture
+def account_update_peer(tmp_path):
+    path = tmp_path / "account-update-peer"
+    path.write_text(f"#!{sys.executable}\n" + r'''
+import json, os, sys
+from pathlib import Path
+
+wire = Path(os.environ['HOME']) / 'account-wire.txt'
+threads = turns = reads = 0
+waiting = None
+
+def emit(message):
+    print(json.dumps(message), flush=True)
+
+def notify(method, **params):
+    emit({'method': method, 'params': params})
+
+def account_updated(mode):
+    notify('account/updated', authMode=mode, planType='plus' if mode == 'chatgpt' else None)
+
+def complete(thread, turn, status):
+    notify('turn/completed', threadId=thread, turn={'id': turn, 'status': status})
+
+def call_tool(thread, turn, tool, arguments):
+    emit({'id': 500, 'method': 'item/tool/call', 'params': {
+        'threadId': thread, 'turnId': turn, 'callId': 'fixture-call',
+        'namespace': 'jarvis_direct', 'tool': tool, 'arguments': arguments}})
+
+for line in sys.stdin:
+    message = json.loads(line)
+    method = message.get('method')
+    if method is None:
+        continue
+    params = message.get('params', {})
+    with wire.open('a') as log:
+        log.write(method + '\n')
+    result = {}
+    if method == 'initialize':
+        result = {'userAgent': 'jarvis/0.163.0'}
+    elif method == 'account/read':
+        # A stale positive read must not override a newer revocation notice.
+        result = {'account': {'type': 'chatgpt'}}
+    elif method == 'account/rateLimits/read':
+        reads += 1
+        if reads == 2:
+            account_updated(None)
+        result = {'rateLimits': {'limitId': 'codex', 'primary': {'usedPercent': reads}}}
+    elif method == 'fixture/accountUpdated':
+        account_updated(params['authMode'])
+    elif method == 'fixture/revokeActive':
+        thread, turn = waiting
+        account_updated(None)
+        call_tool(thread, turn, 'fixture_write', {})
+    elif method == 'thread/start':
+        threads += 1
+        result = {'thread': {'id': f'fixture-thread-{threads}'}}
+    elif method == 'thread/resume':
+        result = {'thread': {'id': params['threadId']}}
+    elif method == 'turn/start':
+        turns += 1
+        result = {'turn': {'id': str(turns)}}
+    if 'id' in message:
+        emit({'id': message['id'], 'result': result})
+    if method == 'account/rateLimits/read' and reads == 2:
+        notify('account/rateLimits/updated', rateLimits={
+            'limitId': 'codex', 'primary': {'usedPercent': 99}})
+    elif method == 'turn/start':
+        thread, turn = params['threadId'], str(turns)
+        if params['input'][0]['text'] == 'wait for account revocation':
+            waiting = thread, turn
+            notify('item/agentMessage/delta', threadId=thread, turnId=turn,
+                   itemId='waiting', delta='Preparado')
+        elif params['input'][0]['text'] == 'wait for workspace approval':
+            waiting = thread, turn
+            call_tool(thread, turn, 'workspace_write', {'path': 'never-written.txt', 'text': 'NO'})
+        else:
+            notify('item/completed', threadId=thread, turnId=turn,
+                   item={'type': 'agentMessage', 'id': 'answer', 'text': 'Hola'})
+            complete(thread, turn, 'completed')
+    elif method == 'turn/interrupt':
+        assert waiting == (params['threadId'], params['turnId'])
+        complete(*waiting, 'interrupted')
+''')
+    path.chmod(0o700)
+    return path
+
+
+async def test_revocation_discards_limits_read_and_late_update(tmp_path, account_update_peer):
+    client = CodexClient(account_update_peer, tmp_path / "state", timeout=5)
+    try:
+        assert (await client.read_limits())["limits"][0]["windows"]["primary"]["used_percent"] == 1
+        with pytest.raises(CodexError, match=r"^codex_login_required$"):
+            await client.read_limits()
+        # The peer emits the stale update before answering this marker request.
+        await client.request("fixture/barrier", {})
+        assert await client.account_status() == {"connected": False, "mode": None}
+        assert client.limits_snapshot() == {"connected": False, "limits": [], "updated_at": None}
+    finally:
+        await client.aclose()
+
+
+@pytest.mark.parametrize("revoked_mode", [None, "apiKey"])
+async def test_account_route_change_requires_new_login_and_quarantines_old_thread(
+        tmp_path, account_update_peer, revoked_mode):
+    state = tmp_path / "state"
+    client = CodexClient(account_update_peer, state, timeout=5)
+    try:
+        limits = await client.read_limits()
+        old_thread = (await client.chat("first"))["thread_id"]
+        await client.request("fixture/accountUpdated", {"authMode": "chatgpt"})
+        assert client.limits_snapshot() == limits
+        assert (await client.chat("same route", thread_id=old_thread))["answer"] == "Hola"
+
+        await client.request("fixture/accountUpdated", {"authMode": revoked_mode})
+        assert await client.account_status() == {"connected": False, "mode": None}
+        assert client.limits_snapshot() == {"connected": False, "limits": [], "updated_at": None}
+        with pytest.raises(CodexError, match=r"^codex_login_required$"):
+            await client.chat("blocked")
+
+        await client.request("fixture/accountUpdated", {"authMode": "chatgpt"})
+        assert await client.account_status() == {"connected": True, "mode": "chatgpt"}
+        with pytest.raises(CodexError, match=r"^codex_thread_recovery_required$"):
+            await client.chat("old account context", thread_id=old_thread)
+        fresh = await client.chat("new thread")
+        assert fresh["thread_id"] != old_thread and fresh["answer"] == "Hola"
+        wire = (state / "home" / "account-wire.txt").read_text().splitlines()
+        assert wire.count("thread/start") == 2 and wire.count("turn/start") == 3
+        assert "thread/resume" not in wire
+    finally:
+        await client.aclose()
+
+
+async def test_revocation_interrupts_active_turn_without_dispatch_or_replay(
+        tmp_path, account_update_peer):
+    state = tmp_path / "state"
+    client = CodexClient(account_update_peer, state, timeout=5)
+    streaming = asyncio.Event()
+    calls = []
+
+    def observe(kind, _payload):
+        if kind == "answer.delta":
+            streaming.set()
+
+    async def callback(name, arguments):
+        calls.append((name, arguments))
+        return {"success": True, "contentItems": [{"type": "inputText", "text": "Fixture"}]}
+
+    turn = asyncio.create_task(client.chat(
+        "wait for account revocation", turn_timeout=15, on_event=observe, on_tool_call=callback,
+        tool_specs=[{"name": "fixture_write", "description": "Synthetic fixture effect",
+                     "inputSchema": {"type": "object", "properties": {}}}]))
+    try:
+        await asyncio.wait_for(streaming.wait(), timeout=5)
+        await client.request("fixture/revokeActive", {})
+        with pytest.raises(CodexError, match=r"^codex_login_required$"):
+            await turn
+        assert not calls
+        wire = (state / "home" / "account-wire.txt").read_text().splitlines()
+        assert wire.count("turn/start") == 1 and wire.count("turn/interrupt") == 1
+    finally:
+        turn.cancel()
+        await asyncio.gather(turn, return_exceptions=True)
+        await client.aclose()
+
+
+async def test_service_account_revocation_cancels_pending_workspace_write(account_update_peer):
+    with tempfile.TemporaryDirectory(prefix="jva-") as temporary:
+        root = Path(temporary).resolve()
+        profile, state = root / "profile", root / "provider"
+        provider = CodexClient(account_update_peer, state, timeout=5)
+        service = JarvisService(profile, provider)
+        try:
+            await service.start()
+            async with LocalRpcClient(profile) as client:
+                session = (await client.call("sessions.create", {"title": "Sintética"}))["session"]
+                ref = {key: session[key] for key in ("session_id", "temporary")}
+                request = {**ref, "request_id": "a" * 32, "message": "wait for workspace approval"}
+                run_id = (await client.call("runs.start", request))["run_id"]
+                run_ref = {**ref, "run_id": run_id}
+                async with asyncio.timeout(5):
+                    while not (
+                        pending := (await client.call("approvals.list", run_ref))["approvals"]
+                    ):
+                        await asyncio.sleep(0.01)
+                [ticket] = pending
+                assert ticket["tool_name"] == "workspace_write"
+                assert ticket["arguments"] == {"path": "never-written.txt", "text": "NO"}
+
+                await provider.request("fixture/accountUpdated", {"authMode": None})
+                async with asyncio.timeout(5):
+                    while True:
+                        run = (await client.call("runs.get", run_ref))["run"]
+                        if run["status"] in {"completed", "failed", "cancelled", "interrupted"}:
+                            break
+                        await asyncio.sleep(0.01)
+                assert run["status"] == "cancelled" and run["error"] == "codex_login_required"
+                assert run["cleanup_confirmed"] is True and run["action_receipts"] == []
+                assert run["answer"] is None
+                assert (await client.call("approvals.list", run_ref))["approvals"] == []
+                assert await client.call("approvals.decide", {
+                    **ref, "approval_id": ticket["approval_id"], "digest": ticket["digest"],
+                    "allow": True,
+                }) == {"accepted": False}
+                assert not (service._workspace_path / "never-written.txt").exists()
+                assert await client.call("runs.start", request) == {
+                    "run_id": run_id, "status": "cancelled"}
+                wire = (state / "home" / "account-wire.txt").read_text().splitlines()
+                assert wire.count("turn/start") == 1 and wire.count("turn/interrupt") == 1
+        finally:
+            await service.aclose()
 
 
 @pytest.mark.parametrize("message,code", [

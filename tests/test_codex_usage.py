@@ -17,7 +17,11 @@ class CounterPeer(CodexClient):
     async def account_status(self):
         return {"connected": True, "mode": "chatgpt"}
 
-    async def request(self, method, params):
+    async def request(self, method, params, *, account_epoch=None, on_dispatch=None):
+        if on_dispatch is not None:
+            on_dispatch()
+        if account_epoch is not None:
+            self._assert_account(account_epoch)
         if method == "thread/start":
             return {"thread": {"id": "own-thread"}}
         if method == "thread/resume":

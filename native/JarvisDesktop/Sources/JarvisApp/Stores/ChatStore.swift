@@ -18,13 +18,18 @@ final class ChatStore {
     var streamingText = ""
     var errorMessage: String?
     var statusText = "Iniciando servicio local…"
-    var connected = false
+    var connected = false {
+        didSet {
+            if oldValue && !connected { clearProviderAccountData() }
+        }
+    }
     /// Read on demand from the official provider; informative, never a model choice.
     var providerModels: [ProviderModel] = []
     var providerModelsLoading = false
     var providerLimits: [ProviderLimit] = []
     var providerLimitsLoading = false
     var providerLimitsLoaded = false
+    @ObservationIgnored private var providerAccountRevision = UUID()
     var ready = false
     var busy = false
     var starting = false
@@ -659,12 +664,14 @@ final class ChatStore {
     }
 
     private func refreshStatus() async throws {
+        let revision = providerAccountRevision
         let local = try await readLocalStatus()
         localProfileStatus = local
         // The host returns local capabilities without touching an SDK while
         // provider choice is absent; integration tests require zero calls.
         let result = try await rpc("service.status")
         guard !stopping else { throw CancellationError() }
+        guard revision == providerAccountRevision else { return }
         guard let serverReady = result["ready"].bool,
               let accountConnected = result["provider"]["connected"].bool else {
             throw RPCFailure.invalidResponse
@@ -1065,6 +1072,7 @@ final class ChatStore {
                         self.parkedSubmissions.removeValue(forKey: session.scope)
                         self.synchronizeProductContext()
                         try await self.recoverLatestRun(session)
+                        if receipt.errorCode == "codex_login_required" { try? await self.refreshStatus() }
                         return
                     }
                     try await Task.sleep(for: .milliseconds(350))
@@ -1415,36 +1423,57 @@ final class ChatStore {
         } catch { report(error) }
     }
 
+    private func clearProviderAccountData() {
+        providerAccountRevision = UUID()
+        providerModels = []
+        providerLimits = []
+        providerLimitsLoaded = false
+    }
+
     func loadProviderModels() async {
         guard !isRecoveryOnly, connected, !providerModelsLoading, runtime.isActive else { return }
+        let revision = providerAccountRevision
         providerModelsLoading = true
         defer { providerModelsLoading = false }
         do {
             let result = try await rpc("provider.models")
             try runtime.check()
             guard !stopping else { throw CancellationError() }
+            guard connected, revision == providerAccountRevision else { return }
             guard let models = ProviderModel.catalog(result) else { throw RPCFailure.invalidResponse }
+            if result["connected"].bool == false {
+                clearProviderAccountData()
+                try? await refreshStatus()
+                return
+            }
             providerModels = models
-        } catch { report(error) }
+        } catch { if connected && revision == providerAccountRevision { report(error) } }
     }
 
     func loadProviderLimits() async {
         guard !isRecoveryOnly, connected, !providerLimitsLoading, runtime.isActive else { return }
+        let revision = providerAccountRevision
         providerLimitsLoading = true
         defer { providerLimitsLoading = false }
         do {
             let result = try await rpc("provider.limits")
             try runtime.check()
             guard !stopping else { throw CancellationError() }
+            guard connected, revision == providerAccountRevision else { return }
             guard let limits = ProviderLimit.snapshot(result) else { throw RPCFailure.invalidResponse }
+            if result["connected"].bool == false {
+                clearProviderAccountData()
+                try? await refreshStatus()
+                return
+            }
             providerLimits = limits; providerLimitsLoaded = true
-        } catch { report(error) }
+        } catch { if connected && revision == providerAccountRevision { report(error) } }
     }
 
     func logout() async {
         guard !isRecoveryOnly, activeRunID == nil, !runTracker.hasActiveRuns, !coreBlocksHost, !maintenance.blocksInteraction, !channelRestoration.blocksInteraction && !memoryRestoration.blocksInteraction && !memoryIntelligence.blocksInteraction && !recovery.blocksInteraction else { return }
         stopVoice(); dictationNotice = nil
-        providerModels = []; providerLimits = []; providerLimitsLoaded = false
+        clearProviderAccountData()
         do { _ = try await rpc("provider.logout"); try await refreshStatus() }
         catch { report(error) }
     }

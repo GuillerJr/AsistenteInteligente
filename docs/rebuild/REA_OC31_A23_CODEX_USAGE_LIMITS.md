@@ -110,7 +110,7 @@ blob en [REA_SUMMARY.json](qa/openclaw-codex-a23-20261106/REA_SUMMARY.json).
 - **G5 implementado.** Cada run guarda `usage` con proveedor, sesión y tokens medidos por
   el proveedor: `total_tokens` sólo con cuenta final, `partial_tokens` si no la hubo, y
   `null` sin medición.
-- **G4 pendiente** de revisar `client.ts` con REA.
+- **G4** se desarrolla en el seguimiento del 7 de noviembre, abajo.
 
 Pruebas focales supervisadas: `tests/test_codex.py`, `tests/test_service.py`,
 `tests/test_codex_usage.py` y las de perfil, puente, revisión, herramientas y custodia
@@ -119,9 +119,28 @@ pasan; `test_service_capabilities.py` no puede crear su temporal bajo el guard l
 `RPCFrameTests`) no compilan su manifiesto dentro del sandbox local y quedan para CI. La
 cualificación completa depende de CI y del recorrido nativo con la cuenta del dueño.
 
-## Límites
+## Seguimiento del 7 de noviembre
 
-Lectura estática parcial: no entran `client.ts`, `run-attempt-connection.ts`, el
-resto del proyector de eventos ni la renovación interna del cliente oficial. OpenClaw
-no se ejecutó y las 2788 incógnitas semánticas siguen abiertas. A-23 sigue en
-`implementacion_parcial_contratos_probados`.
+REA analizó tres blobs adicionales del mismo commit fijado, `client.ts`,
+`inference-routing.ts` y su test. Leyó 74.053 bytes sin fallos de parseo.
+El padre es `ev_beca1a10f9817cb6edc045e9d7e8311ba7bdbd3e519db35f0c0e29f1394af4a5`.
+La traza literal de `account/updated` no recuperó la relación. El contraste
+directo de fuentes muestra el despacho en `client.ts:649` y el cierre de rutas
+en `inference-routing.ts:82–119` cuando cambia el modo de autenticación.
+Los tests de referencia distinguen una rotación dentro de ChatGPT de un cambio
+a clave de API. La revisión es estática y deja 1976 incógnitas en esta partición.
+
+Jarvis aplica esta distinción con su propio cliente. Conserva el turno cuando
+la notificación mantiene ChatGPT gestionado. Si cambia el modo, o el turno
+termina sin autorización, invalida los límites y las lecturas en curso,
+cancela las ejecuciones de Codex y retira las herramientas pendientes.
+La interrupción y el asentamiento usan el ciclo existente. Los recibos
+conservan la incertidumbre de los efectos que ya se hayan iniciado.
+Los hilos cargados por el cliente invalidado requieren recuperación explícita.
+La notificación sólo identifica el modo. La renovación de tokens queda
+a cargo del cliente oficial y Jarvis no recibe sus credenciales.
+
+Se corrigen el entero fuera de rango que podía interrumpir el lector y el
+máximo de filas normalizadas, conservando el límite principal dentro de ocho.
+Ajustes limpia sus lecturas al observar la desconexión y descarta respuestas
+tardías. La cualificación requiere la CI exacta y la lectura nativa de límites.
