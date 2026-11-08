@@ -825,7 +825,7 @@
         },
         {
           "progress_id": "P-PRODUCT-COORDINATION",
-          "scope": "J5 observó el cambio de A a B con Codex oficial activo, B vacío y con sus avisos apagados durante la pregunta de A. Una respuesta ligada a A completó la ejecución; B siguió vacío y el resultado final se vio en A. Evidencia en qa/product-background-native-20261107-j5/SNAPSHOT.json."
+          "scope": "J5 observó el cambio de A a B con Codex oficial activo, B vacío y con sus avisos apagados durante la pregunta de A. Una respuesta ligada a A completó la ejecución; B siguió vacío y el resultado final se vio en A. J6 confirmó el recorrido en la app exacta del commit corregido con CI remota aprobada. Evidencia en qa/product-background-native-20261107-j5/SNAPSHOT.json y qa/product-background-native-20261107-j6/SNAPSHOT.json."
         }
       ],
       "acceptance": {

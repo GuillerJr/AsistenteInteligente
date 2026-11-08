@@ -3664,7 +3664,7 @@
     {
       "scope": "background_notification_preferences_ui",
       "status": "resolved_selected_case",
-      "limit": "J5 observed B selected and empty with its own preferences while Codex was active and waiting in A. One answer was delivered to A with B selected, B stayed empty after completion, and the final answer appeared in A. Scope: the selected native case. See qa/product-background-native-20261107-j5/SNAPSHOT.json."
+      "limit": "J5 observed B selected and empty with its own preferences while Codex was active and waiting in A. One answer was delivered to A with B selected, B stayed empty after completion, and the final answer appeared in A. J6 repeated the result on the exact corrected CI artifact. Scope: the selected native case. See qa/product-background-native-20261107-j5/SNAPSHOT.json and qa/product-background-native-20261107-j6/SNAPSHOT.json."
     },
     {
       "scope": "real_github_publication",

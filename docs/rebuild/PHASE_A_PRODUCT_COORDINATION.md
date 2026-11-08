@@ -371,6 +371,14 @@ su ámbito coincida con el chat. La regresión comprueba el estado durante la
 consulta del catálogo y después de un fallo, y rechaza un historial con
 identidad ajena antes de cambiar la selección.
 
+J6 repitió el recorrido con la app exacta del commit corregido `b3f5bd3`,
+después de que pasaran Ubuntu, macOS y ambas regresiones en la
+[CI remota](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42435154391).
+La primera vista de B, la espera de la pregunta en A y la finalización
+conservaron la separación. El
+[snapshot de J6](qa/product-background-native-20261107-j6/SNAPSHOT.json)
+registra los recibos y el cierre normal de la cuota.
+
 ## GitHub y conservación
 
 El dueño seleccionó `GuillerJr/ecommerce`, introdujo la credencial directamente

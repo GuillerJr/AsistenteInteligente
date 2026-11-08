@@ -1,0 +1,101 @@
+{
+  "artifact_source_commit": "b3f5bd381d2637f6231dacc0e5f8ecb0e59d1815",
+  "checkout_at_run": "b3f5bd381d2637f6231dacc0e5f8ecb0e59d1815",
+  "ci_conversation_selection_regressions_passed": 2,
+  "ci_gate": {
+    "artifact_bytes_observed": 7991260,
+    "artifact_id": 13599646257,
+    "artifact_name": "jarvis-native-qa-b3f5bd381d2637f6231dacc0e5f8ecb0e59d1815",
+    "artifact_zip_sha256": "5a2882b9541cc504c7846b2963381f9687f0851b60746e21aa891e1e40b92620",
+    "full_workflow_and_both_jobs_success_required": true,
+    "job_ids": {
+      "macos": 128592374336,
+      "ubuntu": 128592374176
+    },
+    "run_attempt": 1,
+    "run_id": 42435154391,
+    "source_commit": "b3f5bd381d2637f6231dacc0e5f8ecb0e59d1815"
+  },
+  "closure": {
+    "all_known_identities_absent": true,
+    "elapsed_seconds": 240.859,
+    "normal_detach_attempts": 1,
+    "quota_unmounted_without_force": true,
+    "same_lease_free": true,
+    "signals_sent": [],
+    "status": "closed_after_GUI_intent"
+  },
+  "credential_values_read": false,
+  "fresh_synthetic_profile": true,
+  "local_builds_or_suites_run": false,
+  "native_UI": {
+    "a_final": {
+      "enabled": 1,
+      "question_absent": true,
+      "response_seen": true,
+      "selected": true,
+      "silenced": 1
+    },
+    "a_first_active": true,
+    "a_question_seen": true,
+    "b_after": {
+      "a_active": false,
+      "empty": true,
+      "enabled": 0,
+      "no_a_content": true,
+      "selected": true,
+      "silenced": 0
+    },
+    "b_first": {
+      "a_active": true,
+      "empty": true,
+      "enabled": 0,
+      "no_a_content": true,
+      "selected": true,
+      "silenced": 0
+    },
+    "b_while_question_pending": {
+      "a_active": true,
+      "empty": true,
+      "enabled": 0,
+      "no_a_content": true,
+      "selected": true,
+      "silenced": 0
+    }
+  },
+  "official_codex_observed": true,
+  "receipt_sha256": {
+    "after": "0e21afde33a0955073c1c7cdec6ad8191e85adbd6a9006f6f26dba500725e558",
+    "answer": "244a1ab98e8b9a0b810abea1fda366ef9e69fc87d1422830d0e4589f2de3ac6b",
+    "before": "6a9007a9f588a9094c5a1f65b42b47969fdc23461d63ce91e80bccf348250062",
+    "closed": "05c11559aad166bc588c1c47f5646042b5b20245e68cf43b2186061e09a3d4bb",
+    "prepared": "2b1ff750753b5100592598c00baef4956f811e39c157e9649b3a6502698bf419",
+    "ui-before-answer": "f3a6ed2eb920104973f9bb43516e2a406827ce9c9bcca9b66fa078688b21e33f",
+    "ui-final": "76c051b6c8d59f4c03ef2fa671ffa20093f72875f490fe60831882af85ce7308",
+    "waiting": "2378c5f9ffb4df34bb2bbaedb506745955867ab35e8aa2dc49f05bf3ee10e655"
+  },
+  "schema": "jarvis.phase-a.background-native-selected-case/1",
+  "scope": "Versión corregida. Dos conversaciones sintéticas, una ejecución oficial y observaciones de B durante la ejecución y la espera, y de A y B al finalizar. Las regresiones remotas cubren una consulta de catálogo suspendida que falla y el rechazo de un historial con identidad ajena.",
+  "signed_IPC": {
+    "action_receipts_count": 1,
+    "after_conditions_all_passed": true,
+    "before_conditions_all_passed": true,
+    "cleanup_confirmed": true,
+    "effect_replay_permitted": false,
+    "one_answer_acknowledged": true,
+    "question_revision_after": 3,
+    "question_revision_before": 1,
+    "run_outcome": "known",
+    "run_status": "completed",
+    "tool_authority_granted": false,
+    "waiting_conditions_all_passed": true
+  },
+  "status": "verified_selected_case",
+  "storage": {
+    "aggregate_quota_limit_bytes": 2147483648,
+    "peak_quota_used_bytes": 961466368,
+    "peak_unaccounted_drop_bytes": 58224640,
+    "physical_image_growth_bytes": 30408704,
+    "unaccounted_data_drop_limit_bytes": 1073741824
+  }
+}
