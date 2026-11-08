@@ -2305,7 +2305,11 @@
       "implementation_evidence": [
         {
           "progress_id": "P-PRODUCT-COORDINATION",
-          "scope": "Dos lecturas GitHub acotadas del repositorio elegido, identidad/HEAD/checks/diff como datos externos no verificados y sin POST. Publicación real de PR no observada; mantiene aprobación exacta por conexión/repositorio/HEAD."
+          "scope": "Dos lecturas GitHub acotadas del repositorio elegido, identidad/HEAD/checks/diff como datos externos no verificados y sin POST."
+        },
+        {
+          "progress_id": "P-PRODUCT-COORDINATION",
+          "scope": "Z5 verificó una PR real aprobada por el dueño en Jarvis, vinculada a la conexión y al HEAD fijados en un repositorio privado de prueba. La consulta independiente a GitHub coincidió con un recibo durable completado. Ver registro de cualificación."
         }
       ],
       "acceptance": {

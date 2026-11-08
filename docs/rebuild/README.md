@@ -90,8 +90,8 @@ fallos `3c35fa0`/`c403ba7` y el intento `4686f25`, cuyo «Ver chat» interno no
 acreditaba un clic OS. Clientes, Git, preguntas y paneles conservan sus recorridos
 finitos. El caso J4 llegó a una pregunta de Codex en A, con B vacío por
 IPC. El control de almacenamiento detuvo el caso antes de observar B
-seleccionado. La publicación real quedó pendiente en la conexión del
-repositorio privado de prueba. La
+seleccionado. En Z5 el dueño aprobó en Jarvis una PR real en un repositorio
+privado de prueba. GitHub y el recibo durable confirmaron la publicación. La
 [revisión OC-28](REA_OC28_PRODUCT_COORDINATION.md) conserva sus fuentes y límites.
 Desde el cierre de A-21 (06-11-2026, [plan](PHASE_A_A21_QUALIFICATION_PLAN.md)) la matriz
 quedó entonces en **61 familias parciales, 18 sin implementar y una completa (A-21, con límites)**. REA registró **51 lotes y 231 rutas TS/JS únicas** seleccionadas hasta [OC-31](REA_OC31_A23_CODEX_USAGE_LIMITS.md).

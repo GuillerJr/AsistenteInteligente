@@ -698,6 +698,35 @@
       "close_receipt_sha256": "cc794d391dbccab60428bfe4ad213ee6224bb578ddd46cf6a6e9b17e971cc2c2",
       "close_status": "closed_after_GUI_intent"
     },
+    "github_publication_followup_Z5": {
+      "status": "verified_owner_approved_private_pr",
+      "source_commit": "3547005ab2ac78e09ad41419bf6316ea30a0da9b",
+      "ci_run": 42428984400,
+      "native_artifact_id": 13596414404,
+      "private_fixture": true,
+      "prior_format_notice_persisted_sha256": "08b466bc449103a483ee8a7ba975d69095a538cdb697e898782ae686c7c7c04b",
+      "prior_connected_session_deadline_close_sha256": "be7f8150b0b388e10256e4e6f9baa230a08be29f1e7a60c14a8a8fb511e73b56",
+      "owner_connection_verified": true,
+      "owner_approved_native_card": true,
+      "intent_sha256": "e1bc45a30f4f11dcc7edde169142d3386ad5ee18d22827357db89c6eee05a8d4",
+      "first_observer_skipped_64_character_client_id": true,
+      "first_observation_sha256": "8818a9ec53139add193ca5447dba5dd7a3b05f668af34e562241fd4384c7ea47",
+      "corrected_read_only_observation_sha256": "9fb2475204df406500ec8712244c79b14f9b08017b1c68a3b1b1b6cedef9d1af",
+      "remote_observation_sha256": "868e78ff2cdb19cb80cedc1fc7e882f90d331063478a7f7efffdf2580ab3b39f",
+      "registry_row_sha256": "433391fed86c6f52effc1ecc5a6f55b9799f75d6bc6f5339f353776300dd952f",
+      "matching_completed_receipts": 1,
+      "matching_open_unmerged_pull_requests": 1,
+      "receipt_matches_remote_pull_request": true,
+      "credential_values_read": false,
+      "publication_replayed": false,
+      "close_receipt_sha256": "45aaa65e36b608070b6cb2abbcc8bf6b44184ac483fab1b91b126edfadef3aa9",
+      "close_status": "closed_after_GUI_intent",
+      "same_lease_free": true,
+      "quota_unmounted_without_force": true,
+      "all_known_identities_absent": true,
+      "peak_unaccounted_data_drop_bytes": 148529152,
+      "scope": "Un caso nativo de publicación autorizada en un repositorio privado de prueba. A-64 sigue parcial."
+    },
     "status": "partial_G_NOT_executed_macOS27_Swift_failures",
     "local_full_suites_run": false,
     "local_builds_run": false,
@@ -3639,8 +3668,8 @@
     },
     {
       "scope": "real_github_publication",
-      "status": "not_exercised",
-      "limit": "The owner chose a public repository for read-only qualification. No pull request, comment or remote repository mutation was performed."
+      "status": "resolved_selected_case",
+      "limit": "Z5 verified one owner-approved PR to a private QA repository, matched against one completed durable receipt. This result does not qualify the full A-64 family."
     },
     {
       "scope": "broad_parity",

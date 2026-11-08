@@ -100,8 +100,8 @@ No se respondió ni repitió ese run; los datos RPC no sustituyen la UI.
 La navegación OS está cualificada en ese caso, el bloque completo aún no.
 J4 llegó a la pregunta de Codex en A y comprobó por IPC que B seguía vacío.
 El control de almacenamiento cerró el caso antes del cambio de chat y la
-respuesta. La publicación real de GitHub quedó pendiente en la conexión del
-repositorio privado de prueba. Desde el cierre de A-21
+respuesta. Z5 verificó una publicación de GitHub aprobada en Jarvis para el
+repositorio privado de prueba. A-64 sigue parcial. Desde el cierre de A-21
 (06-11-2026, [plan](rebuild/PHASE_A_A21_QUALIFICATION_PLAN.md)) la matriz queda en
 **61 familias parciales, 18 sin implementar y una completa (A-21, con límites)** en
 ese checkpoint. El [cierre de A-23](rebuild/REA_OC31_A23_CODEX_USAGE_LIMITS.md#cualificación-de-a-23)

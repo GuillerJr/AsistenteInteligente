@@ -77,7 +77,7 @@ pero se detuvo por el sublímite del proveedor antes de completar el recorrido.
 Se conserva parcial y no se repitió su run. El bloque no se
 presenta como completo: la matriz mantiene 62 familias parciales, 18 sin
 implementar y ninguna familia amplia completa. La fase A sigue abierta y B
-aplazada; la publicación real de GitHub continúa sin ejercitarse.
+aplazada. En ese punto aún faltaba verificar una publicación real de GitHub.
 
 El cierre de esta QA fue normal, sin señales: cuatro identidades conocidas
 ausentes, el mismo lease libre y ambas cuotas desmontadas normalmente al primer
@@ -360,18 +360,16 @@ en Jarvis y se comprobaron dos lecturas de rama/commit. La cuenta fue
 `ca6aca0382eee07c9e4b444e0af4cf4e72082719`. Se mostraron los datos como un
 reporte externo de sólo lectura, sin verificación independiente. La conexión se
 desconectó desde la interfaz. No se reutilizaron credenciales ambientales ni se
-publicó una PR, comentario o cambio remoto. Ese recorrido de publicación sigue
-sin ejercitarse; las pruebas de contratos no se presentan como una publicación
-real. Los tokens permanecen en RAM con vencimiento; identidad, repositorio y
+publicó una PR, comentario o cambio remoto en ese caso. Los tokens permanecen
+en RAM con vencimiento. La identidad, el repositorio y la
 conexión se fijan en los argumentos revisados antes de cada publicación.
 
 El caso nativo Z de `842e20c` abrió Proyectos y GitHub y fijó un repositorio
 privado de prueba. La sesión cerró antes de completar la conexión y el
 registro durable no mostró ninguna publicación. Una consulta independiente
 a GitHub confirmó cero pull requests para las ramas fijadas. Jarvis salió
-por la interfaz y la cuota se desmontó sin fuerza al primer intento. La
-publicación requiere todavía conectar la credencial y autorizar la revisión
-nativa. Las huellas del ensayo se conservan en el
+por la interfaz y la cuota se desmontó sin fuerza al primer intento. Las
+huellas del ensayo se conservan en el
 [registro de cualificación](PHASE_A_PRODUCT_COORDINATION_QUALIFICATION.json).
 
 En Z2, el dueño informó un error al conectar y el panel ya no lo mostraba
@@ -382,6 +380,19 @@ sin incluir el token ni el texto libre recibido. Una consulta sin token con
 el transporte de Jarvis obtuvo el HTTP 401 esperado. La causa del error de
 conexión de Z2 no quedó establecida. El registro y GitHub confirmaron cero
 publicaciones para la revisión y el volumen se desmontó sin fuerza.
+
+Z3 comprobó con la app de CI de `3547005` que el aviso de formato se mantenía
+visible tras actualizar el panel. En Z4 se comprobó la cuenta justo al vencer
+la sesión, antes de preparar una tarjeta de publicación. En Z5 el dueño volvió
+a conectar el token, revisó la tarjeta de Jarvis y aprobó una PR en el
+repositorio privado de prueba. Una lectura independiente de GitHub confirmó
+la PR abierta con las ramas, los commits, el título y el cuerpo previstos. La
+primera comprobación del recibo omitía el directorio del cliente porque
+buscaba identificadores de 32 caracteres. La lectura corregida del cliente de
+64 caracteres encontró un recibo completado que coincidía con la PR. La
+publicación se ejecutó una sola vez. Jarvis cerró por la interfaz y la cuota
+se desmontó sin fuerza. Este recorrido verifica la publicación de prueba y
+la familia A-64 sigue parcial.
 
 Los respaldos nuevos conservarán metadatos durables y blobs de snapshots en un
 sidecar histórico validado. Al restaurarlos no se admiten rutas, clientes,
