@@ -24,6 +24,8 @@ class CoordinatedPeer:
         self.steers = []
         self.turns = {}
         self.delegate_spec = None
+        self.structured_calls = {}
+        self.discovery_calls = {}
 
     async def account_status(self):
         return {"connected": True, "mode": "chatgpt"}
@@ -64,6 +66,31 @@ class CoordinatedPeer:
                 self.delegate_result = result
             elif message == "catalogo":
                 self.catalog_result = await on_tool_call("agents_available", {})
+            elif message == "descubrir":
+                self.discovery_calls[thread] = [
+                    await on_tool_call("tool_search", {
+                        "query": "workspace_write", "limit": 1,
+                        "queries": [{"query": "desktop_action", "limit": 1}],
+                    }),
+                    await on_tool_call("tool_describe", {"id": "workspace_write"}),
+                    await on_tool_call("tool_describe", {"id": "agents_delegate"}),
+                    await on_tool_call("tool_describe", {"id": "mcp_app_resource"}),
+                    await on_tool_call("tool_describe", {"id": "telegram_send_attachment"}),
+                ]
+            elif message == "resultado corregido":
+                self.structured_calls[message] = [
+                    await on_tool_call("structured_output", {"result": value})
+                    for value in ({"cantidad": "7"}, {"cantidad": 7}, {"cantidad": 8})
+                ]
+            elif message == "resultado nulo":
+                self.structured_calls[message] = [
+                    await on_tool_call("structured_output", {"result": None})
+                ]
+            elif message == "agota reintentos":
+                self.structured_calls[message] = [
+                    await on_tool_call("structured_output", {"result": value})
+                    for value in ("primero", "segundo", 7)
+                ]
             elif message == "escribe":
                 await on_tool_call("workspace_write", {"path": "hijo.txt", "text": "HIJO 7319"})
             on_event("answer.delta", {"text": "Resultado " + message})
@@ -116,6 +143,102 @@ async def terminal(client, ref, run_id):
 async def job_snapshot(client, ref, started):
     return (await client.call("delegations.get", {
         **ref, "parent_run_id": started["parent_run_id"], "goal_id": started["goal_id"]}))["goal"]
+
+
+def _tool_receipt(reply):
+    return json.loads(reply["contentItems"][0]["text"])
+
+
+async def test_tool_discovery_uses_child_offer_and_excludes_hidden_tools(coordinated):
+    _, client, peer, _ = coordinated
+    ref = await parent_session(client)
+    direct = await client.call("runs.start", {**ref, "message": "descubrir"})
+    assert (await terminal(client, ref, direct["run_id"]))["status"] == "completed"
+    first = next(iter(peer.discovery_calls.values()))
+    searches = json.loads(_tool_receipt(first[0])["output"])["results"]
+    assert [row["matches"][0]["name"] for row in searches] == [
+        "workspace_write", "desktop_action",
+    ]
+    descriptor = json.loads(_tool_receipt(first[1])["output"])["tool"]
+    assert descriptor["requires_confirmation"] is True
+    assert descriptor["inputSchema"]["required"] == ["path", "text"]
+    assert first[2]["success"] is True
+    assert all(_tool_receipt(row)["error"] == "tool_not_offered" for row in first[3:])
+
+    goal = spec("descubrir", steps=6)
+    goal["children"][0]["max_steps"] = 6
+    started = (await client.call("delegations.start", {
+        **ref, "request_id": uuid4().hex, **goal,
+    }))["goal"]
+    await terminal(client, ref, started["parent_run_id"])
+    job = await job_snapshot(client, ref, started)
+    assert job["status"] == "completed"
+    second = list(peer.discovery_calls.values())[1]
+    assert all(_tool_receipt(row)["error"] == "tool_not_offered" for row in second[2:])
+    assert all("structured_output" not in call["tool_names"] for call in peer.calls)
+
+
+async def test_structured_output_accepts_one_value_and_persists_parent_receipt(coordinated):
+    service, client, peer, _ = coordinated
+    ref = await parent_session(client)
+    goal = spec("resultado corregido", "resultado nulo", steps=7)
+    goal["children"][0].update(max_steps=4, output_schema={
+        "type": "object", "properties": {"cantidad": {"type": "integer"}},
+        "required": ["cantidad"], "additionalProperties": False,
+    })
+    goal["children"][1]["output_schema"] = {"type": "null"}
+    started = (await client.call("delegations.start", {
+        **ref, "request_id": uuid4().hex, **goal,
+    }))["goal"]
+    parent = await terminal(client, ref, started["parent_run_id"])
+    job = await job_snapshot(client, ref, started)
+    assert parent["status"] == job["status"] == "completed"
+    first, second = [child["structured_output"] for child in job["children"]]
+    assert first["status"] == "recorded" and first["attempts"] == 2
+    assert first["result"] == {"cantidad": 7}
+    assert second["status"] == "recorded" and second["result"] is None
+    assert all("structured_output" in call["tool_names"] for call in peer.calls)
+    assert [
+        _tool_receipt(row)["error"] for row in peer.structured_calls["resultado corregido"]
+    ] == ["structured_output_schema_mismatch", None, "structured_output_already_recorded"]
+    child = job["children"][0]
+    child_ref = service._ref({"session_id": child["session_id"], "temporary": False})
+    durable = json.loads(service.store.get_run(child_ref, child["run_id"]).receipt_json)
+    assert durable["structured_output"] == first
+    assert not service.delegation_tools.structured.collectors
+
+
+async def test_structured_output_requires_acceptance_before_child_completes(coordinated):
+    _, client, peer, _ = coordinated
+    ref = await parent_session(client)
+    goal = spec("agota reintentos", "sin entregar", steps=7)
+    goal["children"][0]["max_steps"] = 4
+    for child in goal["children"]:
+        child["output_schema"] = {"type": "integer"}
+    started = (await client.call("delegations.start", {
+        **ref, "request_id": uuid4().hex, **goal,
+    }))["goal"]
+    parent = await terminal(client, ref, started["parent_run_id"])
+    job = await job_snapshot(client, ref, started)
+    assert parent["status"] == job["status"] == "failed"
+    rejected, missing = job["children"]
+    assert rejected["structured_output"]["status"] == "rejected"
+    assert rejected["structured_output"]["attempts"] == 2
+    assert missing["structured_output"]["status"] == "missing"
+    assert all(child["status"] == "failed" and child["answer"] is None for child in job["children"])
+    assert _tool_receipt(peer.structured_calls["agota reintentos"][-1])["error"] == (
+        "structured_output_retry_budget_exhausted"
+    )
+
+
+async def test_delegation_rejects_remote_output_schema_before_start(coordinated):
+    _, client, peer, _ = coordinated
+    ref = await parent_session(client)
+    goal = spec("sin entregar")
+    goal["children"][0]["output_schema"] = {"$ref": "https://example.invalid/schema.json"}
+    with pytest.raises(RpcError, match="esquema de resultado"):
+        await client.call("delegations.start", {**ref, "request_id": uuid4().hex, **goal})
+    assert not peer.calls
 
 
 async def test_two_children_use_distinct_sessions_receipts_and_no_inherited_context(coordinated):

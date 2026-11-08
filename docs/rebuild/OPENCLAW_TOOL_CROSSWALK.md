@@ -1,0 +1,117 @@
+# Cruce de herramientas OpenClaw y Jarvis
+
+Referencia fijada: OpenClaw `1e3ff306abaff29f03e7668d53b01c07f10294ac`.
+El catálogo E002 define 67 IDs base y siete IDs adicionales de runtime.
+Cada fila identifica la entrada de Jarvis, su ámbito y el límite comprobable.
+Los nombres de OpenClaw son identificadores de referencia, incluso cuando
+Jarvis usa otro nombre o expone la función mediante un control del dueño.
+
+**Disponible** indica que Jarvis tiene un recorrido para el uso seleccionado.
+**Parcial** indica que faltan acciones, destinos, variantes o cualificación
+de la familia amplia. **Decisión** indica una función opcional o una integración
+sin proveedor elegido. **Aplazada** conserva la decisión del dueño sobre móvil.
+Una prueba sintética registra su contrato y no sustituye un recorrido con
+hardware, cuentas o TCC. Los lotes enlazan fuentes y huellas estáticas en
+[REA_COVERAGE.json](REA_COVERAGE.json). Ningún lote ejecutó OpenClaw.
+
+## 67 IDs base
+
+| ID de referencia | REA | Estado | Entrada de Jarvis y límite |
+| --- | --- | --- | --- |
+| `agents_list` | OC-36B | Disponible | `agents_available` devuelve perfiles, IDs y revisiones para delegación. |
+| `agents_wait` | OC-36B | Parcial | `agents_delegate` espera a sus hijos y conserva recibos; el dueño puede esperar un objetivo por IPC `delegations.wait`. Espera asíncrona genérica desde otros turnos pendiente. |
+| `apply_patch` | OC-22A | Disponible | `workspace_patch`, diff UTF-8 con huellas y aprobación; parches binarios y cambios de modo no admitidos. |
+| `ask_user` | OC-36G | Disponible | `request_user_input` abre una pregunta nativa estructurada; respuesta efímera sin permiso implícito. |
+| `automations` | OC-25A/B/C, OC-36G | Parcial | Panel de Automatización y métodos firmados `automation.*`, horarios, eventos, flujos y pausas; configuración corresponde al dueño. |
+| `browser` | OC-22C, OC-37F | Parcial | `browser_open`, `browser_attach`, `browser_observe`, `browser_action`, `browser_navigate`, historial, búsqueda y descarga acotados. |
+| `canvas` | OC-37G | Parcial | `publish_panel`, panel local del Mac y Apps MCP con alcance. Navegación remota genérica de canvas pendiente. |
+| `code_execution` | OC-29, OC-36A | Decisión | A-32. Llamadas directas de Jarvis y procesos confinados. El modo compuesto experimental sigue pendiente de elección. |
+| `computer` | OC-22B1/B2, OC-37F | Parcial | `desktop_resolve`, `desktop_windows`, `desktop_observe`, `desktop_action` y controles de superficies macOS. |
+| `conversations_list` | OC-36G | Parcial | `sessions_list` para el chat actual y sus hijas visibles; `agent_directory` para participantes admitidos. |
+| `conversations_send` | OC-36G | Parcial | `agent_message_send` entrega a sesión y cliente locales admitidos con aprobación nueva y correlación. |
+| `conversations_turn` | OC-36G | Parcial | `runs.start` por IPC firmado y `agents_delegate` para turnos hijos aprobados; un mensaje entre chats no inicia otro turno. |
+| `create_goal` | OC-36B | Parcial | `agents_delegate` y `delegations.create` crean objetivo local con tareas, presupuesto y plazo explícitos. |
+| `dashboard` | OC-36F | Parcial | `publish_panel` y snapshot nativo con fuentes del espacio autorizado y widgets declarativos. |
+| `decision_evaluate` | OC-36F | Decisión | A-77. Revisión explícita mediante preguntas y aprobaciones propias. Evaluador experimental de referencia pendiente. |
+| `dismiss_task` | OC-36F | Disponible | `dismiss_task` retira la tarjeta de sugerencias de la ejecución actual con ID y revisión; también existe el botón del dueño. |
+| `edit` | OC-22A, OC-37A | Disponible | `workspace_edit` aplica un reemplazo único ligado a la huella del archivo y a la aprobación. |
+| `exec` | OC-22A, OC-37B | Disponible | `process_run` usa argv y confinamiento disponible, con límites y recibo. |
+| `gateway` | OC-33A/B, OC-37E | Parcial | `gateway_status` saneado, panel del dueño para activar y cerrar; actualización y recuperación con sus controles específicos. |
+| `get_goal` | OC-36B | Disponible | `goals_status` consulta el objetivo de delegación de la ejecución; `delegations.get` conserva la entrada del dueño. |
+| `github_identity_status` | OC-28C | Disponible | `github_connection` muestra identidad pública y repositorio elegidos, con credencial fuera de la respuesta. |
+| `github_publish` | OC-28C | Parcial | `github_publish` abre una PR desde referencias exactas. Z5 acreditó PR real y recibo; push, merge y variantes de publicación quedan aparte. |
+| `image_generate` | OC-36I | Decisión | A-57. Falta elegir proveedor de generación. `media_inspect` analiza imágenes adjuntas. |
+| `ls` | OC-37A | Disponible | `workspace_list` pagina un directorio; `workspace_glob` busca nombres en el árbol admitido. |
+| `memory_get` | OC-23A/C, OC-37H | Disponible | `memory_get` resuelve citas exactas de `memory_recall` en el ámbito activo. Verifica el fragmento local; la lectura por ruta y el corpus wiki quedan fuera de este contrato. |
+| `memory_search` | OC-23A/B/C/D | Disponible | `memory_recall` con modos léxico, semántico local e híbrido, sujeto a política de memoria. |
+| `message` | OC-26A, OC-36G | Parcial | Respuesta de Telegram al mensaje admitido y `telegram_send_attachment` bajo aprobación; `agent_message_send` es local. Otros canales/destinos requieren elección. |
+| `mobile_ui` | OC-34A, OC-37F | Aplazada | A-74. Cliente móvil aplazado; las superficies del Mac tienen su propio recorrido. |
+| `music_generate` | OC-36I | Decisión | A-57. La reproducción de audio local cubre adjuntos, generación pendiente de proveedor. |
+| `nodes` | OC-32A/B, OC-37E | Parcial | `nodes_status`, `node_describe` y `node_notify`. El aviso necesita aprobación en el chat y en el nodo. Cámara, pantalla, ubicación y archivos conservan los controles del dueño. |
+| `openclaw` | OC-36B | Parcial | `agents_delegate` delega a agentes locales propios con límites y recibos, incluida salida estructurada opcional. Continuación en un motor externo pendiente de alcance. |
+| `pdf` | OC-26C, OC-36H | Parcial | `media_inspect` para PDF embebido o páginas raster adjuntas; el caso Y acredita dos páginas con Codex real. |
+| `personal_instructions` | OC-36E | Disponible | Instrucciones del agente visibles en Ajustes; `personal_instructions` aplica un reemplazo con revisión exacta y aprobación nueva. |
+| `plugins` | OC24E/F, OC-36E | Parcial | Panel y RPC `plugins.*` para inspección, revisión, instalación, configuración y retirada seleccionadas. Catálogo remoto completo pendiente. |
+| `portal` | OC24C, OC-36F | Parcial | Apps MCP y superficies nativas admitidas con identidad de instancia y operaciones acotadas. |
+| `presence` | OC-28A, OC-32A | Disponible | `report_presence` informa estado del run con revisión y vencimiento. El registro de nodos tiene presencia propia. |
+| `process` | OC-22A, OC-37B | Disponible | `process_poll`, `process_send`, `process_stop`, `process_resize` y `process_signal` en el ámbito del proceso. |
+| `progress_card` | OC-28A, OC-36G | Disponible | `report_progress` publica progreso y estado del run; la vista nativa conserva revisiones y terminalidad. |
+| `read` | OC-37A | Disponible | `workspace_read` lee UTF-8 de la carpeta admitida con límites de tamaño e identidad. |
+| `screen` | OC-34A/B, OC-37F | Parcial | Paneles SwiftUI y controles de monitor/ventana. `desktop_observe` captura la superficie admitida; quedan variantes de navegación y disposición de la referencia. |
+| `secrets` | OC-36E | Parcial | Controles seguros del dueño para credenciales de conexiones elegidas; el adaptador consume la credencial. El flujo de un almacén genérico solicitado por el modelo sigue pendiente. |
+| `session_status` | OC-36C | Disponible | `session_status` muestra el estado y la revisión del agente del chat actual, y metadatos acotados de hijas admisibles. |
+| `sessions` | OC-36D | Parcial | `sessions.*` por IPC firmado, gestión nativa y herramientas de sesión acotadas al modelo. |
+| `sessions_create` | OC-36D | Disponible | `sessions_create` crea una hija vacía en el mismo ámbito con aprobación nueva, sin copiar historial ni miembros. |
+| `sessions_history` | OC-36C | Disponible | `sessions_history` pagina texto de la conversación actual y recorta cada fragmento. |
+| `sessions_list` | OC-36C | Disponible | `sessions_list` enumera el chat actual y metadatos de hijas con audiencia compatible. |
+| `sessions_search` | OC-36C | Disponible | `sessions_search` busca texto literal entre los 100 mensajes más recientes del chat actual. |
+| `sessions_send` | OC-36D | Parcial | `agent_message_send` con destino, correlación y aprobación; el dueño controla el siguiente turno del destinatario. |
+| `sessions_spawn` | OC-36D | Disponible | `agents_delegate` ejecuta tareas hijas locales con identidad, presupuesto y recibo por ejecución. Workers remotos requieren otro alcance. |
+| `sessions_yield` | OC-36D | Parcial | `agents_delegate` espera y reúne resultados; la UI permite guiar o cancelar. Ceder/reanudar mediante herramienta independiente sigue pendiente. |
+| `show_widget` | OC-28A, OC-36F | Disponible | `publish_panel` admite widgets nativos tipados con ID y fuentes internas. |
+| `skill_workshop` | OC24G, OC-36E | Parcial | `skill_workshop` cambia el manifiesto activo tras revisión exacta y conserva recursos; el dueño gestiona biblioteca y rollback. |
+| `skills_read` | OC-36E | Disponible | `skills_read` devuelve el manifiesto habilitado del agente actual, con revisión y huella exactas. |
+| `skills_search` | OC-36E | Disponible | `skills_search` consulta metadatos de habilidades habilitadas para el agente actual. |
+| `subagents` | OC-21C, OC-36B | Parcial | `agents_available`, `agents_delegate` y controles de coordinación del dueño; la delegación recursiva y trabajadores externos quedan fuera del recorrido elegido. |
+| `suggest_task` | OC-28A, OC-36F | Disponible | `suggest_next_actions` publica borradores; seleccionar uno no ejecuta la tarea. |
+| `terminal` | OC-22A, OC-37B | Parcial | PTY de procesos confinados iniciados en Jarvis, con entrada, salida, tamaño y cierre. Falta operar una terminal compartida que el dueño abrió por separado. |
+| `theme` | OC-36F | Parcial | Tema del panel en `publish_panel` y apariencia SwiftUI. Cambiar el tema global por herramienta queda pendiente. |
+| `transcripts` | OC-36C | Parcial | `sessions_history` y `sessions_search` sobre texto propio del chat actual. Los logs del proveedor quedan fuera de esta entrada. |
+| `tts` | OC-26B/D, OC-36H | Parcial | Lectura nativa y respuesta hablada en conversación por voz elegida, con motor local y control del dueño. |
+| `update_goal` | OC-36B | Parcial | Coordinación permite cancelar y guiar tareas. El estado del objetivo se deriva de sus ejecuciones y recibos; cambios manuales de estado son un contrato distinto. |
+| `video_generate` | OC-36I | Decisión | A-57. Análisis y reproducción de vídeo ya tienen un recorrido. Falta elegir proveedor de generación. |
+| `view_image` | OC-26D, OC-36H | Disponible | `media_inspect` y previsualización nativa de imágenes adjuntas con huella, selección y aprobación. |
+| `web_fetch` | OC-22C, OC-36H | Disponible | `web_fetch` hace una lectura pública HTTPS aprobada con límites, guardas SSRF y contenido externo marcado. |
+| `web_search` | OC-22C, OC-36H | Parcial | `browser_search` usa el buscador elegido explícitamente, con destino y texto revisados. |
+| `write` | OC-22A, OC-37A | Disponible | `workspace_write` crea o sustituye bytes en una ruta admitida con precondiciones y aprobación. |
+| `x_search` | OC-36A, OC-36H | Decisión | Búsqueda específica de X sin proveedor ni credencial elegidos. |
+
+## Siete IDs de runtime
+
+| ID de referencia | REA | Estado | Entrada de Jarvis y límite |
+| --- | --- | --- | --- |
+| `search` | OC-37A | Disponible | `workspace_grep`, búsqueda literal de contenido en la carpeta admitida. |
+| `find` | OC-37A | Disponible | `workspace_glob`, búsqueda de rutas con patrón y profundidad acotada. |
+| `grep` | OC-37A | Disponible | `workspace_grep` devuelve archivo, línea y fragmento, con opción de mayúsculas; sin ejecutar shell. |
+| `glob` | OC-37A | Disponible | `workspace_glob` admite patrones por segmento y `**` con recorrido confinado. |
+| `tool_search` | OC-37C | Disponible | Busca los nombres que el run tiene ofrecidos y que siguen visibles. Los resultados son descripciones, sin autorización adicional. |
+| `tool_describe` | OC-37C | Disponible | Describe una herramienta elegible con su esquema acotado y su requisito de aprobación. |
+| `structured_output` | OC-37D | Disponible | Sólo para un hijo delegado con esquema. Valida datos, admite un reintento y registra el resultado al cerrar la ejecución. |
+
+## Pruebas asociadas al incremento
+
+- [Búsqueda de workspace](../../tests/test_workspace_discovery.py) y
+  [pruebas de integración de producto](../../tests/test_product_service.py).
+  Comprueban rutas privadas, sustituciones, presupuestos, aislamiento, creación
+  aprobada de una hija y revisión de una habilidad.
+- [Delegación y catálogo](../../tests/test_delegation.py). Comprueba herramientas
+  ocultas, esquema del hijo, reintento y resultado en el recibo.
+- [Citas de memoria](../../tests/test_memory_tools.py). Comprueba la lectura
+  exacta, revisión obsoleta, ámbito ajeno y límite de bytes.
+- [Nodos para el modelo](../../tests/test_device_model_tools.py). Comprueba destino
+  exacto, revocación, aprobación del chat y del nodo, incertidumbre y oferta por IPC.
+- [Cualificación previa de medios](PHASE_A_MEDIA_VISUAL.md#caso-nativo-y),
+  [producto y GitHub](PHASE_A_PRODUCT_COORDINATION.md), y
+  [acceso remoto y nodos](PHASE_A_REMOTE_NODES.md). Conservan sus casos y límites
+  propios. La revisión de una familia amplia requiere verificar los recorridos
+  aplicables que todavía figuran como parciales.

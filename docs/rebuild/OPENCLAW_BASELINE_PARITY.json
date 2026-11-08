@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 59 lotes REA con 252 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia no fue ejecutada.",
+    "rea": "Inventario E### y 75 lotes REA con 319 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia no fue ejecutada.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -45,7 +45,7 @@
       "Contratos declarados y rutas UI no acreditan disponibilidad ni funcionamiento real.",
       "No se ejecutó OpenClaw ni se leyó configuración/cuenta del dueño."
     ],
-    "current_jarvis_state": "A-21 y A-23 cualificadas con límites. Z5 acreditó la PR real y J6 el aislamiento de dos chats en la app corregida con Codex real. El incremento de acceso remoto, superficies, nodos y conectores añade A-04, A-37, A-51 a A-53 y A-80 al alcance implementado. Los seis conservan pendientes de equivalencia productiva. Ver PHASE_A_REMOTE_NODES.md y los registros específicos."
+    "current_jarvis_state": "A-21 y A-23 cualificadas con límites. Z5 acreditó la PR real y J6 el aislamiento de dos chats en la app corregida con Codex real. El incremento de acceso remoto, superficies, nodos y conectores añade A-04, A-37, A-51 a A-53 y A-80 al alcance implementado. Los seis conservan pendientes de equivalencia productiva. Ver PHASE_A_REMOTE_NODES.md y los registros específicos. El cruce de los 74 IDs y las entradas añadidas se registra en OPENCLAW_TOOL_CROSSWALK.md."
   },
   "status_vocabulary": {
     "no_implementado": "Sin evidencia productiva propia de cierre.",
@@ -518,6 +518,10 @@
         {
           "progress_id": "P-WEB-FETCH",
           "scope": "Avance parcial y límites en PHASE_A_CHANNELS_VOICE_WEB.md; cualificación final integrada y recorrido real pendientes. No cierra la capacidad."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Búsqueda y descripción sobre la oferta efectiva de cada ejecución. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md."
         }
       ],
       "acceptance": {
@@ -674,6 +678,10 @@
         {
           "progress_id": "P-PRODUCT-COORDINATION",
           "scope": "Agrupación/fijado CAS, catálogo filtrado y organización nativa con generación cero observados; sesiones durables/temporales mantienen su contrato histórico. Familia amplia parcial."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Creación aprobada y catálogo de hijas acotado a la sesión activa. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md."
         }
       ],
       "acceptance": {
@@ -714,6 +722,10 @@
         {
           "progress_id": "P-STATE",
           "scope": "Ver avance parcial; no cierra la capacidad."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Historial paginado y búsqueda de texto del chat actual sin exponer hijos o hermanos. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md."
         }
       ],
       "acceptance": {
@@ -831,6 +843,10 @@
         {
           "progress_id": "P-PRODUCT-COORDINATION",
           "scope": "J5 observó el cambio de A a B con Codex oficial activo, B vacío y con sus avisos apagados durante la pregunta de A. Una respuesta ligada a A completó la ejecución; B siguió vacío y el resultado final se vio en A. J6 confirmó el recorrido en la app exacta del commit corregido con CI remota aprobada. Evidencia en qa/product-background-native-20261107-j5/SNAPSHOT.json y qa/product-background-native-20261107-j6/SNAPSHOT.json."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Retirada de la tarjeta de sugerencias del run por ID y revisión exactos. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md."
         }
       ],
       "acceptance": {
@@ -881,6 +897,10 @@
         {
           "progress_id": "P-PRODUCT-COORDINATION",
           "scope": "Workspaces físicos por sesión y callbacks paralelos con contexto/cliente/agente/generación; cambio de ruta revoca membresía y claims antiguos. No completa todas las políticas multiagente/plataforma."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Cambio de instrucciones del agente activo con revisión exacta y aprobación nueva. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md."
         }
       ],
       "acceptance": {
@@ -939,6 +959,10 @@
         {
           "progress_id": "P-PRODUCT-COORDINATION",
           "scope": "Reservas padre/hijos, presupuesto inclusivo, cancelación y conciliación con uso/coste desconocido conservados. Los recibos de clientes cubren el alcance elegido; no swarm distribuido ni tope de facturación del proveedor."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Colector de resultados con esquema por tarea delegada, validación y recibo. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md."
         }
       ],
       "acceptance": {
@@ -1233,6 +1257,10 @@
         {
           "progress_id": "P-MAC-PATCH-PTY",
           "scope": "Implementación propia y pruebas de componentes del bloque Mac/navegador; GUI/TCC y gates globales se registran separadamente. No cierra la familia amplia."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Búsqueda acotada de archivos y contenido dentro del workspace de la sesión. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md."
         }
       ],
       "acceptance": {
@@ -1657,6 +1685,10 @@
         {
           "progress_id": "P-MCP-EXTENSIONS",
           "scope": "El incremento elegido MCP/extensiones está cualificado con CI remota y recorridos nativos trazables; Ver PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json. Mantiene implementación parcial y cierre amplio pendiente."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Búsqueda y lectura de habilidades activas por ID y huella del agente actual. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md."
         }
       ],
       "acceptance": {
@@ -1687,6 +1719,10 @@
         {
           "progress_id": "P-MCP-EXTENSIONS",
           "scope": "El incremento elegido MCP/extensiones está cualificado con CI remota y recorridos nativos trazables; Ver PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json. Mantiene implementación parcial y cierre amplio pendiente."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Edición aprobada de manifiestos activos sin cambiar sus recursos. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md."
         }
       ],
       "acceptance": {
@@ -1875,6 +1911,10 @@
         {
           "progress_id": "P-REMOTE-NODES",
           "scope": "Registro Ed25519, emparejamiento y revocación con revisión, capacidades e invocación con recibo. Falta un recorrido físico remoto."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Catálogo, destino exacto y aviso desde el modelo con aprobación local del nodo. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md."
         }
       ],
       "acceptance": {
@@ -15907,8 +15947,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 59,
-      "unique_typescript_paths_in_completed_batches": 250,
+      "static_batches": 76,
+      "unique_typescript_paths_in_completed_batches": 320,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -15971,10 +16011,27 @@
         "OC-34A",
         "OC-34B",
         "OC-35A",
-        "OC-35B"
+        "OC-35B",
+        "OC-36A",
+        "OC-36B",
+        "OC-36C",
+        "OC-36D",
+        "OC-36E",
+        "OC-36F",
+        "OC-36G",
+        "OC-36H",
+        "OC-36I",
+        "OC-37A",
+        "OC-37B",
+        "OC-37C",
+        "OC-37D",
+        "OC-37E",
+        "OC-37F",
+        "OC-37G",
+        "OC-37H"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 252,
+      "unique_ts_js_paths_in_completed_batches": 322,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -16061,7 +16118,19 @@
     "product_coordination_os_notification_click_verified": true,
     "latest_ci_commit": "67fbd6b0438c01ed8327452bcd72c101e4693273",
     "latest_ci_run": 42223362660,
-    "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md"
+    "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
+    "tool_crosswalk": {
+      "file": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
+      "reference_core_ids": 67,
+      "reference_runtime_ids": 7,
+      "row_status_counts": {
+        "Disponible": 36,
+        "Parcial": 31,
+        "Decisión": 6,
+        "Aplazada": 1
+      },
+      "reference_runtime_executed": false
+    }
   },
   "target_decisions": {
     "date": "2026-10-24",

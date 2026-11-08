@@ -29,7 +29,12 @@ from jarvis_core.runtime import (
     ToolResult,
 )
 from jarvis_core.state import SessionRef, StateError
-from jarvis_core.tools import ToolSpec, check_tool_authority
+from jarvis_core.structured_output import (
+    OutputCollector,
+    StructuredOutputTool,
+    checked_output_schema,
+)
+from jarvis_core.tools import ToolError, ToolSpec, check_tool_authority
 
 _TERMINAL = frozenset({"completed", "failed", "cancelled", "interrupted"})
 _BASE = {"session_id", "temporary", "parent_run_id", "goal_id"}
@@ -110,10 +115,12 @@ class _Goal:
 class DelegationTools:
     def __init__(self, service):
         self.service = service
+        self.structured = StructuredOutputTool(service)
 
     def definitions(self):
         return (ToolDefinition("agents_available", self.validate_available, self.available),
-                ToolDefinition("agents_delegate", self.validate, self.execute, True))
+                ToolDefinition("agents_delegate", self.validate, self.execute, True),
+                self.structured.definition())
 
     @staticmethod
     def validate_available(arguments):
@@ -156,10 +163,12 @@ class DelegationTools:
                         "agent_id": {"type": "string", "maxLength": 64},
                         "expected_revision": {"type": "integer", "minimum": 1},
                         "message": {"type": "string", "maxLength": 8000},
-                        "max_steps": {"type": "integer", "minimum": 1, "maximum": 32}},
+                        "max_steps": {"type": "integer", "minimum": 1, "maximum": 32},
+                        "output_schema": {"type": "object",
+                                          "description": "Esquema JSON del resultado del hijo."}},
                         "required": ["agent_id", "expected_revision", "message", "max_steps"],
                         "additionalProperties": False}}},
-             "required": sorted(_SPEC), "additionalProperties": False}),)
+             "required": sorted(_SPEC), "additionalProperties": False}), self.structured.spec())
 
     async def execute(self, arguments, cancellation):
         service = self.service
@@ -201,8 +210,8 @@ def _validated_spec(value):
         raise RpcError(-32602, "Elige entre una y cuatro tareas delegadas.")
     rows = []
     for child in children:
-        _params(child, {"agent_id", "expected_revision", "message", "max_steps"},
-                {"agent_id", "expected_revision", "message", "max_steps"})
+        required = {"agent_id", "expected_revision", "message", "max_steps"}
+        _params(child, required | {"output_schema"}, required)
         agent = child["agent_id"]
         if not isinstance(agent, str) or re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", agent) is None:
             raise RpcError(-32602, "El agente delegado no es válido.")
@@ -210,6 +219,13 @@ def _validated_spec(value):
                      "expected_revision": _integer(child["expected_revision"], 1, 2**52 - 1),
                      "message": _text(child["message"], 8000),
                      "max_steps": _integer(child["max_steps"], 1, 32)})
+        if "output_schema" in child:
+            try:
+                rows[-1]["output_schema"] = checked_output_schema(child["output_schema"])
+            except ToolError:
+                raise RpcError(
+                    -32602, "El esquema de resultado de la tarea no es válido."
+                ) from None
     if sum(row["max_steps"] for row in rows) > maximum:
         raise RpcError(-32602, "Las tareas exceden el presupuesto total de pasos.")
     return {"objective": objective, "max_steps": maximum,
@@ -381,6 +397,9 @@ class DelegationAPI:
                 tool_token = self._run_offered_tools.set(tuple(
                     spec["name"] for spec in self.catalog.specs()
                     if spec["name"] != "agents_delegate"))
+                collectors = self.delegation_tools.structured.collectors
+                if "output_schema" in row:
+                    collectors[link["run_id"]] = OutputCollector(row["output_schema"])
                 self._delegated_child_runs.add(link["run_id"])
                 try:
                     await self.start_run({"session_id": child.ref.session_id,
@@ -390,6 +409,8 @@ class DelegationAPI:
                 finally:
                     self._run_budget.reset(budget_token)
                     self._run_offered_tools.reset(tool_token)
+                    if link["run_id"] not in self._handles:
+                        collectors.pop(link["run_id"], None)
                 goal.changed.set()
             await self._wait_children(goal, deadline)
             snapshot = self._goal_snapshot(goal.ref, goal.parent_run_id, goal.goal_id)
@@ -497,6 +518,8 @@ class DelegationAPI:
                 | {"status": run["status"], "outcome": outcome,
                    "phase": handle.phase.value if handle else "settled",
                    "settled": run["status"] in _TERMINAL} | _bounded_report(run))
+            if run.get("structured_output") is not None:
+                children[-1]["structured_output"] = run["structured_output"]
             if run["status"] == "interrupted":
                 children[-1]["unknown_effects"] = True
         result = {"goal_id": goal_id, "parent_session_id": ref.session_id,

@@ -20,22 +20,8 @@ from jarvis_core.mcp import LEGACY_VERSION, MODERN_VERSION
 from jarvis_core.protocol import LocalRpcClient, RpcError
 from jarvis_core.service import JarvisService
 
-BASE_TOOL_NAMES = {
+BUILTIN_MCP_TOOL_NAMES = {
     "mcp_catalog", "mcp_resource_read", "mcp_prompt_get", "mcp_resource_template_read",
-    "memory_recall", "memory_store", "memory_forget", "web_fetch",
-    "media_list", "media_inspect",
-    "agents_available", "agents_delegate", "workspace_list", "workspace_read",
-    "workspace_write", "workspace_edit", "workspace_mkdir", "process_run",
-    "process_poll", "process_send", "process_stop",
-    "workspace_patch", "process_resize", "process_signal",
-    "desktop_resolve", "desktop_windows", "desktop_observe", "desktop_action",
-    "browser_open", "browser_attach", "browser_observe", "browser_action",
-    "browser_navigate", "browser_history", "browser_close", "browser_search", "browser_download",
-    "request_user_input", "report_progress", "report_presence", "suggest_next_actions",
-    "publish_panel", "agent_directory", "agent_inbox", "agent_message_send",
-    "project_list", "project_register", "project_inspect", "project_log", "project_worktrees",
-    "project_operation", "github_connection", "github_pull_request", "github_publish",
-    "github_repository_review",
 }
 
 SERVER = r"""
@@ -420,7 +406,9 @@ async def test_remote_disconnect_after_dispatch_stays_unknown_and_is_never_repla
     following = (await client.call("runs.start", {**ref, "message": "siguiente"}))["run_id"]
     assert (await completed(client, ref, following))["status"] == "completed"
     assert len(peer.calls) == 2
-    assert {row["name"] for row in peer.calls[-1][1]["tool_specs"]} == BASE_TOOL_NAMES
+    offered = {row["name"] for row in peer.calls[-1][1]["tool_specs"]}
+    assert {tool for tool in offered if tool.startswith("mcp_")} == BUILTIN_MCP_TOOL_NAMES
+    assert {"workspace_read", "workspace_glob", "workspace_grep"} <= offered
     assert peer.calls[-1][1]["thread_id"] is None and peer.calls[-1][1]["history"] == []
     assert len([item for item in wire(root) if item["method"] == "tools/call"]) == 1
     assert (
@@ -451,7 +439,9 @@ async def test_catalog_change_during_approval_prevents_dispatch_and_refreshes_ne
     assert not [item for item in wire(root) if item["method"] == "tools/call"]
     following = (await client.call("runs.start", {**ref, "message": "siguiente"}))["run_id"]
     assert (await completed(client, ref, following))["status"] == "completed"
-    assert {row["name"] for row in peer.calls[-1][1]["tool_specs"]} == BASE_TOOL_NAMES
+    offered = {row["name"] for row in peer.calls[-1][1]["tool_specs"]}
+    assert {tool for tool in offered if tool.startswith("mcp_")} == BUILTIN_MCP_TOOL_NAMES
+    assert {"workspace_read", "workspace_glob", "workspace_grep"} <= offered
     assert not [
         item
         for item in (await client.call("tools.list"))["tools"]

@@ -709,19 +709,21 @@ class SkillsStore:
         expected_revision: int,
         expected_sha256: str,
         assert_current=lambda: None,
+        preserve_resources: bool = False,
     ) -> SkillRecord:
-        _parse(text)
+        resources = _parse(text)[3]
         digest = hashlib.sha256(text.encode()).hexdigest()
 
         def apply(value, row):
             if row["text"] != text:
+                if preserve_resources and set(resources) != set(_parse(row["text"])[3]):
+                    raise SkillError("skill_resource_change_requires_owner_editor")
                 if any(
                     key != skill_id and item["agent_id"] == agent_id and item["sha256"] == digest
                     for key, item in value["skills"].items()
                 ):
                     raise SkillError("skill_already_imported")
                 self._remember(row)
-                resources = _parse(text)[3]
                 row["files"] = {key: value for key, value in row["files"].items()
                                 if key in resources}
                 row.update(

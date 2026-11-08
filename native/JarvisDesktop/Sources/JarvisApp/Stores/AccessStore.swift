@@ -167,6 +167,11 @@ final class AccessStore {
         return detail
     }
 
+    static func requiresFreshApproval(_ name: String) -> Bool {
+        ["telegram_send_attachment", "node_notify", "sessions_create",
+         "personal_instructions", "skill_workshop"].contains(name)
+    }
+
     func decide(_ operation: ApprovalOperation, allow: Bool, remember: String = "operation") async {
         guard context == operation.scope, !decidingIDs.contains(operation.id) else { return }
         if allow && ["media_inspect", "telegram_send_attachment"].contains(operation.toolName) {
@@ -176,7 +181,7 @@ final class AccessStore {
             }
             mediaApprovalDetails[operation.id] = detail
         }
-        if operation.toolName == "telegram_send_attachment" && remember != "operation" { return }
+        if Self.requiresFreshApproval(operation.toolName) && remember != "operation" { return }
         guard approvals.contains(operation) else {
             errorMessage = "La solicitud cambió o ya no está pendiente. No se envió la decisión."
             return

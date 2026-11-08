@@ -49,9 +49,8 @@ class AutomationAPI:
         }
 
     def _decide_remembered(self, operation, view):
-        if operation.tool_name == "telegram_send_attachment":
-            # Its destination belongs to the live incoming message, rather than
-            # model arguments; an old argument rule cannot authorize a new send.
+        if self._fresh_approval_required(operation.tool_name):
+            # Live destinations and persistent settings require a fresh review.
             return
         context = self._permission_context(operation)
         if context is None:

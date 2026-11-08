@@ -1,6 +1,7 @@
 """Actual local memory adapters with synthetic approval decisions and private SQLite."""
 
 import asyncio
+import hashlib
 import json
 from contextvars import ContextVar
 from dataclasses import asdict, replace
@@ -54,6 +55,11 @@ async def test_authorized_memory_create_recall_citation_update_and_delete(bundle
     hit = found["hits"][0]
     citation = Citation(**hit["citation"])
     assert memory.resolve_citation(scopes[0], citation) == hit["excerpt"]
+    resolved = await invoke(bundle, "memory_get", {"citation": hit["citation"]})
+    assert resolved.succeeded and resolved.verified and not authority.list_pending()
+    assert json.loads(resolved.output) == {
+        "excerpt": hit["excerpt"], "verified": True, "external_source_verified": False,
+    }
     updated = await invoke(bundle, "memory_store", {
         "key": "control", "text": "LIMÓN sintético", "expected_revision": 1,
         "source_uri": "manual://updated",
@@ -61,9 +67,57 @@ async def test_authorized_memory_create_recall_citation_update_and_delete(bundle
     assert updated.verified and json.loads(updated.output)["revision"] == 2
     with pytest.raises(MemoryError, match="stale_citation"):
         memory.resolve_citation(scopes[0], citation)
+    stale = await invoke(bundle, "memory_get", {"citation": hit["citation"]})
+    assert not stale.succeeded and stale.error == "stale_citation" and not stale.output
     deleted = await invoke(bundle, "memory_forget", {"key": "control", "expected_revision": 2})
     assert deleted.succeeded and deleted.verified and json.loads(deleted.output)["deleted"]
     assert memory.list_documents(scopes[0]) == ()
+    await authority.close()
+
+
+async def test_memory_get_rejects_foreign_scope_and_arbitrary_path(bundle):
+    memory, scopes, _, authority, _, _ = bundle
+    memory.upsert(scopes[0], "note", "NARANJA sintética", source_uri="jarvis://test")
+    hit = memory.search(scopes[0], "naranja").hits[0]
+    citation = asdict(hit.citation)
+    for arguments in ({"path": "note"}, {"citation": {**citation, "scope": "workspace"}}):
+        invalid = await invoke(bundle, "memory_get", arguments)
+        assert invalid.error == "invalid_tool_arguments" and not invalid.output
+    scopes[0] = MemoryScope("jarvis", "foreign-workspace")
+    foreign = await invoke(bundle, "memory_get", {"citation": citation})
+    assert not foreign.succeeded and foreign.error == "stale_citation" and not foreign.output
+    assert not authority.list_pending()
+    await authority.close()
+
+
+async def test_memory_get_rejects_valid_hash_for_an_oversized_range(bundle):
+    memory, scopes, _, authority, _, _ = bundle
+    text = "NARANJA " * 120
+    raw = text.encode()
+    memory.upsert(scopes[0], "note", text, source_uri="jarvis://test")
+    hit = memory.search(scopes[0], "naranja").hits[0]
+    oversized = replace(hit.citation, start_byte=0, end_byte=len(raw),
+                        excerpt_sha256=hashlib.sha256(raw).hexdigest())
+    assert memory.resolve_citation(scopes[0], oversized) == text
+    rejected = await invoke(bundle, "memory_get", {"citation": asdict(oversized)})
+    assert rejected.error == "invalid_citation" and not rejected.output
+    await authority.close()
+
+
+async def test_memory_get_withholds_result_when_generation_changes(bundle, monkeypatch):
+    memory, scopes, _, authority, _, _ = bundle
+    memory.upsert(scopes[0], "note", "NARANJA sintética", source_uri="jarvis://test")
+    hit = memory.search(scopes[0], "naranja").hits[0]
+    resolve = memory.resolve_citation
+
+    def resolve_then_change(scope, citation):
+        excerpt = resolve(scope, citation)
+        memory.upsert(scope, "another", "nueva revisión", source_uri="jarvis://test")
+        return excerpt
+
+    monkeypatch.setattr(memory, "resolve_citation", resolve_then_change)
+    changed = await invoke(bundle, "memory_get", {"citation": asdict(hit.citation)})
+    assert changed.error == "memory_context_changed" and not changed.output
     await authority.close()
 
 

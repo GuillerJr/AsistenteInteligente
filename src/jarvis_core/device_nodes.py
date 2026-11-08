@@ -57,6 +57,7 @@ _TERMINAL = frozenset({"reported", "denied", "failed", "unknown", "expired",
                        "cancelled", "revoked"})
 _DISPATCH = frozenset({"invoke", "queue"})
 _PAIR = frozenset({"pair", "reject"})
+_MODEL_NOTIFY_SECONDS = 75
 
 
 class DeviceNodeStore:
@@ -73,6 +74,7 @@ class DeviceNodeStore:
         self._pairings = {}
         self._reviews = {}
         self._presence = {}
+        self._model_work_guards = {}
         self._pending_cleanup = None
         self.document = PrivateJsonDocument(
             self.directory, "device_nodes.json",
@@ -146,16 +148,21 @@ class DeviceNodeStore:
             session_list(row["sessions"])
         for work_id, row in value["work"].items():
             hex_value(work_id, 32)
+            model_work = (("model_guard_required",) if isinstance(row, dict)
+                          and "model_guard_required" in row else ())
             exact(row, "node_id", "owner_id", "request_id", "request_digest", "session_id",
                   "session_digest", "command", "arguments", "write_meta", "created_at",
                   "expires_at", "status", "percent", "result", "claim_hash", "server_id",
                   "settled_at", "authorized", "receipt_digest", "invoke_presence",
-                  "claim_presence", "claim_ingress")
+                  "claim_presence", "claim_ingress", *model_work)
             if (hex_value(row["node_id"], 64) not in value["nodes"]
                     or not isinstance(row["command"], str) or row["command"] not in COMMANDS
                     or not isinstance(row["status"], str)
                     or row["status"] not in _ACTIVE | _TERMINAL
-                    or type(row["authorized"]) is not bool):
+                    or type(row["authorized"]) is not bool
+                    or (model_work and (row["model_guard_required"] is not True
+                                        or row["command"] != "notification.show"
+                                        or row["invoke_presence"] is None))):
                 raise DeviceNodeError("node_registry_invalid")
             hex_value(row["owner_id"], 64)
             hex_value(row["request_digest"], 64)
@@ -329,6 +336,86 @@ class DeviceNodeStore:
                 return self._decide(owner_id, params)
             state, now = self._snapshot()
             return self._owner_query(state, now, owner_id, method, params)
+
+    def _model_destination(self, node_id, presence, hosted):
+        return digest_json([self.binding, self.server_id, node_id,
+                            presence["connection_id"], hosted])
+
+    def model_notification_targets(self, owner_id, node_id):
+        """Return opaque live destination references, without node session labels."""
+        self._owner(owner_id)
+        hex_value(node_id, 64)
+        with self._lock:
+            state, _ = self._snapshot()
+            node = self._node(state, node_id)
+            presence = self._online(node_id)
+            if presence is None or "notification.show" not in presence["capabilities"]:
+                return []
+            return [
+                {"node_session_id": row["id"],
+                 "target": self._model_destination(node_id, presence, row)}
+                for row in presence["sessions"]
+                if row == self._session(node["sessions"], row["id"])
+            ]
+
+    def submit_model_notification(self, owner_id, *, node_id, node_session_id, target,
+                                  operation_id, title, body, assert_current):
+        """Publish only work backed by a live one-shot tool approval."""
+        args = self._action_args("invoke", {
+            "node_id": node_id, "session_id": node_session_id, "command": "notification.show",
+            "arguments": {"title": title, "body": body}, "request_id": hex_value(operation_id, 32),
+            "ttl_seconds": _MODEL_NOTIFY_SECONDS,
+        })
+        hex_value(target, 64)
+
+        def check_destination():
+            assert_current()
+            self._owner(owner_id)
+            presence = self._require_available(node_id, command="notification.show")
+            hosted = self._session(presence["sessions"], node_session_id)
+            if hosted is None or not hmac.compare_digest(
+                self._model_destination(node_id, presence, hosted), target
+            ):
+                raise DeviceNodeError("node_model_target_changed")
+
+        def publish(state, now):
+            check_destination()
+            self._review_details(state, owner_id, "invoke", args)
+            if any(row["owner_id"] == owner_id and row["request_id"] == operation_id
+                   for row in state["work"].values()):
+                raise DeviceNodeError("node_request_conflict")
+            receipt = self._apply(state, now, owner_id, "invoke", args)
+            state["work"][receipt["work_id"]]["model_guard_required"] = True
+            return receipt
+
+        with self._lock:
+            receipt = self._transaction(publish, before_publish=lambda _: check_destination())
+            self._model_work_guards[receipt["work_id"]] = check_destination
+            return receipt
+
+    def close_model_notification(self, work_id):
+        """Withdraw the live tool guard, settling only its own pending work."""
+        with self._lock:
+            if self._model_work_guards.pop(work_id, None) is None:
+                raise DeviceNodeError("node_model_work_missing")
+
+            def settle(state, now):
+                row = state["work"].get(work_id)
+                if row is None or not row.get("model_guard_required"):
+                    raise DeviceNodeError("node_model_work_missing")
+                if row["status"] in _ACTIVE:
+                    status = "unknown" if row["status"] == "dispatching" else "cancelled"
+                    self._settle(row, status, now)
+                return self._work_view(work_id, row)
+
+            return self._transaction(settle)
+
+    def _model_guard(self, work_id, row):
+        if row.get("model_guard_required"):
+            guard = self._model_work_guards.get(work_id)
+            if guard is None:
+                raise DeviceNodeError("node_model_authority_stale")
+            guard()
 
     def _owner_query(self, state, now, owner_id, method, params):
         self._owner(owner_id)
@@ -571,7 +658,8 @@ class DeviceNodeStore:
                 if not publication:
                     return
                 if body["method"] == "authorize":
-                    self._authorize_dispatch(publication["row"], node_id, ingress)
+                    self._authorize_dispatch(publication["work_id"], publication["row"],
+                                             node_id, ingress)
                 else:
                     self._owner(publication["row"]["owner_id"])
                     if self._now() >= publication["row"]["expires_at"]:
@@ -712,6 +800,11 @@ class DeviceNodeStore:
                     raise
                 self._settle(row, "revoked", now)
                 continue
+            try:
+                self._model_guard(work_id, row)
+            except DeviceNodeError:
+                self._settle(row, "cancelled", now)
+                continue
             claim = secrets.token_hex(32)
             work.append({
                 key: row[key] for key in ("node_id", "session_id", "command", "arguments",
@@ -723,7 +816,7 @@ class DeviceNodeStore:
             break
         return {"work": work}
 
-    def _authorize_dispatch(self, row, node_id, ingress):
+    def _authorize_dispatch(self, work_id, row, node_id, ingress):
         self._owner(row["owner_id"])
         if not row["created_at"] <= self._now() < row["expires_at"]:
             raise DeviceNodeError("node_claim_expired")
@@ -731,6 +824,7 @@ class DeviceNodeStore:
                                            row["session_digest"], ingress=ingress)
         if row["claim_presence"] != presence["connection_id"]:
             raise DeviceNodeError("node_claim_invalid")
+        self._model_guard(work_id, row)
 
     def _work_response(self, state, now, node_id, method, params, publication, ingress):
         extra = {"authorize": (), "progress": ("percent",),
@@ -747,8 +841,9 @@ class DeviceNodeStore:
         if method == "authorize":
             if row["status"] != "claimed":
                 raise DeviceNodeError("node_claim_invalid")
-            self._authorize_dispatch(row, node_id, ingress)
+            self._authorize_dispatch(work_id, row, node_id, ingress)
             publication["row"] = row
+            publication["work_id"] = work_id
             row.update(status="dispatching", authorized=True)
             return {"authorized": True, "expires_at": row["expires_at"]}
         if method == "progress":

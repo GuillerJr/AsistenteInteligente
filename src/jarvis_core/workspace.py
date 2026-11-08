@@ -1,8 +1,8 @@
 """Own descriptor-based tools for one explicitly selected local workspace.
 
-No shell, recursive discovery, credential/history import or path outside the
-selected directory is provided. Descriptor walks reject symlinks and hardlinked
-files. Replacement is atomic and its result independently reread and hashed.
+Discovery is bounded to the selected directory. Descriptor walks reject
+private paths, symlinks and hardlinked files. Replacement is atomic and its
+result is independently reread and hashed.
 The optimistic version check detects changes observed before replacement; an OS
 sandbox is still required before claiming protection from hostile same-uid code.
 """
@@ -89,13 +89,16 @@ class WorkspaceTools:
         if info.st_uid != os.getuid() or info.st_mode & 0o022:
             raise WorkspaceError("unsafe_workspace_permissions")
         self._identity = info.st_dev, info.st_ino
+        from .workspace_discovery import WorkspaceDiscovery
+
+        self._discovery = WorkspaceDiscovery(self)
         self._definitions = tuple(ToolDefinition(
             name, lambda arguments, name=name: self._validate(name, arguments),
             lambda arguments, cancellation, name=name: self._execute(name, arguments, cancellation),
             requires_confirmation=name in {"workspace_write", "workspace_edit", "workspace_mkdir",
                                            "workspace_patch"},
         ) for name in ("workspace_list", "workspace_read", "workspace_write", "workspace_edit",
-                       "workspace_mkdir", "workspace_patch"))
+                       "workspace_mkdir", "workspace_patch")) + self._discovery.definitions()
 
     @property
     def root(self) -> Path:
@@ -143,7 +146,8 @@ class WorkspaceTools:
             if (original.st_dev, original.st_ino) != (current.st_dev, current.st_ino):
                 raise WorkspaceError("workspace_parent_changed")
 
-    def _read(self, parent: int, name: str, *, limit: int | None = None
+    def _read(self, parent: int, name: str, *, limit: int | None = None,
+              expected: tuple | None = None
               ) -> tuple[bytes, os.stat_result]:
         limit = self.max_file_bytes if limit is None else limit
         if type(limit) is not int or not 1 <= limit <= 65536:
@@ -154,6 +158,8 @@ class WorkspaceTools:
             if (not stat.S_ISREG(before.st_mode) or before.st_uid != os.getuid()
                     or before.st_nlink != 1):
                 raise WorkspaceError("workspace_unsafe_file")
+            if expected is not None and _fingerprint(before) != expected:
+                raise WorkspaceError("workspace_file_changed")
             if before.st_size > limit:
                 raise WorkspaceError("workspace_file_limit")
             chunks, size = [], 0
@@ -455,10 +461,11 @@ class WorkspaceTools:
                                   "additionalProperties": {"type": ["string", "null"]}}},
              ["patch", "expected_sha256"]),
         ]
-        return tuple(ToolSpec(name, description, {"type": "object", "properties": properties,
-                                                  "required": required,
-                                                  "additionalProperties": False})
-                     for name, description, properties, required in values)
+        workspace_specs = tuple(ToolSpec(name, description, {
+            "type": "object", "properties": properties, "required": required,
+            "additionalProperties": False,
+        }) for name, description, properties, required in values)
+        return workspace_specs + self._discovery.specs()
 
 
 class _Uncertain(WorkspaceError):

@@ -7404,6 +7404,903 @@
       "execution_observed": false,
       "coverage": "Selected inert TypeScript only; imports and runtime remain incomplete.",
       "semantic_unknowns": 1074
+    },
+    {
+      "source_paths": [
+        "src/agents/tool-catalog.ts",
+        "src/agents/openclaw-tools.ts",
+        "src/agents/tool-policy.ts",
+        "src/agents/embedded-agent-runner/run/attempt-tool-catalog.ts"
+      ],
+      "partition_sha256": "994a3ed0fa2d0f3190b9156d43e530e1ecf250e9bcd221192c075bc00cf650ce",
+      "parent_evidence_id": "ev_fc920bcc32dcff8eaa6d35e493ab9f113039f163f3845649598513b22f36807c",
+      "summary_evidence_id": "ev_2868c960da8e298110409a9817ffd128584f389b8ca34dd458146c0a3d59aab0",
+      "statistics": {
+        "relevant_files": 29,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 72771,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 4,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 7450,
+        "findings": 290,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "unknowns": [
+        "1021 semantic graph unknowns remain in the parent Evidence.",
+        "25 application graph unknowns remain in the parent Evidence."
+      ],
+      "id": "OC-36A",
+      "topic": "Catálogo literal, selección efectiva y política",
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript, partial static graph. No reference runtime executed.",
+      "source_files": [
+        {
+          "path": "src/agents/tool-catalog.ts",
+          "bytes": 15863,
+          "sha256": "70385d1318494e6204ab484ef9d236c46a368e8374bfe7eefbd4872564edfebe"
+        },
+        {
+          "path": "src/agents/openclaw-tools.ts",
+          "bytes": 30104,
+          "sha256": "f53c36ccebc15fa604bfb75f5281821a01c1c721c1c928c0002e1bb72ac80e10"
+        },
+        {
+          "path": "src/agents/tool-policy.ts",
+          "bytes": 10401,
+          "sha256": "9a97a0c8661a29ed4a8b3c5d94bea78f4ec9b42534429eddaf64f7dde4ef047b"
+        },
+        {
+          "path": "src/agents/embedded-agent-runner/run/attempt-tool-catalog.ts",
+          "bytes": 16403,
+          "sha256": "ce4c86d15ad3a9049508cc8d7e5a403c2cb10e6ecc8ea6bf2b78aaa38f05b892"
+        }
+      ]
+    },
+    {
+      "source_paths": [
+        "src/agents/tools/agents-list-tool.ts",
+        "src/agents/tools/agents-wait-tool.ts",
+        "src/agents/tools/openclaw-delegate-tool.ts",
+        "src/agents/tools/subagents-tool.ts",
+        "src/agents/tools/goal-tools.ts"
+      ],
+      "partition_sha256": "994a3ed0fa2d0f3190b9156d43e530e1ecf250e9bcd221192c075bc00cf650ce",
+      "parent_evidence_id": "ev_b5d7876fbc3c697cde6954dedc46618f54be5c5bf2709b20512d884cc98dc61c",
+      "summary_evidence_id": "ev_5475240454a5b4a32057a77ddf2155ad2d7a60d403d2b95e2b2637c87771cd8d",
+      "statistics": {
+        "relevant_files": 29,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 53649,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 5,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 6195,
+        "findings": 206,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "unknowns": [
+        "1298 semantic graph unknowns remain in the parent Evidence.",
+        "24 application graph unknowns remain in the parent Evidence."
+      ],
+      "id": "OC-36B",
+      "topic": "Perfiles, espera, delegación y objetivos",
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript, partial static graph. No reference runtime executed.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/agents-list-tool.ts",
+          "bytes": 4467,
+          "sha256": "12eff0e599f0ad61994dd2538ecc91e66dcbec687159d50a204b2970bb7b01c0"
+        },
+        {
+          "path": "src/agents/tools/agents-wait-tool.ts",
+          "bytes": 18218,
+          "sha256": "65ec98e51030ad6125a7a5602d0eac342af5d01d0d4787c082b0e07355abf42a"
+        },
+        {
+          "path": "src/agents/tools/openclaw-delegate-tool.ts",
+          "bytes": 7236,
+          "sha256": "4ad85d212e7a1385caaadeaa56370e6f580017acfb270c7e2fffde81ce4cf3d1"
+        },
+        {
+          "path": "src/agents/tools/subagents-tool.ts",
+          "bytes": 17519,
+          "sha256": "3a568b23efd21c93302e88e238433e80a8dc432e1de75c29f922ab849694b44f"
+        },
+        {
+          "path": "src/agents/tools/goal-tools.ts",
+          "bytes": 6209,
+          "sha256": "263eb4e0992c2d4ceae6932d440d1565f2ac0a2748be5e1d308843db4c3e1963"
+        }
+      ]
+    },
+    {
+      "source_paths": [
+        "src/agents/tools/sessions-list-tool.ts",
+        "src/agents/tools/sessions-history-tool.ts",
+        "src/agents/tools/sessions-search-tool.ts",
+        "src/agents/tools/session-status-tool.ts",
+        "src/agents/tools/transcripts-tool.ts"
+      ],
+      "partition_sha256": "994a3ed0fa2d0f3190b9156d43e530e1ecf250e9bcd221192c075bc00cf650ce",
+      "parent_evidence_id": "ev_1fb3b555625fdecc07cec2f33b9dc4139495cc31ae3b4051361d14a4fc7e63c7",
+      "summary_evidence_id": "ev_2b411da7632a22895d681099428806300b262c1b7b461783c94df0170c392f5b",
+      "statistics": {
+        "relevant_files": 29,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 117129,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 5,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 13250,
+        "findings": 328,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "unknowns": [
+        "1407 semantic graph unknowns remain in the parent Evidence.",
+        "24 application graph unknowns remain in the parent Evidence."
+      ],
+      "id": "OC-36C",
+      "topic": "Visibilidad de sesiones, historial, búsqueda y transcripciones",
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript, partial static graph. No reference runtime executed.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/sessions-list-tool.ts",
+          "bytes": 28627,
+          "sha256": "d6e6b35a6b989252b02ae9a1702490e189201defed2eb2bd733f4a157b84e912"
+        },
+        {
+          "path": "src/agents/tools/sessions-history-tool.ts",
+          "bytes": 20011,
+          "sha256": "5aff0226abafbda9d752fe30a07e6d9009dfeb23b5085241ce99e2b442a27290"
+        },
+        {
+          "path": "src/agents/tools/sessions-search-tool.ts",
+          "bytes": 22103,
+          "sha256": "e940b74b0f3ea60f34749af293e82f5ddb370097d24419c6366b1afbb1927804"
+        },
+        {
+          "path": "src/agents/tools/session-status-tool.ts",
+          "bytes": 30630,
+          "sha256": "bcd8ee252123735893b670e268d719059da9f576fc63bc38004fa9e1797d68e8"
+        },
+        {
+          "path": "src/agents/tools/transcripts-tool.ts",
+          "bytes": 15758,
+          "sha256": "f41d6e404651366ad574f1c568663474ef247fae99ec5348f761ca4566e697eb"
+        }
+      ]
+    },
+    {
+      "source_paths": [
+        "src/agents/tools/sessions-create-tool.ts",
+        "src/agents/tools/sessions-send-tool.ts",
+        "src/agents/tools/sessions-spawn-tool.ts",
+        "src/agents/tools/sessions-yield-tool.ts",
+        "src/agents/tools/sessions-tool.ts"
+      ],
+      "partition_sha256": "994a3ed0fa2d0f3190b9156d43e530e1ecf250e9bcd221192c075bc00cf650ce",
+      "parent_evidence_id": "ev_979f16069c57afae9e35a728a10a29e47af410b7f548fb28ed85ab6e26fbde1c",
+      "summary_evidence_id": "ev_2a87058b6b6fde872169aef32541f1ed2407afa72fcb8e831ba7e2fd7324d7d0",
+      "statistics": {
+        "relevant_files": 29,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 105426,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 5,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 9356,
+        "findings": 339,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "unknowns": [
+        "1393 semantic graph unknowns remain in the parent Evidence.",
+        "24 application graph unknowns remain in the parent Evidence."
+      ],
+      "id": "OC-36D",
+      "topic": "Creación, mensajería, spawn y entrega de sesiones",
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript, partial static graph. No reference runtime executed.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/sessions-create-tool.ts",
+          "bytes": 6909,
+          "sha256": "a1c6acba5167b6b461ec2818eed2e8ab0111936e1c185afb6cc0abe698a1e020"
+        },
+        {
+          "path": "src/agents/tools/sessions-send-tool.ts",
+          "bytes": 29473,
+          "sha256": "b0106e4a6e35ba5dfe5833e26a1a4f87f67a49eb8cd693ae6786127deb4e2c73"
+        },
+        {
+          "path": "src/agents/tools/sessions-spawn-tool.ts",
+          "bytes": 30573,
+          "sha256": "e431950b0b7eda8ca73761cf96f1cd079dbf12ec32ee8b11cae960d50981c002"
+        },
+        {
+          "path": "src/agents/tools/sessions-yield-tool.ts",
+          "bytes": 7673,
+          "sha256": "00f5601b92225118a91403fb44e2a242a35de9e28c3dc3f297bc94df01124557"
+        },
+        {
+          "path": "src/agents/tools/sessions-tool.ts",
+          "bytes": 30798,
+          "sha256": "b7df24c59ae09e8f78bd1a3af015f29dcddfe58cfca4187c83ca60a4bd6fefb2"
+        }
+      ]
+    },
+    {
+      "source_paths": [
+        "src/agents/tools/installed-skill-tools.ts",
+        "src/agents/tools/skill-workshop-tool.ts",
+        "src/agents/tools/plugins-tool.ts",
+        "src/agents/tools/personal-instructions-tool.ts",
+        "src/agents/tools/secrets-tool.ts"
+      ],
+      "partition_sha256": "994a3ed0fa2d0f3190b9156d43e530e1ecf250e9bcd221192c075bc00cf650ce",
+      "parent_evidence_id": "ev_4f3c1259235362fd30438f9ba87323561e0e8b3cdbbc11f8c3d07fe341a2b685",
+      "summary_evidence_id": "ev_cdb110d3ef13a91d1cbba527c91e81581f558f00d904b5e5cc021f318f246fa3",
+      "statistics": {
+        "relevant_files": 29,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 49124,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 5,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 5029,
+        "findings": 179,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "unknowns": [
+        "1263 semantic graph unknowns remain in the parent Evidence.",
+        "24 application graph unknowns remain in the parent Evidence."
+      ],
+      "id": "OC-36E",
+      "topic": "Habilidades, extensiones, instrucciones y credenciales",
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript, partial static graph. No reference runtime executed.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/installed-skill-tools.ts",
+          "bytes": 3418,
+          "sha256": "3c3c4b03c8444f4919bdd72c86dd02da522382ba41cc652dd1bce97961c3527d"
+        },
+        {
+          "path": "src/agents/tools/skill-workshop-tool.ts",
+          "bytes": 12721,
+          "sha256": "049074d7697fee8e73239e03920dd154f411283e059039cd78fd72f705e01916"
+        },
+        {
+          "path": "src/agents/tools/plugins-tool.ts",
+          "bytes": 12676,
+          "sha256": "eb2e535393390398df1f0b80749027196cd24c37e7a1eabe8b8be7d8b6231e82"
+        },
+        {
+          "path": "src/agents/tools/personal-instructions-tool.ts",
+          "bytes": 3517,
+          "sha256": "a0461e67cd2ba3a71a39150b5c5350092192f5e3b05dff8778f44e0dab27ae03"
+        },
+        {
+          "path": "src/agents/tools/secrets-tool.ts",
+          "bytes": 16792,
+          "sha256": "4c966154f29da89e666944b1ffd96a95b0eb4f925f13efe851081d587c6be4b1"
+        }
+      ]
+    },
+    {
+      "source_paths": [
+        "src/agents/tools/decision-tool.ts",
+        "src/agents/tools/dashboard-tool.ts",
+        "src/agents/tools/task-suggestion-tools.ts",
+        "src/agents/tools/theme-tool.ts",
+        "src/agents/tools/portal-tool.ts"
+      ],
+      "partition_sha256": "994a3ed0fa2d0f3190b9156d43e530e1ecf250e9bcd221192c075bc00cf650ce",
+      "parent_evidence_id": "ev_2b6fe0164bd76f74b5b973627228bfa13ef32a912e1bbd10f11b73ef79cd384e",
+      "summary_evidence_id": "ev_9a41f2f874e90de703c6ba553210c3466ea2c7df787c9d6433d7728a3bbbd0d3",
+      "statistics": {
+        "relevant_files": 29,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 38384,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 5,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 3772,
+        "findings": 115,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "unknowns": [
+        "24 application graph unknowns remain in the parent Evidence.",
+        "924 semantic graph unknowns remain in the parent Evidence."
+      ],
+      "id": "OC-36F",
+      "topic": "Decisiones, paneles, sugerencias, temas y portales",
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript, partial static graph. No reference runtime executed.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/decision-tool.ts",
+          "bytes": 5153,
+          "sha256": "dffde5d9b4d64f626fe959c1df40ac060b5527be2d3eb248decfb2acfce1b409"
+        },
+        {
+          "path": "src/agents/tools/dashboard-tool.ts",
+          "bytes": 15437,
+          "sha256": "1acc187ca8f43ac286af1917c140d59712e4b5d0a3ab562f6aaa417a6585080d"
+        },
+        {
+          "path": "src/agents/tools/task-suggestion-tools.ts",
+          "bytes": 5969,
+          "sha256": "5284fe0d8d031aef8d03887f2e7e904477ad80b1d580190cbce00aecb5872c39"
+        },
+        {
+          "path": "src/agents/tools/theme-tool.ts",
+          "bytes": 4926,
+          "sha256": "aac2f3ef3c59b0a837092e0bb01499da5ca73a97f2ea13fd122835d3dc29c440"
+        },
+        {
+          "path": "src/agents/tools/portal-tool.ts",
+          "bytes": 6899,
+          "sha256": "933af03237d4bcb81c97e407b309e0334b344f532c5b5799761cb5ae85049a65"
+        }
+      ]
+    },
+    {
+      "source_paths": [
+        "src/agents/tools/conversation-tools.ts",
+        "src/agents/tools/ask-user-tool.ts",
+        "src/agents/tools/progress-card-tool.ts",
+        "src/agents/tools/cron-tool.ts",
+        "src/agents/tools/message-tool-turn-authority.ts",
+        "src/agents/tools/message-tool-execution.ts"
+      ],
+      "partition_sha256": "3a731a0a6e03fca4fbc999af82dd5fc88633204ffe419509f3d7274611207fad",
+      "parent_evidence_id": "ev_64038a0d21c1d23f6456db781186f72435e89264d2d8d6b3cf7d9eecbeb1172d",
+      "summary_evidence_id": "ev_0f01ba2d99d5e17c4364f49eed26ce4dc227ea219ab2be62e1879cc21bec00ef",
+      "statistics": {
+        "relevant_files": 15,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 106621,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 6,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 9892,
+        "findings": 353,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "unknowns": [
+        "819 semantic graph unknowns remain in the parent Evidence.",
+        "9 application graph unknowns remain in the parent Evidence."
+      ],
+      "id": "OC-36G",
+      "topic": "Conversaciones, preguntas, progreso, automatizaciones y mensajes",
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript, partial static graph. No reference runtime executed.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/conversation-tools.ts",
+          "bytes": 7750,
+          "sha256": "a6b31bf46b2416362e07c58f131d007fcc871c4b0125dca1aab1749784f861c5"
+        },
+        {
+          "path": "src/agents/tools/ask-user-tool.ts",
+          "bytes": 22981,
+          "sha256": "099745f5ab3268333ebeb16c51f19199502b161273dbe5896bf218b675390c69"
+        },
+        {
+          "path": "src/agents/tools/progress-card-tool.ts",
+          "bytes": 5037,
+          "sha256": "821d729a1203bfa02a693580c9b6868f22bb06df2b2271e0f68054d877de12c9"
+        },
+        {
+          "path": "src/agents/tools/cron-tool.ts",
+          "bytes": 33032,
+          "sha256": "c9375314d133a7d8d0a40d25ea4d09460cee6b4b2d6e573dacd6a54c1ff234d0"
+        },
+        {
+          "path": "src/agents/tools/message-tool-turn-authority.ts",
+          "bytes": 4059,
+          "sha256": "ae6324332ce6f3c9c92d51fe15f9d39d737294595f4e48d1074eabc2045e0f32"
+        },
+        {
+          "path": "src/agents/tools/message-tool-execution.ts",
+          "bytes": 33762,
+          "sha256": "2949b692bd303ab3fdec91901c17a7c847e37b2362c7b600d4b4d584cfdb98fb"
+        }
+      ]
+    },
+    {
+      "source_paths": [
+        "src/agents/tools/pdf-tool.ts",
+        "src/agents/tools/image-tool.ts",
+        "src/agents/tools/tts-tool.ts",
+        "src/agents/tools/web-fetch.ts",
+        "src/agents/tools/web-search.ts",
+        "src/agents/tools/terminal-tool.ts"
+      ],
+      "partition_sha256": "3a731a0a6e03fca4fbc999af82dd5fc88633204ffe419509f3d7274611207fad",
+      "parent_evidence_id": "ev_996aed0ab24b54049e826155a316f479d0d5bfae6f6d971a34fa68e03cd00b0b",
+      "summary_evidence_id": "ev_0c8a78408b3938b9b3243c0254acb0220d7ab871ce9256930d71ac5ce9e35494",
+      "statistics": {
+        "relevant_files": 15,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 101952,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 6,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 10941,
+        "findings": 332,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "unknowns": [
+        "1000 semantic graph unknowns remain in the parent Evidence.",
+        "9 application graph unknowns remain in the parent Evidence."
+      ],
+      "id": "OC-36H",
+      "topic": "PDF, imagen, voz, web y terminal",
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript, partial static graph. No reference runtime executed.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/pdf-tool.ts",
+          "bytes": 23360,
+          "sha256": "e617f710a147e4b5d08055c5cfb3527aa0c4d7917acab1ac6735b4d046e99763"
+        },
+        {
+          "path": "src/agents/tools/image-tool.ts",
+          "bytes": 21468,
+          "sha256": "09ee0c188e8bee5a854ac007bb0853941b83a9a65513dd66e2b5d00692004aab"
+        },
+        {
+          "path": "src/agents/tools/tts-tool.ts",
+          "bytes": 3206,
+          "sha256": "2ab6e2311d4e228a355745dfb18fd55468f8a2e30c524fc8934f9f43d15e739f"
+        },
+        {
+          "path": "src/agents/tools/web-fetch.ts",
+          "bytes": 35083,
+          "sha256": "8517c0d70ad9622b584a032dbca9b02317521ee1c4ba1e19e0dca0c2f8aaf8c5"
+        },
+        {
+          "path": "src/agents/tools/web-search.ts",
+          "bytes": 5098,
+          "sha256": "ced5b6808d6aa0dd8b6b4c428c7918b4ebd3c7044e43b28504732097fd047731"
+        },
+        {
+          "path": "src/agents/tools/terminal-tool.ts",
+          "bytes": 13737,
+          "sha256": "d0907317dc3e8a78d24269fc9e9aae92bc93b6bca152055f029041ce21c82add"
+        }
+      ]
+    },
+    {
+      "source_paths": [
+        "src/agents/tools/image-generate-tool.ts",
+        "src/agents/tools/music-generate-tool.ts",
+        "src/agents/tools/video-generate-tool.ts"
+      ],
+      "partition_sha256": "3a731a0a6e03fca4fbc999af82dd5fc88633204ffe419509f3d7274611207fad",
+      "parent_evidence_id": "ev_1d316c872b11420a6c3fcfe1cacfb74c4c0431d4f87a6e1d0b2e98d687a3a109",
+      "summary_evidence_id": "ev_1dac7241bc7084d425495ba2e6c4b1685e27a4522c7d60d7916ab60fc4620abc",
+      "statistics": {
+        "relevant_files": 15,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 69251,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 3,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 6519,
+        "findings": 209,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "unknowns": [
+        "12 application graph unknowns remain in the parent Evidence.",
+        "902 semantic graph unknowns remain in the parent Evidence."
+      ],
+      "id": "OC-36I",
+      "topic": "Generación opcional de imagen, música y vídeo",
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript, partial static graph. No reference runtime executed.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/image-generate-tool.ts",
+          "bytes": 23793,
+          "sha256": "ec7e7c616e3db737980dab26b74dd805f2eb97f6a35bc11dd3d8084a9d44f5d5"
+        },
+        {
+          "path": "src/agents/tools/music-generate-tool.ts",
+          "bytes": 18064,
+          "sha256": "ebf6accbd15eddba1f9db8c878ce21baf948b86320a9146c1bcc68a8488ebf49"
+        },
+        {
+          "path": "src/agents/tools/video-generate-tool.ts",
+          "bytes": 27394,
+          "sha256": "4ac44991a1a4854788420a80fae9e6c45000b8a840be3afe2bc7b80926a8adc5"
+        }
+      ]
+    },
+    {
+      "id": "OC-37A",
+      "topic": "Búsqueda en workspace, herramientas de runtime y guardas del host",
+      "partition_sha256": "c030833023bc6e4e61662bfd09864ce64eccff74eb6c3b847737640e8c373b09",
+      "parent_evidence_id": "ev_62553bf7d7fec2b2ef539d9b5261cf4484aa452d53c30504a052f2b472f7e69e",
+      "summary_evidence_id": "ev_d35c44f8afa8e766b400cdc8b0208231e991364796c6fffed402a8b9779dbcf8",
+      "source_paths": [
+        "src/agents/tool-catalog.ts",
+        "src/agents/harness/host-capability-workspace.ts",
+        "src/agents/tool-display-exec.ts",
+        "extensions/codex/src/app-server/native-hook-relay.ts",
+        "src/agents/agent-tools.read.ts",
+        "src/agents/embedded-agent-runner/tool-name-allowlist.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript, partial static graph. No reference runtime executed.",
+      "source_files": [
+        {
+          "path": "src/agents/tool-catalog.ts",
+          "bytes": 15863,
+          "sha256": "70385d1318494e6204ab484ef9d236c46a368e8374bfe7eefbd4872564edfebe"
+        },
+        {
+          "path": "src/agents/harness/host-capability-workspace.ts",
+          "bytes": 6453,
+          "sha256": "b49a032b7d77e718be19bddf56350d11c5f2818b17b0808fadce440371eeb9a4"
+        },
+        {
+          "path": "src/agents/tool-display-exec.ts",
+          "bytes": 18087,
+          "sha256": "661ac18f14764e1b1907956c4bc0b0efd43df833d3fc3efd2afe3087732c76ed"
+        },
+        {
+          "path": "extensions/codex/src/app-server/native-hook-relay.ts",
+          "bytes": 29022,
+          "sha256": "9edb4c65e01a3c0162f150d400989d1cebb8a202f8b9bf9f5d6912c3d76c85b8"
+        },
+        {
+          "path": "src/agents/agent-tools.read.ts",
+          "bytes": 50756,
+          "sha256": "1f96f10551b2cd767876dd13a1820813b1f0f96d3ef5dc6809326aad063efc44"
+        },
+        {
+          "path": "src/agents/embedded-agent-runner/tool-name-allowlist.ts",
+          "bytes": 1101,
+          "sha256": "e4f649bda63dc40aa292dcade495fff9fd51253d93c6ea648c86dd1ffa498b15"
+        }
+      ]
+    },
+    {
+      "id": "OC-37B",
+      "topic": "Exec y terminal de operador compartida",
+      "partition_sha256": "12cc22551e8f4edde4a9017db3c1bb160de75acb34423246ed2ec0d824e7c34a",
+      "parent_evidence_id": "ev_27cd9fde205df899a5aa423d2150c10d0ce7776c7e47b494fdf3c72eb41169b3",
+      "summary_evidence_id": "ev_053fe72495b0ec79ef1a9d8e17a225f10297daf58b90af4b34727a2c85283a7e",
+      "source_paths": [
+        "src/agents/tools/terminal-tool.ts",
+        "src/gateway/server-methods/terminal.ts",
+        "src/gateway/terminal/session-manager.ts",
+        "src/agents/bash-tools.exec-runtime.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript, partial static graph. No reference runtime executed.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/terminal-tool.ts",
+          "bytes": 13737,
+          "sha256": "d0907317dc3e8a78d24269fc9e9aae92bc93b6bca152055f029041ce21c82add"
+        },
+        {
+          "path": "src/gateway/server-methods/terminal.ts",
+          "bytes": 25398,
+          "sha256": "d9e3db5ac74c6f52de8595a3c17d0d17ba15224320f75b8b25a16a56b95c5b50"
+        },
+        {
+          "path": "src/gateway/terminal/session-manager.ts",
+          "bytes": 26606,
+          "sha256": "056401b4889a55e86bb59d1df77a1c0b86a1bc3bbf54e428b1df354139a8d5a9"
+        },
+        {
+          "path": "src/agents/bash-tools.exec-runtime.ts",
+          "bytes": 26503,
+          "sha256": "4c7c308f3e341e01dde41f25c8cd9ae7ea8c2ed48f573d792e31286421777317"
+        }
+      ]
+    },
+    {
+      "id": "OC-37C",
+      "topic": "Descubrimiento y descripción del catálogo efectivo",
+      "partition_sha256": "49fbe92951d090fa28c405204a176113c600366b564b9cf88c4c68079c0a2bed",
+      "parent_evidence_id": "ev_e20b8ee764d6ae067d641d2000cc4afb5f90d0dd41ab2b96cad8e08127d16d86",
+      "summary_evidence_id": "ev_a38d41b19d0e42e0a39bb3b1633081c346e7ae62894500b5b09bc4672fa5a0f6",
+      "source_paths": [
+        "extensions/codex/src/app-server/dynamic-tool-catalog.ts",
+        "src/agents/tool-catalog.ts",
+        "src/agents/tool-search-catalog.ts",
+        "src/agents/tool-search-ranking.ts",
+        "src/agents/tool-search-selection.ts",
+        "src/agents/tool-search.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript, partial static graph. No reference runtime executed.",
+      "source_files": [
+        {
+          "path": "extensions/codex/src/app-server/dynamic-tool-catalog.ts",
+          "bytes": 10115,
+          "sha256": "22a387612d6cc9b41440a5a229ff74b03bc1f4bee6f4963b7f609f513247863f"
+        },
+        {
+          "path": "src/agents/tool-catalog.ts",
+          "bytes": 15863,
+          "sha256": "70385d1318494e6204ab484ef9d236c46a368e8374bfe7eefbd4872564edfebe"
+        },
+        {
+          "path": "src/agents/tool-search-catalog.ts",
+          "bytes": 24379,
+          "sha256": "45417ea8df0fd6a268e6d48354a8b11b6fa1574150d73c095ab9bfc525a756d3"
+        },
+        {
+          "path": "src/agents/tool-search-ranking.ts",
+          "bytes": 12220,
+          "sha256": "0d169699304cf5dbd1eef82543474e080171cd4bf24af44296f82aa615a3e898"
+        },
+        {
+          "path": "src/agents/tool-search-selection.ts",
+          "bytes": 1396,
+          "sha256": "322b211346c8de09d56990d4e6414b9698be6e8bb293e9f2f21e6c98bad42abd"
+        },
+        {
+          "path": "src/agents/tool-search.ts",
+          "bytes": 17085,
+          "sha256": "0b8212848fd07954a9bd103dbda73397452758eee63ae11f7e1b28835873f37c"
+        }
+      ]
+    },
+    {
+      "id": "OC-37D",
+      "topic": "Salida estructurada y custodia del colector delegado",
+      "partition_sha256": "49fbe92951d090fa28c405204a176113c600366b564b9cf88c4c68079c0a2bed",
+      "parent_evidence_id": "ev_66a5d79e9879cf583c16658e03c99624c7a805d04877ec64d20e715b19afe395",
+      "summary_evidence_id": "ev_e7c8cabf4f949d3a83a79edd6231eb3b522ed040e377a17ac89fd400fe4a006e",
+      "source_paths": [
+        "src/agents/tools/structured-output-tool.ts",
+        "src/agents/subagents/swarm/swarm-collector.ts",
+        "src/agents/openclaw-tools.swarm.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript, partial static graph. No reference runtime executed.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/structured-output-tool.ts",
+          "bytes": 5372,
+          "sha256": "969e15ac0019b3f92e87383581af757c12b325d4527dba58a71cb4a0324195cd"
+        },
+        {
+          "path": "src/agents/subagents/swarm/swarm-collector.ts",
+          "bytes": 5314,
+          "sha256": "3d9f1f56142c9809ddea366032c6b84e07f891690653bb835d84693243b1c0ea"
+        },
+        {
+          "path": "src/agents/openclaw-tools.swarm.ts",
+          "bytes": 7023,
+          "sha256": "cf9657aa88fdb7404e1a0d5388c0b35e694e4322b5508fc8495e83c2d98e89f5"
+        }
+      ]
+    },
+    {
+      "id": "OC-37E",
+      "topic": "Autoridad de gateway y despacho de nodos",
+      "partition_sha256": "854d3668a65cf39ab397e3cf6f6ebe08b651c2badb5e98a979e02eb71ee6b310",
+      "parent_evidence_id": "ev_8277cde5b90dca07b757e5955de9ed3b415b86f238ec4b521a61dd2d4557c023",
+      "summary_evidence_id": "ev_655cadece3ffcf0549865332ebcdb3ce567a8d4ff1ba08b0f082d066fb210311",
+      "source_paths": [
+        "src/agents/tools/gateway-tool.ts",
+        "src/agents/gateway-tool-policy.ts",
+        "src/agents/tools/nodes-tool.ts",
+        "src/agents/tools/nodes-tool-invoke.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript, partial static graph. No reference runtime executed.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/gateway-tool.ts",
+          "bytes": 11630,
+          "sha256": "a31470f2094471caa459973f25a2e1e0efc00624a14fd87d3fed0e0d751ffd4d"
+        },
+        {
+          "path": "src/agents/gateway-tool-policy.ts",
+          "bytes": 5738,
+          "sha256": "3109422a901d29b4ca6d2c3b7604e28b88104acc9b5ea077a63dee566a4f782e"
+        },
+        {
+          "path": "src/agents/tools/nodes-tool.ts",
+          "bytes": 21709,
+          "sha256": "c9c7e4ff253454c78f8f7b7679c1fc02ed6c2157b37954a5c9ea7bdeae6966b4"
+        },
+        {
+          "path": "src/agents/tools/nodes-tool-invoke.ts",
+          "bytes": 3142,
+          "sha256": "3af406e80c80d39608a04f25ebf841a739355593b441e191c011719ae19d3c9d"
+        }
+      ]
+    },
+    {
+      "id": "OC-37F",
+      "topic": "Superficies, computadora, móvil y navegador",
+      "partition_sha256": "854d3668a65cf39ab397e3cf6f6ebe08b651c2badb5e98a979e02eb71ee6b310",
+      "parent_evidence_id": "ev_dcd0c0c06a1b86831fa1ef6d405701896732a421f66a728cf5d7fd39e8b1ccba",
+      "summary_evidence_id": "ev_826aee7df6f59ad4b555906505eb3870745ebf1dec00ec46ac56028a5d668169",
+      "source_paths": [
+        "src/agents/tools/screen-tool.ts",
+        "src/agents/tools/computer-tool.ts",
+        "src/agents/tools/computer-tool-schema.ts",
+        "src/agents/tools/mobile-ui-tool.ts",
+        "extensions/browser/src/browser-tool.ts",
+        "extensions/browser/src/browser-tool.schema.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript, partial static graph. No reference runtime executed.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/screen-tool.ts",
+          "bytes": 7183,
+          "sha256": "9dbe25a9cb298e4e6ab1eea207e005fb72ef5d0284a343585479df268c67e220"
+        },
+        {
+          "path": "src/agents/tools/computer-tool.ts",
+          "bytes": 20604,
+          "sha256": "c9ec3e644840ea3c3785f0cf17f64e47735d553762075752b73060332fff714d"
+        },
+        {
+          "path": "src/agents/tools/computer-tool-schema.ts",
+          "bytes": 8561,
+          "sha256": "d2067b2e75ba0f0050653b85b5aadd466ff86519d978c3e3ec41149dc7e0ac4a"
+        },
+        {
+          "path": "src/agents/tools/mobile-ui-tool.ts",
+          "bytes": 19104,
+          "sha256": "3c64b5d7dbed521afdc794a8721fe52a4f580737e6347b8066d3d459796e29c9"
+        },
+        {
+          "path": "extensions/browser/src/browser-tool.ts",
+          "bytes": 26453,
+          "sha256": "3edf90558ebb1c02e264a1c5797149050c26dcc141ee561f72f18560abf6615c"
+        },
+        {
+          "path": "extensions/browser/src/browser-tool.schema.ts",
+          "bytes": 12131,
+          "sha256": "9bc355059e7aa989185d281e70da5a5dc57cdf083de4980ab3bbe274541e56ef"
+        }
+      ]
+    },
+    {
+      "id": "OC-37G",
+      "topic": "Canvas: contrato, fábrica y destino de nodo",
+      "partition_sha256": "854d3668a65cf39ab397e3cf6f6ebe08b651c2badb5e98a979e02eb71ee6b310",
+      "parent_evidence_id": "ev_4cb5bf385323bb377060848d76d75c08f637eb4e2c38fd3f8630226bbdb3d180",
+      "summary_evidence_id": "ev_deb6acd19d9439ee42469eddc4a4df5df82cefc43555529fd2aa2f9e9a88239f",
+      "source_paths": [
+        "extensions/canvas/index.ts",
+        "extensions/canvas/src/tool.ts",
+        "extensions/canvas/src/tool-schema.ts",
+        "src/gateway/server-methods/canvas.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript, partial static graph. No reference runtime executed.",
+      "source_files": [
+        {
+          "path": "extensions/canvas/index.ts",
+          "bytes": 5070,
+          "sha256": "113d71250c43af7a1732f7be52e02d707a5a058754b411b7aaa0811d48f2ca74"
+        },
+        {
+          "path": "extensions/canvas/src/tool.ts",
+          "bytes": 3948,
+          "sha256": "e0ab11c05ef8214c6a6596cd72363eeb2a0b58bfc7648a0bd40ddef011bf1151"
+        },
+        {
+          "path": "extensions/canvas/src/tool-schema.ts",
+          "bytes": 1004,
+          "sha256": "3084464a9cf89b3843a2d9763e778c713cb1142e9eb34838d2d1578a6e2bcf3c"
+        },
+        {
+          "path": "src/gateway/server-methods/canvas.ts",
+          "bytes": 10710,
+          "sha256": "a5713633566217e613a6af027eedb27607d239726dd74776ac83e17409a954e2"
+        }
+      ]
+    },
+    {
+      "id": "OC-37H",
+      "topic": "Memoria: consulta acotada y lectura del fragmento",
+      "partition_sha256": "e1e36ee582f76e1b182a9a9bc6610e3b1b6f3a132ea563194418a0e0a4400293",
+      "parent_evidence_id": "ev_ce7b1612a9154407b10d5e76414bd8ce328673b559b6beb7e00bf000707bdaab",
+      "summary_evidence_id": "ev_4de336df967fd3841a913ded4ba45b9b2eb0d3843834f9b2d612fbeca721d7cf",
+      "source_paths": [
+        "extensions/memory-core/src/tools.ts",
+        "extensions/memory-core/src/memory-tool-contract.ts",
+        "extensions/memory-core/src/memory-read-tool.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript, partial static graph. No reference runtime executed.",
+      "source_files": [
+        {
+          "path": "extensions/memory-core/src/tools.ts",
+          "bytes": 23449,
+          "sha256": "b1605ced3ba8fd01c4616f0c1d97a88dcf784b6df16a7b40c5736105df21d8ef"
+        },
+        {
+          "path": "extensions/memory-core/src/memory-tool-contract.ts",
+          "bytes": 9574,
+          "sha256": "43e22c606163aafa8c58924310f7676f1fa49cddbf7d47dca3a75057e630a9c3"
+        },
+        {
+          "path": "extensions/memory-core/src/memory-read-tool.ts",
+          "bytes": 2551,
+          "sha256": "8254437602b1953998d4ad13021f0704f27e5a07363fadfa87261d750874d11b"
+        }
+      ],
+      "semantic_unknowns": 598
     }
   ],
   "remaining_parts": [
@@ -7546,7 +8443,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 252,
+  "rea_parsed_unique_source_files": 322,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -7555,9 +8452,14 @@
     "extensions/active-memory/recall-state.ts",
     "extensions/active-memory/session-policy.ts",
     "extensions/browser/src/browser-tool-binding.ts",
+    "extensions/browser/src/browser-tool.schema.ts",
     "extensions/browser/src/browser-tool.snapshot.ts",
+    "extensions/browser/src/browser-tool.ts",
     "extensions/browser/src/browser/cdp-target-filter.ts",
     "extensions/browser/src/browser/client-actions.ts",
+    "extensions/canvas/index.ts",
+    "extensions/canvas/src/tool-schema.ts",
+    "extensions/canvas/src/tool.ts",
     "extensions/codex/client-version-api.ts",
     "extensions/codex/media-understanding-provider.ts",
     "extensions/codex/src/account-usage-runtime.ts",
@@ -7589,6 +8491,7 @@
     "extensions/codex/src/app-server/model-catalog.ts",
     "extensions/codex/src/app-server/models.ts",
     "extensions/codex/src/app-server/native-auth.ts",
+    "extensions/codex/src/app-server/native-hook-relay.ts",
     "extensions/codex/src/app-server/native-tool-catalog.ts",
     "extensions/codex/src/app-server/rate-limit-cache.ts",
     "extensions/codex/src/app-server/rate-limit-time.ts",
@@ -7614,6 +8517,8 @@
     "extensions/mcp-events/src/protocol.ts",
     "extensions/mcp-events/src/service.ts",
     "extensions/mcp-events/src/source-authority.ts",
+    "extensions/memory-core/src/memory-read-tool.ts",
+    "extensions/memory-core/src/memory-tool-contract.ts",
     "extensions/memory-core/src/memory/hybrid.ts",
     "extensions/memory-core/src/memory/manager-chunk-writer.ts",
     "extensions/memory-core/src/memory/manager-embedding-policy.ts",
@@ -7628,6 +8533,7 @@
     "extensions/memory-core/src/memory/manager-sync-control.ts",
     "extensions/memory-core/src/memory/manager-watch-ops.ts",
     "extensions/memory-core/src/memory/manager.ts",
+    "extensions/memory-core/src/tools.ts",
     "extensions/telegram/session-key-api.ts",
     "extensions/telegram/src/api-fetch.ts",
     "extensions/telegram/src/bot-handlers.inbound-authorization.ts",
@@ -7655,11 +8561,17 @@
     "src/agents/agent-scope.ts",
     "src/agents/agent-tools.before-tool-call.policy.ts",
     "src/agents/agent-tools.before-tool-call.wrapper.ts",
+    "src/agents/agent-tools.read.ts",
     "src/agents/apply-patch-file-ops.ts",
     "src/agents/apply-patch-parse.ts",
+    "src/agents/bash-tools.exec-runtime.ts",
     "src/agents/compaction.ts",
     "src/agents/embedded-agent-runner/run-orchestrator.ts",
+    "src/agents/embedded-agent-runner/run/attempt-tool-catalog.ts",
     "src/agents/embedded-agent-runner/runs.question-answer.ts",
+    "src/agents/embedded-agent-runner/tool-name-allowlist.ts",
+    "src/agents/gateway-tool-policy.ts",
+    "src/agents/harness/host-capability-workspace.ts",
     "src/agents/mcp-app-extension-metadata.ts",
     "src/agents/mcp-app-sandbox.ts",
     "src/agents/mcp-client-elicitation.ts",
@@ -7673,21 +8585,73 @@
     "src/agents/mcp-oauth-refresh-boundary.ts",
     "src/agents/mcp-ui-resource.ts",
     "src/agents/native-mcp-runtime-client.ts",
+    "src/agents/openclaw-tools.swarm.ts",
+    "src/agents/openclaw-tools.ts",
     "src/agents/sessions/steering-message-identity.ts",
     "src/agents/subagents/registry/subagent-control-scope.ts",
     "src/agents/subagents/registry/subagent-registry-restart-recovery-helpers.ts",
+    "src/agents/subagents/swarm/swarm-collector.ts",
+    "src/agents/tool-catalog.ts",
+    "src/agents/tool-display-exec.ts",
     "src/agents/tool-fs-policy.types.ts",
     "src/agents/tool-policy-pipeline.ts",
+    "src/agents/tool-policy.ts",
+    "src/agents/tool-search-catalog.ts",
+    "src/agents/tool-search-ranking.ts",
+    "src/agents/tool-search-selection.ts",
+    "src/agents/tool-search.ts",
+    "src/agents/tools/agents-list-tool.ts",
+    "src/agents/tools/agents-wait-tool.ts",
+    "src/agents/tools/ask-user-tool.ts",
     "src/agents/tools/computer-tool-control.ts",
+    "src/agents/tools/computer-tool-schema.ts",
     "src/agents/tools/computer-tool.ts",
+    "src/agents/tools/conversation-tools.ts",
+    "src/agents/tools/cron-tool.ts",
+    "src/agents/tools/dashboard-tool.ts",
+    "src/agents/tools/decision-tool.ts",
+    "src/agents/tools/gateway-tool.ts",
+    "src/agents/tools/goal-tools.ts",
+    "src/agents/tools/image-generate-tool.ts",
+    "src/agents/tools/image-tool.ts",
+    "src/agents/tools/installed-skill-tools.ts",
+    "src/agents/tools/message-tool-execution.ts",
+    "src/agents/tools/message-tool-turn-authority.ts",
     "src/agents/tools/mobile-ui-tool.ts",
+    "src/agents/tools/music-generate-tool.ts",
     "src/agents/tools/nodes-tool-invoke.ts",
     "src/agents/tools/nodes-tool.ts",
+    "src/agents/tools/openclaw-delegate-tool.ts",
+    "src/agents/tools/pdf-tool.ts",
+    "src/agents/tools/personal-instructions-tool.ts",
+    "src/agents/tools/plugins-tool.ts",
+    "src/agents/tools/portal-tool.ts",
+    "src/agents/tools/progress-card-tool.ts",
     "src/agents/tools/screen-tool.ts",
+    "src/agents/tools/secrets-tool.ts",
+    "src/agents/tools/session-status-tool.ts",
+    "src/agents/tools/sessions-create-tool.ts",
+    "src/agents/tools/sessions-history-tool.ts",
+    "src/agents/tools/sessions-list-tool.ts",
+    "src/agents/tools/sessions-search-tool.ts",
     "src/agents/tools/sessions-send-communication-endpoint.ts",
     "src/agents/tools/sessions-send-tool.a2a.ts",
     "src/agents/tools/sessions-send-tool.delivery.ts",
+    "src/agents/tools/sessions-send-tool.ts",
+    "src/agents/tools/sessions-spawn-tool.ts",
+    "src/agents/tools/sessions-tool.ts",
+    "src/agents/tools/sessions-yield-tool.ts",
+    "src/agents/tools/skill-workshop-tool.ts",
+    "src/agents/tools/structured-output-tool.ts",
     "src/agents/tools/subagents-tool.ts",
+    "src/agents/tools/task-suggestion-tools.ts",
+    "src/agents/tools/terminal-tool.ts",
+    "src/agents/tools/theme-tool.ts",
+    "src/agents/tools/transcripts-tool.ts",
+    "src/agents/tools/tts-tool.ts",
+    "src/agents/tools/video-generate-tool.ts",
+    "src/agents/tools/web-fetch.ts",
+    "src/agents/tools/web-search.ts",
     "src/agents/worktrees/checkout-policy.ts",
     "src/agents/worktrees/owner-protection.ts",
     "src/agents/worktrees/registry-publication.ts",
@@ -7718,6 +8682,7 @@
     "src/gateway/origin-check.ts",
     "src/gateway/server-close.ts",
     "src/gateway/server-discovery-runtime.ts",
+    "src/gateway/server-methods/canvas.ts",
     "src/gateway/server-methods/channels.ts",
     "src/gateway/server-methods/chat.ts",
     "src/gateway/server-methods/cron-wake.ts",
@@ -7730,6 +8695,7 @@
     "src/gateway/server-methods/question.ts",
     "src/gateway/server-methods/session-create-project.ts",
     "src/gateway/server-methods/sessions-rewind.ts",
+    "src/gateway/server-methods/terminal.ts",
     "src/gateway/server-methods/worktrees.ts",
     "src/gateway/server-shutdown.ts",
     "src/gateway/server-tailscale.ts",
@@ -7737,6 +8703,7 @@
     "src/gateway/server/hooks-event-dispatch.ts",
     "src/gateway/server/hooks-request-handler.ts",
     "src/gateway/session-observer.ts",
+    "src/gateway/terminal/session-manager.ts",
     "src/hooks/internal-hooks.ts",
     "src/hooks/policy.ts",
     "src/infra/backup-tar-walk.ts",

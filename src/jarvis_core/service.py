@@ -32,6 +32,12 @@ from jarvis_core.codex import CodexClient, CodexError
 from jarvis_core.config import ConfigError, ProfileConfig
 from jarvis_core.delegation import DelegationAPI
 from jarvis_core.device_management import OWNER_READS, DeviceManagement
+from jarvis_core.device_model_tools import (
+    DEVICE_FRESH_APPROVAL_TOOLS,
+    DEVICE_MODEL_TOOL_NAMES,
+    DeviceModelTools,
+    device_model_tools_allowed,
+)
 from jarvis_core.extension_hooks import ExtensionHooks
 from jarvis_core.extension_management import ExtensionManagementAPI
 from jarvis_core.host_profile import (
@@ -82,8 +88,21 @@ from jarvis_core.protocol import (
 )
 from jarvis_core.provider_choice import ProviderChoice, ProviderChoiceError
 from jarvis_core.recovery_fs import FileIdentity
-from jarvis_core.runtime import AgentRuntime, FinalAnswer, RunContext, RunHandle, ToolResult
+from jarvis_core.runtime import (
+    AgentRuntime,
+    FinalAnswer,
+    RunContext,
+    RunHandle,
+    ToolResult,
+    current_dispatch_operation,
+)
 from jarvis_core.scheduler import Scheduler, SchedulerError, SchedulerLimits, ScheduleStore
+from jarvis_core.scoped_tools import (
+    SCOPED_FRESH_APPROVALS,
+    SCOPED_TOOL_NAMES,
+    ScopedTools,
+    scoped_tools_allowed,
+)
 from jarvis_core.session_coordination_types import CoordinationError
 from jarvis_core.skills import SkillError, SkillsStore
 from jarvis_core.state import (
@@ -97,6 +116,7 @@ from jarvis_core.state import (
 from jarvis_core.telegram import TelegramError
 from jarvis_core.telegram_management import TelegramManagementAPI
 from jarvis_core.telegram_tools import TelegramReplyTools
+from jarvis_core.tool_discovery import ToolDiscovery
 from jarvis_core.tools import ApprovalAuthority, ToolCatalog, ToolError, current_tool_operation
 from jarvis_core.web import WebError, WebFetchTools, configure_bundled_tls
 from jarvis_core.workspace import WorkspaceError, WorkspaceTools
@@ -320,13 +340,13 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.mcp_product = McpProduct(self)
         self.mcp.app_result_handler = self.mcp_product.capture_tool_result
         self.mcp.before_effect = self._mcp_effect_guard
+        self.device_management = DeviceManagement(self)
         self._configure_tools()
         self.initialize_telegram()
         self.memory_intelligence = MemoryIntelligence(
             self, bundled_model_source=self._bundled_model_source
         )
         self.maintenance_coordinator = MaintenanceCoordinator(self, self.profile_gate)
-        self.device_management = DeviceManagement(self)
         self.server = LocalRpcServer(
             directory, self.handlers(), max_frame_bytes=1024 * 1024,
             client_authority=self.client_authority,
@@ -352,6 +372,11 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             self._configure_default_tools()
         finally:
             self._product_workspace_context.reset(token)
+
+    @staticmethod
+    def _fresh_approval_required(name):
+        return (name == "telegram_send_attachment" or name in SCOPED_FRESH_APPROVALS
+                or name in DEVICE_FRESH_APPROVAL_TOOLS)
 
     def _configure_default_tools(self) -> None:
         self.workspace_tools = None
@@ -390,6 +415,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.product_tools = ProductTools(self)
         definitions.extend(self.product_tools.definitions())
         specs.extend(self.product_tools.specs())
+        for toolset in (ScopedTools(self), ToolDiscovery(self), DeviceModelTools(self)):
+            definitions.extend(toolset.definitions())
+            specs.extend(toolset.specs())
         self.native_tools = NativeAutomationTools(self.native_broker,
             scope=self._native_scope, guard=self._native_guard,
             permissions=self.automation_permissions, workspace=lambda: self.workspace_tools)
@@ -587,6 +615,45 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.host_tools.capture(context, result)
         self._event(context, "tool.completed", {"receipt": self._receipt(result)})
 
+    @profile_callback("run.model_control")
+    def _model_control_scope(self, name):
+        operation = current_dispatch_operation()
+        if operation is None or operation.tool_name != name:
+            raise ValueError("model_control_scope_unavailable")
+        handle = self._handles.get(operation.run_id)
+        if (handle is None or handle.session_id != operation.session_id
+                or name not in handle.offered_tools
+                or self.host_tools.get(operation.run_id) is not None):
+            raise ValueError("model_control_scope_unavailable")
+        self._assert_run_client(operation.run_id)
+        self.provider_choice.assert_current(self._provider_epochs[operation.run_id])
+        self._adapter.bridge.assert_can_execute(operation.run_id)
+        return operation, handle
+
+    def _model_tool_specs(self, run_id, offered=None):
+        specs = []
+        current_mcp = {spec.name for spec in self.mcp.specs()}
+        collector = self.delegation_tools.structured
+        for spec in self.catalog.specs():
+            name = spec["name"]
+            if ((offered is not None and name not in offered)
+                    or name == "mcp_app_resource"
+                    or (name == "telegram_send_attachment"
+                        and run_id not in self._telegram_run_context)
+                    or (name in self._mcp_signature and name not in current_mcp)
+                    or not self.mcp.model_visible(name)):
+                continue
+            if name in SCOPED_TOOL_NAMES and not scoped_tools_allowed(self, run_id):
+                continue
+            if name in DEVICE_MODEL_TOOL_NAMES and not device_model_tools_allowed(self, run_id):
+                continue
+            if name == "structured_output":
+                if run_id not in collector.collectors:
+                    continue
+                spec["description"] = collector.describe(run_id)
+            specs.append(spec)
+        return specs
+
     @profile_callback("run.prepare")
     def _prepare_turn(self, context: RunContext) -> Awaitable[dict]:
         # The synchronous outer admission also rejects a callback captured
@@ -663,9 +730,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         result = {
             "thread_id": thread_id,
             "temporary": ref.temporary,
-            "tool_specs": [spec for spec in self.catalog.specs()
-                           if context.offered_tools is None
-                           or spec["name"] in context.offered_tools],
+            "tool_specs": self._model_tool_specs(context.run_id, context.offered_tools),
             "history": history,
             "instructions": profile.instructions,
             "context_data": context_text,
@@ -1163,9 +1228,12 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 or (not params["allow"] and mode != "operation")):
             raise RpcError(-32602, "El alcance del permiso no es válido.")
         context = self._permission_context(item) if item is not None else None
-        if (item is not None and item.tool_name == "telegram_send_attachment"
-                and mode != "operation"):
-            raise RpcError(-32602, "Enviar un adjunto a Telegram exige una aprobación nueva.")
+        if item is not None and mode != "operation" and self._fresh_approval_required(
+                item.tool_name):
+            message = ("Enviar un adjunto a Telegram exige una aprobación nueva."
+                       if item.tool_name == "telegram_send_attachment"
+                       else "Esta herramienta exige una aprobación nueva.")
+            raise RpcError(-32602, message)
         if mode != "operation" and (context is None or (ref.temporary and mode == "always")):
             raise RpcError(-32602, "Este permiso requiere una conversación local durable.")
         if item is not None:
@@ -1375,7 +1443,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         return {"connected": False, "mode": None, "logout_confirmed": True,
                 "error_code": None}
 
-    async def create_session(self, params: dict) -> dict:
+    async def create_session(self, params: dict, *, parent_ref: SessionRef | None = None) -> dict:
         _params(params, {"title", "temporary", "agent_id", "workspace_id"})
         self._title(params.get("title", "Nueva conversación"))
         profile = self.agent_profiles.get(params.get("agent_id", "jarvis"))
@@ -1384,6 +1452,11 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             raise RpcError(-32602, "El tipo de conversación no es válido.")
         identity = authenticated_client.get()
         selected_workspace = None
+        if parent_ref is not None and (
+                not self.product.enabled or identity is None
+                or temporary != parent_ref.temporary
+                or "workspace_id" not in params):
+            raise RpcError(-32003, "Esta conversación requiere un origen admitido.")
         if self.product.enabled and identity is not None:
             selected_workspace = params.get("workspace_id") or self.product._default_workspace(
                 identity, temporary=temporary)
@@ -1396,12 +1469,13 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             params.get("title", "Nueva conversación"),
             temporary=temporary,
             agent_id=profile.agent_id,
+            parent_session_id=parent_ref.session_id if parent_ref else None,
         )
         if selected_workspace is not None:
             ref = record.ref
             try:
-                self.product.coordination.bind_session(identity, ref,
-                                                       workspace_id=selected_workspace)
+                self.product.coordination.bind_session(
+                    identity, ref, workspace_id=selected_workspace, parent_ref=parent_ref)
             except BaseException:
                 # No run or external effect exists yet; do not leave a hidden session.
                 self.store.delete_session(ref)
@@ -1637,12 +1711,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self._provider_epochs[record.run_id] = provider_epoch
         self.host_tools.attach(record.run_id)
         offered = self._run_offered_tools.get()
-        if offered is None:
-            offered = tuple(spec["name"] for spec in self.catalog.specs()
-                            if spec["name"] != "mcp_app_resource"
-                            and (spec["name"] != "telegram_send_attachment"
-                                 or record.run_id in getattr(self, "_telegram_run_context", {}))
-                            and self.mcp.model_visible(spec["name"]))
+        if self.host_tools.get(record.run_id) is None:
+            offered = tuple(spec["name"] for spec in self._model_tool_specs(
+                record.run_id, offered))
         handle = self.runtime.start(ref.session_id, message, run_id=record.run_id,
                                     budget=self._run_budget.get(),
                                     offered_tools=offered,
@@ -1681,6 +1752,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         error = result.error
         try:
             error_overridden = handle.run_id in self._errors
+            result, structured_output = self.delegation_tools.structured.settle(
+                result, unconfirmed=error_overridden)
             error = self._errors.pop(handle.run_id, result.error)
             receipt = {
                 "answer": result.answer,
@@ -1691,6 +1764,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 "cleanup_confirmed": result.cleanup_confirmed,
                 "usage": self._run_usage(ref, result.run_id),
             }
+            if structured_output is not None:
+                receipt["structured_output"] = structured_output
             known_denial = (
                 not error_overridden and result.known_approval_denial
                 and error == result.error
@@ -1751,7 +1826,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     def _run_value(self, ref: SessionRef, run_id: str) -> dict:
         record = self.store.get_run(ref, run_id)
         receipt = json.loads(record.receipt_json) if record.receipt_json else {}
-        return {
+        value = {
             "run_id": record.run_id,
             "status": record.status,
             "outcome": record.outcome,
@@ -1763,6 +1838,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             "cleanup_confirmed": receipt.get("cleanup_confirmed") is True,
             "usage": receipt.get("usage"),
         }
+        if "structured_output" in receipt:
+            value["structured_output"] = receipt["structured_output"]
+        return value
 
     def _run_usage(self, ref: SessionRef, run_id: str) -> dict:
         """Provider-measured tokens attributed to this run's provider and session (A-23 G5).

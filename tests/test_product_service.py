@@ -36,6 +36,8 @@ class ProductPeer:
         self.hold_entered = asyncio.Event()
         self.hold_release = asyncio.Event()
         self.question_reply = None
+        self.scoped_calls = {}
+        self.scoped_outputs = {}
         self.process_reply = None
         self.closed = False
 
@@ -64,9 +66,16 @@ class ProductPeer:
             await self.release_parallel.wait()
             reply = await on_tool_call("workspace_read", {"path": "marker.txt"})
             receipt = json.loads(reply["contentItems"][0]["text"])
+            discovered = await on_tool_call("workspace_glob", {"pattern": "*.note"})
+            matched = await on_tool_call("workspace_grep", {
+                "query": "MARCADOR_", "pattern": "*.txt",
+            })
             after = self.service.workspace_tools.root
-            self.observations[message] = {"before": before, "after": after,
-                                           "receipt": receipt}
+            self.observations[message] = {
+                "before": before, "after": after, "receipt": receipt,
+                "glob": json.loads(discovered["contentItems"][0]["text"]),
+                "grep": json.loads(matched["contentItems"][0]["text"]),
+            }
             on_event("fixture.workspace", {"workspace": str(after), "request": message})
         elif message == "pregunta":
             self.question_reply = await on_tool_call("request_user_input", {"questions": [{
@@ -93,6 +102,11 @@ class ProductPeer:
             await on_tool_call("workspace_write", {
                 "path": "approved-by-owner.txt", "text": "Efecto sintético aprobado",
             })
+        elif message in self.scoped_calls:
+            self.scoped_outputs[message] = [
+                await on_tool_call(name, arguments)
+                for name, arguments in self.scoped_calls[message]
+            ]
         return {"thread_id": thread_id, "answer": "Respuesta sintética terminada"}
 
     async def aclose(self):
@@ -218,10 +232,12 @@ async def test_parallel_workspaces_keep_provider_tool_callbacks_and_events_in_or
     first = (await initialize(client))["workspaces"][0]
     first_path = Path(first["path"])
     (first_path / "marker.txt").write_text("MARCADOR_A", encoding="utf-8")
+    (first_path / "MARCADOR_A.note").touch()
     ref_a = await new_session(client, workspace_id=first["workspace_id"])
     other_path = root / "selected-b"
     other_path.mkdir(mode=0o700)
     (other_path / "marker.txt").write_text("MARCADOR_B", encoding="utf-8")
+    (other_path / "MARCADOR_B.note").touch()
     second = await coordinate(client, ref_a, "workspace.register", {
         "path": str(other_path), "name": "Carpeta B",
     })
@@ -241,6 +257,12 @@ async def test_parallel_workspaces_keep_provider_tool_callbacks_and_events_in_or
         assert observation["before"] == path == observation["after"]
         assert observation["receipt"]["succeeded"] is True
         assert json.loads(observation["receipt"]["output"])["text"] == marker
+        assert json.loads(observation["glob"]["output"])["matches"] == [
+            {"path": f"{marker}.note", "type": "file"},
+        ]
+        assert json.loads(observation["grep"]["output"])["matches"] == [
+            {"path": "marker.txt", "line": 1, "text": marker},
+        ]
     for ref, run, path in [(ref_a, run_a, first_path), (ref_b, run_b, other_path)]:
         events = (await client.call("events.poll", {**ref, "run_id": run["run_id"]}))["events"]
         actual = [row["payload"]["workspace"] for row in events
@@ -814,3 +836,96 @@ async def test_github_destination_change_invalidates_captured_operation_and_old_
         "arguments": arguments, "request_id": current["run_id"]})
     assert [path for method, path, _ in http.calls if method == "POST"] == posts
     assert provider.calls == []  # Host exact-operation Runtime never calls a model.
+
+
+def model_tool_output(value):
+    assert value["success"]
+    return json.loads(value["contentItems"][1]["text"].split(":\n", 1)[1])
+
+
+async def test_scoped_session_tools_create_related_chat_and_never_read_sibling(product_connection):
+    service, client, peer, *_ = product_connection
+    await initialize(client)
+    parent = await new_session(client, title="Origen de prueba")
+    unrelated = await new_session(client, title="Otro chat del mismo workspace")
+    unrelated_ref = SessionRef(unrelated["session_id"], unrelated["temporary"])
+    service.store.append_message(unrelated_ref, "user", "MARCADOR_AJENO_915")
+    peer.scoped_calls["crear hija"] = [("sessions_create", {"title": "Hija de prueba"})]
+    run_id = (await client.call("runs.start", {**parent, "message": "crear hija"}))["run_id"]
+    approval = await pending_approval(client, parent, run_id)
+    assert approval["tool_name"] == "sessions_create"
+    with pytest.raises(RpcError, match="aprobación nueva"):
+        await client.call("approvals.decide", {**parent,
+            "approval_id": approval["approval_id"], "digest": approval["digest"],
+            "allow": True, "remember": "session"})
+    assert (await decide(client, parent, approval))["accepted"]
+    assert (await settle(client, parent, run_id))["status"] == "completed"
+    child = model_tool_output(peer.scoped_outputs["crear hija"][0])["session"]
+    assert child["parent_session_id"] == parent["session_id"]
+    child_ref = SessionRef(child["session_id"], child["temporary"])
+    service.store.append_message(child_ref, "user", "MARCADOR_HIJA_761")
+    service.store.append_message(SessionRef(parent["session_id"], False),
+                                 "user", "MARCADOR_ORIGEN_072")
+
+    peer.scoped_calls["consultar sesiones"] = [
+        ("sessions_list", {}),
+        ("session_status", {"session_id": child["session_id"]}),
+        ("sessions_history", {}),
+        ("sessions_search", {"query": "marcador_origen"}),
+        ("sessions_history", {"session_id": child["session_id"]}),
+        ("sessions_history", {"session_id": unrelated["session_id"]}),
+    ]
+    start = await client.call("runs.start", {**parent, "message": "consultar sesiones"})
+    run_id = start["run_id"]
+    assert (await settle(client, parent, run_id))["status"] == "completed"
+    visible, status, history, search, child_denied, denied = peer.scoped_outputs[
+        "consultar sesiones"]
+    assert {row["session_id"] for row in model_tool_output(visible)["sessions"]} == {
+        parent["session_id"], child["session_id"],
+    }
+    assert model_tool_output(status)["session"]["title"] == "Hija de prueba"
+    assert "MARCADOR_ORIGEN_072" in json.dumps(model_tool_output(history))
+    assert model_tool_output(search)["matches"][0]["text"] == "MARCADOR_ORIGEN_072"
+    assert not child_denied["success"]
+    assert "MARCADOR_HIJA_761" not in json.dumps(child_denied)
+    assert not denied["success"]
+    assert "MARCADOR_AJENO_915" not in json.dumps(denied)
+
+
+async def test_scoped_skills_require_enabled_agent_and_current_revision(product_connection):
+    service, client, peer, root, *_ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    skill_root = root / "skill-crosswalk"
+    skill_root.mkdir(mode=0o700)
+    skill_file = skill_root / "SKILL.md"
+    initial = "---\nname: Prueba de cruce\ndescription: Marker tool\n---\nMARCADOR_ORIGINAL\n"
+    skill_file.write_text(initial)
+    skill_file.chmod(0o600)
+    preview = service.skills.inspect_directory(skill_root)
+    installed = (await client.call("skills.import", {
+        "path": str(skill_root), "agent_id": "jarvis", "expected_sha256": preview.sha256,
+        "enabled": True,
+    }))["skill"]
+    selector = {"skill_id": installed["skill_id"], "revision": installed["revision"],
+                "sha256": installed["sha256"]}
+    updated = initial.replace("MARCADOR_ORIGINAL", "MARCADOR_NUEVO")
+    peer.scoped_calls["probar habilidades"] = [
+        ("skills_search", {"query": "marker"}),
+        ("skills_read", selector),
+        ("skill_workshop", {"skill_id": selector["skill_id"],
+                            "expected_revision": selector["revision"],
+                            "expected_sha256": selector["sha256"], "text": updated}),
+        ("skills_read", selector),
+    ]
+    run_id = (await client.call("runs.start", {**ref, "message": "probar habilidades"}))["run_id"]
+    approval = await pending_approval(client, ref, run_id)
+    assert approval["tool_name"] == "skill_workshop"
+    assert (await decide(client, ref, approval))["accepted"]
+    assert (await settle(client, ref, run_id))["status"] == "completed"
+    found, original, update, stale = peer.scoped_outputs["probar habilidades"]
+    assert model_tool_output(found)["skills"][0]["skill_id"] == selector["skill_id"]
+    assert "MARCADOR_ORIGINAL" in model_tool_output(original)["text"]
+    assert model_tool_output(update)["skill"]["revision"] == selector["revision"] + 1
+    assert not stale["success"]
+    assert "MARCADOR_NUEVO" not in json.dumps(stale)

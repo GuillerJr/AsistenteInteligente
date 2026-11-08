@@ -61,7 +61,8 @@ private struct ApprovalCard: View {
                         if !operation.scope.temporary {
                             Button("Siempre para este destino") { Task { await access.decide(operation, allow: true, remember: "always") } }
                         }
-                    }.disabled(expired || operation.toolName == "telegram_send_attachment" || !access.mayApprove(operation) || access.decidingIDs.contains(operation.id))
+                    }.disabled(expired || AccessStore.requiresFreshApproval(operation.toolName)
+                        || !access.mayApprove(operation) || access.decidingIDs.contains(operation.id))
                 }
             }
             .padding(14).background(.quaternary, in: .rect(cornerRadius: 12))

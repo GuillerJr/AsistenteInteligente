@@ -9,7 +9,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import asdict
 
 from jarvis_core.local_embeddings import EngineError
-from jarvis_core.memory import MemoryError, MemoryScope, MemoryStore
+from jarvis_core.memory import Citation, MemoryError, MemoryScope, MemoryStore
 from jarvis_core.memory_intelligence import MemoryIntelligenceError
 from jarvis_core.memory_policy import MemoryPolicyError
 from jarvis_core.model_artifacts import ArtifactError
@@ -27,16 +27,21 @@ class MemoryTools:
     def _validate(name: str, arguments: Mapping) -> None:
         allowed = {
             "memory_recall": {"query", "mode"},
+            "memory_get": {"citation"},
             "memory_store": {"key", "text", "title", "source_uri", "expected_revision"},
             "memory_forget": {"key", "expected_revision"},
         }[name]
-        required = {"query"} if name == "memory_recall" else {"key"}
+        required = {"memory_recall": {"query"}, "memory_get": {"citation"}}.get(name, {"key"})
         if name == "memory_store":
             required.add("text")
         if name == "memory_forget":
             required.add("expected_revision")
         if set(arguments) - allowed or required - set(arguments):
             raise ValueError("memory_arguments_invalid")
+        if name == "memory_get":
+            if not isinstance(arguments["citation"], Mapping):
+                raise ValueError("invalid_citation")
+            Citation(**arguments["citation"])
         if "key" in arguments and (
             not isinstance(arguments["key"], str)
             or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", arguments["key"]) is None
@@ -65,15 +70,30 @@ class MemoryTools:
                 lambda arguments, cancellation, name=name: self._execute(
                     name, arguments, cancellation
                 ),
-                requires_confirmation=name != "memory_recall",
+                requires_confirmation=name in {"memory_store", "memory_forget"},
             )
-            for name in ("memory_recall", "memory_store", "memory_forget")
+            for name in ("memory_recall", "memory_get", "memory_store", "memory_forget")
         )
 
     def specs(self) -> tuple[ToolSpec, ...]:
+        citation_properties = {
+            "document_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+            "revision": {"type": "integer", "minimum": 1},
+            "text_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "start_byte": {"type": "integer", "minimum": 0, "maximum": 1048575},
+            "end_byte": {"type": "integer", "minimum": 1, "maximum": 1048576},
+            "excerpt_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "source_uri": {"type": "string", "maxLength": 2048},
+        }
         properties = {
             "query": {"type": "string", "maxLength": 512},
             "mode": {"type": "string", "enum": ["lexical", "semantic_local", "hybrid_local"]},
+            "citation": {
+                "type": "object",
+                "properties": citation_properties,
+                "required": list(citation_properties),
+                "additionalProperties": False,
+            },
             "key": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"},
             "text": {"type": "string", "maxLength": 8000},
             "title": {"type": "string", "maxLength": 256},
@@ -90,6 +110,14 @@ class MemoryTools:
                 "Una etiqueta de fuente no prueba su origen.",
                 ("query", "mode"),
                 ("query",),
+            ),
+            (
+                "memory_get",
+                "Vuelve a leer el fragmento exacto de una cita devuelta por memory_recall. "
+                "Si la cita caducó, busca de nuevo. Comprueba la copia de memoria local, "
+                "sin verificar el origen externo de su contenido.",
+                ("citation",),
+                ("citation",),
             ),
             (
                 "memory_store",
@@ -141,6 +169,19 @@ class MemoryTools:
                 if cancellation.is_set():
                     raise asyncio.CancelledError
                 result = asdict(found)
+            elif name == "memory_get":
+                citation = Citation(**arguments["citation"])
+                # Semantic recall returns up to 768 bytes. Lexical recall uses store limits.
+                excerpt_limit = max(768, self.store.limits.excerpt_bytes)
+                if citation.end_byte - citation.start_byte > excerpt_limit:
+                    raise MemoryError("invalid_citation")
+                generation = self.store.generation(scope)
+                excerpt = self.store.resolve_citation(scope, citation)
+                if cancellation.is_set():
+                    raise asyncio.CancelledError
+                if self.scope() != scope or self.store.generation(scope) != generation:
+                    raise MemoryError("memory_context_changed")
+                result = {"excerpt": excerpt, "verified": True, "external_source_verified": False}
             else:
                 check_tool_authority(name, arguments)
                 if name == "memory_store":

@@ -229,6 +229,7 @@ class RunHandle:
     def __init__(self, context: RunContext, budget: RunBudget | None = None) -> None:
         self._run_id = context.run_id
         self._session_id = context.session_id
+        self._offered_tools = context.offered_tools
         self._phase = RunPhase.QUEUED
         self._cancellation = asyncio.Event()
         self._settled: asyncio.Future[RunResult] = asyncio.get_running_loop().create_future()
@@ -247,6 +248,10 @@ class RunHandle:
     @property
     def session_id(self) -> str:
         return self._session_id
+
+    @property
+    def offered_tools(self) -> tuple[str, ...]:
+        return self._offered_tools
 
     @property
     def phase(self) -> RunPhase:

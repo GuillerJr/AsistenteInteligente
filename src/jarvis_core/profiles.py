@@ -171,6 +171,7 @@ class ProfilesStore:
         expected_revision: int,
         name: str | None = None,
         instructions: str | None = None,
+        assert_current=lambda: None,
     ) -> AgentProfile:
         agent_identity(agent_id)
         _revision(expected_revision)
@@ -180,6 +181,7 @@ class ProfilesStore:
             _text(instructions, 8192, empty=True)
 
         def change(value):
+            assert_current()
             row = value["agents"].get(agent_id)
             if row is None:
                 raise ProfileError("agent_not_found")
