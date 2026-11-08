@@ -11,9 +11,11 @@ extrae texto y renderiza páginas para un modelo con visión; no ejecuta el OCR
 Apple de Jarvis en ese recorrido. En Jarvis el fallo OCR bloquea también la
 imagen aprobada en el contrato anterior. Por decisión posterior del dueño,
 la [ruta nueva](PHASE_A_MEDIA_VISUAL.md) ya separa texto embebido y vistas
-aprobadas sin OCR Apple. Pasaron 78 casos focales; faltan su CI completa y
-su comprobación con Codex real. No se presenta esta implementación como
-paridad completa de fase A.
+aprobadas sin OCR Apple. Los casos nativos V e Y acreditan esa ruta con
+Codex real para un PNG, dos páginas raster de PDF y tres muestras de vídeo.
+La [CI completa de `842e20c`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42423151572)
+aprobó Ubuntu y macOS. El [registro visual](PHASE_A_MEDIA_VISUAL.md#caso-nativo-y)
+delimita el alcance observado.
 
 Seguimiento del 4 de noviembre: la [CI completa de `46c10a1`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/41890910372)
 terminó **fallida**, con Swift como único paso fallido. Ubuntu aprobó 4062
@@ -59,8 +61,8 @@ arranque y antes del run; no acredita supresión universal al iniciar.
 
 La [plantilla G](qa/product-background-native-20261104-g-template/SNAPSHOT.json)
 permanece **NOEXEC**, sin cambios. Las suites completas siguen en CI y el dueño
-autorizó el fallback local focal. Falta la cualificación completa/nativa y
-resolver la dependencia OCR/visión. La fase A sigue abierta y B aplazada: **62 familias
+autorizó el fallback local focal. En ese checkpoint quedaban abiertas la
+cualificación nativa y la dependencia OCR/visión. La fase A sigue abierta y B aplazada: **62 familias
 parciales, 18 sin implementar y ninguna completa; REA 50 lotes y 216 rutas**.
 
 Se conservan los antecedentes de `e61c912`/`4d5c3e1`, la compilación fallida
@@ -86,7 +88,10 @@ A seguía activo, tanto en CUA como en IPC firmado, pero el límite del proveedo
 interrumpió su cierre; falta un recorrido completo con cierre normal. Se conservan los
 fallos `3c35fa0`/`c403ba7` y el intento `4686f25`, cuyo «Ver chat» interno no
 acreditaba un clic OS. Clientes, Git, preguntas y paneles conservan sus recorridos
-finitos; la publicación real de GitHub sigue sin ejercitarse. La
+finitos. El caso J4 llegó a una pregunta de Codex en A, con B vacío por
+IPC. El control de almacenamiento detuvo el caso antes de observar B
+seleccionado. La publicación real quedó pendiente en la conexión del
+repositorio privado de prueba. La
 [revisión OC-28](REA_OC28_PRODUCT_COORDINATION.md) conserva sus fuentes y límites.
 Desde el cierre de A-21 (06-11-2026, [plan](PHASE_A_A21_QUALIFICATION_PLAN.md)) la matriz
 quedó entonces en **61 familias parciales, 18 sin implementar y una completa (A-21, con límites)**. REA registró **51 lotes y 231 rutas TS/JS únicas** seleccionadas hasta [OC-31](REA_OC31_A23_CODEX_USAGE_LIMITS.md).

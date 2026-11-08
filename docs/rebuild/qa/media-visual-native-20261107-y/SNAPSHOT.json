@@ -1,0 +1,236 @@
+{
+  "CI_full_passed": true,
+  "CI_native_app_byte_identical": true,
+  "admission_sha256": "1cf4775289c8ffe30e5c30d5befce55fe8bedf322b57341d4f7d8ab42a1b4d84",
+  "auth_files_read": false,
+  "automatic_effect_replays": 0,
+  "case_scopes": {
+    "pdf": {
+      "elapsed_seconds": 10.876,
+      "final_run_summary": {
+        "action_receipt_tools": [
+          "media_inspect"
+        ],
+        "answer_bytes": 141,
+        "answer_sha256": "70cf97d16a04e7689ba4013488c30077c6a0b5c87633ab8e541dee6638b24cd7",
+        "answer_source": "model",
+        "cleanup_confirmed": true,
+        "model_text_retained": false,
+        "outcome": "known",
+        "status": "completed"
+      },
+      "fixture": {
+        "bytes": 2393,
+        "kind": "pdf",
+        "mime": "application/pdf",
+        "name": "fixture-a.pdf",
+        "page_count": 2,
+        "sha256": "d81668a043a9bbd3b34b4d9c9f5f4dd841768a718370cb574378ecf95bceb9eb"
+      },
+      "one_CAS_pixel_handoff_accepted": true,
+      "operation_id": "9a88e9c89189457b99493ed1bbbb4bfc",
+      "oracle": {
+        "answer_sha256": "70cf97d16a04e7689ba4013488c30077c6a0b5c87633ab8e541dee6638b24cd7",
+        "coverage": "paginas",
+        "matched": true,
+        "observed_figures": [
+          {
+            "cita": "page:1",
+            "color": "naranja",
+            "forma": "rombo"
+          },
+          {
+            "cita": "page:2",
+            "color": "azul",
+            "forma": "triangulo"
+          }
+        ],
+        "oracle_was_not_sent_to_model": true
+      },
+      "pixel_image_sha256": "0939259b35f80f55cfafde47e33768370a4cea479f46231a05c15c94d9a42551",
+      "provider_diagnostics": [
+        {
+          "kind": "tool.reply.sent",
+          "reply_kind": "original",
+          "success": true,
+          "write_confirmed": true
+        },
+        {
+          "ack_state": "matched",
+          "kind": "tool.reply.ack",
+          "matches": true,
+          "request_tracked": true
+        }
+      ],
+      "receipt_sha256": "8914b976a4fbf1c6fb34457d36df41db3439154b7f02ac8fbd8d94334a55380d",
+      "run_id": "a087841a4f71e6adb3740e51bd30ad3a",
+      "session_id": "b74f621ac5a94aee96845764d6ed92a1",
+      "status": "passed_selected_visual_case",
+      "synthetic_pixel_consumption_evidence": true,
+      "write_attempts": {
+        "approvals.decide": 1,
+        "media.upload.begin": 1,
+        "media.upload.chunk": 1,
+        "media.upload.commit": 1,
+        "runs.start": 1,
+        "sessions.create": 1
+      }
+    },
+    "video": {
+      "elapsed_seconds": 13.174,
+      "final_run_summary": {
+        "action_receipt_tools": [
+          "media_inspect"
+        ],
+        "answer_bytes": 220,
+        "answer_sha256": "dc64a5a650eaf4524b2820693c357335766e5d50ec0feac2cabf2ac029b0b1c1",
+        "answer_source": "model",
+        "cleanup_confirmed": true,
+        "model_text_retained": false,
+        "outcome": "known",
+        "status": "completed"
+      },
+      "fixture": {
+        "bytes": 14172,
+        "kind": "video",
+        "mime": "video/mp4",
+        "name": "fixture-b-seekable.mp4",
+        "page_count": 1,
+        "sha256": "42dc54bf14982209e333bb4211301dc443480286c85db5aecdb419d71723d772"
+      },
+      "one_CAS_pixel_handoff_accepted": true,
+      "operation_id": "f9f008937ad645e9be42938cea4245dc",
+      "oracle": {
+        "answer_sha256": "dc64a5a650eaf4524b2820693c357335766e5d50ec0feac2cabf2ac029b0b1c1",
+        "coverage": "muestras",
+        "matched": true,
+        "observed_figures": [
+          {
+            "cita": "frame:1@0.000",
+            "color": "rojo",
+            "forma": "cuadrado"
+          },
+          {
+            "cita": "frame:2@1.500",
+            "color": "verde",
+            "forma": "circulo"
+          },
+          {
+            "cita": "frame:3@2.917",
+            "color": "amarillo",
+            "forma": "triangulo"
+          }
+        ],
+        "oracle_was_not_sent_to_model": true
+      },
+      "pixel_image_sha256": "ed6dbb79b0134cc31c093c31537aeadd3f96b421192185973f564f671fed4c78",
+      "provider_diagnostics": [
+        {
+          "kind": "tool.reply.sent",
+          "reply_kind": "original",
+          "success": true,
+          "write_confirmed": true
+        },
+        {
+          "ack_state": "matched",
+          "kind": "tool.reply.ack",
+          "matches": true,
+          "request_tracked": true
+        }
+      ],
+      "receipt_sha256": "14780c12b0d70566083b9edafccfeb9b91f109a0e343a129b1b80dabf6a80d99",
+      "run_id": "84b70267205b7ce0e84fe0065fee8746",
+      "session_id": "71211f6ae6984b9ab55a8d8a5a965580",
+      "status": "passed_selected_visual_case",
+      "synthetic_pixel_consumption_evidence": true,
+      "write_attempts": {
+        "approvals.decide": 1,
+        "media.upload.begin": 1,
+        "media.upload.chunk": 1,
+        "media.upload.commit": 1,
+        "runs.start": 1,
+        "sessions.create": 1
+      }
+    }
+  },
+  "ci": {
+    "artifact_bytes_observed": 7985727,
+    "artifact_id": 13594243877,
+    "artifact_zip_sha256": "2519eeb6f28ef2ccac2ead63381685d411da793244fef93d4643634574cadd48",
+    "environment_artifact_bytes_observed": 394,
+    "environment_artifact_digest": "sha256:d8bd5ff973a600708398fb0dbcb31a37e8d5807940ac372742aa3b466f2af097",
+    "environment_artifact_id": 13594268310,
+    "job_ids": {
+      "macos": 128555729600,
+      "ubuntu": 128555729383
+    },
+    "run_attempt": 1,
+    "run_id": 42423151572,
+    "source_commit": "842e20c1bdd7371027b9acfb8733485bc1251baa"
+  },
+  "closure": {
+    "all_known_identities_absent": true,
+    "elapsed_seconds": 220.906,
+    "issues": [
+      "detach_command_failed_normal_path_not_confirmed"
+    ],
+    "known_processes_count": 7,
+    "normal_GUI_quit_intent": true,
+    "normal_detach_attempts": [
+      {
+        "attempt": 1,
+        "command_failure_or_helper_signal_possible": true,
+        "effect_observation": "command_failed",
+        "underlying_identity_confirmed": false
+      },
+      {
+        "attempt": 2,
+        "command_failure_or_helper_signal_possible": false,
+        "effect_observation": "command_returned",
+        "underlying_identity_confirmed": true
+      }
+    ],
+    "official_Codex_observed": true,
+    "peak_used_bytes": 635764736,
+    "physical_image_bytes": 653266944,
+    "physical_image_growth_bytes": 48234496,
+    "quota_limit_bytes": 2147483648,
+    "quota_unmounted_without_force": true,
+    "receipt_sha256": "9e6eee8cb125450a6e79b5833ad14ffe020e7ff288d549c9fabc525ea08cf4f1",
+    "resource_failure": null,
+    "same_lease_free": true,
+    "signals_sent": [],
+    "status": "closed_with_original_limits"
+  },
+  "commit": "842e20c1bdd7371027b9acfb8733485bc1251baa",
+  "full_phase_A_qualification_claimed": false,
+  "isolated_profile": "state-y",
+  "local_suites_or_builds_run": false,
+  "preflights": [
+    {
+      "kind": "prior_process_count_literal",
+      "launch_attempted": false,
+      "mount_attempted": false,
+      "receipt_sha256": "94679bae770eaa2853a7caa3ab9c34893b4ae6f944966e1ff9a2dbabdc46dbd6"
+    },
+    {
+      "existing_copies_reconciled_within_original_deadline": true,
+      "kind": "copied_source_path_literal",
+      "launch_attempted": false,
+      "mount_attempted": true,
+      "receipt_sha256": "703a1d5b90ec08e391ea209d9f6fbad9532205813dee6011db193efcc7562278",
+      "remount_or_recopy": false
+    },
+    {
+      "kind": "pdf_socket_sandbox_EPERM",
+      "provider_run_started": false,
+      "receipt_sha256": "af31d7a0bf4e1c26e1df7b825d778735d3c2b647e211842730be1b242d5f4e50",
+      "rpc_calls": 0,
+      "write_attempts": {}
+    }
+  ],
+  "preparation_sha256": "3766cd8f2df6b9bded0274380d8594756545aa57a4825a97221f946aee73bb36",
+  "production_installation_used": false,
+  "schema": "jarvis.media-Y-native-snapshot/1",
+  "video_coverage": "three samples only"
+}

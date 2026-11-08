@@ -653,6 +653,32 @@
     }
   ],
   "native_qualification": {
+    "github_publication_followup_Z": {
+      "status": "connection_not_completed_no_publication",
+      "source_commit": "842e20c1bdd7371027b9acfb8733485bc1251baa",
+      "ci_run": 42423151572,
+      "native_artifact_id": 13594243877,
+      "private_fixture": true,
+      "native_project_panel_observed": true,
+      "connection_verified": false,
+      "publication_approval_requested": false,
+      "intent_sha256": "ea574e68d3dcf4caf268fcbc2bb57c54fc7d16e523df35605fd119f9306ec345",
+      "observation_sha256": "30a4820c571fe6cc3a729ac51f79ae1ff39b21e759ca63a76c82b82eda029a8c",
+      "matching_durable_registry_rows": 0,
+      "matching_remote_pull_requests_after_close": 0,
+      "credential_values_read": false,
+      "close_receipt_sha256": "5080eb91dd8137e83f6f273e795b9089c897ef0c273d87444fd8a616b5ef78b6",
+      "close_status": "closed_after_GUI_intent",
+      "elapsed_seconds": 760.988,
+      "normal_detach_attempts": 1,
+      "quota_unmounted_without_force": true,
+      "all_known_identities_absent": true,
+      "same_lease_free": true,
+      "signals_sent": [],
+      "peak_quota_used_bytes": 644603904,
+      "peak_unaccounted_data_drop_bytes": 43810816,
+      "scope": "Formulario nativo y custodia de un perfil de QA. La publicación real A-64 sigue pendiente."
+    },
     "status": "partial_G_NOT_executed_macOS27_Swift_failures",
     "local_full_suites_run": false,
     "local_builds_run": false,
@@ -3590,7 +3616,7 @@
     {
       "scope": "background_notification_preferences_ui",
       "status": "pending_selected_case",
-      "limit": "The original six-stage attempt and new development case E both missed B while A was active. E observed A/B preferences before and after one real run, but the model called no canonical question or other tool. Cause of omission is not established; no model/answer/effect replay. External in-flight B UI still requires its own bounded case."
+      "limit": "The original six-stage attempt and case E missed B while A was active. J4 observed the canonical question in A and signed IPC confirmed B empty with its own preferences. The original storage limit ended J4 before B was observed selected or a response was sent. In-flight B UI and after-response checks remain pending. See qa/product-background-native-20261107-j4/SNAPSHOT.json."
     },
     {
       "scope": "real_github_publication",

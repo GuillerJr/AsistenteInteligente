@@ -329,6 +329,29 @@ prompt/cancelación y actualizaciones sobre IPC firmado; no anuncia terminal,
 filesystem ni MCP suministrados por el cliente. Las aprobaciones permanecen
 en Jarvis. Una pérdida de respuesta conserva request_id y nunca repite el prompt.
 
+## Pregunta de Codex y aislamiento de chats en segundo plano
+
+J2 y J3 comprobaron el estado inicial de dos chats vacíos con ajustes
+independientes. J2 cerró por la interfaz tras la denegación del socket en
+el entorno restringido. J3 obtuvo la lectura firmada y el control de
+almacenamiento cerró la prueba antes de enviar un mensaje.
+
+J4 reutilizó ese perfil sintético con el artefacto ligero de la
+[CI de `842e20c`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42423151572).
+Un único turno de Codex oficial abrió la pregunta canónica de Jarvis en
+A, visible en la interfaz. La lectura firmada acreditó la pregunta
+pendiente en revisión 1 y confirmó que B seguía vacío, sin preguntas,
+avisos ni ejecuciones, con sus preferencias en revisión 0.
+
+Antes de observar B seleccionado, el supervisor cerró la copia de prueba
+por el límite de caída global de almacenamiento. En ese instante macOS
+creó un archivo de intercambio de 1 GiB. La imagen de Jarvis mantuvo
+sus 961.548.288 bytes. El mismo lease quedó libre y se confirmó el
+desmontaje sin fuerza. Queda por observar B durante la espera y ambos
+chats después de una respuesta. El
+[snapshot de J4](qa/product-background-native-20261107-j4/SNAPSHOT.json)
+conserva los recibos y los resultados parciales.
+
 ## GitHub y conservación
 
 El dueño seleccionó `GuillerJr/ecommerce`, introdujo la credencial directamente
@@ -341,6 +364,15 @@ publicó una PR, comentario o cambio remoto. Ese recorrido de publicación sigue
 sin ejercitarse; las pruebas de contratos no se presentan como una publicación
 real. Los tokens permanecen en RAM con vencimiento; identidad, repositorio y
 conexión se fijan en los argumentos revisados antes de cada publicación.
+
+El caso nativo Z de `842e20c` abrió Proyectos y GitHub y fijó un repositorio
+privado de prueba. La sesión cerró antes de completar la conexión y el
+registro durable no mostró ninguna publicación. Una consulta independiente
+a GitHub confirmó cero pull requests para las ramas fijadas. Jarvis salió
+por la interfaz y la cuota se desmontó sin fuerza al primer intento. La
+publicación requiere todavía conectar la credencial y autorizar la revisión
+nativa. Las huellas del ensayo se conservan en el
+[registro de cualificación](PHASE_A_PRODUCT_COORDINATION_QUALIFICATION.json).
 
 Los respaldos nuevos conservarán metadatos durables y blobs de snapshots en un
 sidecar histórico validado. Al restaurarlos no se admiten rutas, clientes,

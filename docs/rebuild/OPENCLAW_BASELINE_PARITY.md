@@ -60,8 +60,10 @@ imponen el modo de código y `media_inspect` acababa en `exec`. Desde `d937e55`
 las herramientas de Jarvis van en el namespace sólo directo `jarvis_direct`, y
 desde `67fbd6b` la respuesta del run excluye la narración `commentary`. El caso
 nativo V pasó un PNG sintético con aprobación ligada y consumo de píxeles
-acreditado. Ninguna familia cambia de estado: A-21 y A-56 siguen parciales y
-A-32 (modo de código) sigue sin implementar.
+acreditado. En ese checkpoint A-21 y A-56 seguían parciales y A-32
+(modo de código) seguía sin implementar. El [caso Y](PHASE_A_MEDIA_VISUAL.md#caso-nativo-y)
+amplía la evidencia visual a dos páginas raster de PDF y tres muestras
+de vídeo con Codex oficial sobre la CI completa de `842e20c`. A-56 sigue parcial.
 
 Cierre de A-21 del 06-11-2026 ([plan y recibos](PHASE_A_A21_QUALIFICATION_PLAN.md),
 [OC-30](REA_OC30_A21_CODEX_CLOSURE.md)): con G1–G4 implementados y CI completa en verde,
@@ -240,7 +242,7 @@ reabre como trabajo nuevo. A-71 y la distribución completa siguen pendientes.
 | A-53 | Sesiones alojadas, pendientes y presencia | Pendiente | Nodo anuncia sesión propia, reconecta y confirma trabajo pendiente una sola vez. |
 | A-54 | Micrófono, PTT y activación por voz | Avance contractual parcial; cierre pendiente | Con permiso del dueño iniciar PTT y wake habilitado explícitamente y enviar sólo transcripción del turno de prueba. |
 | A-55 | STT, TTS, Talk y voz en tiempo real | Avance contractual parcial; cierre pendiente | Con proveedores elegidos transcribir, responder por voz, interrumpir salida y continuar sin mezclar turnos. |
-| A-56 | Imágenes, PDF, documentos, video y adjuntos | Incremento finito cualificado; familia amplia parcial | Analizar corpus artificial citando archivo y página/cuadro para comprobar contenido observado. |
+| A-56 | Imágenes, PDF, documentos, video y adjuntos | Casos nativos V e Y acreditados para PNG, PDF raster y vídeo muestreado. Familia amplia parcial. | Analizar corpus artificial citando archivo y página/cuadro para comprobar contenido observado. |
 | A-57 | Generación de imagen, música y video | Pendiente; opcional o experimental de referencia | Servicio elegido genera medio de prueba con progreso y artefacto que se abre/reproduce realmente. |
 | A-58 | Reproducción y acceso a recursos de medios | Implementación parcial y contratos remotos; recorrido GUI final pendiente | Reproducir audio/video local, pausar/buscar y cambiar salida admitida preservando identidad del recurso. |
 | A-59 | App macOS nativa bajo marca Jarvis | Avance contractual parcial; cierre pendiente | Abrir app SwiftUI propia con ventana/Dock/menú/atajo; conversar en español con streaming/cancelación/recibos reales. |

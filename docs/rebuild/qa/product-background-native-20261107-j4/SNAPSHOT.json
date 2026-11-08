@@ -1,0 +1,142 @@
+{
+  "J4": {
+    "B": {
+      "no_question_in_signed_waiting_probe": true,
+      "scope_empty_in_signed_waiting_probe": true,
+      "selected_UI_while_A_waiting_verified": false,
+      "session_id": "f53ae82a6ebf43f58857c3aceb932da4"
+    },
+    "answer_attempted": false,
+    "answer_intent_present": false,
+    "baseline_conditions": {
+      "a_empty": true,
+      "a_exact_enabled_silenced": true,
+      "a_no_question_yet": true,
+      "b_default_preferences": true,
+      "b_empty": true,
+      "b_no_questions": true,
+      "no_OS_notices": true,
+      "no_other_interactions": true
+    },
+    "baseline_preferences": {
+      "A": {
+        "enabled": true,
+        "revision": 2,
+        "silenced": true
+      },
+      "B": {
+        "enabled": false,
+        "revision": 0,
+        "silenced": false
+      }
+    },
+    "closure": {
+      "known_processes_absent": 4,
+      "local_build_or_suite": false,
+      "normal_detach_attempts": [
+        {
+          "attempt": 1,
+          "command_failure_or_helper_signal_possible": false,
+          "effect_observation": "command_returned",
+          "underlying_identity_confirmed": true
+        }
+      ],
+      "only_exact_test_app_signaled": true,
+      "originals_deleted": false,
+      "same_lease_free": true,
+      "status": "closed_with_original_limits"
+    },
+    "completion_observed": false,
+    "effect_replay_permitted": false,
+    "native_A_observed": {
+      "canonical_question_visible": true,
+      "codex_connected": true,
+      "run_in_progress": true,
+      "selected": true
+    },
+    "receipt_sha256": {
+      "before": "e612ac6987941fc3c71e24bc7c73b2e115bde4b3b15eed34e440cc99eb765945",
+      "closed": "17294fc35d3d9fde642606e926c477d0ffcca8f2612c3491e0b9e7b678554625",
+      "prepared": "f80cda4413cca87d96af051d7a691e36d43b8871623bbe114adbbf3e4f852424",
+      "waiting": "ed6fdcdfe6f8e41299d1f13b7529a00789c618b5b75ea7e81f7a91c600c43b69"
+    },
+    "run_and_question": {
+      "answers_available": false,
+      "question_id": "04a3dc666f574e8899a1f798bae77e43",
+      "question_revision": 1,
+      "question_status": "pending",
+      "run_id": "fb33cd7a4b4040b7adb57f19b01e8c58",
+      "run_status": "running",
+      "session_id": "2d411b3c66b34ab2ba49d0ead35ad2ea",
+      "settled_tool_receipts": 0
+    },
+    "same_J3_app_source_profile_reused": true,
+    "storage": {
+      "aggregate_quota_limit_bytes": 2147483648,
+      "guard_code": "unaccounted_Data_drop_limit_since_preparation_start",
+      "memory_pressure_origin_identified": false,
+      "peak_quota_used_bytes": 928796672,
+      "peak_unaccounted_drop_bytes": 1101152256,
+      "physical_image_bytes": 961548288,
+      "physical_image_growth_bytes": 0,
+      "swap_allocation_bytes": 1073741824,
+      "swap_allocation_unix_second": 1794095902,
+      "unaccounted_data_drop_limit_bytes": 1073741824
+    },
+    "waiting_conditions": {
+      "a_exact_enabled_silenced": true,
+      "b_default_preferences": true,
+      "b_empty": true,
+      "b_no_questions": true,
+      "exactly_one_question": true,
+      "exactly_one_run": true,
+      "no_OS_notices": true,
+      "no_other_interactions": true,
+      "no_other_tools": true,
+      "no_settled_tool_before_answer": true,
+      "question_pending": true,
+      "run_waiting_for_question": true,
+      "same_A_preferences_in_run": true
+    }
+  },
+  "artifact_id": 13594243877,
+  "ci_gate": {
+    "artifact_bytes_observed": 7985727,
+    "artifact_id": 13594243877,
+    "artifact_name": "jarvis-native-qa-842e20c1bdd7371027b9acfb8733485bc1251baa",
+    "artifact_zip_sha256": "2519eeb6f28ef2ccac2ead63381685d411da793244fef93d4643634574cadd48",
+    "full_workflow_and_both_jobs_success_required": true,
+    "job_ids": {
+      "macos": 128555729600,
+      "ubuntu": 128555729383
+    },
+    "run_attempt": 1,
+    "run_id": 42423151572,
+    "source_commit": "842e20c1bdd7371027b9acfb8733485bc1251baa"
+  },
+  "ci_run_id": 42423151572,
+  "official_codex_observed": true,
+  "pending_scope": [
+    "native_B_selected_while_A_pending",
+    "one_answer_bound_to_A_while_B_selected",
+    "native_B_and_A_after_settlement"
+  ],
+  "previous_J3": {
+    "baseline_all_conditions_passed": true,
+    "baseline_sha256": "ead7f32df3a40dac99197733c3d54fdabcab5dfe5e078065c069f2475de5ae97",
+    "closed_sha256": "4567b1c4af03fafe91bff06d2db598c528840ae3a75c438ff501519bcef65412",
+    "model_submitted": false,
+    "storage_guard": "unaccounted_Data_drop_limit_since_preparation_start",
+    "swap_allocation_bytes": 1073741824,
+    "swap_allocation_unix_second": 1794094558
+  },
+  "provider_credentials_read": false,
+  "qualification_scope": [
+    "native_A_question_pending",
+    "signed_B_empty_while_A_pending",
+    "independent_chat_preferences"
+  ],
+  "schema": "jarvis.phase-a.background-native-partial/1",
+  "source_commit": "842e20c1bdd7371027b9acfb8733485bc1251baa",
+  "status": "partial"
+}

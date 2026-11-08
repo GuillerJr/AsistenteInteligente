@@ -80,8 +80,8 @@ sin preparación visual, cifrado y límites/autoridad/limpieza.
 Los experimentos y requisitos OCR retirados pertenecían al contrato anterior;
 sus fuentes y fallos se conservan en Git e informes. No se etiquetan como OCR
 aprobado. Compilación Swift, suites completas, paquetes y smoke se ejecutan
-en CI remota para el SHA publicado. Su cualificación y el recorrido nativo
-con una imagen sintética y Codex real siguen pendientes en este checkpoint.
+en CI remota para el SHA publicado. El [caso V](PHASE_A_MEDIA_PAUSE_20261105.md)
+verificó después un PNG sintético con Codex real.
 
 El primer diagnóstico remoto de la implementación, `0f1ec51`, ejecutó 25 casos:
 seis de diagnóstico y 18 de 19 del ejecutor pasaron. Sólo fallaron dos
@@ -94,5 +94,27 @@ equivocado siguen fallando. No cambia píxeles, compresión ni calidad del produ
 Se conserva el [diagnóstico fallido](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/41905078639);
 no se presenta ese primer intento como aprobado.
 
-Este cambio aborda el punto de documentos/visión elegido; no completa todas
-las familias de fase A ni inicia la fase B.
+## Caso nativo Y
+
+La [CI completa de `842e20c`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42423151572)
+aprobó Ubuntu y macOS. El ensayo usó el artefacto nativo ligero `13594243877`
+de ese mismo commit, un perfil sintético nuevo y Codex oficial. Cada chat
+tuvo una importación, un run y una aprobación ligada a `media_inspect`.
+Las respuestas coincidieron con oráculos fijados fuera del prompt y con las
+citas del mosaico entregado. El [snapshot saneado](qa/media-visual-native-20261107-y/SNAPSHOT.json)
+conserva las huellas de los adjuntos, píxeles y recibos, el acuse de entrega
+de cada operación y los intentos de preparación.
+
+| Adjunto sintético | Regiones identificadas por Codex |
+| --- | --- |
+| PDF raster de dos páginas | Rombo naranja en `page:1` y triángulo azul en `page:2` |
+| MP4 H.264 de tres segundos | Cuadrado rojo en `frame:1@0.000`, círculo verde en `frame:2@1.500` y triángulo amarillo en `frame:3@2.917` |
+
+Jarvis salió por la interfaz, quedaron ausentes las siete identidades
+observadas y se liberó el mismo lease. La cuota de 2 GiB se desmontó sin
+fuerza al segundo intento. El primer fallo de desmontaje quedó registrado.
+El pico observado fue 635.764.736 bytes. Los preflights de custodia y del
+socket se preservaron antes del único intento de efecto por adjunto.
+
+El caso acredita las dos páginas de ese PDF sin capa de texto y las tres
+muestras de ese vídeo. La familia A-56 conserva su estado parcial.

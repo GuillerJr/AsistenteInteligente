@@ -6,9 +6,11 @@ extrae texto y renderiza páginas para un modelo con visión; no ejecuta el OCR
 Apple de Jarvis en ese recorrido. En Jarvis el fallo OCR bloquea también la
 imagen aprobada en el contrato anterior. Por decisión posterior del dueño,
 la [ruta nueva](rebuild/PHASE_A_MEDIA_VISUAL.md) ya separa texto embebido y vistas
-aprobadas sin OCR Apple. Pasaron 78 casos focales; faltan su CI completa y
-su comprobación con Codex real. No se presenta esta implementación como
-paridad completa de fase A.
+aprobadas sin OCR Apple. Los casos nativos V e Y acreditan esa ruta con
+Codex real para un PNG, dos páginas raster de PDF y tres muestras de vídeo.
+La [CI completa de `842e20c`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42423151572)
+aprobó Ubuntu y macOS. El [registro visual](rebuild/PHASE_A_MEDIA_VISUAL.md#caso-nativo-y)
+delimita el alcance observado.
 
 Seguimiento del 4 de noviembre: la [CI completa de `46c10a1`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/41890910372)
 terminó **fallida**, con Swift como único paso fallido. Ubuntu aprobó 4062
@@ -54,8 +56,8 @@ arranque y antes del run; no acredita supresión universal al iniciar.
 
 La [plantilla G](rebuild/qa/product-background-native-20261104-g-template/SNAPSHOT.json)
 permanece **NOEXEC**, sin cambios. Las suites completas siguen en CI y el dueño
-autorizó el fallback local focal. Falta la cualificación completa/nativa y
-resolver la dependencia OCR/visión. La fase A sigue abierta y B aplazada: **62 familias
+autorizó el fallback local focal. En ese checkpoint quedaban abiertas la
+cualificación nativa y la dependencia OCR/visión. La fase A sigue abierta y B aplazada: **62 familias
 parciales, 18 sin implementar y ninguna completa; REA 50 lotes y 216 rutas**.
 
 Decisión del dueño, 24-10-2026: **primero construir la variante completa funcional
@@ -96,7 +98,10 @@ seis etapas. El nuevo caso independiente E terminó sin pregunta canónica ni
 otra herramienta: observó A/B antes y después, pero no B mientras A espera.
 No se respondió ni repitió ese run; los datos RPC no sustituyen la UI.
 La navegación OS está cualificada en ese caso, el bloque completo aún no.
-La publicación real de GitHub sigue sin ejercitarse. Desde el cierre de A-21
+J4 llegó a la pregunta de Codex en A y comprobó por IPC que B seguía vacío.
+El control de almacenamiento cerró el caso antes del cambio de chat y la
+respuesta. La publicación real de GitHub quedó pendiente en la conexión del
+repositorio privado de prueba. Desde el cierre de A-21
 (06-11-2026, [plan](rebuild/PHASE_A_A21_QUALIFICATION_PLAN.md)) la matriz queda en
 **61 familias parciales, 18 sin implementar y una completa (A-21, con límites)** en
 ese checkpoint. El [cierre de A-23](rebuild/REA_OC31_A23_CODEX_USAGE_LIMITS.md#cualificación-de-a-23)

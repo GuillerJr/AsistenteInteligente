@@ -45,7 +45,7 @@
       "Contratos declarados y rutas UI no acreditan disponibilidad ni funcionamiento real.",
       "No se ejecutó OpenClaw ni se leyó configuración/cuenta del dueño."
     ],
-    "current_jarvis_state": "A-21 y A-23 cualificadas con límites. CI 309e03b/run42421282128 aprobada en macOS y Ubuntu. El caso X verificó límites reales en Jarvis con Codex oficial. La revocación en un turno se probó mediante peer sintético. H/I sigue sin cualificar. Ver progress_snapshot y los registros de cada recorrido."
+    "current_jarvis_state": "A-21 y A-23 cualificadas con límites. CI 309e03b/run42421282128 aprobada en macOS y Ubuntu. El caso X verificó límites reales en Jarvis con Codex oficial. La revocación en un turno se probó mediante peer sintético. H/I y J4 siguen parciales. Y acredita PDF raster y vídeo muestreado. Ver progress_snapshot y los registros de cada recorrido."
   },
   "status_vocabulary": {
     "no_implementado": "Sin evidencia productiva propia de cierre.",
@@ -818,6 +818,10 @@
         {
           "progress_id": "P-PRODUCT-COORDINATION",
           "scope": "Dos preguntas simultáneas reales con alias wire, seis negativos de scope/run/revisión/forma, consumo y sumas diferenciadas; progreso/presencia observados. Tras corregir el descriptor en 6cef5d7, CI exacta 4686f25 aprobada y QA estable con dos sugerencias conocidas en A, selección que sólo prepara borrador y descarte en B cancelado en revisión 2; B nuevo vacío sin panel."
+        },
+        {
+          "progress_id": "P-PRODUCT-COORDINATION",
+          "scope": "J4, CI 42423151572 de 842e20c: pregunta canónica pendiente de Codex oficial visible en A. IPC firmado confirmó B vacío y preferencias independientes. El límite de almacenamiento cerró antes de observar B en interfaz o enviar respuesta. Evidencia en qa/product-background-native-20261107-j4/SNAPSHOT.json."
         }
       ],
       "acceptance": {
@@ -1976,6 +1980,10 @@
         {
           "progress_id": "P-DOCUMENTS-MEDIA",
           "scope": "Incremento local elegido cualificado al checkpoint 450621f: corpus finito de texto/Markdown, PDF textual/escaneado, imagen OCR/visual, DOCX/XLSX/PPTX/RTF, HTML inerte, JSON/XML y CSV/TSV, con fuentes/citas y Codex real; negativos de PDF cifrado, 16 MiB+1 y retirada comprobados. El OCR tipográfico fallido se conserva junto al positivo legible. Vídeo con muestras temporales explícitas, no análisis universal. Alcance y recibos en PHASE_A_TELEGRAM_VOICE_MEDIA_QUALIFICATION.json; no cierra la familia amplia ni califica voz Telegram o wake/Talk."
+        },
+        {
+          "progress_id": "P-DOCUMENTS-MEDIA",
+          "scope": "Caso Y de 842e20c con CI remota completa 42423151572. Codex oficial identificó dos páginas raster sin capa de texto y tres muestras de vídeo con citas exactas en chats separados. Una operación aprobada y un recibo conocido por chat. Alcance y custodia en qa/media-visual-native-20261107-y/SNAPSHOT.json."
         }
       ],
       "acceptance": {
@@ -15490,12 +15498,14 @@
           "A-56",
           "A-58"
         ],
-        "verified_scope": "CI 450621f completa: 3526 Python Ubuntu / 46 omitidas, 3572 macOS y 628 Swift / una omisión/cero fallos, bundle/helper, paquetes y smoke. Recorridos reales anteriores conservados y relacionados en el registro integrado: corpus local con Codex real y fuentes/citas de texto/Markdown, PDF textual y escaneado, DOCX/XLSX/PPTX/RTF, HTML inerte, JSON/XML, CSV/TSV, imagen y vídeo muestreado; WAV/Ogg con transcripción local. El PDF cifrado y 16 MiB+1 fueron rechazados; el adjunto retirado quedó bloqueado antes del despacho con original/tombstone intactos. Reproductor nativo dbad498: pausa, búsqueda pausada, selección de auriculares conservando posición, reanudación explícita audible confirmada por el dueño y desconexión física sin fallback; cierre/reapertura pausada a cero. Ogg llegó a 3,80425 s y vídeo a 2 s con búsqueda a 1 s y colores/marcador observados. Originales, recibos y fallos históricos se conservan; no se presenta toda la GUI como ejecutada de nuevo en 450. Pausa de medios 05/06-11-2026: Q, R, T y U fallaron sin efecto incierto y se conservan; S no lanzó. V (67fbd6b, recibo visual-result d8222494) pasó el recorrido de una imagen PNG sintética: una aprobación ligada, recibo media_inspect known/succeeded, entrega CAS de píxeles aceptada y respuesta igual al oráculo oculto. Sólo ese PNG y ese run.",
-        "remaining": "Fuera de este incremento finito: cobertura universal de documentos, idiomas, códecs, salidas y recursos remotos/URLs caducadas. OCR sigue siendo falible: se conserva TARLIS Y2 en el bitmap segmentado y el OCR positivo MARCADOROCRZAFIRO3582/VALOR 76 del PDF legible. Vídeo sólo acredita sus muestras 0/1/1,5 s y alcance parcial. Los recorridos controlados privados de Telegram, wake local, Talk acotado y cierre se cualificaron por separado en el registro integrado; este resultado no reabre las pruebas locales agotadas ni completa A-56/A-58, la fase A o B.",
+        "verified_scope": "CI 450621f completa: 3526 Python Ubuntu / 46 omitidas, 3572 macOS y 628 Swift / una omisión/cero fallos, bundle/helper, paquetes y smoke. Recorridos reales anteriores conservados y relacionados en el registro integrado: corpus local con Codex real y fuentes/citas de texto/Markdown, PDF textual y escaneado, DOCX/XLSX/PPTX/RTF, HTML inerte, JSON/XML, CSV/TSV, imagen y vídeo muestreado; WAV/Ogg con transcripción local. El PDF cifrado y 16 MiB+1 fueron rechazados; el adjunto retirado quedó bloqueado antes del despacho con original/tombstone intactos. Reproductor nativo dbad498: pausa, búsqueda pausada, selección de auriculares conservando posición, reanudación explícita audible confirmada por el dueño y desconexión física sin fallback; cierre/reapertura pausada a cero. Ogg llegó a 3,80425 s y vídeo a 2 s con búsqueda a 1 s y colores/marcador observados. Originales, recibos y fallos históricos se conservan; no se presenta toda la GUI como ejecutada de nuevo en 450. Pausa de medios 05/06-11-2026: Q, R, T y U fallaron sin efecto incierto y se conservan; S no lanzó. V (67fbd6b, recibo visual-result d8222494) pasó el recorrido de una imagen PNG sintética: una aprobación ligada, recibo media_inspect known/succeeded, entrega CAS de píxeles aceptada y respuesta igual al oráculo oculto. Sólo ese PNG y ese run. Caso Y de 842e20c añade dos páginas raster de PDF y tres muestras de MP4 H.264 con oráculos y citas exactas. Un chat, un run y un recibo conocido por adjunto con Codex real.",
+        "remaining": "Fuera de este incremento finito: cobertura universal de documentos, idiomas, códecs, salidas y recursos remotos/URLs caducadas. OCR sigue siendo falible: se conserva TARLIS Y2 en el bitmap segmentado y el OCR positivo MARCADOROCRZAFIRO3582/VALOR 76 del PDF legible. El primer vídeo acredita muestras 0/1/1,5 s. El caso Y acredita 0/1,500/2,917 s de otro vídeo. La cobertura sigue limitada a esas muestras. Los recorridos controlados privados de Telegram, wake local, Talk acotado y cierre se cualificaron por separado en el registro integrado; este resultado no reabre las pruebas locales agotadas ni completa A-56/A-58, la fase A o B.",
         "evidence": [
           "PHASE_A_DOCUMENTS_MEDIA.md",
           "PHASE_A_TELEGRAM_VOICE_MEDIA.md",
-          "PHASE_A_TELEGRAM_VOICE_MEDIA_QUALIFICATION.json"
+          "PHASE_A_TELEGRAM_VOICE_MEDIA_QUALIFICATION.json",
+          "PHASE_A_MEDIA_VISUAL.md",
+          "qa/media-visual-native-20261107-y/SNAPSHOT.json"
         ],
         "selected_increment_scope": {
           "qualification_status": "qualified_selected_increment",
