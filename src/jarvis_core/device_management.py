@@ -76,8 +76,6 @@ class DeviceManagement:
                 owner = authenticated_client.get()
                 self._assert_owner(owner)
                 try:
-                    if method not in OWNER_READS:
-                        self._settle_revocations()
                     if method == "gateway.status":
                         if params:
                             raise NodeGatewayError("gateway_parameters_invalid")
@@ -86,6 +84,8 @@ class DeviceManagement:
                         return self._review(owner, params)
                     if method == "gateway.decide":
                         return await self._decide(owner, params)
+                    if method not in OWNER_READS:
+                        self._settle_revocations()
                     if method in METHODS:
                         return self.store.node_rpc(method, params)
                     return self.store.owner_rpc(owner, method, params)

@@ -98,6 +98,12 @@ struct AutomationControlView: View {
                         .id(ObjectIdentifier(controls))
                     Divider()
                     NodeGatewaySettingsView(stateDirectory: options.state, runtime: store.runtime)
+                        .id(store.runtime.id)
+                    DisclosureGroup("Administrar dispositivos") {
+                        NodeOwnerControlsView(stateDirectory: options.state, runtime: store.runtime)
+                            .padding(.top, 8)
+                    }
+                    .id(store.runtime.id)
                 }
             }.padding()
         }.task { await store.automation.refresh() }

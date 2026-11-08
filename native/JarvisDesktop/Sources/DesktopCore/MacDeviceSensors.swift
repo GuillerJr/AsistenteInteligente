@@ -161,7 +161,9 @@ private final class MacDevicePhoto: NSObject, AVCapturePhotoCaptureDelegate, @un
     private var timeout: Task<Void, Never>?
 
     private var permitted: Bool {
-        manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .authorizedAlways
+        // The SDK exposes one authorized status for macOS. Its .authorized
+        // synonym shares this raw value, even after the in-use request below.
+        manager.authorizationStatus == .authorizedAlways
     }
 
     func requestPermission() {

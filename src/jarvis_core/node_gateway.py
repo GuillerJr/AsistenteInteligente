@@ -71,7 +71,7 @@ def listener_spec(value):
         if type(text) is not str or len(text) > 18:
             raise ValueError
         peers = ipaddress.IPv4Network(text, strict=True)
-        if not any(peers.subnet_of(network) for network in PRIVATE_NETWORKS):
+        if str(peers) != text or not any(peers.subnet_of(network) for network in PRIVATE_NETWORKS):
             raise ValueError
         if peers.network_address.is_loopback != address.is_loopback:
             raise ValueError

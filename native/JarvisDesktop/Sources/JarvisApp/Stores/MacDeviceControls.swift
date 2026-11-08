@@ -83,7 +83,7 @@ import Observation
         selectedSurface = ""; preview = nil
         defer { surfaceItems = surfaces.items }
         do { try surfaces.loadWindows(bundleID: bundle); status = "" }
-        catch { status = error.localizedDescription }
+        catch { status = Self.message(error) }
     }
 
     func reloadCameras() {
@@ -95,12 +95,12 @@ import Observation
             let file = try MacDeviceFile(url: url, mode: mode)
             if mode == .read { fileRead = file } else { fileWrite = file }
             status = ""
-        } catch { status = error.localizedDescription }
+        } catch { status = Self.message(error) }
     }
 
     func chooseWritePayload(_ url: URL) {
         do { writePayload = try MacDeviceFile(url: url, mode: .read).read(); status = "" }
-        catch { status = error.localizedDescription }
+        catch { status = Self.message(error) }
     }
 
     func previewSelected() async {
@@ -112,15 +112,19 @@ import Observation
             let data = try await surfaces.snapshot(selected.id)
             guard generation == operationGeneration, selectedSurface == selected.id else { return }
             preview = data; status = "Vista local de \(selected.title)."
-        } catch { status = error.localizedDescription }
+        } catch { status = Self.message(error) }
     }
 
-    func raiseSelected() {
-        guard let selected = currentSurface else { return }
+    func raiseSelected() async {
+        guard !busy, let selected = currentSurface else { return }
+        let generation = operationGeneration
+        busy = true
+        defer { busy = false }
         do {
-            status = try surfaces.bringForward(selected.id)
-                ? "Ventana seleccionada al frente." : "macOS recibió la acción sin confirmar el foco."
-        } catch { status = error.localizedDescription }
+            let focused = try await surfaces.bringForward(selected.id)
+            guard generation == operationGeneration else { return }
+            status = focused ? "Ventana seleccionada al frente." : "macOS recibió la acción sin confirmar el foco."
+        } catch { if generation == operationGeneration { status = Self.message(error) } }
     }
 
     func start(remoteLink: Bool = false) async {
@@ -149,7 +153,7 @@ import Observation
             if paired { beginPolling() }
             if paired { status = remoteLink ? "Nodo conectado al servidor remoto." : "Nodo local conectado." }
             else { status = remoteLink ? "Espera la aprobación en el servidor remoto." : "Revisa la solicitud de vínculo." }
-        } catch { status = error.localizedDescription }
+        } catch { status = Self.message(error) }
     }
 
     func authorizePairing() async {
@@ -165,7 +169,7 @@ import Observation
                   response["status"].string == "paired", generation == operationGeneration
             else { return }
             paired = true; beginPolling(); status = "Nodo local conectado."
-        } catch { status = error.localizedDescription }
+        } catch { status = Self.message(error) }
     }
 
     func revoke() async {
@@ -181,7 +185,7 @@ import Observation
             else { return }
             stop()
             status = "Vínculo revocado."
-        } catch { status = error.localizedDescription }
+        } catch { status = Self.message(error) }
     }
 
     func stop() {
@@ -191,6 +195,31 @@ import Observation
         nodeID = nil; pending = nil; preview = nil
         fileRead = nil; fileWrite = nil; writePayload = nil
         loadDisplays()
+    }
+
+    func disconnect() async {
+        guard let node = peer, running, !busy else { return }
+        let previousPoll = polling
+        busy = true
+        stop()
+        let generation = operationGeneration
+        status = "Desconectando el nodo…"
+        defer { busy = false }
+        // Let the last in-flight poll finish before announcing offline. This
+        // also keeps an earlier heartbeat from undoing the disconnection.
+        _ = await previousPoll?.value
+        guard generation == operationGeneration, runtime.isActive else { return }
+        do {
+            let response = try await node.call("presence", ["capabilities": .array([]), "status": .string("offline")])
+            guard generation == operationGeneration, response["presence"].string == "offline" else {
+                throw RPCFailure.invalidResponse
+            }
+            status = "Nodo desconectado."
+        } catch {
+            if generation == operationGeneration {
+                status = "El nodo dejó de aceptar trabajo. El servidor retirará su presencia al caducar."
+            }
+        }
     }
 
     private func beginPolling() {
@@ -236,7 +265,7 @@ import Observation
             // The peer expires on the service if the view closes or the Mac sleeps.
         } catch {
             guard generation == operationGeneration else { return }
-            stop(); status = error.localizedDescription
+            stop(); status = Self.message(error)
         }
     }
 
@@ -260,7 +289,7 @@ import Observation
                reply["work_id"].string != nil {
                 status = "Solicitud enviada a la mesa del Mac."
             } else if reply["approved"].bool == true { throw RPCFailure.invalidResponse }
-        } catch { status = error.localizedDescription }
+        } catch { status = Self.message(error) }
     }
 
     func pendingDetails(_ work: MacDeviceNodeWork) -> String? { try? details(work.command, work.arguments) }
@@ -301,7 +330,7 @@ import Observation
                 } catch {
                     disposition = (error as? MacDeviceFailure) == .deliveryUnconfirmed || error is CancellationError
                         ? "unknown" : "failed"
-                    localSummary = error.localizedDescription
+                    localSummary = Self.message(error)
                 }
             } else if approve { localSummary = "El destino cambió y la operación se rechazó." }
             guard generation == operationGeneration, runtime.isActive else { return }
@@ -320,8 +349,33 @@ import Observation
         } catch {
             if generation == operationGeneration {
                 status = passedDispatch ? "No se confirmó el recibo de la operación. No se repetirá automáticamente."
-                    : error.localizedDescription
+                    : Self.message(error)
             }
+        }
+    }
+
+    private static func message(_ error: Error) -> String {
+        guard let failure = error as? RPCFailure, case let .remote(number, reason) = failure,
+              number == -32045 else { return error.localizedDescription }
+        switch reason {
+        case "node_pairing_unavailable", "node_pairing_changed":
+            return "La solicitud de vínculo cambió o caducó. Actualízala y vuelve a revisarla."
+        case "node_not_paired":
+            return "El Mac no está vinculado a este servidor o su vínculo fue revocado."
+        case "node_challenge_expired_or_changed", "node_ingress_changed":
+            return "La conexión cambió. Vuelve a conectar el nodo antes de solicitar otra operación."
+        case "node_claim_expired", "node_claim_invalid", "node_review_expired_or_changed":
+            return "La autorización cambió o caducó. Revisa una nueva solicitud."
+        case "node_offline", "node_session_offline", "node_session_not_found":
+            return "La mesa del Mac no está disponible. Abre Dispositivo Mac y vuelve a conectar el nodo."
+        case "node_capability_not_approved", "node_capability_unavailable":
+            return "El nodo no tiene disponible esa capacidad."
+        case "node_payload_too_large":
+            return "El contenido supera el límite de la operación."
+        case "node_attachment_digest_mismatch":
+            return "El contenido no coincide con la huella revisada."
+        default:
+            return "El servidor del nodo no pudo aceptar la operación."
         }
     }
 
@@ -362,21 +416,22 @@ import Observation
     }
 
     private func details(_ command: MacDeviceCommand, _ args: [String: RPCValue]) throws -> String {
+        let destination = remote ? "al servidor remoto elegido" : "al servicio de este perfil"
         switch command {
         case .screen:
             guard let id = args["surface_id"]?.string, let chosen = currentSurface, chosen.id == id
             else { throw MacDeviceFailure.targetChanged }
-            return "Observar un único cuadro de \(chosen.title). La imagen se entregará al servicio del perfil."
+            return "Observar un único cuadro de \(chosen.title). La imagen se entregará \(destination)."
         case .camera:
             guard let id = args["camera_id"]?.string, let camera = cameraItems.first(where: { $0.id == id }),
                   selectedCamera == id else { throw MacDeviceFailure.targetChanged }
-            return "Tomar una foto con \(camera.name). La imagen se entregará al servicio del perfil."
-        case .location: return "Consultar la ubicación una vez. Las coordenadas se entregarán al servicio del perfil."
+            return "Tomar una foto con \(camera.name). La imagen se entregará \(destination)."
+        case .location: return "Consultar la ubicación una vez. Las coordenadas se entregarán \(destination)."
         case .notification:
             return "Mostrar en el Mac el aviso «\(args["title"]?.string ?? "")»\n\n\(args["body"]?.string ?? "")"
         case .read:
             guard let fileRead, fileRead.id == args["selection_id"]?.string else { throw MacDeviceFailure.targetChanged }
-            return "Enviar al servicio del perfil el archivo seleccionado «\(fileRead.name)»."
+            return "Enviar \(destination) el archivo seleccionado «\(fileRead.name)»."
         case .write:
             guard let fileWrite, fileWrite.id == args["selection_id"]?.string else { throw MacDeviceFailure.targetChanged }
             return "Crear «\(fileWrite.name)» con \(try MacDeviceCommand.transfer(args).count) bytes. Huella SHA-256 \(args["sha256"]?.string ?? "")."

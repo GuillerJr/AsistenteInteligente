@@ -17,7 +17,8 @@ public final class MacDeviceFile: @unchecked Sendable {
     public init(url: URL, mode: Mode) throws {
         guard url.isFileURL else { throw MacDeviceFailure.unavailable }
         let name = url.lastPathComponent
-        guard !name.isEmpty, name != ".", name != "..", name.utf8.count <= 255, !name.contains("/") else {
+        guard !name.isEmpty, name != ".", name != "..", name.utf8.count <= 255, !name.contains("/"),
+              !name.unicodeScalars.contains(where: { $0.value < 32 || $0.value == 127 }) else {
             throw MacDeviceFailure.unavailable
         }
         let chosenParent = url.deletingLastPathComponent().path
@@ -69,7 +70,7 @@ public final class MacDeviceFile: @unchecked Sendable {
         guard let currentDirectory = try? BundledRuntimePath.openDirectory(parent) else { throw MacDeviceFailure.targetChanged }
         defer { Darwin.close(currentDirectory) }
         var current = stat(), opened = stat()
-        guard fstat(currentDirectory, &current) == 0,
+        guard fstat(currentDirectory, &current) == 0, current.st_uid == getuid(), current.st_mode & 0o022 == 0,
               fstat(directory, &opened) == 0, current.st_dev == opened.st_dev, current.st_ino == opened.st_ino
         else { throw MacDeviceFailure.targetChanged }
     }

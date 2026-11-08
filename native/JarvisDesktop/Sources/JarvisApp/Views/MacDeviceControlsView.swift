@@ -106,7 +106,7 @@ import SwiftUI
                 guard OwnerManagementReview.confirm(title: "Traer ventana al frente", action: "Traer esta ventana",
                     detail: "Actúa únicamente sobre «\(surface.title)».",
                     isCurrent: { controls.currentSurface == surface && !changingSelection }) else { return }
-                controls.raiseSelected()
+                Task { await controls.raiseSelected() }
             }
         }
     }
@@ -145,7 +145,7 @@ import SwiftUI
                 Label(controls.remote ? "Conectado a servidor remoto" : "Conectado a este Jarvis", systemImage: "link")
                     .font(.caption)
                 HStack {
-                    Button("Desconectar aquí") { controls.stop() }.disabled(controls.busy)
+                    Button("Desconectar aquí") { Task { await controls.disconnect() } }.disabled(controls.busy)
                     if !controls.remote {
                         Button("Revocar vínculo…", role: .destructive) { Task { await controls.revoke() } }
                             .disabled(controls.busy)

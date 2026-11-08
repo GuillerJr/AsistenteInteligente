@@ -57,11 +57,11 @@ async def raw_exchange(endpoint, value, *, alpn=PROTOCOL):
             writer.write(json.dumps(value).encode() + b"\n")
             await writer.drain()
             return await asyncio.wait_for(reader.read(), 4)
-        except ConnectionError:
+        except OSError:
             return b""
     finally:
         writer.close()
-        with contextlib.suppress(ConnectionError):
+        with contextlib.suppress(OSError):
             await writer.wait_closed()
 
 
@@ -215,6 +215,17 @@ async def test_signed_owner_start_pair_and_revoke_over_tls_while_local_chat_stay
                 assert paired["node_id"] == node.client_id
                 assert paired["status"] == "pending"
                 await decision(rpc, "nodes", "pair", {"node_id": node.client_id})
+                assert (await device.request("presence", {
+                    "capabilities": ["notification.show"], "status": "ready",
+                }))["presence"] == "online"
+                stopped, _ = await decision(rpc, "gateway", "stop", {})
+                assert not stopped["running"]
+                assert (await rpc.call("nodes.describe", {
+                    "node_id": node.client_id,
+                }))["presence"] == "offline"
+                active, _ = await decision(rpc, "gateway", "start", SPEC)
+                assert active["endpoint"]["certificate_sha256"] == remote.pin
+                device = DeviceClient(client(active["endpoint"]), node)
                 assert (await device.request("presence", {
                     "capabilities": ["notification.show"], "status": "ready",
                 }))["presence"] == "online"

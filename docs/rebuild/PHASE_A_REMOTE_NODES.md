@@ -25,7 +25,10 @@ En el Mac que prestará las herramientas, abre **Dispositivo Mac** y elige el
 modo remoto. Introduce la dirección, el puerto y la huella SHA-256 mostrada por
 el anfitrión, obtenida por un canal de confianza. El anfitrión debe comparar el
 ID de nodo con el que se muestra en el otro Mac antes de aprobar su
-emparejamiento. El nodo comparte sólo capacidades y una etiqueta de sesión.
+emparejamiento en **Administrar dispositivos**. El nodo comparte sólo
+capacidades y una etiqueta de sesión. Desde ese panel el anfitrión elige la
+sesión, revisa la operación y consulta el recibo. La CLI también permite
+dejar trabajo pendiente para una sesión ya anunciada.
 El dueño del anfitrión revisa el trabajo y el Mac que lo ejecutará también
 muestra la operación antes del efecto. Una operación reclamada no se entrega
 otra vez. Si la conexión se pierde tras autorizar, su efecto queda sin
@@ -75,3 +78,15 @@ dinámica y el comportamiento en equipos físicos no quedan acreditados por REA.
 La implementación de Bonjour fija Zeroconf 0.154.0. Se evitó incorporar las
 versiones anteriores afectadas por los
 [avisos de seguridad del mantenedor](https://github.com/python-zeroconf/python-zeroconf/security).
+
+## Validación remota
+
+La [primera ejecución, sobre `8b67b98`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42443902268),
+encontró que el SDK de macOS marca `.authorizedWhenInUse` como no disponible.
+El seguimiento conserva ese diagnóstico y usa el estado de autorización
+disponible en macOS. Ubuntu probó el descubrimiento Bonjour real en loopback
+y reveló que la biblioteca de direcciones admitía un origen sin prefijo
+explícito. El gateway exige ahora el CIDR canónico en la revisión. Las suites
+y el bundle se ejecutan en CI. Ninguna de
+estas comprobaciones usa cuentas, conversaciones, cámara o permisos del Mac
+del dueño.

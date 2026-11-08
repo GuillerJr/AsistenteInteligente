@@ -157,14 +157,32 @@ import UniformTypeIdentifiers
 
     /// The owner selected this exact window in Jarvis. Do not activate the
     /// app or fall back to its first window if this binding is no longer valid.
-    public func raiseSelectedWindow(_ target: MacAutomationTarget, windowID: String) throws -> Bool {
+    public func raiseSelectedWindow(_ target: MacAutomationTarget, windowID: String) async throws -> Bool {
         let selected = try binding(target, windowID: windowID)
+        let application = try application(target)
+        guard let app = NSRunningApplication(processIdentifier: target.pid),
+              let foregroundPID = NSWorkspace.shared.frontmostApplication?.processIdentifier,
+              foregroundPID == getpid() || foregroundPID == target.pid
+        else { throw MacAutomationFailure("target_not_foreground") }
+        try Task.checkCancellation()
         let result = AXUIElementPerformAction(selected.element, kAXRaiseAction as CFString)
         guard result == .success else { throw MacAutomationFailure("window_raise_failed", dispatched: true) }
-        let current = try binding(target, windowID: windowID)
-        guard let focused = copy(try application(target), kAXFocusedWindowAttribute),
-              CFGetTypeID(focused) == AXUIElementGetTypeID() else { return false }
-        return CFEqual(focused, current.element)
+        if NSWorkspace.shared.frontmostApplication?.processIdentifier != target.pid {
+            do { _ = try binding(target, windowID: windowID) }
+            catch { throw MacAutomationFailure("target_changed", dispatched: true) }
+            guard NSWorkspace.shared.frontmostApplication?.processIdentifier == foregroundPID,
+                  app.activate(options: []) else { return false }
+        }
+        for _ in 0..<8 {
+            let current: Binding
+            do { current = try binding(target, windowID: windowID) }
+            catch { throw MacAutomationFailure("target_changed", dispatched: true) }
+            if NSWorkspace.shared.frontmostApplication?.processIdentifier == target.pid,
+               let focused = copy(application, kAXFocusedWindowAttribute),
+               CFGetTypeID(focused) == AXUIElementGetTypeID(), CFEqual(focused, current.element) { return true }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return false
     }
 
     func stableWindowReference(target: MacAutomationTarget, number: CGWindowID) -> String {

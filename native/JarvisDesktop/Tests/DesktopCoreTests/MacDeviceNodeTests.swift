@@ -1,4 +1,5 @@
 import CryptoKit
+import Darwin
 import Foundation
 import XCTest
 @testable import DesktopCore
@@ -128,6 +129,19 @@ final class MacDeviceNodeTests: XCTestCase {
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: original.appendingPathComponent(name).path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: moved.appendingPathComponent(name).path))
+    }
+
+    func testDirectoryThatBecomesWritableByOthersIsRejected() throws {
+        let root = try scratch()
+        defer { _ = chmod(root.path, 0o700); try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("received.txt")
+        let selection = try MacDeviceFile(url: url, mode: .create)
+        XCTAssertEqual(chmod(root.path, 0o777), 0)
+        let data = Data("NO SE TRANSFIERE".utf8)
+        XCTAssertThrowsError(try selection.create(data, sha256: MacDeviceFile.digest(data))) {
+            XCTAssertEqual($0 as? MacDeviceFailure, .targetChanged)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
     }
 
     private static func hex(_ text: String) throws -> Data {

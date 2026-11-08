@@ -87,9 +87,11 @@ public enum MacDeviceFailure: Error, LocalizedError, Equatable {
 
     public func contains(_ id: String) -> Bool { bindings[id] != nil }
 
-    public func bringForward(_ id: String) throws -> Bool {
+    public func bringForward(_ id: String) async throws -> Bool {
         guard case let .window(target, reference)? = bindings[id] else { throw MacDeviceFailure.targetChanged }
-        return try driver.raiseSelectedWindow(target, windowID: reference)
+        let result = try await driver.raiseSelectedWindow(target, windowID: reference)
+        guard bindings[id] != nil else { throw MacDeviceFailure.deliveryUnconfirmed }
+        return result
     }
 
     public func panelDestination(_ id: String) throws -> NSRect {
