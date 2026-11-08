@@ -822,6 +822,10 @@
         {
           "progress_id": "P-PRODUCT-COORDINATION",
           "scope": "J4, CI 42423151572 de 842e20c: pregunta canónica pendiente de Codex oficial visible en A. IPC firmado confirmó B vacío y preferencias independientes. El límite de almacenamiento cerró antes de observar B en interfaz o enviar respuesta. Evidencia en qa/product-background-native-20261107-j4/SNAPSHOT.json."
+        },
+        {
+          "progress_id": "P-PRODUCT-COORDINATION",
+          "scope": "J5 observó el cambio de A a B con Codex oficial activo, B vacío y con sus avisos apagados durante la pregunta de A. Una respuesta ligada a A completó la ejecución; B siguió vacío y el resultado final se vio en A. Evidencia en qa/product-background-native-20261107-j5/SNAPSHOT.json."
         }
       ],
       "acceptance": {

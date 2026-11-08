@@ -3663,8 +3663,8 @@
     },
     {
       "scope": "background_notification_preferences_ui",
-      "status": "pending_selected_case",
-      "limit": "The original six-stage attempt and case E missed B while A was active. J4 observed the canonical question in A and signed IPC confirmed B empty with its own preferences. The original storage limit ended J4 before B was observed selected or a response was sent. In-flight B UI and after-response checks remain pending. See qa/product-background-native-20261107-j4/SNAPSHOT.json."
+      "status": "resolved_selected_case",
+      "limit": "J5 observed B selected and empty with its own preferences while Codex was active and waiting in A. One answer was delivered to A with B selected, B stayed empty after completion, and the final answer appeared in A. Scope: the selected native case. See qa/product-background-native-20261107-j5/SNAPSHOT.json."
     },
     {
       "scope": "real_github_publication",

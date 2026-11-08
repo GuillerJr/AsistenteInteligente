@@ -88,9 +88,9 @@ A seguía activo, tanto en CUA como en IPC firmado, pero el límite del proveedo
 interrumpió su cierre; falta un recorrido completo con cierre normal. Se conservan los
 fallos `3c35fa0`/`c403ba7` y el intento `4686f25`, cuyo «Ver chat» interno no
 acreditaba un clic OS. Clientes, Git, preguntas y paneles conservan sus recorridos
-finitos. El caso J4 llegó a una pregunta de Codex en A, con B vacío por
-IPC. El control de almacenamiento detuvo el caso antes de observar B
-seleccionado. En Z5 el dueño aprobó en Jarvis una PR real en un repositorio
+finitos. J5 verificó en la app que B seguía vacío y conservaba sus avisos
+apagados mientras Codex esperaba en A y después de responderle. La respuesta
+final se vio en A. En Z5 el dueño aprobó en Jarvis una PR real en un repositorio
 privado de prueba. GitHub y el recibo durable confirmaron la publicación. La
 [revisión OC-28](REA_OC28_PRODUCT_COORDINATION.md) conserva sus fuentes y límites.
 Desde el cierre de A-21 (06-11-2026, [plan](PHASE_A_A21_QUALIFICATION_PLAN.md)) la matriz

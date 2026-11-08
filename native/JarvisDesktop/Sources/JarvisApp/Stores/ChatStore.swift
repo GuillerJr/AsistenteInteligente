@@ -36,7 +36,7 @@ final class ChatStore {
     var activeRunID: String?
     var runPhase = ""
     var capabilities: RPCValue = .null
-    let access = AccessStore()
+    let access: AccessStore
     let mcp = MCPStore()
     let plugins = PluginStore()
     let management = ManagementStore()
@@ -81,6 +81,7 @@ final class ChatStore {
     var runInputNotice: String?
 
     @ObservationIgnored private var client: LocalRPCClient?
+    @ObservationIgnored private let request: MaintenanceClient.Request?
     @ObservationIgnored private let service = ServiceProcess()
     @ObservationIgnored private var monitor: Task<Void, Never>?
     @ObservationIgnored private var monitorReadActive = false
@@ -205,7 +206,10 @@ final class ChatStore {
         return receipt
     }
 
-    init(voice: LocalVoiceController? = nil, options: LaunchOptions? = nil, target: ProfileOpenTarget? = nil, runtime: ProfileRuntimeGuard = ProfileRuntimeGuard()) {
+    init(voice: LocalVoiceController? = nil, options: LaunchOptions? = nil, target: ProfileOpenTarget? = nil,
+         runtime: ProfileRuntimeGuard = ProfileRuntimeGuard(), request: MaintenanceClient.Request? = nil) {
+        self.request = request
+        access = AccessStore(request: request)
         self.runtime = runtime; memoryRestoration = RestoredMemoryStore(runtime: runtime); memoryIntelligence = MemoryIntelligenceStore(runtime: runtime); recovery = RecoveryExtensionStore(runtime: runtime); suppliedOptions = options; openTarget = target
         self.voice = voice ?? LocalVoiceController(driver: MacLocalVoiceDriver())
         attachments = MediaAttachmentsStore(isActive: { runtime.isActive }, confirmReview: { title, action, detail, current in
@@ -577,8 +581,13 @@ final class ChatStore {
     private func rpc(_ method: String, _ params: [String: RPCValue] = [:]) async throws -> RPCValue {
         guard !stopping, !handoffPreparing || method == "service.local_status" else { throw CancellationError() }
         try runtime.check()
-        guard let client else { throw RPCFailure.configuration }
-        let result = try await client.call(method, params: params)
+        let result: RPCValue
+        if let request {
+            result = try await request(method, params)
+        } else {
+            guard let client else { throw RPCFailure.configuration }
+            result = try await client.call(method, params: params)
+        }
         try runtime.check()
         return result
     }
@@ -759,21 +768,24 @@ final class ChatStore {
         busy = true
         defer { busy = false; restoreTrackedSelection(); synchronizeProductContext(); conversationRefresh?.setScope(selected?.scope) }
         do {
-            let rows = try await fetchMessages(session)
+            let transcript = try decodeMessages(try await fetchMessages(session), scope: session.scope)
             await mcp.setContext(session.scope)
             guard mcp.context == session.scope, !mcp.appCleanupUnconfirmed else { throw RPCFailure.unavailable }
+            // Publish the selected chat and its visible state in the same actor turn.
             selectedID = id
-            await attachments.setScope(session.scope)
+            messages = transcript
+            activities = []; streamingText = ""; errorMessage = nil
+            receipts = []
             access.setContext(session.scope)
             management.setContext(session.scope)
             sessionCore.setScope(session.scope)
             delegation.setScope(session.scope)
             synchronizeProductContext()
+            synchronizeMemoryIntelligenceContext()
+
+            await attachments.setScope(session.scope)
             try await access.refreshCatalog()
             synchronizeMemoryIntelligenceContext()
-            messages = try decodeMessages(rows, scope: session.scope)
-            activities = []; streamingText = ""; errorMessage = nil
-            receipts = []
             try await access.refreshApprovals(runID: nil)
             try await recoverLatestRun(session)
         } catch { report(error) }

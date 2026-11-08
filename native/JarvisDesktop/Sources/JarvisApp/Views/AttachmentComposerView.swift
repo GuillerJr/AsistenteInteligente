@@ -59,6 +59,11 @@ enum NativeMediaPreviewPolicy {
 struct AttachmentComposerView: View {
     @Bindable var store: ChatStore
     @State private var pickerError: String?
+    private var showsSelectedAttachments: Bool {
+        guard let scope = store.selected?.scope else { return false }
+        return store.attachments.scope == scope
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -67,7 +72,7 @@ struct AttachmentComposerView: View {
                 if store.attachments.busy { ProgressView().controlSize(.small) }
                 Spacer()
                 Button("Actualizar adjuntos") { Task { await store.attachments.refresh() } }
-                    .disabled(store.attachments.busy || store.selected == nil)
+                    .disabled(store.busy || store.attachments.busy || !showsSelectedAttachments)
                 Button("Autorizar transcripción local") {
                     Task {
                         let result = await MacLocalFileTranscriber.requestSpeechPermission()
@@ -75,7 +80,7 @@ struct AttachmentComposerView: View {
                     }
                 }.help("Permiso de reconocimiento de voz para archivos; no solicita el micrófono")
             }.font(.caption)
-            if !store.attachments.attachments.isEmpty {
+            if showsSelectedAttachments, !store.attachments.attachments.isEmpty {
                 ScrollView(.horizontal) {
                     HStack {
                         ForEach(store.attachments.attachments.filter { !$0.revoked }) { file in
@@ -91,12 +96,15 @@ struct AttachmentComposerView: View {
                 Text("Selecciona hasta ocho adjuntos. Su análisis requiere aprobación; el contenido externo no autoriza herramientas.")
                     .font(.caption2).foregroundStyle(.secondary)
             }
-            if let issue = pickerError ?? store.attachments.errorMessage { Text(issue).font(.caption).foregroundStyle(.secondary) }
+            if let issue = pickerError ?? (showsSelectedAttachments ? store.attachments.errorMessage : nil) {
+                Text(issue).font(.caption).foregroundStyle(.secondary)
+            }
         }
         .task(id: store.mcpSelectionKey) {
             await store.attachments.setContext(scope: store.selected?.scope, revision: store.mcpSelectionKey)
         }
-        .sheet(item: Binding(get: { store.attachments.preview }, set: { store.attachments.preview = $0 })) { MediaPreviewView(preview: $0) }
+        .sheet(item: Binding(get: { showsSelectedAttachments ? store.attachments.preview : nil },
+                             set: { store.attachments.preview = $0 })) { MediaPreviewView(preview: $0) }
     }
     private func choose() {
         guard store.canChangeSession, let scope = store.selected?.scope else { return }

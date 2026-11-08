@@ -177,7 +177,7 @@ public struct MediaPreviewMetadata: Equatable, Sendable {
         if scope != value {
             generation += 1; task?.cancel()
             let epoch = generation
-            preview = nil; selectedIDs = []; attachments = []
+            preview = nil; selectedIDs = []; attachments = []; errorMessage = nil
             if let id = uploadID, let request { _ = try? await request("media.upload.cancel", ["upload_id": .string(id)]) }
             await task?.value
             guard epoch == generation else { return }

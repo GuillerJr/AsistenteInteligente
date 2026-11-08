@@ -347,10 +347,29 @@ Antes de observar B seleccionado, el supervisor cerró la copia de prueba
 por el límite de caída global de almacenamiento. En ese instante macOS
 creó un archivo de intercambio de 1 GiB. La imagen de Jarvis mantuvo
 sus 961.548.288 bytes. El mismo lease quedó libre y se confirmó el
-desmontaje sin fuerza. Queda por observar B durante la espera y ambos
-chats después de una respuesta. El
+desmontaje sin fuerza. J4 quedó pendiente de observar B durante la espera y
+ambos chats después de una respuesta. El
 [snapshot de J4](qa/product-background-native-20261107-j4/SNAPSHOT.json)
 conserva los recibos y los resultados parciales.
+
+J5 reutilizó la app exacta de CI de `842e20c` con dos chats sintéticos nuevos.
+Se comprobó que el código de aislamiento coincidía con el de `main` en ese
+momento. Al cambiar de A a B mientras Codex seguía activo, B mostró su estado
+vacío y sus avisos apagados. La pregunta de Codex apareció en A. Se volvió a
+B, se confirmó por IPC firmado que la pregunta seguía pendiente en A y se
+respondió una vez con B seleccionado. Al terminar, B conservó su historial
+vacío y sus preferencias. La respuesta apareció solo al volver a A. Jarvis
+cerró por la interfaz y desmontó la cuota sin señales. El
+[snapshot de J5](qa/product-background-native-20261107-j5/SNAPSHOT.json)
+documenta el recorrido y su alcance.
+
+La revisión del código encontró que la selección nueva podía hacerse visible
+antes de sustituir el historial y los recibos, mientras se esperaban los
+adjuntos o el catálogo. El cambio publica la selección, el historial y los
+ámbitos de la conversación en el mismo paso. La vista de adjuntos espera que
+su ámbito coincida con el chat. La regresión comprueba el estado durante la
+consulta del catálogo y después de un fallo, y rechaza un historial con
+identidad ajena antes de cambiar la selección.
 
 ## GitHub y conservación
 

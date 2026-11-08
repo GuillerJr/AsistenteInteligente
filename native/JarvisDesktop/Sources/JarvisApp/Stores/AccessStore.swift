@@ -60,9 +60,9 @@ final class AccessStore {
             context = scope
             approvals = []; mediaApprovalDetails = [:]; documents = []; matches = []; verifiedCitations = []
             documentOffset = 0; memoryGeneration += 1
-            isLoadingMemory = false
+            isLoadingMemory = false; hasMoreDocuments = false
             memoryQuery = ""; memoryQueryMode = .lexical; memorySearchHasMore = false; memorySearchHasResponse = false; errorMessage = nil
-            workspacePath = nil; workspaceAvailable = false; workspaceError = nil
+            workspacePath = nil; workspaceAvailable = false; workspacePrivateDefault = false; workspaceError = nil
         }
     }
 

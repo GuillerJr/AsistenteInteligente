@@ -98,10 +98,11 @@ seis etapas. El nuevo caso independiente E terminó sin pregunta canónica ni
 otra herramienta: observó A/B antes y después, pero no B mientras A espera.
 No se respondió ni repitió ese run; los datos RPC no sustituyen la UI.
 La navegación OS está cualificada en ese caso, el bloque completo aún no.
-J4 llegó a la pregunta de Codex en A y comprobó por IPC que B seguía vacío.
-El control de almacenamiento cerró el caso antes del cambio de chat y la
-respuesta. Z5 verificó una publicación de GitHub aprobada en Jarvis para el
-repositorio privado de prueba. A-64 sigue parcial. Desde el cierre de A-21
+J5 completó la prueba de aislamiento que J4 dejó pendiente. B se seleccionó
+con A activo y siguió vacío tras responder en A. La respuesta final se vio
+solo en A y los avisos se conservaron por chat. Z5 verificó una publicación de
+GitHub aprobada en Jarvis para el repositorio privado de prueba. A-64 sigue
+parcial. Desde el cierre de A-21
 (06-11-2026, [plan](rebuild/PHASE_A_A21_QUALIFICATION_PLAN.md)) la matriz queda en
 **61 familias parciales, 18 sin implementar y una completa (A-21, con límites)** en
 ese checkpoint. El [cierre de A-23](rebuild/REA_OC31_A23_CODEX_USAGE_LIMITS.md#cualificación-de-a-23)
