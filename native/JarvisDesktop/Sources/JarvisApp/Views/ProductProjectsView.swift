@@ -243,6 +243,9 @@ struct ProductProjectsView: View {
 
     private var githubSection: some View {
         Section("Conexión GitHub") {
+            if let error = store.githubConnectionError {
+                Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+            }
             if let connection = store.github, connection.configured {
                 LabeledContent("Cuenta comprobada", value: connection.login ?? "No informada")
                 LabeledContent("Destino", value: connection.destination ?? "No informado")

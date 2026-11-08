@@ -16,6 +16,7 @@ import Observation
     public private(set) var isChanging = false
     public private(set) var responseUnconfirmed = false
     public private(set) var errorMessage: String?
+    public private(set) var githubConnectionError: String?
     public private(set) var notice: String?
     public private(set) var pendingRunID: String?
     public private(set) var pendingRequestID: String?
@@ -56,7 +57,7 @@ import Observation
     private func clearScope() {
         rows = []; selectedID = nil; inspect = nil; logText = nil; worktreeText = nil
         github = nil; githubReview = nil; repositoryReview = nil; isRequesting = false; isChanging = false
-        responseUnconfirmed = false; errorMessage = nil; notice = nil
+        responseUnconfirmed = false; errorMessage = nil; githubConnectionError = nil; notice = nil
         pendingRunID = nil; pendingRequestID = nil; lastSnapshotID = nil; resultSummary = nil
         selectionVersion += 1; mutationVersion += 1
     }
@@ -112,6 +113,7 @@ import Observation
             let connection = try ProductGitHubConnection(status["result"])
             guard current == version, mutation == mutationVersion, !Task.isCancelled else { return }
             rows = projects; github = connection
+            if connection.configured { githubConnectionError = nil }
             if let selectedID, !rows.contains(where: { $0.id == selectedID }) { select(nil) }
             if selectedID == nil { select(rows.first?.id) }
             if !responseUnconfirmed { errorMessage = nil }
@@ -183,7 +185,8 @@ import Observation
               !token.isEmpty, token.utf8.count <= 4096,
               ProductProjectValidation.repository(owner: owner, name: repository) else { return false }
         let current = version
-        mutationVersion += 1; isChanging = true; errorMessage = nil; githubReview = nil; repositoryReview = nil
+        mutationVersion += 1; isChanging = true; errorMessage = nil; githubConnectionError = nil; notice = nil
+        githubReview = nil; repositoryReview = nil
         defer { if current == version { isChanging = false } }
         do {
             let response = try await request("product.projects", parameters(scope, kind: "github.connect",
@@ -197,7 +200,18 @@ import Observation
         } catch {
             guard current == version else { return false }
             github = nil
-            errorMessage = "No se pudo confirmar la conexión con GitHub. Revisa el token y el destino; no se volverá a enviar automáticamente."
+            switch error as? RPCFailure {
+            case .remote(-32041, "github_credential_invalid"), .remote(-32041, "project_argument_invalid"):
+                githubConnectionError = "El token tiene un formato no válido. Copia sólo el token completo, sin espacios ni saltos de línea."
+            case .remote(-32041, "github_credential_revoked"):
+                githubConnectionError = "GitHub no aceptó el token. Comprueba que lo copiaste completo y que sigue vigente."
+            case .remote(-32041, "github_request_rejected"):
+                githubConnectionError = "GitHub rechazó la consulta de la cuenta. Revisa el estado del token en GitHub."
+            case .remote(-32041, "github_transport_failed"):
+                githubConnectionError = "Jarvis no pudo comunicarse con GitHub. Comprueba la conexión a Internet y vuelve a intentarlo."
+            default:
+                githubConnectionError = "No se pudo confirmar la conexión con GitHub. Revisa el token y el destino antes de volver a intentarlo."
+            }
             return false
         }
     }
@@ -211,7 +225,8 @@ import Observation
             let result = try ProductGitHubConnection(response["result"])
             guard !result.configured else { throw RPCFailure.invalidResponse }
             guard current == version, !Task.isCancelled else { return }
-            github = result; githubReview = nil; repositoryReview = nil; errorMessage = nil; notice = "Credencial de GitHub retirada."
+            github = result; githubReview = nil; repositoryReview = nil; errorMessage = nil; githubConnectionError = nil
+            notice = "Credencial de GitHub retirada."
         } catch {
             if current == version { errorMessage = "No se pudo confirmar la retirada de GitHub. Consulta su estado antes de continuar." }
         }

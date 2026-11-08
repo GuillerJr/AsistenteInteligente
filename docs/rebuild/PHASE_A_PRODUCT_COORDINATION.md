@@ -374,6 +374,15 @@ publicación requiere todavía conectar la credencial y autorizar la revisión
 nativa. Las huellas del ensayo se conservan en el
 [registro de cualificación](PHASE_A_PRODUCT_COORDINATION_QUALIFICATION.json).
 
+En Z2, el dueño informó un error al conectar y el panel ya no lo mostraba
+cuando se volvió a consultar. El sondeo de estado borraba el error de
+conexión tras una lectura exitosa. El panel ahora conserva ese aviso junto
+al formulario y presenta mensajes para un conjunto fijo de códigos locales,
+sin incluir el token ni el texto libre recibido. Una consulta sin token con
+el transporte de Jarvis obtuvo el HTTP 401 esperado. La causa del error de
+conexión de Z2 no quedó establecida. El registro y GitHub confirmaron cero
+publicaciones para la revisión y el volumen se desmontó sin fuerza.
+
 Los respaldos nuevos conservarán metadatos durables y blobs de snapshots en un
 sidecar histórico validado. Al restaurarlos no se admiten rutas, clientes,
 membresías, colas, reservas ni efectos de forma automática; el registro histórico

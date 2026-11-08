@@ -63,7 +63,7 @@ private enum ProjectsFixture {
 private actor ProjectsWire {
     private var calls: [(String, String)] = []
     private var connected = false
-    private var leakCredentialError = false
+    private var connectionFailure: RPCFailure?
     private var loseStart = false
     private var changeDigest = false
     private var holdInspect = false
@@ -75,7 +75,7 @@ private actor ProjectsWire {
     private var settleRepository = false
     private var holdResult = false
     private var heldResult: CheckedContinuation<RPCValue, Error>?
-    func rejectConnection() { leakCredentialError = true }
+    func setConnectionFailure(_ failure: RPCFailure?) { connectionFailure = failure }
     func loseStartResponse() { loseStart = true }
     func changeState() { changeDigest = true }
     func holdNextInspection() { holdInspect = true }
@@ -120,7 +120,7 @@ private actor ProjectsWire {
         case "list": return .object(["result": .object(["projects": .array([ProjectsFixture.row(), ProjectsFixture.row(ProjectsFixture.second)])])])
         case "github.status": return .object(["result": ProjectsFixture.connection(configured: connected)])
         case "github.connect":
-            if leakCredentialError { throw RPCFailure.remote(-32000, args["token"].string!) }
+            if let connectionFailure { throw connectionFailure }
             connected = true; return .object(["result": ProjectsFixture.connection(configured: true)])
         case "github.disconnect": connected = false; return .object(["result": ProjectsFixture.connection()])
         case "inspect":
@@ -209,18 +209,41 @@ final class ProductProjectsTests: XCTestCase {
         let starts = await wire.count("product.tool.start"); XCTAssertEqual(starts, 1)
     }
 
-    @MainActor func testCredentialFailureNeverEchoesTokenAndDisconnectIsExplicit() async {
+    @MainActor func testCredentialFailureNeverEchoesToken() async {
         let wire = ProjectsWire(), store = ProductProjectsStore()
         store.configure(request: { try await wire.request($0, $1) })
-        store.setScope(ProjectsFixture.scope); await store.refresh(); await wire.rejectConnection()
+        store.setScope(ProjectsFixture.scope); await store.refresh()
         let secret = "synthetic-token-never-display"
+        await wire.setConnectionFailure(.remote(-32041, secret))
         let connected = await store.connectGithub(token: secret, owner: "synthetic", repository: "jarvis-test")
-        XCTAssertFalse(connected); XCTAssertFalse(store.errorMessage?.contains(secret) ?? true)
+        XCTAssertFalse(connected); XCTAssertFalse(store.githubConnectionError?.contains(secret) ?? true)
         XCTAssertFalse(store.notice?.contains(secret) ?? false)
         let attempts = await wire.count("product.projects", kind: "github.connect")
         XCTAssertEqual(attempts, 1)
         store.setScope(SessionScope(sessionID: String(repeating: "f", count: 32), temporary: true))
-        XCTAssertNil(store.github); XCTAssertNil(store.errorMessage)
+        XCTAssertNil(store.github); XCTAssertNil(store.githubConnectionError)
+    }
+
+    @MainActor func testConnectionRejectionPersistsThroughRefreshUntilExplicitRetry() async {
+        let wire = ProjectsWire(), store = ProductProjectsStore()
+        store.configure(request: { try await wire.request($0, $1) })
+        store.setScope(ProjectsFixture.scope); await store.refresh()
+        await wire.setConnectionFailure(.remote(-32041, "github_credential_revoked"))
+
+        let rejected = await store.connectGithub(token: "synthetic-token", owner: "synthetic", repository: "jarvis-test")
+        XCTAssertFalse(rejected)
+        let message = "GitHub no aceptó el token. Comprueba que lo copiaste completo y que sigue vigente."
+        XCTAssertEqual(store.githubConnectionError, message)
+
+        await store.refresh()
+        XCTAssertEqual(store.githubConnectionError, message)
+        let attempts = await wire.count("product.projects", kind: "github.connect")
+        XCTAssertEqual(attempts, 1)
+
+        await wire.setConnectionFailure(nil)
+        let connected = await store.connectGithub(token: "synthetic-token", owner: "synthetic", repository: "jarvis-test")
+        XCTAssertTrue(connected)
+        XCTAssertNil(store.githubConnectionError)
     }
 
     @MainActor func testChangingDigestRestartsPaginationInsteadOfCombiningVersions() async {
