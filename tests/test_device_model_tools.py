@@ -29,12 +29,15 @@ def setup(tmp_path):
         store=app.store,
         _assert_owner=app.assert_owner,
         gateway=SimpleNamespace(status=lambda: {
-            "running": True, "endpoint": "PRIVATE ENDPOINT",
+            "running": True, "endpoint": {
+                "address": "PRIVATE ADDRESS", "certificate_sha256": "PRIVATE FINGERPRINT",
+                "advertised": True,
+            },
         }),
     )
     service = SimpleNamespace(
         device_management=device, _refs={}, _run_clients={}, _automation_run_guards={},
-        _delegated_child_runs=set(),
+        _delegated_child_runs=set(), _telegram_run_context={},
         _native_guard=lambda _: None,
     )
     return app, service
@@ -90,6 +93,7 @@ async def test_model_node_and_gateway_metadata_is_scoped_and_sanitized(setup):
         ("nodes_status", {}),
         ("node_describe", {"node_id": app.node.client_id}),
         ("gateway_status", {}),
+        ("gateway_config", {"section": "discovery"}),
     ):
         authority = ApprovalAuthority()
         handle = start(service, authority, name, args, owner=app.owner)
@@ -103,6 +107,12 @@ async def test_model_node_and_gateway_metadata_is_scoped_and_sanitized(setup):
             ]
         if name == "gateway_status":
             assert json.loads(receipt.output) == {"running": True, "transport": "tls"}
+        if name == "gateway_config":
+            assert json.loads(receipt.output)["values"] == {"advertised": True}
+
+    handle = start(service, ApprovalAuthority(), "gateway_config", {"section": "private_key"},
+                   owner=app.owner)
+    assert not (await result(handle)).tool_results[0].succeeded
 
     for owner, automation in ((None, False), (app.owner, True), ("f" * 64, False)):
         handle = start(service, ApprovalAuthority(), "nodes_status", {}, owner=owner,

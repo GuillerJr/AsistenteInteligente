@@ -28,6 +28,9 @@ from uuid import NAMESPACE_URL, uuid5
 from jarvis_core.state import ensure_private_directory
 
 _LOGGER = logging.getLogger(__name__)
+MAX_DYNAMIC_TOOLS = 128
+MAX_DYNAMIC_TOOL_BYTES = 262144
+USER_INPUT_WIRE_NAME = "jarvis_request_user_input"
 
 
 class CodexError(RuntimeError):
@@ -1168,8 +1171,8 @@ class CodexClient:
         tools = json.loads(json.dumps(list(tool_specs), allow_nan=False))
         names = [spec.get("name") for spec in tools if isinstance(spec, dict)]
         if (
-            len(tools) > 128
-            or len(json.dumps(tools, ensure_ascii=False).encode()) > 262144
+            len(tools) > MAX_DYNAMIC_TOOLS
+            or len(json.dumps(tools, ensure_ascii=False).encode()) > MAX_DYNAMIC_TOOL_BYTES
             or len(names) != len(tools)
             or any(not isinstance(name, str) for name in names)
             or len(set(names)) != len(names)
@@ -1180,7 +1183,7 @@ class CodexClient:
         # on collaboration mode. Only the offered dynamic wire name is changed;
         # Runtime proposals and their receipts retain the canonical Jarvis name.
         if "request_user_input" in names:
-            alias = "jarvis_request_user_input"
+            alias = USER_INPUT_WIRE_NAME
             if alias in names:
                 raise ValueError("codex_tools_invalid")
             for spec in tools:

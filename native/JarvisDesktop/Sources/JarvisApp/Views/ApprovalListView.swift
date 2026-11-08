@@ -35,15 +35,22 @@ private struct ApprovalCard: View {
                 } else {
                     Text("Cliente solicitante no informado").font(.caption).foregroundStyle(.secondary)
                 }
-                if let detail = access.mediaApprovalDetails[operation.id] {
+                if let destination = operation.telegramDestination {
+                    Text("Telegram · \(destination.chatType) · chat \(destination.chatID)")
+                        .font(.callout)
+                    Text("Bot \(destination.botUsername.map { "@" + $0 } ?? String(destination.botID)) · tema \(destination.threadID.map(String.init) ?? "sin tema")")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else if let detail = access.mediaApprovalDetails[operation.id] {
                     Text(detail).font(.caption).textSelection(.enabled)
                 } else if !access.mayApprove(operation) {
                     Text("Archivo o destino sin confirmar; no se puede autorizar todavía.").font(.caption).foregroundStyle(.red)
                 }
-                Text("Autoriza únicamente esta operación con estos argumentos:")
+                Text(operation.telegramDestination == nil
+                     ? "Autoriza únicamente esta operación con estos argumentos:"
+                     : "Texto exacto que recibirá el chat:")
                     .font(.caption).foregroundStyle(.secondary)
                 ScrollView([.horizontal, .vertical]) {
-                    Text(operation.argumentsJSON)
+                    Text(operation.telegramDestination?.text ?? operation.argumentsJSON)
                         .font(.system(.caption, design: .monospaced))
                         .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                 }.frame(maxHeight: 130)

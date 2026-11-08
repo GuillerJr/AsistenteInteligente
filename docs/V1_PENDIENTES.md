@@ -1,8 +1,8 @@
 # Pendientes de Jarvis
 
 El [cruce REA de herramientas](rebuild/OPENCLAW_TOOL_CROSSWALK.md) cubre los 67
-IDs base y los siete de runtime. Registra 36 recorridos disponibles, 31 parciales,
-seis sujetos a decisión y uno aplazado. Cada fila indica qué hace Jarvis y qué
+IDs base y los siete de runtime. Registra 41 recorridos disponibles, 25 parciales,
+siete sujetos a decisión y uno aplazado. Cada fila indica qué hace Jarvis y qué
 falta para cubrir las variantes de la referencia.
 
 El [incremento de acceso remoto y nodos](rebuild/PHASE_A_REMOTE_NODES.md)

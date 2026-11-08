@@ -328,10 +328,25 @@ public struct ProductNotificationPreferences: Equatable, Sendable {
     }
 }
 
+public struct ProductCredentialRequest: Equatable, Sendable, Identifiable {
+    public let id: String
+    public let runID: String
+
+    init(_ value: RPCValue, runID: String) throws {
+        guard runID != "host", value["run_id"].string == runID,
+              value["adapter"].string == "github",
+              value["destination"].string == "https://api.github.com/user",
+              value["status"].string == "pending" else { throw RPCFailure.invalidResponse }
+        id = try ProductInteractionValidation.identity(value["id"])
+        self.runID = runID
+    }
+}
+
 public struct ProductInteractionSnapshot: Equatable, Sendable {
     public let binding: ProductInteractionBinding
     public let interactions: [ProductInteractionRecord]
     public let notificationPreferences: ProductNotificationPreferences
+    public let credentialRequest: ProductCredentialRequest?
     public init(_ value: RPCValue, expectedScope: SessionScope, expectedRunID: String? = nil) throws {
         try ProductInteractionValidation.bounded(value)
         binding = try ProductInteractionBinding(value["scope"], expectedScope: expectedScope, expectedRunID: expectedRunID)
@@ -339,6 +354,8 @@ public struct ProductInteractionSnapshot: Equatable, Sendable {
         interactions = try ManagementValidation.rows(value["interactions"], limit: 512) { try ProductInteractionRecord($0, binding: binding) }
         guard Set(interactions.map(\.id)).count == interactions.count else { throw RPCFailure.invalidResponse }
         notificationPreferences = try ProductNotificationPreferences(value["notification_preferences"])
+        credentialRequest = value["credential_request"] == .null ? nil
+            : try ProductCredentialRequest(value["credential_request"], runID: binding.runID)
     }
 }
 

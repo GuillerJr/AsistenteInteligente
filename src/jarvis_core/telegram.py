@@ -1,4 +1,4 @@
-"""Own private-chat Telegram adapter, no unsolicited messages or hidden retries.
+"""Own Telegram adapter for reviewed routes, without hidden delivery retries.
 
 Contract reviewed against https://core.telegram.org/bots/api on 2026-10-24.
 Tokens and message bodies stay in RAM here. The private journal stores IDs,
@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urlencode
+from uuid import uuid4
 
 from jarvis_core.private_json import PrivateJsonDocument, PrivateJsonError
 from jarvis_core.web import tls_context
@@ -493,35 +494,44 @@ class TelegramClient:
         return result
 
     async def send_reply(self, incoming: IncomingMessage, text: str, *, before_dispatch):
+        return await self._send_text(incoming, text, before_dispatch, reply=True)
+
+    async def send_route_text(self, route: TelegramRoute, text: str, *, before_dispatch):
+        if not isinstance(route, TelegramRoute) or not route.enabled:
+            raise TelegramError("telegram_delivery_not_authorized")
+        return await self._send_text(route, text, before_dispatch)
+
+    async def _send_text(self, target, text, before_dispatch, *, reply=False):
         if self.identity is None or not callable(before_dispatch):
             raise TelegramError("telegram_delivery_not_authorized")
-        _chat_id(incoming.chat_id, kind=incoming.chat_type)
-        _integer(incoming.message_id, minimum=1, maximum=(1 << 31) - 1)
+        _chat_id(target.chat_id, kind=target.chat_type)
+        if reply:
+            _integer(target.message_id, minimum=1, maximum=(1 << 31) - 1)
         _text(text, 16384)
         if len(text.encode("utf-16-le")) // 2 > 4096:
             raise TelegramError("telegram_reply_limit")
         parameters = {
-                "chat_id": incoming.chat_id,
-                "text": text,
-                "reply_parameters": {
-                    "message_id": incoming.message_id,
-                    "allow_sending_without_reply": False,
-                },
-                "link_preview_options": {"is_disabled": True},
-                "allow_paid_broadcast": False,
+            "chat_id": target.chat_id,
+            "text": text,
+            "link_preview_options": {"is_disabled": True},
+            "allow_paid_broadcast": False,
         }
-        if incoming.message_thread_id is not None:
-            parameters["message_thread_id"] = incoming.message_thread_id
+        if reply:
+            parameters["reply_parameters"] = {
+                "message_id": target.message_id, "allow_sending_without_reply": False,
+            }
+        if target.message_thread_id is not None:
+            parameters["message_thread_id"] = target.message_thread_id
         result = await self._request("sendMessage", parameters, guard=before_dispatch)
         if (
             not isinstance(result, dict)
             or not isinstance(result.get("chat"), dict)
             or type(result["chat"].get("id")) is not int
-            or result["chat"].get("id") != incoming.chat_id
-            or result["chat"].get("type") != incoming.chat_type
+            or result["chat"].get("id") != target.chat_id
+            or result["chat"].get("type") != target.chat_type
             or (result.get("message_thread_id") is not None
                 and type(result["message_thread_id"]) is not int)
-            or result.get("message_thread_id") != incoming.message_thread_id
+            or result.get("message_thread_id") != target.message_thread_id
         ):
             raise TelegramError("telegram_delivery_ack_invalid", effect_status="unknown")
         try:
@@ -1291,6 +1301,7 @@ class TelegramChannel:
         self.error_code, self._worker, self._lease = None, None, None
         self._stop, self._closed = asyncio.Event(), False
         self._reviewed_hash, self._started_at = None, None
+        self._activation_id, self._direct_send = None, None
         self._send_tickets = set()
         self._poll_offset = 0
         self._last_received_at = 0
@@ -1312,6 +1323,8 @@ class TelegramChannel:
             raise TelegramError("telegram_login_required")
         if self.running:
             raise TelegramError("telegram_already_running")
+        if self._lease is not None or self._direct_send is not None:
+            raise TelegramError("telegram_cleanup_incomplete")
         if expected_configuration_hash != self.journal.configuration_hash():
             raise TelegramError("telegram_configuration_changed")
         if not any(route.enabled for route in self.journal.routes()):
@@ -1325,6 +1338,7 @@ class TelegramChannel:
                 raise TelegramError("telegram_bot_changed")
             self.journal._recover_unfinished()
             self._reviewed_hash = expected_configuration_hash
+            self._activation_id = uuid4().hex
             # Telegram dates have whole-second precision. A message from the
             # same second may predate the owner's start gesture, so discard
             # that entire partial second rather than authorize an old inbox.
@@ -1347,7 +1361,12 @@ class TelegramChannel:
 
     def _release_runner(self):
         self._stop.set()
+        self._activation_id = None
         self._send_tickets.clear()
+        if self._direct_send is not None and not self._direct_send.done():
+            if not self._direct_send.cancelling():
+                self._direct_send.cancel()
+            return
         if self._lease is not None:
             os.close(self._lease)
             self._lease = None
@@ -1360,6 +1379,27 @@ class TelegramChannel:
             raise TelegramError("telegram_bot_changed")
         if self._host_configuration_guard is not None:
             self._host_configuration_guard()
+
+    async def send_route_text(self, route, text, *, before_dispatch):
+        self._guard_configuration()
+        if self._direct_send is not None:
+            raise TelegramError("telegram_direct_send_busy")
+
+        def guard():
+            self._guard_configuration()
+            if route not in self.journal.routes():
+                raise TelegramError("telegram_route_unavailable")
+            before_dispatch()
+
+        task = asyncio.create_task(self.client.send_route_text(route, text, before_dispatch=guard))
+        self._direct_send = task
+        try:
+            return await task
+        finally:
+            if self._direct_send is task:
+                self._direct_send = None
+            if self._stop.is_set() and (self._worker is None or self._worker.done()):
+                self._release_runner()
 
     def _incoming(self, update):
         message = update.get("message")
@@ -1582,14 +1622,19 @@ class TelegramChannel:
 
     async def stop(self):
         self._stop.set()
-        if self._worker is not None and not self._worker.done():
-            self._worker.cancel()
-            done, pending = await asyncio.wait((self._worker,), timeout=self.close_timeout)
+        active = tuple(task for task in (self._worker, self._direct_send)
+                       if task is not None and not task.done())
+        if active:
+            for task in active:
+                if not task.cancelling():
+                    task.cancel()
+            done, pending = await asyncio.wait(active, timeout=self.close_timeout)
             if pending:
                 raise TelegramError("telegram_cleanup_incomplete", effect_status="unknown")
             await asyncio.gather(*done, return_exceptions=True)
         if self._worker is not None:
             self._worker_done(self._worker)
+        self._release_runner()
 
     async def aclose(self):
         await self.stop()

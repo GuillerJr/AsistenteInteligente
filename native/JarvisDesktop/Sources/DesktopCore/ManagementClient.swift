@@ -88,6 +88,30 @@ public final class ManagementClient: Sendable {
         guard process.id == processID else { throw RPCFailure.invalidResponse }
         return process
     }
+    public func openTerminal(scope: SessionScope, argv: [String], requestID: String) async throws -> String {
+        guard let executable = argv.first, executable.hasPrefix("/"),
+              argv.count <= 64, argv.allSatisfy({ ManagementValidation.text($0, limit: 8192, empty: true) }),
+              argv.reduce(0, { $0 + $1.utf8.count }) <= 32768 else { throw RPCFailure.configuration }
+        return try await terminalRequest("processes.terminal.open", scope: scope, requestID: requestID,
+                                         arguments: ["argv": .array(argv.map(RPCValue.string))])
+    }
+    public func controlTerminal(scope: SessionScope, tool: String, arguments: [String: RPCValue],
+                                requestID: String) async throws -> String {
+        guard ["terminal_input", "terminal_resize", "terminal_close"].contains(tool) else { throw RPCFailure.configuration }
+        return try await terminalRequest("processes.terminal.control", scope: scope, requestID: requestID,
+                                         arguments: ["tool": .string(tool), "arguments": .object(arguments)])
+    }
+    private func terminalRequest(_ method: String, scope: SessionScope, requestID: String,
+                                 arguments: [String: RPCValue]) async throws -> String {
+        guard ManagementValidation.identifier(requestID) else { throw RPCFailure.configuration }
+        var params = scope.params.merging(arguments) { scope, _ in scope }
+        params["request_id"] = .string(requestID)
+        let response = try await call(method, params: params)
+        guard response["run_id"].string == requestID, let status = response["status"].string,
+              ["queued", "running", "waiting_approval", "cancelling", "cleaning", "completed",
+               "failed", "cancelled", "interrupted"].contains(status) else { throw RPCFailure.invalidResponse }
+        return requestID
+    }
     public func mutate(_ method: String, params: [String: RPCValue], successKey: String? = nil) async throws -> RPCValue {
         guard ["agents.create", "agents.update", "agents.delete", "skills.import", "skills.update", "skills.enable", "skills.remove", "skills.rollback", "skills.retire_version", "skills.import_library",
                "schedules.create", "schedules.update", "schedules.remove", "schedules.wake", "schedules.cancel", "scheduler.start", "scheduler.stop", "scheduler.suspend", "scheduler.resume"].contains(method) else {

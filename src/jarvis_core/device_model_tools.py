@@ -9,6 +9,7 @@ from contextvars import copy_context
 from jarvis_core.client_identity import ClientIdentityError
 from jarvis_core.device_node_contract import DeviceNodeError, exact, hex_value, identifier, label
 from jarvis_core.host_profile import HostProfileError
+from jarvis_core.node_gateway import LIMIT, PROTOCOL
 from jarvis_core.private_json import PrivateJsonError
 from jarvis_core.runtime import ToolDefinition, ToolResult, current_dispatch_operation
 from jarvis_core.state import StateError
@@ -22,6 +23,11 @@ from jarvis_core.tools import (
 )
 
 _HASH = {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+_GATEWAY_FIELDS = {
+    "listener": "Listener privado IPv4, sin devolver su dirección o puerto.",
+    "discovery": "Si el gateway está anunciando el servicio localmente.",
+    "protocol": "Protocolo, autenticación y límite de tamaño de las tramas.",
+}
 _CONTRACTS = {
     "nodes_status": ("Consulta el estado y las capacidades de los nodos vinculados.", {}),
     "node_describe": (
@@ -37,6 +43,11 @@ _CONTRACTS = {
          "body": {"type": "string", "minLength": 1, "maxLength": 500}},
     ),
     "gateway_status": ("Consulta si el gateway de nodos del perfil está activo.", {}),
+    "gateway_config": (
+        "Consulta una sección del esquema de red y sus valores públicos efectivos. "
+        "Las direcciones, credenciales y cambios de configuración son controles del dueño.",
+        {"section": {"type": "string", "enum": list(_GATEWAY_FIELDS)}},
+    ),
 }
 DEVICE_MODEL_TOOL_NAMES = frozenset(_CONTRACTS)
 DEVICE_FRESH_APPROVAL_TOOLS = frozenset({"node_notify"})
@@ -47,7 +58,7 @@ _ACTIVE = {"queued", "claimed", "dispatching"}
 def device_model_tools_allowed(service, run_id):
     owner = service._run_clients.get(run_id)
     if (owner is None or run_id in service._automation_run_guards
-            or run_id in service._delegated_child_runs):
+            or run_id in service._delegated_child_runs or run_id in service._telegram_run_context):
         return False
     try:
         service.device_management._assert_owner(owner)
@@ -72,6 +83,9 @@ def _validate(name, data):
             hex_value(data["target"], 64)
             label(data["title"], 80)
             label(data["body"], 500)
+        if name == "gateway_config" and (
+                type(data["section"]) is not str or data["section"] not in _GATEWAY_FIELDS):
+            raise DeviceNodeError("gateway_section_invalid")
     except DeviceNodeError:
         raise ToolError("device_model_arguments_invalid") from None
 
@@ -89,6 +103,19 @@ def _work_receipt(row):
     return ToolResult("node_notify", delivered, False, output=output,
                       error=None if delivered else "node_notification_not_confirmed",
                       effect_status="unknown" if uncertain else "known")
+
+
+def _gateway_config(gateway, section):
+    status = gateway.status()
+    endpoint = status["endpoint"]
+    values = {
+        "listener": {"running": status["running"], "scope": "private_ipv4"},
+        "discovery": {"advertised": bool(endpoint and endpoint.get("advertised") is True)},
+        "protocol": {"name": PROTOCOL, "transport": "tls", "signed_requests": True,
+                     "max_frame_bytes": LIMIT},
+    }
+    return {"section": section, "description": _GATEWAY_FIELDS[section],
+            "values": values[section], "owner_controlled": True}
 
 
 class DeviceModelTools:
@@ -129,6 +156,8 @@ class DeviceModelTools:
                 return await self._notify(operation, owner, arguments, data, cancelled)
             if name == "gateway_status":
                 result = {"running": device.gateway.status()["running"], "transport": "tls"}
+            elif name == "gateway_config":
+                result = _gateway_config(device.gateway, data["section"])
             elif name == "nodes_status":
                 rows = device.store.owner_rpc(owner, "nodes.list", {})["nodes"]
                 result = {

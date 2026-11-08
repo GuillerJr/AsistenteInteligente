@@ -41,6 +41,33 @@ final class CapabilityModelsTests: XCTestCase {
         }
     }
 
+    func testTelegramApprovalBindsExactTextDestinationAndExplicitAllow() throws {
+        let reference = "conv_" + String(repeating: "b", count: 32)
+        let digest = String(repeating: "c", count: 64)
+        var destination: [String: RPCValue] = [
+            "conversation_ref": .string(reference), "chat_id": .number(-12001),
+            "chat_type": .string("supergroup"), "message_thread_id": .number(3),
+            "bot_id": .number(9), "bot_username": .string("jarvis_test_bot"),
+            "route_revision": .number(1), "digest": .string(digest),
+        ]
+        var overrides: [String: RPCValue] = [
+            "tool_name": .string("conversations_send"),
+            "arguments_json": .string("{\"conversation_ref\":\"\(reference)\",\"text\":\"Prueba\"}"),
+            "telegram_destination": .object(destination),
+        ]
+        let operation = try ApprovalOperation(approval(overrides), expectedScope: scope, expectedRunID: runID)
+        XCTAssertEqual(operation.telegramDestination?.chatID, -12001)
+        XCTAssertEqual(operation.telegramDestination?.text, "Prueba")
+        XCTAssertEqual(operation.decision(allow: true)["destination_digest"], .string(digest))
+        XCTAssertNil(operation.decision(allow: false)["destination_digest"])
+
+        destination["conversation_ref"] = .string("another")
+        overrides["telegram_destination"] = .object(destination)
+        let invalid = try ApprovalOperation(approval(overrides), expectedScope: scope, expectedRunID: runID)
+        XCTAssertNil(invalid.telegramDestination)
+        XCTAssertNil(invalid.decision(allow: true)["destination_digest"])
+    }
+
     func testChangedDigestIsADifferentSnapshotAndExpirationIsExplicit() throws {
         let first = try ApprovalOperation(approval(), expectedScope: scope, expectedRunID: runID)
         let changed = try ApprovalOperation(approval(["digest": .string(String(repeating: "e", count: 64))]),

@@ -122,7 +122,9 @@ final class AccessStore {
     }
 
     func mayApprove(_ operation: ApprovalOperation) -> Bool {
-        !["media_inspect", "telegram_send_attachment"].contains(operation.toolName) || mediaApprovalDetails[operation.id] != nil
+        if operation.toolName == "conversations_send" { return operation.telegramDestination != nil }
+        return !["media_inspect", "telegram_send_attachment"].contains(operation.toolName)
+            || mediaApprovalDetails[operation.id] != nil
     }
 
     private func attachmentApprovalDetail(_ operation: ApprovalOperation) async throws -> String {
@@ -168,12 +170,14 @@ final class AccessStore {
     }
 
     static func requiresFreshApproval(_ name: String) -> Bool {
-        ["telegram_send_attachment", "node_notify", "sessions_create",
-         "personal_instructions", "skill_workshop"].contains(name)
+        ["telegram_send_attachment", "conversations_send", "node_notify", "sessions_create",
+         "personal_instructions", "skill_workshop", "create_goal", "update_goal",
+         "terminal_open", "terminal_input", "terminal_resize", "terminal_close"].contains(name)
     }
 
     func decide(_ operation: ApprovalOperation, allow: Bool, remember: String = "operation") async {
         guard context == operation.scope, !decidingIDs.contains(operation.id) else { return }
+        if allow && operation.toolName == "conversations_send" && !mayApprove(operation) { return }
         if allow && ["media_inspect", "telegram_send_attachment"].contains(operation.toolName) {
             guard let detail = try? await attachmentApprovalDetail(operation),
                   context == operation.scope, approvals.contains(operation) else {

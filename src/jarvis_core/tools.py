@@ -558,6 +558,11 @@ class ApprovalAuthority:
         entry.future.set_result(grant)
         return True
 
+    def session_revocation_version(self, session_id: str) -> int:
+        self._on_loop()
+        _identity(session_id)
+        return self._versions.get(session_id, 0)
+
     def revoke(self, session_id: str) -> int:
         self._on_loop()
         _identity(session_id)

@@ -206,6 +206,7 @@ public struct ProcessSnapshot: Identifiable, Equatable, Sendable {
     public let hash: String
     public let truncated: Bool
     public let backend: String
+    public let operatorOpenedTerminal: Bool
     public init(_ value: RPCValue) throws {
         guard let id = value["process_id"].string, ManagementValidation.identifier(id),
               let state = value["state"].string, ["running", "completed", "failed", "cancelled", "stopped", "timed_out", "output_limit", "stdin_unconfirmed", "scope_closed", "manager_closed"].contains(state),
@@ -223,9 +224,14 @@ public struct ProcessSnapshot: Identifiable, Equatable, Sendable {
         else { throw RPCFailure.invalidResponse }
         if value["exit_code"] != .null && value["exit_code"].integer == nil { throw RPCFailure.invalidResponse }
         if running && value["exit_code"] != .null { throw RPCFailure.invalidResponse }
+        let operatorOpened = value["terminal"]["operator_opened"]
+        guard operatorOpened == .null || (operatorOpened.bool == true && value["terminal"]["pty"].bool == true && backend == "macos_seatbelt") else {
+            throw RPCFailure.invalidResponse
+        }
         self.id = id; self.state = state; self.running = running; exitCode = value["exit_code"].integer
         self.output = output; nextCursor = next; hasMore = more; outputBytes = bytes; retainedBytes = retained
         self.hash = hash; self.truncated = truncated; self.backend = backend
+        operatorOpenedTerminal = operatorOpened.bool == true
     }
 }
 

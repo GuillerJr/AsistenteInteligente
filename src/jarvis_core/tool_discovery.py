@@ -8,6 +8,7 @@ import re
 import unicodedata
 from collections.abc import Mapping
 
+from jarvis_core.codex import MAX_DYNAMIC_TOOL_BYTES, MAX_DYNAMIC_TOOLS, USER_INPUT_WIRE_NAME
 from jarvis_core.runtime import ToolDefinition, ToolResult
 from jarvis_core.tools import ToolError, ToolSpec
 
@@ -20,6 +21,36 @@ _MAX_QUERIES = 6
 _MAX_QUERY_BYTES = 240
 _MAX_DESCRIPTOR_BYTES = 32768
 _TOOL_ID = re.compile(r"[a-z][a-z0-9_]{2,63}")
+_INVOCATION_ALIASES = {"request_user_input": USER_INPUT_WIRE_NAME}
+
+# Preserve the established tools and connected MCP catalog. Trim the recent
+# additions only when the provider's envelope cannot include them all.
+_SHEDDABLE = (
+    "gateway_status", "session_status", "sessions_search", "nodes_status", "skills_search",
+    "terminal_resize", "gateway_config", "goals_status", "sessions_list", "skill_workshop",
+    "dismiss_task", "node_notify", "node_describe", "terminal_input", "terminal_close",
+    "terminal_read", "terminal_list", "conversations_send", "conversations_list",
+    "request_github_credential",
+    "sessions_history", "sessions_create", "personal_instructions", "skills_read",
+    "update_goal", "create_goal", "get_goal", "memory_get", "workspace_grep", "workspace_glob",
+    "tool_describe", "tool_search",
+)
+
+
+def fit_model_tool_specs(specs, mcp_names=()):
+    remaining = {spec["name"]: spec for spec in specs}
+    # Each row accounts for two separator bytes. For a nonempty list the
+    # final row's separator accounts for the enclosing brackets.
+    sizes = {name: len(json.dumps(spec, ensure_ascii=False).encode()) + 2
+             for name, spec in remaining.items()}
+    total = sum(sizes.values())
+    large_mcp = sorted(set(mcp_names) & sizes.keys(), key=lambda name: (-sizes[name], name))
+    for name in (*_SHEDDABLE, *large_mcp):
+        if len(remaining) <= MAX_DYNAMIC_TOOLS and total <= MAX_DYNAMIC_TOOL_BYTES:
+            break
+        if remaining.pop(name, None) is not None:
+            total -= sizes[name]
+    return tuple(remaining.values())
 
 
 def _tokens(value):
@@ -83,6 +114,7 @@ def _matches(query, limit, rows):
     return [{
         "id": row["name"],
         "name": row["name"],
+        "invoke_as": row["invoke_as"],
         "description": row["description"][:240],
         "required": [field for field in row["inputSchema"].get("required", ())[:8]
                      if len(field.encode()) <= 64],
@@ -108,7 +140,7 @@ class ToolDiscovery:
                 "Busca por nombre o descripción entre las herramientas de este turno. "
                 "Acepta query o un lote queries con un máximo de 20 resultados en total. "
                 "Para obtener el esquema usa tool_describe. Invoca cada herramienta "
-                "directamente con su nombre ofrecido. Buscar no cambia los permisos.",
+                "directamente con el nombre invoke_as. Buscar no cambia los permisos.",
                 {"type": "object", "properties": {
                     "query": query, "limit": limit,
                     "queries": {"type": "array", "minItems": 1, "maxItems": _MAX_QUERIES,
@@ -135,7 +167,8 @@ class ToolDiscovery:
         except ValueError:
             return None
         return [
-            {**spec, "requires_confirmation": confirmation[spec["name"]]}
+            {**spec, "requires_confirmation": confirmation[spec["name"]],
+             "invoke_as": _INVOCATION_ALIASES.get(spec["name"], spec["name"])}
             for spec in specs if spec["name"] not in _CONTROLS
         ]
 

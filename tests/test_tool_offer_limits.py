@@ -1,0 +1,23 @@
+"""The broader catalog preserves existing tools at Codex's wire limits."""
+
+from jarvis_core.codex import MAX_DYNAMIC_TOOL_BYTES, MAX_DYNAMIC_TOOLS
+from jarvis_core.tool_discovery import fit_model_tool_specs
+
+
+def test_tool_envelope_keeps_established_tools_and_prefers_discovery_over_duplicate_metadata():
+    base = tuple({"name": f"established_{index}"} for index in range(MAX_DYNAMIC_TOOLS - 1))
+    search = {"name": "tool_search"}
+    gateway_status = {"name": "gateway_status"}
+    assert fit_model_tool_specs((*base, gateway_status, search)) == (*base, search)
+
+
+def test_tool_envelope_limits_utf8_json_bytes_without_dropping_an_existing_mcp_tool():
+    mcp = {"name": "mcp_existing", "description": "x" * (MAX_DYNAMIC_TOOL_BYTES - 100)}
+    new_tool = {"name": "sessions_search", "description": "ó" * 40}
+    assert fit_model_tool_specs((mcp, new_tool)) == (mcp,)
+
+
+def test_oversized_mcp_schema_cannot_hide_a_required_child_output():
+    mcp = {"name": "mcp_large", "description": "x" * MAX_DYNAMIC_TOOL_BYTES}
+    child = {"name": "structured_output"}
+    assert fit_model_tool_specs((mcp, child), ("mcp_large",)) == (child,)

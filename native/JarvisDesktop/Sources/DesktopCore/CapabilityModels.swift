@@ -35,6 +35,35 @@ public struct ToolDescriptor: Identifiable, Equatable, Sendable {
     }
 }
 
+public struct TelegramApprovalDestination: Equatable, Sendable {
+    public let chatID: Int
+    public let chatType: String
+    public let threadID: Int?
+    public let botID: Int
+    public let botUsername: String?
+    public let text: String
+    let digest: String
+
+    init(_ value: RPCValue, arguments: [String: Any]) throws {
+        guard let reference = arguments["conversation_ref"] as? String,
+              reference.hasPrefix("conv_"), reference.utf8.count == 37,
+              value["conversation_ref"].string == reference,
+              let text = arguments["text"] as? String, !text.isEmpty,
+              let chat = value["chat_id"].integer, chat != 0,
+              let type = value["chat_type"].string, ["private", "group", "supergroup"].contains(type),
+              let bot = value["bot_id"].integer, bot > 0,
+              let revision = value["route_revision"].integer, revision > 0,
+              let digest = value["digest"].string, MemoryDocument.isHash(digest),
+              value["message_thread_id"] == .null || (value["message_thread_id"].integer ?? 0) > 0,
+              value["bot_username"] == .null || value["bot_username"].string != nil else {
+            throw RPCFailure.invalidResponse
+        }
+        chatID = chat; chatType = type; threadID = value["message_thread_id"].integer
+        botID = bot; botUsername = value["bot_username"].string
+        self.text = text; self.digest = digest
+    }
+}
+
 public struct ApprovalOperation: Identifiable, Equatable, Sendable {
     public let id: String
     public let scope: SessionScope
@@ -44,6 +73,7 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
     public let digest: String
     public let expiresAt: Date
     public let requesterClientID: String?
+    public let telegramDestination: TelegramApprovalDestination?
 
     public init(_ value: RPCValue, expectedScope: SessionScope, expectedRunID: String?) throws {
         guard let id = value["approval_id"].string, Self.hex(id, count: 32),
@@ -54,7 +84,7 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
               let arguments = value["arguments_json"].string,
               arguments.utf8.count <= 131_072,
               let argumentData = arguments.data(using: .utf8),
-              (try? JSONSerialization.jsonObject(with: argumentData)) is [String: Any],
+              let decoded = (try? JSONSerialization.jsonObject(with: argumentData)) as? [String: Any],
               let digest = value["digest"].string, Self.hex(digest, count: 64),
               case .number(let expiry) = value["expires_at"], expiry.isFinite, expiry > 0
         else { throw RPCFailure.invalidResponse }
@@ -68,6 +98,9 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
         argumentsJSON = arguments
         self.digest = digest
         expiresAt = Date(timeIntervalSince1970: expiry)
+        telegramDestination = name == "conversations_send"
+            ? (try? TelegramApprovalDestination(value["telegram_destination"], arguments: decoded))
+            : nil
         if value["requester_client_id"] == .null { requesterClientID = nil }
         else {
             guard let requester = value["requester_client_id"].string,
@@ -83,6 +116,7 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
         parameters["approval_id"] = .string(id)
         parameters["digest"] = .string(digest)
         parameters["allow"] = .bool(allow)
+        if allow, let telegramDestination { parameters["destination_digest"] = .string(telegramDestination.digest) }
         if remember != "operation" { parameters["remember"] = .string(remember) }
         return parameters
     }

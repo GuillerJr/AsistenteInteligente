@@ -66,6 +66,19 @@ import SwiftUI
                 MessageListView(messages: store.messages, temporary: store.selected?.temporary ?? false,
                                 streamingText: store.streamingText, canRead: store.canUseVoice && !store.voice.canStopDictation,
                                 onRead: store.readMessage)
+                if store.productInteractions.scope == store.selected?.scope {
+                    if let request = store.productInteractions.credentialRequest {
+                        ProductCredentialRequestView(store: store.productInteractions, request: request)
+                            .id(request.id)
+                    }
+                    if let notice = store.productInteractions.credentialNotice {
+                        HStack {
+                            Text(notice).font(.callout)
+                            Spacer()
+                            Button("Ocultar") { store.productInteractions.dismissCredentialNotice() }
+                        }.padding(.horizontal, 24).padding(.vertical, 8)
+                    }
+                }
                 if store.productInteractions.scope == store.selected?.scope,
                    !store.productInteractions.pendingQuestions.isEmpty {
                     ScrollView {

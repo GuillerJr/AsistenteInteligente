@@ -27,17 +27,17 @@ hardware, cuentas o TCC. Los lotes enlazan fuentes y huellas estáticas en
 | `canvas` | OC-37G | Parcial | `publish_panel`, panel local del Mac y Apps MCP con alcance. Navegación remota genérica de canvas pendiente. |
 | `code_execution` | OC-29, OC-36A | Decisión | A-32. Llamadas directas de Jarvis y procesos confinados. El modo compuesto experimental sigue pendiente de elección. |
 | `computer` | OC-22B1/B2, OC-37F | Parcial | `desktop_resolve`, `desktop_windows`, `desktop_observe`, `desktop_action` y controles de superficies macOS. |
-| `conversations_list` | OC-36G | Parcial | `sessions_list` para el chat actual y sus hijas visibles; `agent_directory` para participantes admitidos. |
-| `conversations_send` | OC-36G | Parcial | `agent_message_send` entrega a sesión y cliente locales admitidos con aprobación nueva y correlación. |
-| `conversations_turn` | OC-36G | Parcial | `runs.start` por IPC firmado y `agents_delegate` para turnos hijos aprobados; un mensaje entre chats no inicia otro turno. |
-| `create_goal` | OC-36B | Parcial | `agents_delegate` y `delegations.create` crean objetivo local con tareas, presupuesto y plazo explícitos. |
+| `conversations_list` | OC-36G | Disponible | `conversations_list` enumera rutas activas de Telegram para el dueño que las autorizó, con referencias opacas y tipo de chat. |
+| `conversations_send` | OC-36G | Disponible | `conversations_send` envía texto directo a una ruta Telegram activa, con aprobación nueva del destino y del texto exactos. El acuse de Telegram se registra como reporte externo. |
+| `conversations_turn` | OC-36G | Parcial | Una ruta Telegram admite turnos entrantes. Sigue pendiente que Jarvis inicie un intercambio externo y correlacione la respuesta de un par. |
+| `create_goal` | OC-36B | Disponible | `create_goal` crea un objetivo durable para el chat privado del dueño con aprobación nueva. Es independiente de los objetivos de delegación. |
 | `dashboard` | OC-36F | Parcial | `publish_panel` y snapshot nativo con fuentes del espacio autorizado y widgets declarativos. |
 | `decision_evaluate` | OC-36F | Decisión | A-77. Revisión explícita mediante preguntas y aprobaciones propias. Evaluador experimental de referencia pendiente. |
 | `dismiss_task` | OC-36F | Disponible | `dismiss_task` retira la tarjeta de sugerencias de la ejecución actual con ID y revisión; también existe el botón del dueño. |
 | `edit` | OC-22A, OC-37A | Disponible | `workspace_edit` aplica un reemplazo único ligado a la huella del archivo y a la aprobación. |
 | `exec` | OC-22A, OC-37B | Disponible | `process_run` usa argv y confinamiento disponible, con límites y recibo. |
-| `gateway` | OC-33A/B, OC-37E | Parcial | `gateway_status` saneado, panel del dueño para activar y cerrar; actualización y recuperación con sus controles específicos. |
-| `get_goal` | OC-36B | Disponible | `goals_status` consulta el objetivo de delegación de la ejecución; `delegations.get` conserva la entrada del dueño. |
+| `gateway` | OC-33A/B, OC-37E | Parcial | `gateway_status` y `gateway_config` consultan estado y secciones públicas del esquema. Activación, cierre y mantenimiento conservan sus controles del dueño. |
+| `get_goal` | OC-36B | Disponible | `get_goal` consulta el objetivo durable del chat actual. `goals_status` consulta aparte el objetivo de delegación de la ejecución. |
 | `github_identity_status` | OC-28C | Disponible | `github_connection` muestra identidad pública y repositorio elegidos, con credencial fuera de la respuesta. |
 | `github_publish` | OC-28C | Parcial | `github_publish` abre una PR desde referencias exactas. Z5 acreditó PR real y recibo; push, merge y variantes de publicación quedan aparte. |
 | `image_generate` | OC-36I | Decisión | A-57. Falta elegir proveedor de generación. `media_inspect` analiza imágenes adjuntas. |
@@ -48,8 +48,8 @@ hardware, cuentas o TCC. Los lotes enlazan fuentes y huellas estáticas en
 | `mobile_ui` | OC-34A, OC-37F | Aplazada | A-74. Cliente móvil aplazado; las superficies del Mac tienen su propio recorrido. |
 | `music_generate` | OC-36I | Decisión | A-57. La reproducción de audio local cubre adjuntos, generación pendiente de proveedor. |
 | `nodes` | OC-32A/B, OC-37E | Parcial | `nodes_status`, `node_describe` y `node_notify`. El aviso necesita aprobación en el chat y en el nodo. Cámara, pantalla, ubicación y archivos conservan los controles del dueño. |
-| `openclaw` | OC-36B | Parcial | `agents_delegate` delega a agentes locales propios con límites y recibos, incluida salida estructurada opcional. Continuación en un motor externo pendiente de alcance. |
-| `pdf` | OC-26C, OC-36H | Parcial | `media_inspect` para PDF embebido o páginas raster adjuntas; el caso Y acredita dos páginas con Codex real. |
+| `openclaw` | OC-36B | Parcial | Doctor, incorporación y operaciones revisadas del dueño cubren el diagnóstico y mantenimiento. Falta un agente dedicado a configurar y reparar su propia instalación. |
+| `pdf` | OC-26C, OC-36H | Parcial | `media_inspect` para texto embebido o páginas raster de adjuntos; Y acredita dos páginas con Codex real. PDF nativo en otros proveedores y URL remotas quedan fuera del recorrido actual. |
 | `personal_instructions` | OC-36E | Disponible | Instrucciones del agente visibles en Ajustes; `personal_instructions` aplica un reemplazo con revisión exacta y aprobación nueva. |
 | `plugins` | OC24E/F, OC-36E | Parcial | Panel y RPC `plugins.*` para inspección, revisión, instalación, configuración y retirada seleccionadas. Catálogo remoto completo pendiente. |
 | `portal` | OC24C, OC-36F | Parcial | Apps MCP y superficies nativas admitidas con identidad de instancia y operaciones acotadas. |
@@ -58,7 +58,7 @@ hardware, cuentas o TCC. Los lotes enlazan fuentes y huellas estáticas en
 | `progress_card` | OC-28A, OC-36G | Disponible | `report_progress` publica progreso y estado del run; la vista nativa conserva revisiones y terminalidad. |
 | `read` | OC-37A | Disponible | `workspace_read` lee UTF-8 de la carpeta admitida con límites de tamaño e identidad. |
 | `screen` | OC-34A/B, OC-37F | Parcial | Paneles SwiftUI y controles de monitor/ventana. `desktop_observe` captura la superficie admitida; quedan variantes de navegación y disposición de la referencia. |
-| `secrets` | OC-36E | Parcial | Controles seguros del dueño para credenciales de conexiones elegidas; el adaptador consume la credencial. El flujo de un almacén genérico solicitado por el modelo sigue pendiente. |
+| `secrets` | OC-36E | Parcial | `request_github_credential` abre un campo seguro del chat. El adaptador usa el token una vez en el destino fijado y entrega sólo el estado. El almacén genérico y otros adaptadores quedan pendientes. |
 | `session_status` | OC-36C | Disponible | `session_status` muestra el estado y la revisión del agente del chat actual, y metadatos acotados de hijas admisibles. |
 | `sessions` | OC-36D | Parcial | `sessions.*` por IPC firmado, gestión nativa y herramientas de sesión acotadas al modelo. |
 | `sessions_create` | OC-36D | Disponible | `sessions_create` crea una hija vacía en el mismo ámbito con aprobación nueva, sin copiar historial ni miembros. |
@@ -74,15 +74,15 @@ hardware, cuentas o TCC. Los lotes enlazan fuentes y huellas estáticas en
 | `skills_search` | OC-36E | Disponible | `skills_search` consulta metadatos de habilidades habilitadas para el agente actual. |
 | `subagents` | OC-21C, OC-36B | Parcial | `agents_available`, `agents_delegate` y controles de coordinación del dueño; la delegación recursiva y trabajadores externos quedan fuera del recorrido elegido. |
 | `suggest_task` | OC-28A, OC-36F | Disponible | `suggest_next_actions` publica borradores; seleccionar uno no ejecuta la tarea. |
-| `terminal` | OC-22A, OC-37B | Parcial | PTY de procesos confinados iniciados en Jarvis, con entrada, salida, tamaño y cierre. Falta operar una terminal compartida que el dueño abrió por separado. |
-| `theme` | OC-36F | Parcial | Tema del panel en `publish_panel` y apariencia SwiftUI. Cambiar el tema global por herramienta queda pendiente. |
-| `transcripts` | OC-36C | Parcial | `sessions_history` y `sessions_search` sobre texto propio del chat actual. Los logs del proveedor quedan fuera de esta entrada. |
-| `tts` | OC-26B/D, OC-36H | Parcial | Lectura nativa y respuesta hablada en conversación por voz elegida, con motor local y control del dueño. |
-| `update_goal` | OC-36B | Parcial | Coordinación permite cancelar y guiar tareas. El estado del objetivo se deriva de sus ejecuciones y recibos; cambios manuales de estado son un contrato distinto. |
+| `terminal` | OC-22A, OC-37B | Disponible | El dueño abre un programa confinado en el panel de procesos del chat. El modelo puede listar, leer, enviar entrada, redimensionar y cerrar esa PTY dentro del mismo ámbito. |
+| `theme` | OC-36F | Parcial | Tema del panel en `publish_panel` y apariencia SwiftUI. Quedan pendientes los temas del perfil y su importación por herramienta. |
+| `transcripts` | OC-36C | Decisión | A-66. `media_inspect` transcribe audio adjunto autorizado. El ciclo de captura e importación de reuniones requiere una integración elegida. |
+| `tts` | OC-26B/D, OC-36H | Parcial | Lectura nativa y respuesta hablada en conversación por voz, con motor local y control del dueño. Falta sintetizar y entregar un adjunto de audio desde el modelo. |
+| `update_goal` | OC-36B | Disponible | `update_goal` cambia el estado del objetivo del chat con aprobación y revisión exacta. El presupuesto anotado no se descuenta del consumo del proveedor. |
 | `video_generate` | OC-36I | Decisión | A-57. Análisis y reproducción de vídeo ya tienen un recorrido. Falta elegir proveedor de generación. |
 | `view_image` | OC-26D, OC-36H | Disponible | `media_inspect` y previsualización nativa de imágenes adjuntas con huella, selección y aprobación. |
 | `web_fetch` | OC-22C, OC-36H | Disponible | `web_fetch` hace una lectura pública HTTPS aprobada con límites, guardas SSRF y contenido externo marcado. |
-| `web_search` | OC-22C, OC-36H | Parcial | `browser_search` usa el buscador elegido explícitamente, con destino y texto revisados. |
+| `web_search` | OC-22C, OC-36H | Parcial | `browser_search` abre y observa la página del buscador elegido. Queda pendiente la búsqueda estructurada con proveedor seleccionado. |
 | `write` | OC-22A, OC-37A | Disponible | `workspace_write` crea o sustituye bytes en una ruta admitida con precondiciones y aprobación. |
 | `x_search` | OC-36A, OC-36H | Decisión | Búsqueda específica de X sin proveedor ni credencial elegidos. |
 
@@ -98,6 +98,12 @@ hardware, cuentas o TCC. Los lotes enlazan fuentes y huellas estáticas en
 | `tool_describe` | OC-37C | Disponible | Describe una herramienta elegible con su esquema acotado y su requisito de aprobación. |
 | `structured_output` | OC-37D | Disponible | Sólo para un hijo delegado con esquema. Valida datos, admite un reintento y registra el resultado al cerrar la ejecución. |
 
+El conjunto ofrecido cambia según la sesión, el canal y las autorizaciones.
+Al alcanzar el límite de la solicitud a Codex, Jarvis preserva las herramientas
+preexistentes y MCP, y omite primero las entradas nuevas de consulta que se solapan.
+Si eso no basta, también omite esquemas MCP de mayor tamaño hasta ajustar el turno.
+`tool_search` y `tool_describe` sólo anuncian herramientas ofrecidas a ese turno.
+
 ## Pruebas asociadas al incremento
 
 - [Búsqueda de workspace](../../tests/test_workspace_discovery.py) y
@@ -110,6 +116,12 @@ hardware, cuentas o TCC. Los lotes enlazan fuentes y huellas estáticas en
   exacta, revisión obsoleta, ámbito ajeno y límite de bytes.
 - [Nodos para el modelo](../../tests/test_device_model_tools.py). Comprueba destino
   exacto, revocación, aprobación del chat y del nodo, incertidumbre y oferta por IPC.
+- [Credenciales](../../tests/test_secure_credentials.py) y
+  [rutas Telegram](../../tests/test_telegram_conversation_tools.py).
+  Comprueban aislamiento, revocación y alcance del adaptador o ruta exactos.
+- [Terminal del dueño](../../tests/test_owner_terminal.py) y
+  [objetivos del chat](../../tests/test_session_goal_tools.py).
+  Comprueban la autoridad por conversación y el control exacto de las transiciones.
 - [Cualificación previa de medios](PHASE_A_MEDIA_VISUAL.md#caso-nativo-y),
   [producto y GitHub](PHASE_A_PRODUCT_COORDINATION.md), y
   [acceso remoto y nodos](PHASE_A_REMOTE_NODES.md). Conservan sus casos y límites

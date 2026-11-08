@@ -9,6 +9,7 @@ import Observation
     public private(set) var isChanging = false
     public private(set) var responseUnconfirmed = false
     public private(set) var errorMessage: String?
+    public private(set) var credentialNotice: String?
     @ObservationIgnored private var request: MaintenanceClient.Request?
     @ObservationIgnored private var version = 0
     @ObservationIgnored private var mutationVersion = 0
@@ -21,6 +22,7 @@ import Observation
     public var connected: Bool { request != nil }
     public var blocksInteraction: Bool { isChanging || responseUnconfirmed || scope == nil }
     public var pendingQuestions: [ProductInteractionRecord] { rows.filter(\.mayAnswer) }
+    public var credentialRequest: ProductCredentialRequest? { snapshot?.credentialRequest }
     public var panels: [ProductInteractionRecord] { rows.filter { $0.kind == "panel" && $0.status == "active" } }
     public var progress: [ProductInteractionRecord] { rows.filter { $0.kind == "progress" } }
     public var suggestions: [ProductInteractionRecord] { rows.filter { $0.kind == "suggestions" && $0.status == "active" && $0.isCurrent } }
@@ -34,9 +36,11 @@ import Observation
     public func configure(request: @escaping MaintenanceClient.Request) {
         version += 1; self.request = request; scope = nil; runID = nil; snapshot = nil
         isRequesting = false; isChanging = false; responseUnconfirmed = false; errorMessage = nil
+        credentialNotice = nil
     }
     public func setScope(_ scope: SessionScope?, runID: String? = nil) {
         guard self.scope != scope || self.runID != runID else { return }
+        if self.scope != scope { credentialNotice = nil }
         version += 1; self.scope = scope; self.runID = runID; snapshot = nil
         isRequesting = false; isChanging = false; errorMessage = nil
         responseUnconfirmed = scope.map { scope in unconfirmed.contains { $0.scope == scope } } ?? false
@@ -44,6 +48,7 @@ import Observation
     public func close() {
         version += 1; request = nil; scope = nil; runID = nil; snapshot = nil
         isRequesting = false; isChanging = false; responseUnconfirmed = false; errorMessage = nil
+        credentialNotice = nil
     }
     public func refresh() async {
         guard let request, let scope, !isRequesting, !isChanging else { return }
@@ -146,6 +151,33 @@ import Observation
                       value["revision"].integer == row.revision + 1 else { throw RPCFailure.invalidResponse }
             }
     }
+    public func decideCredential(_ row: ProductCredentialRequest, token: String?) async {
+        guard credentialRequest == row, !blocksInteraction,
+              token.map({ !$0.isEmpty && $0.utf8.count <= 512 }) ?? true else { return }
+        credentialNotice = nil
+        let versionBefore = version, allowsVerification = token != nil
+        var arguments: [String: RPCValue] = ["id": .string(row.id), "allow": .bool(token != nil)]
+        if let token { arguments["token"] = .string(token) }
+        let result = await perform("credential.decide", arguments: arguments, runID: row.runID,
+                                   id: row.id, revision: 0) { value in
+            let validStatuses = allowsVerification ? ["verified", "rejected"] : ["declined"]
+            guard value["id"].string == row.id,
+                  validStatuses.contains(value["status"].string ?? "") else {
+                throw RPCFailure.invalidResponse
+            }
+        }
+        guard version == versionBefore else { return }
+        switch result?["status"].string {
+        case "verified": credentialNotice = "GitHub comprobó la credencial."
+        case "rejected": credentialNotice = "GitHub no pudo comprobar la credencial."
+        case "declined": credentialNotice = "Verificación de credencial rechazada."
+        default:
+            credentialNotice = responseUnconfirmed
+                ? "La verificación quedó sin confirmar. Jarvis no repetirá el envío."
+                : "La solicitud ya no está disponible."
+        }
+    }
+    public func dismissCredentialNotice() { credentialNotice = nil }
     public func setPanel(_ panel: ProductCanvasDefinition, revision: Int, runID: String = "host",
                          expectedIdentity: String? = nil) async -> Bool {
         if let expectedIdentity, expectedIdentity != viewIdentity { return false }

@@ -191,11 +191,12 @@ def test_catalog_preserves_single_authority_and_explicit_sandbox(bundle):
     manager, _authority, catalog, _root, _owner = bundle
     definitions = {item.name: item for item in catalog.definitions()}
     assert set(definitions) == {"process_run", "process_poll", "process_send", "process_stop",
-                                "process_resize", "process_signal"}
-    assert all(
-        item.requires_confirmation for name, item in definitions.items() if name != "process_poll"
-    )
-    assert not definitions["process_poll"].requires_confirmation
+                                "process_resize", "process_signal", "terminal_open",
+                                "terminal_list", "terminal_read", "terminal_input",
+                                "terminal_resize", "terminal_close"}
+    assert {name for name, item in definitions.items() if not item.requires_confirmation} == {
+        "process_poll", "terminal_list", "terminal_read",
+    }
     assert manager.status()["network"] == "denied"
     assert manager.status()["effects_independently_verified"] is False
 

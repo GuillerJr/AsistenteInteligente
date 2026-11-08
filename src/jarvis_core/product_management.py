@@ -307,7 +307,8 @@ class ProductService:
             return None
         run_id, text = row
         self.guard_run(run_id)
-        if receipt.tool_name != "request_user_input" or not receipt.succeeded:
+        if (receipt.tool_name not in {"request_user_input", "terminal_read"}
+                or not receipt.succeeded):
             return None
         return text
 
@@ -539,6 +540,9 @@ class ProductManagementAPI:
         ref, scope, actor = self.product.context(value)
         data = self.product.interactions.snapshot(scope, actor)
         data["client_id"] = actor.client_id
+        credential = self.secure_credentials.snapshot(ref, scope.run_id, actor.client_id)
+        if credential is not None:
+            data["credential_request"] = credential
         for item in data["interactions"]:
             item["scope_run_id"] = scope.run_id
         if scope.run_id != "host":
@@ -674,10 +678,14 @@ class ProductManagementAPI:
 
     async def product_interaction(self, value):
         params(value, BASE | {"kind", "arguments"}, {"session_id", "kind", "arguments"})
-        _, scope, actor = self.product.context(value)
+        ref, scope, actor = self.product.context(value)
         kind, arguments = value["kind"], value["arguments"]
         if type(arguments) is not dict:
             raise RpcError(-32602, "La acción no tiene argumentos válidos.")
+        if kind == "credential.decide":
+            result = await self.secure_credentials.decide(ref, scope.run_id, actor.client_id,
+                                                          arguments)
+            return {"result": result}
         api = self.product.interactions
         selected = dict(arguments)
         identity, revision = selected.pop("id", None), selected.pop("revision", None)

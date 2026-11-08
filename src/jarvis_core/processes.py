@@ -21,11 +21,12 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable, Mapping
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
 from uuid import uuid4
 
-from .runtime import ToolDefinition, ToolResult
+from .runtime import ToolDefinition, ToolResult, current_dispatch_operation
 from .tools import (
     ToolCancelled,
     ToolError,
@@ -36,6 +37,15 @@ from .tools import (
 from .workspace import _PRIVATE, WorkspaceError, WorkspaceTools
 
 _ID = re.compile(r"[a-f0-9]{32}")
+_TERMINAL_ACTIONS = {
+    "terminal_open": "process_run", "terminal_read": "process_poll",
+    "terminal_input": "process_send", "terminal_resize": "process_resize",
+    "terminal_close": "process_stop",
+}
+TERMINAL_MODEL_TOOLS = frozenset({"terminal_list", *(_TERMINAL_ACTIONS.keys() - {"terminal_open"})})
+TERMINAL_FRESH_APPROVALS = frozenset(_TERMINAL_ACTIONS) - {"terminal_read"}
+_ALL_TERMINAL_OWNERS = object()
+_SHELL_PROGRAMS = {"sh", "bash", "zsh", "fish", "dash", "ksh", "tcsh", "csh", "ash", "env"}
 _WRAPPER = 'set -e; ulimit -c 0; ulimit -n 64; ulimit -t 30; ulimit -f 16384; exec "$@"'
 _SYSTEM_READS = (
     "/System/Library",
@@ -53,6 +63,25 @@ _SYSTEM_READS = (
 
 class ProcessError(ToolError):
     """Stable public codes do not expose argv, environment or private paths."""
+
+
+@dataclass(frozen=True)
+class TerminalIntent:
+    owner: str
+    run_id: str
+    assert_current: Callable[[], None]
+    assert_model: Callable[[], None]
+    deliver_output: Callable[[dict], None]
+
+
+terminal_intent = ContextVar("jarvis_terminal_intent", default=None)
+
+
+def terminal_model_tools_allowed(service, run_id):
+    return (sys.platform == "darwin" and service._run_clients.get(run_id) is not None
+            and run_id not in service._automation_run_guards
+            and run_id not in service._telegram_run_context
+            and run_id not in service._delegated_child_runs)
 
 
 def _private_name(name: str) -> bool:
@@ -159,6 +188,7 @@ class _Entry:
     watcher: asyncio.Task | None = None
     timer: asyncio.Task | None = None
     terminal: object | None = None
+    shared_terminal: TerminalIntent | None = None
 
 
 class ProcessTools:
@@ -318,6 +348,13 @@ class ProcessTools:
     def _validate(name: str, arguments: Mapping) -> None:
         if not isinstance(arguments, Mapping):
             raise ProcessError("process_arguments_invalid")
+        if name == "terminal_list":
+            if arguments:
+                raise ProcessError("process_arguments_invalid")
+            return
+        if name == "terminal_open" and arguments.get("pty") is not True:
+            raise ProcessError("process_pty_required")
+        name = _TERMINAL_ACTIONS.get(name, name)
         allowed = {
             "process_run": {"argv", "wait_ms", "timeout_seconds", "pty", "rows", "cols"},
             "process_poll": {"process_id", "cursor"},
@@ -395,10 +432,11 @@ class ProcessTools:
                 lambda arguments, cancellation, name=name: self._execute(
                     name, arguments, cancellation
                 ),
-                requires_confirmation=name != "process_poll",
+                requires_confirmation=name not in {
+                    "process_poll", "terminal_list", "terminal_read"},
             )
             for name in ("process_run", "process_poll", "process_send", "process_stop",
-                         "process_resize", "process_signal")
+                         "process_resize", "process_signal", "terminal_list", *_TERMINAL_ACTIONS)
         )
 
     def specs(self) -> tuple[ToolSpec, ...]:
@@ -457,6 +495,18 @@ class ProcessTools:
             ("process_signal", "Envía SIGINT o SIGTERM al proceso propio con aprobación. "
              "Aceptar la señal no confirma su salida ni revierte efectos.",
              ("process_id", "signal"), ("process_id", "signal")),
+            ("terminal_open", "Abre el programa exacto en una PTY del chat. "
+             "Entrada exclusiva del panel nativo con aprobación nueva.",
+             ("argv", "wait_ms", "timeout_seconds", "pty", "rows", "cols"), ("argv", "pty")),
+            ("terminal_list", "Enumera las terminales que abrió el dueño en este chat.", (), ()),
+            ("terminal_read", "Lee la salida acotada de la terminal exacta de terminal_list.",
+             ("process_id", "cursor"), ("process_id",)),
+            ("terminal_input", "Envía texto exacto a la terminal elegida con aprobación nueva.",
+             ("process_id", "text", "close_stdin"), ("process_id", "text")),
+            ("terminal_resize", "Cambia el tamaño de la terminal elegida con aprobación nueva.",
+             ("process_id", "rows", "cols"), ("process_id", "rows", "cols")),
+            ("terminal_close", "Detiene la terminal elegida con aprobación nueva.",
+             ("process_id",), ("process_id",)),
         )
         return tuple(
             ToolSpec(
@@ -472,10 +522,13 @@ class ProcessTools:
             for name, description, keys, required in entries
         )
 
-    def _command(self, argv: tuple[str, ...], pty_path: str | None = None) -> tuple[str, ...]:
+    def _command(self, argv: tuple[str, ...], pty_path: str | None = None, *,
+                 shared_terminal=False) -> tuple[str, ...]:
         if self._helper is None:
             raise ProcessError("process_sandbox_unavailable")
         executable = Path(argv[0]).resolve(strict=True)
+        if shared_terminal and executable.name in _SHELL_PROGRAMS:
+            raise ProcessError("terminal_program_required")
         info = executable.stat()
         if (
             not stat.S_ISREG(info.st_mode)
@@ -628,16 +681,43 @@ class ProcessTools:
                 entry.finished.set()
 
     async def _deadline(self, entry: _Entry, seconds: float) -> None:
-        await asyncio.sleep(seconds)
+        reason = "timed_out"
+        if entry.shared_terminal is None:
+            await asyncio.sleep(seconds)
+        else:
+            loop = asyncio.get_running_loop()
+            deadline = loop.time() + seconds
+            while (remaining := deadline - loop.time()) > 0:
+                await asyncio.sleep(min(remaining, 0.5))
+                try:
+                    entry.shared_terminal.assert_current()
+                except Exception:
+                    reason = "scope_closed"
+                    break
         if not entry.finished.is_set():
-            entry.reason = entry.reason or "timed_out"
+            entry.reason = entry.reason or reason
             try:
                 self._signal(entry)
             except OSError:
                 entry.reason = "termination_unconfirmed"
 
-    def poll(self, scope: str, process_id: str, cursor: int = 0) -> dict:
+    @staticmethod
+    def _terminal_visible(entry, terminal_owner):
+        if entry.shared_terminal is None or terminal_owner is _ALL_TERMINAL_OWNERS:
+            return True
+        if entry.shared_terminal.owner != terminal_owner:
+            return False
+        try:
+            entry.shared_terminal.assert_current()
+        except Exception:
+            return False
+        return True
+
+    def poll(self, scope: str, process_id: str, cursor: int = 0, *,
+             terminal_owner=_ALL_TERMINAL_OWNERS) -> dict:
         entry = self._lookup(scope, process_id)
+        if not self._terminal_visible(entry, terminal_owner):
+            raise ProcessError("process_not_found")
         if type(cursor) is not int or not 0 <= cursor <= len(entry.output):
             raise ProcessError("process_cursor_invalid")
         end = min(cursor + 4096, len(entry.output))
@@ -671,13 +751,16 @@ class ProcessTools:
                 "controlling_terminal": True, "input_closed": entry.stdin_closed,
                 "stderr": "merged_with_stdout", "confinement": "single_process_same_sandbox",
             }
+            if entry.shared_terminal is not None:
+                value["terminal"]["operator_opened"] = True
         return value
 
-    def list_processes(self, scope: str) -> tuple[dict, ...]:
+    def list_processes(self, scope: str, *,
+                       terminal_owner=_ALL_TERMINAL_OWNERS) -> tuple[dict, ...]:
         self._owner(scope)
         results = []
         for key, entry in self._entries.items():
-            if entry.owner == scope:
+            if entry.owner == scope and self._terminal_visible(entry, terminal_owner):
                 data = self.poll(scope, key)
                 end = min(256, len(entry.output))
                 data.update(
@@ -709,7 +792,8 @@ class ProcessTools:
         return task.result()
 
     async def _spawn(
-        self, args: Mapping, command: tuple[str, ...], owner: str, cancellation: asyncio.Event
+        self, name: str, args: Mapping, command: tuple[str, ...], owner: str,
+        cancellation: asyncio.Event, shared: TerminalIntent | None,
     ) -> _Entry:
         if self._closed or owner in self._closing_scopes or cancellation.is_set():
             raise ProcessError("process_scope_closed")
@@ -723,10 +807,13 @@ class ProcessTools:
                     raise ProcessError("process_pty_unavailable")
                 from .process_pty import PTY_BOOTSTRAP, PTYChannel
                 terminal = PTYChannel(args.get("rows", 24), args.get("cols", 80))
-                command = self._command(tuple(args["argv"]), terminal.path)
+                command = self._command(tuple(args["argv"]), terminal.path,
+                                        shared_terminal=shared is not None)
                 command = (str(Path(sys.executable).resolve()), "-I", "-S", "-c",
                            PTY_BOOTSTRAP, *command)
-            check_tool_authority("process_run", args, commit=True)
+            if shared is not None:
+                shared.assert_current()
+            check_tool_authority(name, args, commit=True)
             process = await asyncio.create_subprocess_exec(
                 *command,
                 cwd=self.workspace.root,
@@ -753,6 +840,7 @@ class ProcessTools:
             raise
         entry = _Entry(uuid4().hex, owner, process, time.time_ns(), tuple(args["argv"]))
         entry.terminal = terminal
+        entry.shared_terminal = shared
         self._entries[entry.process_id] = entry
         if terminal:
             terminal.close_slave()
@@ -774,7 +862,8 @@ class ProcessTools:
             await self._stop(entry, "cancelled")
         return entry
 
-    async def _run(self, args: Mapping, cancellation: asyncio.Event, owner: str) -> ToolResult:
+    async def _run(self, name: str, args: Mapping, cancellation: asyncio.Event, owner: str,
+                   shared: TerminalIntent | None = None) -> ToolResult:
         if self._closed or owner in self._closing_scopes:
             raise ProcessError("process_manager_closed")
         if args.get("pty", False) and self._backend != "macos_seatbelt":
@@ -793,7 +882,7 @@ class ProcessTools:
         ):
             raise ProcessError("process_capacity")
         self._check_workspace()
-        command = self._command(tuple(args["argv"]))
+        command = self._command(tuple(args["argv"]), shared_terminal=shared is not None)
         self._starting += 1
         task = asyncio.current_task()
         assert task is not None
@@ -803,7 +892,8 @@ class ProcessTools:
         try:
             if cancellation.is_set():
                 raise asyncio.CancelledError
-            spawning = asyncio.create_task(self._spawn(args, command, owner, cancellation))
+            spawning = asyncio.create_task(
+                self._spawn(name, args, command, owner, cancellation, shared))
             entry = await asyncio.shield(spawning)
             cancelled = asyncio.create_task(cancellation.wait())
             finished = asyncio.create_task(entry.finished.wait())
@@ -820,7 +910,7 @@ class ProcessTools:
                 for waiter in (cancelled, finished):
                     waiter.cancel()
                 await asyncio.gather(cancelled, finished, return_exceptions=True)
-            return self._receipt("process_run", entry)
+            return self._receipt(name, entry)
         except asyncio.CancelledError:
             if spawning is not None and entry is None:
                 try:
@@ -831,7 +921,7 @@ class ProcessTools:
                 await self._settled(asyncio.create_task(self._stop(entry, "cancelled")))
             raise ToolCancelled(
                 ToolResult(
-                    "process_run", False, False, error="process_cancelled", effect_status="unknown"
+                    name, False, False, error="process_cancelled", effect_status="unknown"
                 )
             ) from None
         finally:
@@ -840,6 +930,8 @@ class ProcessTools:
 
     def _receipt(self, name: str, entry: _Entry) -> ToolResult:
         data = self.poll(entry.owner, entry.process_id)
+        if entry.shared_terminal is not None:
+            data.pop("output")
         uncertain = entry.reason in {
             "timed_out",
             "cancelled",
@@ -848,7 +940,8 @@ class ProcessTools:
             "output_unconfirmed",
             "termination_unconfirmed",
         }
-        okay = (entry.process.returncode in (None, 0) or name == "process_stop") and not uncertain
+        okay = (entry.process.returncode in (None, 0)
+                or name in {"process_stop", "terminal_close"}) and not uncertain
         return ToolResult(
             name,
             okay,
@@ -858,46 +951,83 @@ class ProcessTools:
             effect_status="unknown" if uncertain else "known",
         )
 
+    @staticmethod
+    def _assert_shared_terminal(entry):
+        if entry.shared_terminal is None:
+            raise ProcessError("process_not_found")
+        entry.shared_terminal.assert_model()
+        entry.shared_terminal.assert_current()
+
+    def _terminal_list(self, owner):
+        items = []
+        for entry in self._entries.values():
+            if entry.owner != owner:
+                continue
+            try:
+                self._assert_shared_terminal(entry)
+            except ProcessError:
+                continue
+            if not entry.finished.is_set():
+                items.append({"process_id": entry.process_id, "rows": entry.terminal.rows,
+                              "cols": entry.terminal.cols})
+        return ToolResult("terminal_list", True, False, output=json.dumps({"terminals": items}))
+
     async def _execute(self, name: str, args: Mapping, cancellation: asyncio.Event) -> ToolResult:
         self._validate(name, args)
         owner = self._current_owner()
         dispatched = False
+        action = _TERMINAL_ACTIONS.get(name, name)
         try:
-            if name == "process_run":
-                return await self._run(args, cancellation, owner)
-            if name == "process_poll":
+            if cancellation.is_set():
+                raise asyncio.CancelledError
+            if name == "terminal_list":
+                return self._terminal_list(owner)
+            if name == "terminal_open":
+                shared = terminal_intent.get()
+                operation = current_dispatch_operation()
+                if shared is None or operation is None or shared.run_id != operation.run_id:
+                    raise ProcessError("terminal_owner_open_required")
+                return await self._run(name, args, cancellation, owner, shared)
+            if action == "process_run":
+                return await self._run(name, args, cancellation, owner)
+            entry = self._lookup(owner, args["process_id"])
+            if name in TERMINAL_MODEL_TOOLS:
+                self._assert_shared_terminal(entry)
+            elif entry.shared_terminal is not None:
+                raise ProcessError("process_not_found")
+            if action == "process_poll":
+                data = self.poll(owner, args["process_id"], args.get("cursor", 0))
+                if entry.shared_terminal is not None:
+                    entry.shared_terminal.deliver_output(data)
+                    data = {key: value for key, value in data.items() if key != "output"}
                 return ToolResult(
                     name,
                     True,
                     False,
-                    output=json.dumps(
-                        self.poll(owner, args["process_id"], args.get("cursor", 0)),
-                        ensure_ascii=False,
-                    ),
+                    output=json.dumps(data, ensure_ascii=False),
                 )
-            entry = self._lookup(owner, args["process_id"])
-            if cancellation.is_set():
-                raise asyncio.CancelledError
             check_tool_authority(name, args)
-            if name == "process_stop":
+            if action == "process_stop":
                 if not entry.finished.is_set():
                     check_tool_authority(name, args, commit=True)
                     dispatched = True
                     await self._stop(entry, "stopped")
                 return self._receipt(name, entry)
-            if name in {"process_resize", "process_signal"}:
+            if action in {"process_resize", "process_signal"}:
                 if entry.finished.is_set() or entry.process.returncode is not None:
                     raise ProcessError("process_already_finished")
-                if name == "process_resize" and entry.terminal is None:
+                if action == "process_resize" and entry.terminal is None:
                     raise ProcessError("process_pty_required")
                 check_tool_authority(name, args, commit=True)
                 dispatched = True
-                if name == "process_resize":
+                if action == "process_resize":
                     entry.terminal.resize(args["rows"], args["cols"])
                 else:
                     entry.process.send_signal({"interrupt": signal.SIGINT,
                                                "terminate": signal.SIGTERM}[args["signal"]])
                 data = self.poll(owner, entry.process_id)
+                if entry.shared_terminal is not None:
+                    data.pop("output")
                 data["control_accepted"] = name
                 return ToolResult(name, True, False, output=json.dumps(data, ensure_ascii=False))
             if (entry.finished.is_set() or entry.stdin_closed
@@ -916,6 +1046,8 @@ class ProcessTools:
                     def check():
                         if cancellation.is_set():
                             raise asyncio.CancelledError
+                        if entry.shared_terminal is not None:
+                            self._assert_shared_terminal(entry)
                         revalidate_committed_tool_authority(name, args)
                     await asyncio.wait_for(entry.terminal.write(payload, check), 2)
                 else:

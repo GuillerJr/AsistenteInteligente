@@ -93,6 +93,13 @@ final class ManagementModelsTests: XCTestCase {
             "backend": .string("macos_seatbelt"), "verification": .string("process_state_only"),
             "effects_independently_verified": .bool(false)]
         XCTAssertEqual(try ProcessSnapshot(object(fields)).exitCode, 0)
+        XCTAssertFalse(try ProcessSnapshot(object(fields)).operatorOpenedTerminal)
+        XCTAssertTrue(try ProcessSnapshot(object(fields, ["terminal": .object([
+            "operator_opened": .bool(true), "pty": .bool(true),
+        ])])).operatorOpenedTerminal)
+        XCTAssertThrowsError(try ProcessSnapshot(object(fields, ["terminal": .object([
+            "operator_opened": .bool(true), "pty": .bool(false),
+        ])])))
         for change in [["effects_independently_verified": RPCValue.bool(true)],
                        ["running": .bool(true)], ["next_cursor": .number(7)], ["has_more": .bool(true)],
                        ["backend": .string("unsandboxed_host")]] {
@@ -106,5 +113,21 @@ final class ManagementModelsTests: XCTestCase {
         do { _ = try await client.mutate("processes.stop", params: [:]); XCTFail("No debe eludir autoridad.") }
         catch { XCTAssertEqual(error as? RPCFailure, .configuration) }
         await client.close()
+    }
+
+    func testTerminalLaunchUsesExactArgumentVectorAndRunIdentity() async throws {
+        let runID = String(repeating: "a", count: 32)
+        let scope = SessionScope(sessionID: String(repeating: "b", count: 32), temporary: true)
+        let argv = ["/bin/cat", "un argumento con espacios", "", "literal; otro"]
+        let client = ManagementClient(request: { method, params in
+            XCTAssertEqual(method, "processes.terminal.open")
+            XCTAssertEqual(params["session_id"], .string(scope.sessionID))
+            XCTAssertEqual(params["temporary"], .bool(true))
+            XCTAssertEqual(params["argv"], .array(argv.map(RPCValue.string)))
+            XCTAssertEqual(params["request_id"], .string(runID))
+            return .object(["run_id": .string(runID), "status": .string("queued")])
+        })
+        let accepted = try await client.openTerminal(scope: scope, argv: argv, requestID: runID)
+        XCTAssertEqual(accepted, runID)
     }
 }

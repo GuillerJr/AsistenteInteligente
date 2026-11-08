@@ -75,6 +75,9 @@ class GitHubResponse:
 class GitHubHTTPS:
     """Minimal finite HTTP/1.1 client for the single official API origin."""
 
+    def __init__(self, *, before_dispatch=None):
+        self.before_dispatch = before_dispatch
+
     async def request(self, method, path, headers, body):
         if (method not in {"GET", "POST"} or not path.startswith("/")
                 or "\r" in path or "\n" in path):
@@ -92,6 +95,8 @@ class GitHubHTTPS:
                     if any(char in key + value for char in "\r\n"):
                         raise ProjectError("github_request_invalid")
                     wire.append(f"{key}: {value}\r\n")
+                if self.before_dispatch is not None:
+                    self.before_dispatch()
                 writer.write("".join(wire).encode("ascii") + b"\r\n" + body)
                 await writer.drain()
                 status_line = await reader.readline()
@@ -139,6 +144,10 @@ class GitHubHTTPS:
                 if response_headers.get("content-encoding", "identity") != "identity":
                     raise ProjectError("github_response_invalid")
                 return GitHubResponse(int(match[1]), bytes(payload))
+        except asyncio.CancelledError:
+            if writer is not None and self.before_dispatch is not None:
+                writer.transport.abort()
+            raise
         except (OSError, TimeoutError, asyncio.IncompleteReadError, ValueError):
             raise ProjectError("github_transport_failed") from None
         finally:

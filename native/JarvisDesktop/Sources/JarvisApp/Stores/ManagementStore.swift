@@ -29,11 +29,26 @@ final class ManagementStore {
     func configure(client: LocalRPCClient) { configure(ManagementClient(transport: client), runtimeIsActive: { client.isActive }) }
     func configure(_ client: ManagementClient, runtimeIsActive: @escaping @Sendable () -> Bool) {
         generation += 1; self.client = client; self.runtimeIsActive = runtimeIsActive; automationSnapshot = nil; automationOffset = 0
+        clearProcessView()
     }
-    func close() async { generation += 1; await client?.close() }
+    func close() async {
+        generation += 1
+        clearProcessView()
+        await client?.close()
+    }
     func setContext(_ value: SessionScope?) {
         guard scope != value else { return }
-        generation += 1; scope = value; processCatalog = nil; processOutput = [:]; polled = [:]
+        generation += 1; scope = value
+        clearProcessView()
+    }
+    private func clearProcessView() {
+        processCatalog = nil; processOutput = [:]; polled = [:]
+    }
+    private func applyProcessCatalog(_ catalog: ProcessCatalogSnapshot) {
+        processCatalog = catalog
+        let identities = Set(catalog.processes.map(\.id))
+        polled = polled.filter { identities.contains($0.key) }
+        processOutput = processOutput.filter { identities.contains($0.key) }
     }
     func refresh() async throws {
         guard !isChanging, !isLoading, let client else { return }
@@ -83,17 +98,14 @@ final class ManagementStore {
         } catch { if request == historyRequest { report(error) } }
     }
     func loadProcesses() async {
-        guard let client, let scope else { processCatalog = nil; return }
+        guard let client, let scope else { clearProcessView(); return }
         let version = generation
         do {
             let catalog = try await client.processes(scope: scope)
             guard version == generation else { return }
-            processCatalog = catalog
-            let identities = Set(catalog.processes.map(\.id))
-            polled = polled.filter { identities.contains($0.key) }
-            processOutput = processOutput.filter { identities.contains($0.key) }
+            applyProcessCatalog(catalog)
             errorMessage = nil
-        } catch { if version == generation { report(error) } }
+        } catch { if version == generation { clearProcessView(); report(error) } }
     }
     func poll(_ process: ProcessSnapshot, more: Bool) async {
         guard let client, let scope else { return }
@@ -104,19 +116,53 @@ final class ManagementStore {
             guard version == generation else { return }
             let text = (more ? processOutput[process.id] ?? process.output : "") + snapshot.output
             guard text.utf8.count <= 1_048_576 else { throw RPCFailure.oversized }
+            let updated = try await client.processes(scope: scope)
+            guard version == generation else { return }
+            applyProcessCatalog(updated)
+            guard updated.processes.contains(where: { $0.id == process.id }) else { return }
             processOutput[process.id] = text
-            if let previous = processCatalog {
-                // Refresh status/cursors through the same scoped list. Preserve
-                // expanded output separately; reading it grants no capability.
-                let updated = try await client.processes(scope: scope)
-                guard version == generation else { return }
-                processCatalog = updated
-                if previous.available != updated.available { processOutput = [:] }
-            }
             polled[process.id] = snapshot
-        } catch { if version == generation { report(error) } }
+        } catch { if version == generation { clearProcessView(); report(error) } }
     }
     var polled: [String: ProcessSnapshot] = [:]
+
+    func openTerminal(argv: [String]) async -> String? {
+        await submitTerminal { client, scope, id in
+            try await client.openTerminal(scope: scope, argv: argv, requestID: id)
+        }
+    }
+
+    func controlTerminal(_ process: ProcessSnapshot, tool: String,
+                         arguments: [String: RPCValue] = [:]) async -> String? {
+        guard process.operatorOpenedTerminal, process.running,
+              processCatalog?.processes.contains(where: { $0.id == process.id && $0.running }) == true else { return nil }
+        var values = arguments
+        values["process_id"] = .string(process.id)
+        return await submitTerminal { client, scope, id in
+            try await client.controlTerminal(scope: scope, tool: tool, arguments: values, requestID: id)
+        }
+    }
+
+    private func submitTerminal(_ request: @MainActor (ManagementClient, SessionScope, String) async throws -> String) async -> String? {
+        guard !isChanging, let client, let scope else { return nil }
+        let version = generation
+        let id = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        isChanging = true
+        errorMessage = nil
+        defer { isChanging = false }
+        do {
+            let accepted = try await request(client, scope, id)
+            return version == generation ? accepted : nil
+        } catch {
+            guard version == generation else { return nil }
+            if MaintenanceResponsePolicy.submissionMayBeUnconfirmed(error) {
+                errorMessage = "La solicitud quedó sin confirmar. Jarvis consultará su estado por ID."
+                return id
+            }
+            report(error)
+            return nil
+        }
+    }
 
     func saveAgent(_ agent: AgentDescriptor?, name: String, instructions: String) async -> Bool {
         guard ManagementValidation.text(name, limit: 256), ManagementValidation.text(instructions, limit: 8192, empty: true) else {

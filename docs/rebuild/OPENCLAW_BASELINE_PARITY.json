@@ -232,6 +232,10 @@
         {
           "progress_id": "P-SCHEDULER",
           "scope": "Avance acotado propio; ver límites y recorridos por capacidad."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Estado y esquema público del gateway para el modelo. Secciones cerradas y sin endpoints o credenciales."
         }
       ],
       "acceptance": {
@@ -962,7 +966,7 @@
         },
         {
           "progress_id": "P-TOOL-CROSSWALK",
-          "scope": "Colector de resultados con esquema por tarea delegada, validación y recibo. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md."
+          "scope": "Colector de resultados con esquema por tarea delegada, validación y recibo. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md. Objetivo durable por chat con transición aprobada y revisión exacta; el presupuesto anotado es informativo."
         }
       ],
       "acceptance": {
@@ -1101,6 +1105,10 @@
         {
           "progress_id": "P-MEMORY-LOCAL",
           "scope": "Alcance CPU y notas aprobadas implementado con recorrido nativo autenticado; la CI exacta y los límites se registran aparte de la paridad amplia de esta familia."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Lectura de cita exacta por el modelo en el ámbito activo, con revisión, huellas y límites de bytes."
         }
       ],
       "acceptance": {
@@ -1291,6 +1299,10 @@
         {
           "progress_id": "P-MAC-PATCH-PTY",
           "scope": "Implementación propia y pruebas de componentes del bloque Mac/navegador; GUI/TCC y gates globales se registran separadamente. No cierra la familia amplia."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Terminal nativa abierta por el dueño en chat privado, con programa confinado, revisión, control del modelo y cierre bajo revocación."
         }
       ],
       "acceptance": {
@@ -1513,6 +1525,10 @@
         {
           "progress_id": "P-AUTOMATION-PERMISSIONS",
           "scope": "Implementación propia y pruebas de componentes del bloque Mac/navegador; GUI/TCC y gates globales se registran separadamente. No cierra la familia amplia."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Campo seguro de la conversación para comprobación efímera del token de GitHub. Destino fijo, cancelación y resultado sin credencial."
         }
       ],
       "acceptance": {
@@ -1869,6 +1885,10 @@
         {
           "progress_id": "P-PRODUCT-COORDINATION",
           "scope": "Buzón A2A local con remitente/destinatario/correlación/TTL y ACK explícito; prueba entre clientes firmados del mismo servicio, sin inferencia ni autoridad implícitas. No dos gateways externos ni Internet."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Catálogo efectivo de rutas Telegram del dueño con referencias opacas y envío directo de texto con destino exacto, aprobación nueva y acuse externo. Sin turno correlacionado entre gateways."
         }
       ],
       "acceptance": {
@@ -16124,9 +16144,9 @@
       "reference_core_ids": 67,
       "reference_runtime_ids": 7,
       "row_status_counts": {
-        "Disponible": 36,
-        "Parcial": 31,
-        "Decisión": 6,
+        "Disponible": 41,
+        "Parcial": 25,
+        "Decisión": 7,
         "Aplazada": 1
       },
       "reference_runtime_executed": false

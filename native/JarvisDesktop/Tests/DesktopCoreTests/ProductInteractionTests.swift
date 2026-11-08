@@ -52,7 +52,9 @@ private actor ProductInteractionWire {
     private var generation = 0
     private var showSuggestions = false
     private var suggestionDismissed = false
+    private var credentialSnapshot: RPCValue?
     func useSuggestions() { showSuggestions = true }
+    func useCredentialSnapshot(_ value: RPCValue) { credentialSnapshot = value }
     func holdNextRead() { holdRead = true; readStarted = false }
     func holdNextAction() { holdAction = true; actionStarted = false }
     func loseACK() { loseAnswerACK = true }
@@ -68,6 +70,7 @@ private actor ProductInteractionWire {
         if method == "product.snapshot" {
             readStarted = true
             if holdRead { holdRead = false; await withCheckedContinuation { readGate = $0 } }
+            if let credentialSnapshot { return credentialSnapshot }
             return ProductInteractionFixture.snapshot(session: params["session_id"]?.string ?? "",
                 run: params["run_id"]?.string ?? ProductInteractionFixture.run, generation: generation,
                 records: showSuggestions ? [ProductInteractionFixture.suggestions(
@@ -176,6 +179,46 @@ final class ProductInteractionTests: XCTestCase {
         await wire.releaseRead(); await refreshing.value
         XCTAssertEqual(store.scope, other); XCTAssertNil(store.snapshot)
         XCTAssertFalse(store.isRequesting)
+    }
+
+    @MainActor func testCredentialRequestIsBoundToRunAndUnconfirmedSubmitCannotRepeat() async throws {
+        let fixture = ProductInteractionFixture.self
+        let scope = fixture.scope
+        let id = String(repeating: "e", count: 32)
+        var snapshot = try XCTUnwrap(fixture.snapshot().object)
+        var credential: [String: RPCValue] = [
+            "id": .string(id), "run_id": .string(fixture.run), "adapter": .string("github"),
+            "destination": .string("https://api.github.com/user"), "status": .string("pending"),
+        ]
+        snapshot["credential_request"] = .object(credential)
+        let response = RPCValue.object(snapshot)
+        credential["destination"] = .string("https://example.org/")
+        snapshot["credential_request"] = .object(credential)
+        XCTAssertThrowsError(try ProductInteractionSnapshot(.object(snapshot), expectedScope: scope))
+
+        let store = ProductInteractionStore(), wire = ProductInteractionWire()
+        await wire.useCredentialSnapshot(response)
+        await wire.loseACK()
+        store.configure(request: { try await wire.request($0, $1) })
+        store.setScope(scope, runID: fixture.run)
+        await store.refresh()
+        let request = try XCTUnwrap(store.credentialRequest)
+        await store.decideCredential(request, token: "synthetic-credential")
+        XCTAssertTrue(store.responseUnconfirmed)
+        await store.refresh()
+        store.acknowledgeUnconfirmed()
+        await store.decideCredential(request, token: "synthetic-credential")
+        store.setScope(SessionScope(sessionID: fixture.otherSession, temporary: false))
+        XCTAssertNil(store.credentialRequest)
+        XCTAssertNil(store.credentialNotice)
+        await store.decideCredential(request, token: "synthetic-credential")
+        let submissions = await wire.actionCount(), params = await wire.lastAction()
+        XCTAssertEqual(submissions, 1)
+        XCTAssertEqual(params?["session_id"]?.string, scope.sessionID)
+        XCTAssertEqual(params?["run_id"]?.string, fixture.run)
+        XCTAssertEqual(params?["kind"]?.string, "credential.decide")
+        XCTAssertEqual(params?["arguments"]?["id"].string, id)
+        XCTAssertEqual(params?["arguments"]?["token"].string, "synthetic-credential")
     }
 
     @MainActor func testQuestionAnswerUsesOriginalRunAndLateReturnCannotAffectNewChat() async throws {

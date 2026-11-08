@@ -73,7 +73,12 @@ from jarvis_core.parent_lifetime import ParentLifetime, ParentLifetimeError
 from jarvis_core.plugin_packages import PluginError
 from jarvis_core.plugins import PluginsStore
 from jarvis_core.private_json import PrivateJsonError
-from jarvis_core.processes import ProcessTools
+from jarvis_core.processes import (
+    TERMINAL_FRESH_APPROVALS,
+    TERMINAL_MODEL_TOOLS,
+    ProcessTools,
+    terminal_model_tools_allowed,
+)
 from jarvis_core.product_interactions import ProductInteractionError
 from jarvis_core.product_management import ProductManagementAPI
 from jarvis_core.product_projects import ProjectError
@@ -103,7 +108,18 @@ from jarvis_core.scoped_tools import (
     ScopedTools,
     scoped_tools_allowed,
 )
+from jarvis_core.secure_credentials import (
+    GITHUB_CREDENTIAL_TOOL,
+    SecureCredentialTools,
+    github_credential_tool_allowed,
+)
 from jarvis_core.session_coordination_types import CoordinationError
+from jarvis_core.session_goal_tools import (
+    SESSION_GOAL_FRESH_APPROVALS,
+    SESSION_GOAL_TOOL_NAMES,
+    SessionGoalTools,
+    session_goal_tools_allowed,
+)
 from jarvis_core.skills import SkillError, SkillsStore
 from jarvis_core.state import (
     SessionRecord,
@@ -114,9 +130,19 @@ from jarvis_core.state import (
     ensure_private_directory,
 )
 from jarvis_core.telegram import TelegramError
+from jarvis_core.telegram_conversation_tools import (
+    NAME as TELEGRAM_CONVERSATIONS_TOOL,
+)
+from jarvis_core.telegram_conversation_tools import (
+    SEND_NAME as TELEGRAM_SEND_TOOL,
+)
+from jarvis_core.telegram_conversation_tools import (
+    TelegramConversationTools,
+    telegram_conversations_allowed,
+)
 from jarvis_core.telegram_management import TelegramManagementAPI
 from jarvis_core.telegram_tools import TelegramReplyTools
-from jarvis_core.tool_discovery import ToolDiscovery
+from jarvis_core.tool_discovery import ToolDiscovery, fit_model_tool_specs
 from jarvis_core.tools import ApprovalAuthority, ToolCatalog, ToolError, current_tool_operation
 from jarvis_core.web import WebError, WebFetchTools, configure_bundled_tls
 from jarvis_core.workspace import WorkspaceError, WorkspaceTools
@@ -341,6 +367,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.mcp.app_result_handler = self.mcp_product.capture_tool_result
         self.mcp.before_effect = self._mcp_effect_guard
         self.device_management = DeviceManagement(self)
+        self.secure_credentials = SecureCredentialTools(self)
+        self.telegram_conversations = TelegramConversationTools(self)
         self._configure_tools()
         self.initialize_telegram()
         self.memory_intelligence = MemoryIntelligence(
@@ -375,8 +403,10 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
 
     @staticmethod
     def _fresh_approval_required(name):
-        return (name == "telegram_send_attachment" or name in SCOPED_FRESH_APPROVALS
-                or name in DEVICE_FRESH_APPROVAL_TOOLS)
+        return (name in {"telegram_send_attachment", TELEGRAM_SEND_TOOL}
+                or name in SCOPED_FRESH_APPROVALS
+                or name in DEVICE_FRESH_APPROVAL_TOOLS or name in TERMINAL_FRESH_APPROVALS
+                or name in SESSION_GOAL_FRESH_APPROVALS)
 
     def _configure_default_tools(self) -> None:
         self.workspace_tools = None
@@ -415,7 +445,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.product_tools = ProductTools(self)
         definitions.extend(self.product_tools.definitions())
         specs.extend(self.product_tools.specs())
-        for toolset in (ScopedTools(self), ToolDiscovery(self), DeviceModelTools(self)):
+        for toolset in (ScopedTools(self), ToolDiscovery(self), DeviceModelTools(self),
+                        SessionGoalTools(self),
+                        self.secure_credentials, self.telegram_conversations):
             definitions.extend(toolset.definitions())
             specs.extend(toolset.specs())
         self.native_tools = NativeAutomationTools(self.native_broker,
@@ -637,7 +669,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         for spec in self.catalog.specs():
             name = spec["name"]
             if ((offered is not None and name not in offered)
-                    or name == "mcp_app_resource"
+                    or name in {"mcp_app_resource", "terminal_open"}
                     or (name == "telegram_send_attachment"
                         and run_id not in self._telegram_run_context)
                     or (name in self._mcp_signature and name not in current_mcp)
@@ -646,6 +678,16 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             if name in SCOPED_TOOL_NAMES and not scoped_tools_allowed(self, run_id):
                 continue
             if name in DEVICE_MODEL_TOOL_NAMES and not device_model_tools_allowed(self, run_id):
+                continue
+            if name in TERMINAL_MODEL_TOOLS and not terminal_model_tools_allowed(self, run_id):
+                continue
+            if name == GITHUB_CREDENTIAL_TOOL and not github_credential_tool_allowed(
+                    self, run_id):
+                continue
+            if name in SESSION_GOAL_TOOL_NAMES and not session_goal_tools_allowed(self, run_id):
+                continue
+            if (name in {TELEGRAM_CONVERSATIONS_TOOL, TELEGRAM_SEND_TOOL}
+                    and not telegram_conversations_allowed(self, run_id)):
                 continue
             if name == "structured_output":
                 if run_id not in collector.collectors:
@@ -686,6 +728,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         memory_epoch = self.memory.binding_epoch(memory_scope)
         self._memory_epochs[context.run_id] = memory_epoch
         self._memory_run_id.set(context.run_id)
+        tool_specs = self._model_tool_specs(context.run_id, context.offered_tools)
         fingerprint = hashlib.sha256(
             json.dumps(
                 [
@@ -694,7 +737,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                     profile.fingerprint,
                     skills.fingerprint,
                     extensions["fingerprint"],
-                    context.offered_tools,
+                    tool_specs,
                     memory_epoch,
                     lease.fingerprint if lease is not None else None,
                     self._media_session_fingerprint(ref),
@@ -730,7 +773,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         result = {
             "thread_id": thread_id,
             "temporary": ref.temporary,
-            "tool_specs": self._model_tool_specs(context.run_id, context.offered_tools),
+            "tool_specs": tool_specs,
             "history": history,
             "instructions": profile.instructions,
             "context_data": context_text,
@@ -1197,6 +1240,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                     "arguments_json": item.arguments_json,
                     "digest": item.digest,
                     "expires_at": item.expires_at_ns / 1_000_000_000,
+                    **self._telegram_approval_destination(item),
                 }
                 for item in entries
                 if self._refs.get(item.run_id) == ref
@@ -1204,10 +1248,17 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             ]
         }
 
+    def _telegram_approval_destination(self, item):
+        if item.tool_name != TELEGRAM_SEND_TOOL:
+            return {}
+        destination = self.telegram_conversations.approval_destination(
+            item, authenticated_client.get())
+        return {"telegram_destination": destination} if destination is not None else {}
+
     async def decide_approval(self, params: dict) -> dict:
         _params(
             params,
-            _BASE | {"approval_id", "digest", "allow", "remember"},
+            _BASE | {"approval_id", "digest", "allow", "remember", "destination_digest"},
             {"session_id", "approval_id", "digest", "allow"},
         )
         ref = self._ref(params)
@@ -1236,6 +1287,14 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             raise RpcError(-32602, message)
         if mode != "operation" and (context is None or (ref.temporary and mode == "always")):
             raise RpcError(-32602, "Este permiso requiere una conversación local durable.")
+        reviewed = params.get("destination_digest")
+        direct_send = item is not None and item.tool_name == TELEGRAM_SEND_TOOL
+        if direct_send and params["allow"]:
+            destination = self._telegram_approval_destination(item).get("telegram_destination")
+            if destination is None or reviewed != destination["digest"]:
+                raise RpcError(-32012, "El destino de Telegram cambió. Revisa la solicitud.")
+        elif "destination_digest" in params and not (item is None and params["allow"]):
+            raise RpcError(-32602, "Esta decisión no admite un destino de Telegram.")
         if item is not None:
             self.store.append_event(ref, item.run_id, "approval.decision_requested", {
                 "approval_id": item.approval_id, "digest": item.digest,
@@ -1712,8 +1771,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.host_tools.attach(record.run_id)
         offered = self._run_offered_tools.get()
         if self.host_tools.get(record.run_id) is None:
-            offered = tuple(spec["name"] for spec in self._model_tool_specs(
-                record.run_id, offered))
+            specs = fit_model_tool_specs(self._model_tool_specs(record.run_id, offered),
+                                         self._mcp_signature)
+            offered = tuple(spec["name"] for spec in specs)
         handle = self.runtime.start(ref.session_id, message, run_id=record.run_id,
                                     budget=self._run_budget.get(),
                                     offered_tools=offered,

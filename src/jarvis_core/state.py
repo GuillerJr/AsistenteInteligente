@@ -43,6 +43,12 @@ _APPLICATION_ID = 0x4A525653  # ASCII JRVS, the identity of this SQLite format.
 _SCHEMA_VERSION = 2
 _ACTIVE = frozenset({"queued", "running", "waiting_approval", "cancelling", "cleaning"})
 _TERMINAL = frozenset({"completed", "failed", "cancelled", "interrupted"})
+SESSION_GOAL_OBJECTIVE_BYTES = 512
+SESSION_GOAL_NOTE_BYTES = 512
+SESSION_GOAL_MAX_TOKEN_BUDGET = 2**53 - 1
+SESSION_GOAL_UPDATE_STATUSES = ("blocked", "complete")
+_SESSION_GOAL_EVENTS = {status: "session_goal." + status
+                        for status in ("active", *SESSION_GOAL_UPDATE_STATUSES)}
 _TRANSITIONS = {
     "queued": {"running", "cancelling"},
     "running": {"waiting_approval", "cancelling", "cleaning"},
@@ -769,7 +775,8 @@ class StateStore(SessionContextMixin):
         _identity(run_id)
         if not isinstance(kind, str) or re.fullmatch(r"[a-z][a-z0-9_.]{0,63}", kind) is None:
             raise StateError("invalid_event_kind")
-        if kind in {"run_queued", "run_status", "run_settled", "run_interrupted"}:
+        if (kind in {"run_queued", "run_status", "run_settled", "run_interrupted"}
+                or kind in _SESSION_GOAL_EVENTS.values()):
             raise StateError("reserved_event_kind")
         payload_json = self._json(payload)
         with self._transaction(ref.temporary) as connection:
@@ -804,6 +811,75 @@ class StateStore(SessionContextMixin):
                 (ref.session_id, limit, offset),
             ).fetchall()
             return tuple(EventRecord(**dict(row)) for row in rows)
+
+    def _session_goal(self, connection: sqlite3.Connection, ref: SessionRef) -> dict | None:
+        if self._session(connection, ref)["archived"]:
+            raise StateError("session_archived")
+        # The allowed transitions form an ordered chain. Order by phase,
+        # independent of wall-clock changes or SQLite row layout after backup.
+        row = connection.execute(
+            "SELECT e.payload_json FROM runs r JOIN events e ON e.run_id=r.run_id "
+            "WHERE r.session_id=? AND e.kind IN (?, ?, ?) "
+            "ORDER BY CASE e.kind WHEN ? THEN 3 WHEN ? THEN 2 ELSE 1 END DESC LIMIT 1",
+            (ref.session_id, *_SESSION_GOAL_EVENTS.values(),
+             _SESSION_GOAL_EVENTS["complete"], _SESSION_GOAL_EVENTS["blocked"]),
+        ).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def get_session_goal(self, ref: SessionRef) -> dict | None:
+        if self._ref(ref).temporary:
+            raise StateError("session_goal_durable_required")
+        with self._transaction(False) as connection:
+            return self._session_goal(connection, ref)
+
+    def create_session_goal(self, ref: SessionRef, run_id: str, *, objective: str,
+                            token_budget: int | None = None) -> dict:
+        if self._ref(ref).temporary:
+            raise StateError("session_goal_durable_required")
+        _identity(run_id)
+        objective = self._text(objective, nonempty=True)
+        if (len(objective.encode()) > SESSION_GOAL_OBJECTIVE_BYTES
+                or (token_budget is not None and (type(token_budget) is not int
+                    or not 1 <= token_budget <= SESSION_GOAL_MAX_TOKEN_BUDGET))):
+            raise StateError("session_goal_invalid")
+        with self._transaction(False) as connection:
+            if self._run(connection, ref, run_id)["status"] != "running":
+                raise StateError("session_goal_run_unavailable")
+            if self._session_goal(connection, ref) is not None:
+                raise StateError("session_goal_already_exists")
+            goal = {"goal_id": uuid4().hex, "objective": objective, "status": "active",
+                    "revision": 1, "token_budget": token_budget, "note": None,
+                    "created_at_ms": time.time_ns() // 1_000_000}
+            self._insert_event(connection, run_id, _SESSION_GOAL_EVENTS["active"],
+                               self._json(goal))
+            return goal
+
+    def update_session_goal(self, ref: SessionRef, run_id: str, *, expected_revision: int,
+                            status: str, note: str | None = None) -> dict:
+        if self._ref(ref).temporary:
+            raise StateError("session_goal_durable_required")
+        _identity(run_id)
+        if note is not None:
+            note = self._text(note, nonempty=True)
+        if (status not in SESSION_GOAL_UPDATE_STATUSES or type(expected_revision) is not int
+                or not 1 <= expected_revision <= 3
+                or (note is not None and len(note.encode()) > SESSION_GOAL_NOTE_BYTES)
+                or (status == "blocked" and note is None)):
+            raise StateError("session_goal_invalid")
+        with self._transaction(False) as connection:
+            if self._run(connection, ref, run_id)["status"] != "running":
+                raise StateError("session_goal_run_unavailable")
+            goal = self._session_goal(connection, ref)
+            if goal is None:
+                raise StateError("session_goal_not_found")
+            if goal["revision"] != expected_revision:
+                raise StateError("session_goal_revision_changed")
+            if goal["status"] in {status, "complete"}:
+                raise StateError("session_goal_transition_invalid")
+            goal.update(status=status, revision=expected_revision + 1, note=note,
+                        updated_at_ms=time.time_ns() // 1_000_000)
+            self._insert_event(connection, run_id, _SESSION_GOAL_EVENTS[status], self._json(goal))
+            return goal
 
     def _recover(self, connection: sqlite3.Connection) -> None:
         receipt = json.dumps({"reason": "service_restart", "effect_status": "unknown",
