@@ -12,11 +12,13 @@ dependencies = [
     "referencing==0.37.0",
     "soundfile==0.13.1",
     "tokenizers==0.22.1",
+    "zeroconf==0.154.0",
 ]
 
 [project.scripts]
 jarvis = "jarvis_core.product_client:main"
 jarvis-acp = "jarvis_core.product_acp:main"
+jarvis-nodes = "jarvis_core.node_client:main"
 
 [dependency-groups]
 dev = [

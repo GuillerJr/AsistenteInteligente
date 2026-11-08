@@ -51,6 +51,7 @@ final class ChatStore {
     var sidebarWorkspaces: [String: String] = [:]
     let productNotifications = ProductNotificationDelivery(center: MacProductNotificationCenter())
     let automation = NativeAutomationHost()
+    private(set) var macDevices: MacDeviceControls?
     let telegram = TelegramStore()
     let maintenance = MaintenanceStore()
     let restored = RestoreProfileStore()
@@ -419,6 +420,8 @@ final class ChatStore {
     private func configureConnections(_ options: LaunchOptions) {
         let connection = LocalRPCClient(stateDirectory: options.state, runtime: runtime)
         client = connection
+        macDevices?.stop()
+        macDevices = options.recoveryOnly ? nil : MacDeviceControls(statePath: options.state, runtime: runtime)
         automation.configure(LocalRPCClient(stateDirectory: options.state, runtime: runtime),
             testOrigins: Set(options.automationTestOrigin.map { [$0] } ?? []))
         conversationRefresh = ConversationRefresh(reader: ConversationReader(transport: connection))
@@ -1497,6 +1500,7 @@ final class ChatStore {
 
     func shutdown() async -> Bool {
         stopping = true
+        macDevices?.stop()
         ready = false; connected = false
         nativeCleanupPending = true
         statusText = "Cerrando las herramientas y esperando su limpieza…"

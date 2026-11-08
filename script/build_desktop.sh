@@ -106,6 +106,11 @@ data = {
     "CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "1",
     "LSMinimumSystemVersion": "14.0", "NSPrincipalClass": "NSApplication",
     "LSUIElement": False, "NSHighResolutionCapable": True,
+    "NSCameraUsageDescription": "Jarvis usa la cámara elegida para una foto cuando apruebas esa operación del nodo local.",
+    "NSLocationUsageDescription": "Jarvis consulta tu ubicación una vez cuando apruebas esa operación del nodo local.",
+    "NSLocationWhenInUseUsageDescription": "Jarvis consulta tu ubicación una vez cuando apruebas esa operación del nodo local.",
+    "NSLocalNetworkUsageDescription": "Jarvis se conecta al servidor privado que eliges para vincular este Mac.",
+    "NSBonjourServices": ["_jarvis-node._tcp"],
     "NSMicrophoneUsageDescription": "Jarvis usa el micrófono solo cuando inicias el dictado. El audio permanece en memoria y se exige reconocimiento en este Mac.",
     "NSSpeechRecognitionUsageDescription": "Jarvis convierte tu voz a texto únicamente al iniciar el dictado y si el reconocimiento local está disponible.",
 }

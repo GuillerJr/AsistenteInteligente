@@ -1,5 +1,11 @@
 # Pendientes de Jarvis
 
+El [incremento de acceso remoto y nodos](rebuild/PHASE_A_REMOTE_NODES.md)
+añade las seis capacidades de base antes ausentes. Queda cualificar los
+casos físicos de red, superficies y dispositivos y las variantes fuera del
+alcance inicial. La matriz registra **66 familias parciales, 12 sin
+implementar y dos cualificadas con límites**. La fase B sigue aplazada.
+
 El [seguimiento del motor PDF de OpenClaw](rebuild/REA_OC26_PDF_ENGINE_FOLLOWUP.md)
 completa con REA la parte del plugin extractor que faltaba en OC-26: el código
 extrae texto y renderiza páginas para un modelo con visión; no ejecuta el OCR
@@ -107,7 +113,7 @@ parcial. Desde el cierre de A-21
 **61 familias parciales, 18 sin implementar y una completa (A-21, con límites)** en
 ese checkpoint. El [cierre de A-23](rebuild/REA_OC31_A23_CODEX_USAGE_LIMITS.md#cualificación-de-a-23)
 añade la lectura real de límites en Jarvis y la prueba sintética de revocación
-durante una ejecución. La matriz actual registra **60 parciales, 18 sin
+durante una ejecución. En ese checkpoint hubo **60 parciales, 18 sin
 implementar y dos cualificadas con límites (A-21 y A-23)**. La fase A sigue
 abierta y B aplazada.
 

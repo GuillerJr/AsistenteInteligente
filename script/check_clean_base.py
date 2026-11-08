@@ -39,14 +39,15 @@ RETIRED_FILES = (
 )
 EXTERNAL_RUNTIMES = {"openclaw", "opencode"}
 STDLIB = sys.stdlib_module_names | {"__future__", "jarvis_core"}
-# Signing, CPU embeddings, offline schema validation and the chosen local audio codec.
+# Signing, CPU embeddings, schema validation, local audio and DNS-SD.
 # No agent framework, GPU runtime or inference fallback; uv.lock binds artifacts.
 SIGNING_DEPENDENCIES = ("cryptography==50.0.2",)
 REVIEWED_DEPENDENCIES = (*SIGNING_DEPENDENCIES, "jsonschema==4.26.0", "numpy==2.3.5",
                          "onnxruntime==1.31.1", "referencing==0.37.0", "soundfile==0.13.1",
-                         "tokenizers==0.22.1")
+                         "tokenizers==0.22.1", "zeroconf==0.154.0")
 PRODUCT_SCRIPTS = {"jarvis": "jarvis_core.product_client:main",
-                   "jarvis-acp": "jarvis_core.product_acp:main"}
+                   "jarvis-acp": "jarvis_core.product_acp:main",
+                   "jarvis-nodes": "jarvis_core.node_client:main"}
 SDIST_REQUIRED = {
     "PKG-INFO", "pyproject.toml", "README.md", "LICENSE", "uv.lock", "MANIFEST.in",
     "script/check_clean_base.py", "script/research_inventory.py", "script/setup_git_gates.sh",
@@ -158,7 +159,8 @@ def _dependencies(values) -> tuple[str, ...]:
 def _check_imports(data: bytes, name: str, dependencies: tuple[str, ...] = ()) -> None:
     allowed = STDLIB | ({"cryptography"} if dependencies else set())
     if dependencies == REVIEWED_DEPENDENCIES:
-        allowed |= {"numpy", "onnxruntime", "tokenizers", "jsonschema", "referencing", "soundfile"}
+        allowed |= {"numpy", "onnxruntime", "tokenizers", "jsonschema", "referencing", "soundfile",
+                    "zeroconf"}
     tree = ast.parse(data, filename=name)
     dynamic_names = {"eval", "exec", "__import__"}
     for node in ast.walk(tree):
@@ -460,6 +462,7 @@ def smoke_wheel(wheel: Path) -> None:
                "b'jarvis offline smoke'); "
                if dependencies else "")
             + ("import numpy, onnxruntime, tokenizers, jsonschema, referencing, soundfile; "
+               "from zeroconf import ServiceInfo; "
                "assert 'CPUExecutionProvider' in onnxruntime.get_available_providers(); "
                "assert soundfile.__version__ == '0.13.1'; "
                "assert 'OPUS' in soundfile.available_subtypes('OGG'); "

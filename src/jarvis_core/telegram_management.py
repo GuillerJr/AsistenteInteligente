@@ -13,6 +13,12 @@ import json
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
+from jarvis_core.channel_catalog import (
+    ConnectorCatalog,
+    ConnectorRegistration,
+    ConnectorRuntime,
+    valid_connector_id,
+)
 from jarvis_core.host_profile import profile_background
 from jarvis_core.management import params
 from jarvis_core.protocol import RpcError, authenticated_client
@@ -69,6 +75,14 @@ class TelegramManagementAPI(TelegramGroupManagementAPI, TelegramGroupDiscoveryAP
         # cannot prove a live chat: each process/connection needs a fresh claim.
         self._telegram_restored_pairings = {}
         self._telegram_pairing_proof_owners = {}
+        self._channel_catalog = ConnectorCatalog(ConnectorRegistration(
+            connector_id="telegram",
+            adapter_revision=1,
+            transport="bot-api-polling",
+            capabilities=("private-pairing", "group-pairing", "topic-routing", "text-reply",
+                          "attachment-receive", "attachment-reply", "voice-receive", "voice-reply"),
+            status=self._telegram_connector_runtime,
+        ))
 
     def _telegram_client_revoked(self, client_id):
         """Withdraw admission synchronously; retain every cleanup owner/lease."""
@@ -94,6 +108,8 @@ class TelegramManagementAPI(TelegramGroupManagementAPI, TelegramGroupDiscoveryAP
         return {
             **self.telegram_group_handlers(),
             **self.telegram_discovery_handlers(),
+            "channels.catalog": self.channels_catalog,
+            "channels.status": self.channels_status,
             "telegram.status": self.telegram_status,
             "telegram.connect": self.telegram_connect,
             "telegram.disconnect": self.telegram_disconnect,
@@ -113,6 +129,33 @@ class TelegramManagementAPI(TelegramGroupManagementAPI, TelegramGroupDiscoveryAP
             "telegram.pairing.cancel": self.telegram_pairing_cancel,
             "telegram.restore.pairing.confirm": self.telegram_restore_pairing_confirm,
         }
+
+    async def channels_catalog(self, value):
+        params(value, {"connector_id"})
+        if "connector_id" in value and not valid_connector_id(value["connector_id"]):
+            raise RpcError(-32602, "El identificador de conector no está en el catálogo.")
+        return self._channel_catalog.catalog(value.get("connector_id"))
+
+    async def channels_status(self, value):
+        params(value, {"connector_id"}, {"connector_id"})
+        return self._channel_catalog.status(value["connector_id"])
+
+    def _telegram_connector_runtime(self):
+        routes = self._telegram_journal.routes()
+        channel = self._telegram_channel
+        error = channel.error_code if channel is not None else self._telegram_last_error
+        if channel is not None and channel.running:
+            polling = "recovering" if error == "telegram_reconnecting" else "running"
+        elif channel is not None and channel._lease is not None:
+            polling = "stopping"
+        else:
+            polling = "failed" if error else "inactive"
+        return ConnectorRuntime(
+            connected=bool(channel and channel.client.identity and not channel.client.closed),
+            polling=polling,
+            routes=len(routes),
+            enabled_routes=sum(route.enabled for route in routes),
+        )
 
     def telegram_uses_agent(self, agent_id):
         return any(row.agent_id == agent_id for row in self._telegram_journal.routes()) or (

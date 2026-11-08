@@ -1333,11 +1333,24 @@ class TelegramChannel:
             self._last_received_at = self.clock()
             self._stop, self.error_code = asyncio.Event(), None
             self._worker = asyncio.create_task(self._run())
+            self._worker.add_done_callback(self._worker_done)
         except BaseException:
             os.close(self._lease)
             self._lease = None
             raise
         return True
+
+    def _worker_done(self, worker):
+        # Cancellation before the first coroutine step skips its finally block.
+        if worker is self._worker and worker.cancelled():
+            self._release_runner()
+
+    def _release_runner(self):
+        self._stop.set()
+        self._send_tickets.clear()
+        if self._lease is not None:
+            os.close(self._lease)
+            self._lease = None
 
     def _guard_configuration(self):
         if self._stop.is_set() or self._reviewed_hash != self.journal.configuration_hash():
@@ -1558,11 +1571,7 @@ class TelegramChannel:
         finally:
             if self.error_code == "telegram_reconnecting":
                 self.error_code = None
-            self._stop.set()
-            self._send_tickets.clear()
-            if self._lease is not None:
-                os.close(self._lease)
-                self._lease = None
+            self._release_runner()
 
     async def _wait_poll_recovery(self, delay):
         """A bounded, stop-aware wait; never reconnects or resets inbox state."""
@@ -1579,6 +1588,8 @@ class TelegramChannel:
             if pending:
                 raise TelegramError("telegram_cleanup_incomplete", effect_status="unknown")
             await asyncio.gather(*done, return_exceptions=True)
+        if self._worker is not None:
+            self._worker_done(self._worker)
 
     async def aclose(self):
         await self.stop()

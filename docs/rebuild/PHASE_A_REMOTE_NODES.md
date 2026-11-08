@@ -1,0 +1,77 @@
+# Acceso remoto, superficies y nodos del Mac
+
+Este incremento implementa las seis filas de base que estaban sin código. La
+entrega inicial sigue siendo macOS Apple Silicon. La matriz amplia conserva
+pendientes de cualificación nativa y la fase B sigue aplazada.
+
+| Fila | Implementación en Jarvis | Alcance de la comprobación |
+| --- | --- | --- |
+| A-04 | Gateway de nodos TLS 1.3, huella del certificado, origen IPv4 limitado, Bonjour optativo, cliente nativo y CLI | TLS real con sockets locales en CI, intento de suplantación, origen no admitido, desconexión y DNS-SD en loopback Ubuntu. Falta la red entre dos Macs físicos y su autorización de red local. |
+| A-37 | Elección explícita de monitor o ventana, vista de un frame, acción de traer la ventana elegida al frente y panel local | La acción conserva identidad de la superficie y no cambia de destino. Falta cualificar cambios físicos de pantalla, permisos TCC y las variantes móviles aplazadas. |
+| A-51 | Alta de clave Ed25519, revisión de emparejamiento, lista de capacidades, revocación, invocación y recibos de trabajo | Pruebas firmadas con identidades sintéticas separadas. Falta ejecutar y observar un efecto en un Mac físico emparejado remotamente. |
+| A-52 | Foto de cámara elegida, observación de una superficie, ubicación, aviso y transferencia de un archivo seleccionado | Adaptadores nativos y pruebas de contrato/archivos. Los casos físicos de cámara, ubicación, aviso y permisos siguen sin cualificar. |
+| A-53 | Catálogo explícito de sesiones alojadas, presencia con vencimiento y cola por nodo | Pruebas de desconexión, reinicio, exclusión entre nodos y resultados inciertos. El Mac anuncia sólo la sesión de su panel, sin importar el historial personal. |
+| A-80 | Registro y estado del conector Telegram; inventario separado de entradas de referencia | Pruebas de catálogo y cancelación. Los casos anteriores de Telegram conservan su evidencia. No se eligen otros conectores por mostrar su nombre. [Detalle](PHASE_A_CONNECTOR_CATALOG.md). |
+
+## Uso
+
+En el Mac anfitrión, abre **Mac y navegador → Acceso remoto para nodos**.
+Indica la dirección IPv4 privada de ese Mac, el rango de origen que podrá
+conectarse y un puerto. El valor `0` elige un puerto libre. La revisión muestra
+los valores que se autorizarán. Bonjour es opcional. El servidor se apaga al
+cerrar el servicio y no se vuelve a abrir al reiniciar.
+
+En el Mac que prestará las herramientas, abre **Dispositivo Mac** y elige el
+modo remoto. Introduce la dirección, el puerto y la huella SHA-256 mostrada por
+el anfitrión, obtenida por un canal de confianza. El anfitrión debe comparar el
+ID de nodo con el que se muestra en el otro Mac antes de aprobar su
+emparejamiento. El nodo comparte sólo capacidades y una etiqueta de sesión.
+El dueño del anfitrión revisa el trabajo y el Mac que lo ejecutará también
+muestra la operación antes del efecto. Una operación reclamada no se entrega
+otra vez. Si la conexión se pierde tras autorizar, su efecto queda sin
+confirmar hasta un recibo admisible y nunca se reintenta automáticamente.
+
+El navegador, el historial, los modelos y las aprobaciones locales no son
+métodos del gateway. Un candidato Bonjour anuncia versión y huella, sin nombre
+personal, tokens ni acceso. La huella anunciada es una pista, nunca la
+credencial que autoriza conectarse. Se puede consultar desde el CLI:
+
+```sh
+jarvis-nodes discover --interface 192.168.1.20
+jarvis-nodes owner --state /ruta/perfil --identity-file /ruta/desktop.key nodes.list
+```
+
+El registro y la clave TLS se guardan junto a las claves del cliente,
+fuera del respaldo portable. La clave de nodo del Mac es distinta de la
+clave de dueño. Sin llave ni revisión no se registra un nodo. Cada desafío
+se usa una vez y expira. Cada cola pertenece a una clave y una sesión, tiene
+plazo y permanece atribuida al origen. Los archivos se limitan a 96 KiB y su
+SHA-256 se compara antes de anunciar una transferencia terminada.
+
+No se configura VPN, reenvío de puertos ni DNS de área amplia. Un despliegue
+que ya tenga una red privada compatible puede elegir explícitamente su IPv4.
+La aprobación del nodo no concede permisos de macOS. La app del iPhone y
+los demás clientes móviles mantienen su decisión de alcance.
+
+## REA por partes
+
+La referencia fue OpenClaw `1e3ff306abaff29f03e7668d53b01c07f10294ac`, árbol
+`197c70097790e30087bbef323b0f2cc5148ab9b7`. Se analizaron selecciones de fuentes
+inertes extraídas con `git show`. Son referencia histórica fijada, aunque el
+analizador de directorio use la etiqueta `shipped-artifact`. No se ejecutó la
+referencia ni se importó su código. Sus contratos ayudaron a separar descubrimiento,
+identidad, admisión, inventario de superficies y autorización antes del efecto.
+
+| Parte | SHA-256 de la selección | Evidencia REA padre |
+| --- | --- | --- |
+| Descubrimiento, Bonjour y Tailscale | `171948b112b0f54897cb009fe102277dcb32a7015ccc0322ba2d65e3d0d4ca83` | `ev_6241b93dae4b481820ca5e009e55bf0e7b9fb7ac0bf0142df6ba6bf238f86e82` |
+| TLS, origen de navegador y autenticación de equipo | `171948b112b0f54897cb009fe102277dcb32a7015ccc0322ba2d65e3d0d4ca83` | `ev_4db0343edeb82200f5bd5a39cc7d9d5045f89e97c1cda6589bac23f9ca3fed28` |
+| Computadora, pantalla y móvil (A-37) | `3e585b34dc739b391f161631a0929a2561c3be5fc4de094ffa3d2823d491e262` | `ev_570888ee02b277d8609755f6133535efc792fbc951b165a155eb9b8d619a1f83` |
+| Catálogo de dispositivos e invocación (A-52) | `d7887f9b94f99c996ea0cb1ee6c892364f74856483a30ee58e4b2068dc27f5c9` | `ev_2c91ab626dc5c0ccfcd76d42c757ad9b79354332c57dd982c3a2a24f9006604a` |
+
+El [registro de cobertura](REA_COVERAGE.json) conserva rutas, huellas y
+proyecciones de los lotes nuevos. Los módulos no seleccionados, la semántica
+dinámica y el comportamiento en equipos físicos no quedan acreditados por REA.
+La implementación de Bonjour fija Zeroconf 0.154.0. Se evitó incorporar las
+versiones anteriores afectadas por los
+[avisos de seguridad del mantenedor](https://github.com/python-zeroconf/python-zeroconf/security).

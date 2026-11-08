@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
 
+from jarvis_core.channel_catalog import valid_connector_id
 from jarvis_core.client_identity import ClientIdentity
 from jarvis_core.protocol import LocalRpcClient, RpcError
 from jarvis_core.recovery_fs import Directory
@@ -30,7 +31,8 @@ _ID = re.compile(r"[a-f0-9]{32}\Z")
 _TERMINAL = frozenset({"completed", "cancelled", "failed", "interrupted"})
 _ACTIVE = frozenset({"queued", "running", "waiting_approval", "cancelling", "cleaning"})
 _READ = frozenset({"service.local_status", "sessions.list", "sessions.messages", "runs.get",
-                   "events.poll", "approvals.list", "product.snapshot", "product.tool.result"})
+                   "events.poll", "approvals.list", "product.snapshot", "product.tool.result",
+                   "channels.catalog", "channels.status"})
 _WRITE = frozenset({"sessions.create", "runs.start", "runs.cancel", "product.initialize",
                     "product.tool.start", "product.interaction"})
 
@@ -225,6 +227,13 @@ class ProductClient:
 
     async def status(self):
         return await self._call("service.local_status", {})
+
+    async def channels(self, *, connector_id=None, status=False):
+        if (type(status) is not bool or (status and connector_id is None)
+                or (connector_id is not None and not valid_connector_id(connector_id))):
+            _fail("selection_invalid")
+        params = {} if connector_id is None else {"connector_id": connector_id}
+        return await self._call("channels.status" if status else "channels.catalog", params)
 
     async def initialize(self, *, temporary=False, workspace_path=None, workspace_name=None):
         if type(temporary) is not bool:
@@ -579,6 +588,9 @@ def parser():
     identity = commands.add_parser("identity-create")
     identity.add_argument("--directory", type=Path, required=True)
     commands.add_parser("status")
+    channels = commands.add_parser("channels", help="Consulta el catálogo de conectores")
+    channels.add_argument("--id", dest="connector_id", help="Identificador del conector")
+    channels.add_argument("--status", action="store_true", help="Consulta el estado local del ID")
     initialize = commands.add_parser("initialize")
     initialize.add_argument("--workspace-path", type=Path)
     initialize.add_argument("--workspace-name")
@@ -615,6 +627,8 @@ def parser():
 async def execute_cli(client, args):
     if args.command == "status":
         return await client.status()
+    if args.command == "channels":
+        return await client.channels(connector_id=args.connector_id, status=args.status)
     if args.command == "initialize":
         return await client.initialize(temporary=args.temporary,
             workspace_path=args.workspace_path, workspace_name=args.workspace_name)

@@ -1027,6 +1027,9 @@ def service_blockers(service):
         if resource is not None and resource.pending_cleanup:
             codes.add("extensions_cleanup_pending")
     codes.update(getattr(service, "mcp_network_blockers", ()))
+    device_management = getattr(service, "device_management", None)
+    if device_management is not None:
+        codes.update(device_management.blockers)
     product = getattr(service, "mcp_product", None)
     if product is not None:
         codes.update(product.blockers)
@@ -1090,6 +1093,8 @@ def service_blockers(service):
 # Reads may initialize SQLite or provider/pairing state, so ALL handlers are
 # admitted. This set only avoids false generation bumps for unchanged polling.
 READ_RPCS = frozenset({
+    "gateway.status", "nodes.list", "nodes.describe", "nodes.pairings", "nodes.work.get",
+    "nodes.sessions", "channels.catalog", "channels.status",
     "product.snapshot", "product.tool.result",
     "telegram.group.discover.review", "telegram.group.discover.status",
     "media.list", "media.read", "media.playback.read", "media.upload.status", "media.worker.read",

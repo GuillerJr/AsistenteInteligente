@@ -31,6 +31,7 @@ from jarvis_core.client_identity import ClientAuthority, ClientIdentityError
 from jarvis_core.codex import CodexClient, CodexError
 from jarvis_core.config import ConfigError, ProfileConfig
 from jarvis_core.delegation import DelegationAPI
+from jarvis_core.device_management import OWNER_READS, DeviceManagement
 from jarvis_core.extension_hooks import ExtensionHooks
 from jarvis_core.extension_management import ExtensionManagementAPI
 from jarvis_core.host_profile import (
@@ -325,12 +326,15 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             self, bundled_model_source=self._bundled_model_source
         )
         self.maintenance_coordinator = MaintenanceCoordinator(self, self.profile_gate)
+        self.device_management = DeviceManagement(self)
         self.server = LocalRpcServer(
             directory, self.handlers(), max_frame_bytes=1024 * 1024,
             client_authority=self.client_authority,
             # Owner-only: these reach the provider SDK even though they mutate nothing.
-            read_methods=READ_RPCS - {"service.status", "provider.models", "provider.limits",
-                                      "clients.status"},
+            read_methods=READ_RPCS - OWNER_READS - {
+                "service.status", "provider.models", "provider.limits", "clients.status",
+                "channels.status",
+            },
             recover_stale=self.profile_lease.assert_current,
             client_control_guard=self._client_control_guard)
 
@@ -463,6 +467,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self._telegram_client_revoked(client_id)
         self.mcp_product.client_revoked(client_id)
         self.mcp_network_client_revoked(client_id)
+        self.device_management.client_revoked(client_id)
         if getattr(self, "_scheduler_owner", None) == client_id:
             self.scheduler._stop.set()
             self.scheduler._wake.set()
@@ -728,6 +733,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         methods.update(self.extension_handlers())
         methods.update(self.mcp_product.handlers())
         methods.update(self.mcp_network_handlers())
+        methods.update(self.device_management.handlers())
 
         def safe(name, callback, *, closing=False):
             async def invoke(params):
@@ -1855,6 +1861,10 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             await self.close_automation_events()
         except Exception as error:
             resource_errors.append(error)
+        try:
+            await self.device_management.aclose()
+        except Exception:
+            resource_errors.append(TimeoutError("service_cleanup_incomplete"))
         # Keep signed worker cleanup acknowledgements reachable until native
         # actions have actually settled. A cancel ACK is not that receipt.
         await self.native_broker.aclose(drain=True)

@@ -155,6 +155,18 @@ import UniformTypeIdentifiers
         return binding
     }
 
+    /// The owner selected this exact window in Jarvis. Do not activate the
+    /// app or fall back to its first window if this binding is no longer valid.
+    public func raiseSelectedWindow(_ target: MacAutomationTarget, windowID: String) throws -> Bool {
+        let selected = try binding(target, windowID: windowID)
+        let result = AXUIElementPerformAction(selected.element, kAXRaiseAction as CFString)
+        guard result == .success else { throw MacAutomationFailure("window_raise_failed", dispatched: true) }
+        let current = try binding(target, windowID: windowID)
+        guard let focused = copy(try application(target), kAXFocusedWindowAttribute),
+              CFGetTypeID(focused) == AXUIElementGetTypeID() else { return false }
+        return CFEqual(focused, current.element)
+    }
+
     func stableWindowReference(target: MacAutomationTarget, number: CGWindowID) -> String {
         let source = "jarvis.desktop.window.v1\n\(target.bundleID)\n\(target.pid)\n\(target.launchID)\n\(number)"
         return SHA256.hash(data: Data(source.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -540,6 +552,7 @@ import UniformTypeIdentifiers
         config.scalesToFit = true; config.preservesAspectRatio = true
         if #available(macOS 14.2, *) { config.includeChildWindows = false }
         let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+        guard CGPreflightScreenCaptureAccess() else { throw MacAutomationFailure("screen_permission_required") }
         try validate(target)
         guard try rectangle(try binding(target, windowID: windowID).element) == rect else { throw MacAutomationFailure("target_changed") }
         let after = try read(target, windowID: windowID)
@@ -568,7 +581,7 @@ import UniformTypeIdentifiers
         guard let result = context.makeImage() else { throw MacAutomationFailure("frame_unavailable") }
         return result
     }
-    static func encodeFrame(_ image: CGImage) throws -> Data {
+    nonisolated static func encodeFrame(_ image: CGImage) throws -> Data {
         for scale in [1.0, 0.65, 0.4, 0.25] {
             let width = max(1, Int(Double(image.width) * scale)), height = max(1, Int(Double(image.height) * scale))
             guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,

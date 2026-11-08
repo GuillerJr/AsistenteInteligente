@@ -16,6 +16,7 @@ Esto cambia la prioridad y los destinos de esta entrega, no convierte capacidade
 ausentes en implementadas ni cierra la matriz universal de referencia. La fase B
 de herramientas adicionales de Jarvis sigue esperando el cierre acordado de A.
 
-La futura app compañera de iPhone necesitará conexión cifrada, emparejamiento y
-revocación explícitos. No se publica un puerto ni se anuncia esa conexión como
-disponible en la versión actual.
+La futura app compañera de iPhone mantiene su propio alcance pendiente.
+El [gateway optativo](PHASE_A_REMOTE_NODES.md) sólo expone el protocolo de
+nodos para el alcance macOS, con activación explícita, huella TLS y
+emparejamiento revocable. De fábrica no escucha ni anuncia un puerto.

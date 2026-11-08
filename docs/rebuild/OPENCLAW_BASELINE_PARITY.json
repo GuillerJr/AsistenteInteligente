@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "E### son IDs locales de fuente estática con hashes, no ev_ de REA. El inventario inicial y los lotes posteriores se distinguen; cobertura efectiva de 51 lotes y 231 rutas TS/JS únicas en REA_COVERAGE.json, con semántica parcial e incógnitas y sin ejecución de la referencia.",
+    "rea": "Inventario E### y 59 lotes REA con 252 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia no fue ejecutada.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -45,7 +45,7 @@
       "Contratos declarados y rutas UI no acreditan disponibilidad ni funcionamiento real.",
       "No se ejecutó OpenClaw ni se leyó configuración/cuenta del dueño."
     ],
-    "current_jarvis_state": "A-21 y A-23 cualificadas con límites. CI 309e03b/run42421282128 aprobada en macOS y Ubuntu. El caso X verificó límites reales en Jarvis con Codex oficial. La revocación en un turno se probó mediante peer sintético. H/I y J4 siguen parciales. Y acredita PDF raster y vídeo muestreado. Ver progress_snapshot y los registros de cada recorrido."
+    "current_jarvis_state": "A-21 y A-23 cualificadas con límites. Z5 acreditó la PR real y J6 el aislamiento de dos chats en la app corregida con Codex real. El incremento de acceso remoto, superficies, nodos y conectores añade A-04, A-37, A-51 a A-53 y A-80 al alcance implementado. Los seis conservan pendientes de equivalencia productiva. Ver PHASE_A_REMOTE_NODES.md y los registros específicos."
   },
   "status_vocabulary": {
     "no_implementado": "Sin evidencia productiva propia de cierre.",
@@ -193,8 +193,13 @@
       "family": "gateway",
       "name": "Acceso remoto seguro y descubrimiento",
       "scope": "base_nativa_openclaw",
-      "current_status": "no_implementado",
-      "implementation_evidence": [],
+      "current_status": "implementacion_parcial_contratos_probados",
+      "implementation_evidence": [
+        {
+          "progress_id": "P-REMOTE-NODES",
+          "scope": "Gateway optativo TLS 1.3 para nodos, huella SHA-256, IPv4/CIDR explícito y Bonjour. Falta acreditar dos Macs físicos y TCC de red local."
+        }
+      ],
       "acceptance": {
         "observable_success": "Dos equipos de prueba descubren el gateway elegido y conectan autenticados identificando el destino.",
         "observable_failure_or_revocation": "Servidor suplantado, certificado distinto, origen no admitido y desconexión no redirigen la acción a otro equipo.",
@@ -1444,8 +1449,13 @@
       "family": "computer",
       "name": "Pantallas, paneles, ventanas y UI móvil",
       "scope": "base_nativa_openclaw",
-      "current_status": "no_implementado",
-      "implementation_evidence": [],
+      "current_status": "implementacion_parcial_contratos_probados",
+      "implementation_evidence": [
+        {
+          "progress_id": "P-REMOTE-NODES",
+          "scope": "Selección de monitor o ventana, vista de un frame, foco exacto y panel macOS. Falta la cualificación física y la UI móvil aplazada."
+        }
+      ],
       "acceptance": {
         "observable_success": "Seleccionar superficie exacta de prueba y manipularla; en móvil consentido observar y actuar en app prevista.",
         "observable_failure_or_revocation": "Cambio de monitor/ventana/dispositivo no redirige acción; revocación bloquea control.",
@@ -1860,8 +1870,13 @@
       "family": "nodes",
       "name": "Registro, pairing, capacidades e invocación",
       "scope": "base_nativa_openclaw",
-      "current_status": "no_implementado",
-      "implementation_evidence": [],
+      "current_status": "implementacion_parcial_contratos_probados",
+      "implementation_evidence": [
+        {
+          "progress_id": "P-REMOTE-NODES",
+          "scope": "Registro Ed25519, emparejamiento y revocación con revisión, capacidades e invocación con recibo. Falta un recorrido físico remoto."
+        }
+      ],
       "acceptance": {
         "observable_success": "El dueño empareja nodo de prueba; describir muestra comandos reales e invocar entrega progreso/resultado atribuibles.",
         "observable_failure_or_revocation": "Nodo desconectado/revocado y comando no anunciado se rechazan sin enviarlos a otro dispositivo.",
@@ -1881,8 +1896,13 @@
       "family": "nodes",
       "name": "Cámara, pantalla, ubicación, avisos y archivos",
       "scope": "base_nativa_openclaw",
-      "current_status": "no_implementado",
-      "implementation_evidence": [],
+      "current_status": "implementacion_parcial_contratos_probados",
+      "implementation_evidence": [
+        {
+          "progress_id": "P-REMOTE-NODES",
+          "scope": "Adaptadores Mac de cámara, pantalla, ubicación, avisos y archivos limitados. Las pruebas sintéticas no acreditan TCC ni efectos del dispositivo."
+        }
+      ],
       "acceptance": {
         "observable_success": "En dispositivo consentido verificar captura/observación, ubicación, notificación y transferencia con contenido/destino correctos.",
         "observable_failure_or_revocation": "Permiso físico denegado/revocado impide esa función sin impedir chat; transferencia parcial no aparece completa.",
@@ -1902,8 +1922,13 @@
       "family": "nodes",
       "name": "Sesiones alojadas, pendientes y presencia",
       "scope": "base_nativa_openclaw",
-      "current_status": "no_implementado",
-      "implementation_evidence": [],
+      "current_status": "implementacion_parcial_contratos_probados",
+      "implementation_evidence": [
+        {
+          "progress_id": "P-REMOTE-NODES",
+          "scope": "Presencia con caducidad, sesiones anunciadas y cola por nodo con una sola entrega. Falta acreditar reconexión desde otro Mac físico."
+        }
+      ],
       "acceptance": {
         "observable_success": "Nodo anuncia sesión propia, reconecta y confirma trabajo pendiente una sola vez.",
         "observable_failure_or_revocation": "Catálogo no importa chats personales por defecto; cola de nodo revocado no se entrega ni reasigna por silencio.",
@@ -2781,8 +2806,13 @@
       "family": "plugins",
       "name": "Conectores individuales del catálogo",
       "scope": "base_nativa_openclaw",
-      "current_status": "no_implementado",
-      "implementation_evidence": [],
+      "current_status": "implementacion_parcial_contratos_probados",
+      "implementation_evidence": [
+        {
+          "progress_id": "P-REMOTE-NODES",
+          "scope": "Catálogo consultable y estado del adaptador elegido Telegram; las otras entradas de referencia no se habilitan. Ver su alcance real separado."
+        }
+      ],
       "acceptance": {
         "observable_success": "Por cada entrada adoptada completar caso real de su función con cuenta/recurso de prueba y versión/evidencia.",
         "observable_failure_or_revocation": "Entrada no elegida/no instalada/externa/solo fuente sigue pendiente o excluida explícitamente; la lista no da soporte.",
@@ -15877,8 +15907,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 51,
-      "unique_typescript_paths_in_completed_batches": 229,
+      "static_batches": 59,
+      "unique_typescript_paths_in_completed_batches": 250,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -15933,11 +15963,19 @@
         "OC-28C",
         "OC-29",
         "OC-30",
-        "OC-31"
+        "OC-31",
+        "OC-32A",
+        "OC-32B",
+        "OC-33A",
+        "OC-33B",
+        "OC-34A",
+        "OC-34B",
+        "OC-35A",
+        "OC-35B"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 231,
-      "source_count_note": "184 rutas TypeScript y dos MJS; unión de rutas únicas, no cobertura semántica o runtime. OC28 conserva 15 blobs/182916 bytes, manifiesto, EIDs y límites propios."
+      "unique_ts_js_paths_in_completed_batches": 252,
+      "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
     "qualification_file": "PHASE_A_RECOVERY_QUALIFICATION.json",
@@ -15961,9 +15999,9 @@
       "No cierra ninguna familia amplia ni revisión global de OpenClaw."
     ],
     "capability_status_counts": {
-      "implementacion_parcial_contratos_probados": 60,
-      "no_implementado": 18,
-      "completa_cualificada": 2
+      "implementacion_parcial_contratos_probados": 66,
+      "completa_cualificada": 2,
+      "no_implementado": 12
     },
     "mac_browser_increment_file": "PHASE_A_MAC_BROWSER_CLOSEOUT.md",
     "mac_browser_contract_files": [
@@ -16022,7 +16060,8 @@
     "product_coordination_latest_ci_run_id": 41842491175,
     "product_coordination_os_notification_click_verified": true,
     "latest_ci_commit": "67fbd6b0438c01ed8327452bcd72c101e4693273",
-    "latest_ci_run": 42223362660
+    "latest_ci_run": 42223362660,
+    "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

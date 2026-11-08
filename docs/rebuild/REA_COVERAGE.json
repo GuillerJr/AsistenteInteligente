@@ -7126,6 +7126,284 @@
       ],
       "full_evidence_path": null,
       "provenance_file": null
+    },
+    {
+      "id": "OC-32A",
+      "topic": "Node pairing, presence and pending work",
+      "source_paths": [
+        "src/gateway/node-registry-pairing.ts",
+        "src/gateway/node-registry.presence.ts",
+        "src/gateway/node-pending-work.ts"
+      ],
+      "parent_evidence_id": "ev_caef68cd9662c212a376019f92f951a7e8a4028ae77d5715f9d0139f2c050203",
+      "summary_evidence_id": "ev_15597a0bbd92cfccc1d43a907d95e4598dfb8b03ad0babcca94ab8de888a3f59",
+      "partition_sha256": "08958f0df1f7d92b060d566ed728abfbacaa31c0ba6c973245eb7361b4e51aa6",
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/REA_OC32_DEVICE_NODES.md",
+      "source_files": [
+        {
+          "path": "src/gateway/node-registry-pairing.ts",
+          "bytes": 1701,
+          "sha256": "bd0deb1d9f6a1ee39ba0a0e168f064741acfa686f2320ba187f9f914f19c2933"
+        },
+        {
+          "path": "src/gateway/node-registry.presence.ts",
+          "bytes": 3514,
+          "sha256": "6990d0ef0ff5b9604e9dbfb77dcd871ab394e51a74347c02fca0df4fb058c6c5"
+        },
+        {
+          "path": "src/gateway/node-pending-work.ts",
+          "bytes": 6700,
+          "sha256": "ccd0da08f7ae7b07cd60842376ddd37498bb5c8b63059f725e2501275e109fce"
+        }
+      ],
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript only; imports and runtime remain incomplete.",
+      "semantic_unknowns": 328
+    },
+    {
+      "id": "OC-32B",
+      "topic": "Node invocation authority, streaming and tool catalog",
+      "source_paths": [
+        "src/gateway/server-methods/nodes.invoke.ts",
+        "src/gateway/server-methods/nodes.invoke-authority.ts",
+        "src/gateway/node-registry.invoke-stream.ts",
+        "src/agents/tools/nodes-tool.ts"
+      ],
+      "parent_evidence_id": "ev_a8a46f72a76675a03ea2f187ec75e8ff0f3928cafc5c3d32b32458fffb696e36",
+      "summary_evidence_id": "ev_9d8f6f167229982829698d9bb0254cad2257f1e36215eec4cfa56e949430bf71",
+      "partition_sha256": "08958f0df1f7d92b060d566ed728abfbacaa31c0ba6c973245eb7361b4e51aa6",
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/REA_OC32_DEVICE_NODES.md",
+      "source_files": [
+        {
+          "path": "src/gateway/server-methods/nodes.invoke.ts",
+          "bytes": 24496,
+          "sha256": "49f80cfcf1b080768131eecddcb9f59641cb9269e666a83f9f3f8e1d4c8a5602"
+        },
+        {
+          "path": "src/gateway/server-methods/nodes.invoke-authority.ts",
+          "bytes": 1585,
+          "sha256": "d26243a1e460955504cc2760e58e14d001172c4850ee13b3c8d38067771ca2b7"
+        },
+        {
+          "path": "src/gateway/node-registry.invoke-stream.ts",
+          "bytes": 14272,
+          "sha256": "2e0208316c9cd7bc88b3bd6c0ac5eea7a376546501dcb21c115c0672d19d4c88"
+        },
+        {
+          "path": "src/agents/tools/nodes-tool.ts",
+          "bytes": 21709,
+          "sha256": "c9c7e4ff253454c78f8f7b7679c1fc02ed6c2157b37954a5c9ea7bdeae6966b4"
+        }
+      ],
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript only; imports and runtime remain incomplete.",
+      "semantic_unknowns": 1087
+    },
+    {
+      "id": "OC-33A",
+      "topic": "Remote gateway discovery, Bonjour and tailnet lifecycle",
+      "source_paths": [
+        "src/gateway/server-discovery-runtime.ts",
+        "src/infra/bonjour-discovery.ts",
+        "src/gateway/server-tailscale.ts"
+      ],
+      "parent_evidence_id": "ev_6241b93dae4b481820ca5e009e55bf0e7b9fb7ac0bf0142df6ba6bf238f86e82",
+      "summary_evidence_id": "ev_ad5d2e56bffed99b75b14dd5b1df9c460e8076265f03d8d787d0e30663a161a8",
+      "partition_sha256": "171948b112b0f54897cb009fe102277dcb32a7015ccc0322ba2d65e3d0d4ca83",
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
+      "source_files": [
+        {
+          "path": "src/gateway/server-discovery-runtime.ts",
+          "bytes": 11302,
+          "sha256": "1ea5c61c9e6b4b9a4d305cdd84739ce55d5320cb4fd57f93026f6221f7a815e4"
+        },
+        {
+          "path": "src/infra/bonjour-discovery.ts",
+          "bytes": 15333,
+          "sha256": "2d5f9e18374c53f9f90d32439171cb7443126e266792f0fc8684932de28eeea3"
+        },
+        {
+          "path": "src/gateway/server-tailscale.ts",
+          "bytes": 7061,
+          "sha256": "d4bb061f04feb28d4ae16bb5fea00d6a6178289abeaf8fc278787e3f80589de8"
+        }
+      ],
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript only; imports and runtime remain incomplete.",
+      "semantic_unknowns": 786
+    },
+    {
+      "id": "OC-33B",
+      "topic": "Gateway TLS, origin checks and device authentication",
+      "source_paths": [
+        "src/infra/tls/gateway.ts",
+        "src/gateway/origin-check.ts",
+        "src/gateway/call-device-auth.ts"
+      ],
+      "parent_evidence_id": "ev_4db0343edeb82200f5bd5a39cc7d9d5045f89e97c1cda6589bac23f9ca3fed28",
+      "summary_evidence_id": "ev_fdc4c155f7996db36ebaa702fbb8680b037e7147dff62c277967b5c37bc28907",
+      "partition_sha256": "171948b112b0f54897cb009fe102277dcb32a7015ccc0322ba2d65e3d0d4ca83",
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
+      "source_files": [
+        {
+          "path": "src/infra/tls/gateway.ts",
+          "bytes": 10228,
+          "sha256": "1a3ebab62853dd6b68a9e92646446174a2ef1cd6613e33734b0b408ac0e59baa"
+        },
+        {
+          "path": "src/gateway/origin-check.ts",
+          "bytes": 6652,
+          "sha256": "2c67238b03add3863160d19858975d898165671cf7ac407b96af742e14a881c4"
+        },
+        {
+          "path": "src/gateway/call-device-auth.ts",
+          "bytes": 7548,
+          "sha256": "21e4b44b996840693e781ae19579838d2a3a9bbb41bb51f081c3f67f5e00bb6b"
+        }
+      ],
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript only; imports and runtime remain incomplete.",
+      "semantic_unknowns": 554
+    },
+    {
+      "id": "OC-34A",
+      "topic": "Computer, screen and mobile UI selection",
+      "source_paths": [
+        "src/agents/tools/computer-tool.ts",
+        "src/agents/tools/screen-tool.ts",
+        "src/agents/tools/mobile-ui-tool.ts"
+      ],
+      "parent_evidence_id": "ev_570888ee02b277d8609755f6133535efc792fbc951b165a155eb9b8d619a1f83",
+      "summary_evidence_id": "ev_2aac74c4516eb9ff7293a26ce94b932b99ea82359fd1e81449967606cb3e93bf",
+      "partition_sha256": "3e585b34dc739b391f161631a0929a2561c3be5fc4de094ffa3d2823d491e262",
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
+      "source_files": [
+        {
+          "path": "src/agents/tools/computer-tool.ts",
+          "bytes": 20604,
+          "sha256": "c9ec3e644840ea3c3785f0cf17f64e47735d553762075752b73060332fff714d"
+        },
+        {
+          "path": "src/agents/tools/screen-tool.ts",
+          "bytes": 7183,
+          "sha256": "9dbe25a9cb298e4e6ab1eea207e005fb72ef5d0284a343585479df268c67e220"
+        },
+        {
+          "path": "src/agents/tools/mobile-ui-tool.ts",
+          "bytes": 19104,
+          "sha256": "3c64b5d7dbed521afdc794a8721fe52a4f580737e6347b8066d3d459796e29c9"
+        }
+      ],
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript only; imports and runtime remain incomplete."
+    },
+    {
+      "id": "OC-34B",
+      "topic": "Device command selection and invoke boundary",
+      "source_paths": [
+        "src/agents/tools/nodes-tool.ts",
+        "src/gateway/server-methods/nodes.invoke.ts"
+      ],
+      "parent_evidence_id": "ev_2c91ab626dc5c0ccfcd76d42c757ad9b79354332c57dd982c3a2a24f9006604a",
+      "summary_evidence_id": "ev_4e691bef1d1401b8e86fc56f6cc25b022c2287a8328db5bc15c9aba6b2c0779a",
+      "partition_sha256": "d7887f9b94f99c996ea0cb1ee6c892364f74856483a30ee58e4b2068dc27f5c9",
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
+      "source_files": [
+        {
+          "path": "src/agents/tools/nodes-tool.ts",
+          "bytes": 21709,
+          "sha256": "c9c7e4ff253454c78f8f7b7679c1fc02ed6c2157b37954a5c9ea7bdeae6966b4"
+        },
+        {
+          "path": "src/gateway/server-methods/nodes.invoke.ts",
+          "bytes": 24496,
+          "sha256": "49f80cfcf1b080768131eecddcb9f59641cb9269e666a83f9f3f8e1d4c8a5602"
+        }
+      ],
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript only; imports and runtime remain incomplete."
+    },
+    {
+      "id": "OC-35A",
+      "topic": "Connector inventory, registration and gateway operations",
+      "source_paths": [
+        "src/channels/plugins/catalog.ts",
+        "src/channels/plugins/registry.ts",
+        "src/gateway/server-methods/channels.ts"
+      ],
+      "parent_evidence_id": "ev_1949f1267368d6e54736ec3f2d288bab9248a95146d9f9a7c32bf6f9558c46a2",
+      "summary_evidence_id": "ev_27b069368fe71f7558656a19fec4cfb838922a7511e053d62fa51ab90276e643",
+      "partition_sha256": "6f5337f0a331821d50b3899d10002338b20f8c30c73ea38895ec2d978a4dc0b4",
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_CONNECTOR_CATALOG.md",
+      "source_files": [
+        {
+          "path": "src/channels/plugins/catalog.ts",
+          "bytes": 14859,
+          "sha256": "16e6688b87be139a588e4b5cacab5848e05d871f070887665fc1777798785c25"
+        },
+        {
+          "path": "src/channels/plugins/registry.ts",
+          "bytes": 2913,
+          "sha256": "626edfa4f7806f1fad082693c58bdda77c3c063d912fb029c044983ef70db145"
+        },
+        {
+          "path": "src/gateway/server-methods/channels.ts",
+          "bytes": 23496,
+          "sha256": "4ad5c153f8fdd355414defa679006cbda8cc513a7b76e9df51f426d32e2849c3"
+        }
+      ],
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript only; imports and runtime remain incomplete.",
+      "semantic_unknowns": 1006
+    },
+    {
+      "id": "OC-35B",
+      "topic": "Telegram adapter, actions and transport status",
+      "source_paths": [
+        "extensions/telegram/src/channel.ts",
+        "extensions/telegram/src/channel-actions.ts",
+        "extensions/telegram/src/transport-status.ts"
+      ],
+      "parent_evidence_id": "ev_72980c92adb08cf6e64f0ae5fe811f3d1dbb5be60807cf480b8890c212c77c53",
+      "summary_evidence_id": "ev_000b9b9e50a835753e03d7c6449a7fa246a9aa023613dbf774ef3738e0200f67",
+      "partition_sha256": "6f5337f0a331821d50b3899d10002338b20f8c30c73ea38895ec2d978a4dc0b4",
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_CONNECTOR_CATALOG.md",
+      "source_files": [
+        {
+          "path": "extensions/telegram/src/channel.ts",
+          "bytes": 38264,
+          "sha256": "bfbea615fdef62ff7d11c5d4724742b05b8c90631236a333be7f3c5f83e3ac8b"
+        },
+        {
+          "path": "extensions/telegram/src/channel-actions.ts",
+          "bytes": 11873,
+          "sha256": "bae321e79561498d3e07b55dd10fe43f7bc50dcfa79bb75ade781d41e99120e8"
+        },
+        {
+          "path": "extensions/telegram/src/transport-status.ts",
+          "bytes": 1561,
+          "sha256": "8b8972637a87519bab4d25c7651bd71a74a14279b2fba059846cd57c905c0d32"
+        }
+      ],
+      "execution_observed": false,
+      "coverage": "Selected inert TypeScript only; imports and runtime remain incomplete.",
+      "semantic_unknowns": 1074
     }
   ],
   "remaining_parts": [
@@ -7268,7 +7546,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 231,
+  "rea_parsed_unique_source_files": 252,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -7357,9 +7635,12 @@
     "extensions/telegram/src/bot-handlers.inbound-pipeline.ts",
     "extensions/telegram/src/bot-handlers.runtime.ts",
     "extensions/telegram/src/bot-message-dispatch.media-dedup.ts",
+    "extensions/telegram/src/channel-actions.ts",
+    "extensions/telegram/src/channel.ts",
     "extensions/telegram/src/chunk-delivery.ts",
     "extensions/telegram/src/group-access.ts",
     "extensions/telegram/src/session-conversation.ts",
+    "extensions/telegram/src/transport-status.ts",
     "extensions/telegram/src/update-offset-store.ts",
     "extensions/telegram/update-offset-runtime-api.ts",
     "gateway-shutdown-budget.mjs",
@@ -7398,7 +7679,10 @@
     "src/agents/tool-fs-policy.types.ts",
     "src/agents/tool-policy-pipeline.ts",
     "src/agents/tools/computer-tool-control.ts",
+    "src/agents/tools/computer-tool.ts",
+    "src/agents/tools/mobile-ui-tool.ts",
     "src/agents/tools/nodes-tool-invoke.ts",
+    "src/agents/tools/nodes-tool.ts",
     "src/agents/tools/screen-tool.ts",
     "src/agents/tools/sessions-send-communication-endpoint.ts",
     "src/agents/tools/sessions-send-tool.a2a.ts",
@@ -7410,6 +7694,8 @@
     "src/agents/worktrees/removal-recovery.ts",
     "src/agents/worktrees/snapshot-exact-state-contract.ts",
     "src/auto-reply/heartbeat.ts",
+    "src/channels/plugins/catalog.ts",
+    "src/channels/plugins/registry.ts",
     "src/commands/backup-restore.ts",
     "src/commands/backup-sqlite.ts",
     "src/commands/backup-verify.ts",
@@ -7424,10 +7710,20 @@
     "src/cron/service/startup-run-repair.ts",
     "src/cron/service/wake.ts",
     "src/cron/store/run-recovery.kernel.ts",
+    "src/gateway/call-device-auth.ts",
+    "src/gateway/node-pending-work.ts",
+    "src/gateway/node-registry-pairing.ts",
+    "src/gateway/node-registry.invoke-stream.ts",
+    "src/gateway/node-registry.presence.ts",
+    "src/gateway/origin-check.ts",
     "src/gateway/server-close.ts",
+    "src/gateway/server-discovery-runtime.ts",
+    "src/gateway/server-methods/channels.ts",
     "src/gateway/server-methods/chat.ts",
     "src/gateway/server-methods/cron-wake.ts",
     "src/gateway/server-methods/health.ts",
+    "src/gateway/server-methods/nodes.invoke-authority.ts",
+    "src/gateway/server-methods/nodes.invoke.ts",
     "src/gateway/server-methods/presence.ts",
     "src/gateway/server-methods/projects-session-store.ts",
     "src/gateway/server-methods/projects.ts",
@@ -7436,6 +7732,7 @@
     "src/gateway/server-methods/sessions-rewind.ts",
     "src/gateway/server-methods/worktrees.ts",
     "src/gateway/server-shutdown.ts",
+    "src/gateway/server-tailscale.ts",
     "src/gateway/server.ts",
     "src/gateway/server/hooks-event-dispatch.ts",
     "src/gateway/server/hooks-request-handler.ts",
@@ -7443,6 +7740,7 @@
     "src/hooks/internal-hooks.ts",
     "src/hooks/policy.ts",
     "src/infra/backup-tar-walk.ts",
+    "src/infra/bonjour-discovery.ts",
     "src/infra/device-identity.ts",
     "src/infra/ed25519-signature.ts",
     "src/infra/gateway-lock-recovery.ts",
@@ -7461,6 +7759,7 @@
     "src/infra/sqlite-snapshot-source.ts",
     "src/infra/sqlite-snapshot-wal-prefix.ts",
     "src/infra/sqlite-snapshot.ts",
+    "src/infra/tls/gateway.ts",
     "src/infra/voicewake-routing.ts",
     "src/infra/voicewake.ts",
     "src/mcp/tools-stdio-server.ts",
@@ -7503,7 +7802,7 @@
     "src/web-fetch/content-extractors.runtime.ts",
     "src/web-fetch/runtime.ts"
   ],
-  "unique_source_count_method": "Union of exact TS/JS paths including MJS/CJS selected in completed static batches; excludes package/license metadata, deduplicates across batches and includes selected test sources. This count is not semantic or runtime coverage.",
+  "unique_source_count_method": "Union of parsed TypeScript/JavaScript paths in the completed static batches, excluding manifests and deduplicating overlapping selections.",
   "jarvis_implementation_checkpoint": {
     "date": "2026-11-04",
     "progress_id": "P-PRODUCT-COORDINATION",

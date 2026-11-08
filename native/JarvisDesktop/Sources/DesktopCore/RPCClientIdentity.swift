@@ -18,11 +18,19 @@ public struct RPCClientIdentity: Sendable {
         if let explicit = ProcessInfo.processInfo.environment["JARVIS_RPC_CLIENT_KEY_FILE"] {
             return try load(explicit)
         }
+        return try profileKey(directory, name: "desktop.key", create: create)
+    }
+
+    public static func forMacNode(_ directory: String) throws -> Self {
+        try profileKey(directory, name: "mac-node.key", create: true)
+    }
+
+    private static func profileKey(_ directory: String, name: String, create: Bool) throws -> Self {
         let parent = directory + ".clients"
         if create {
             if mkdir(parent, 0o700) != 0, errno != EEXIST { throw RPCFailure.insecurePath }
             try checkDirectory(parent)
-            let descriptor = Darwin.open(parent + "/desktop.key", O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
+            let descriptor = Darwin.open(parent + "/" + name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
             if descriptor >= 0 {
                 defer { Darwin.close(descriptor) }
                 let generated = Curve25519.Signing.PrivateKey().rawRepresentation
@@ -34,7 +42,7 @@ public struct RPCClientIdentity: Sendable {
                 guard fsync(parentFD) == 0 else { throw RPCFailure.insecurePath }
             } else if errno != EEXIST { throw RPCFailure.insecurePath }
         }
-        return try load(parent + "/desktop.key")
+        return try load(parent + "/" + name)
     }
 
     private static func checkDirectory(_ directory: String) throws {
@@ -104,5 +112,11 @@ public struct RPCClientIdentity: Sendable {
         return try RPCFrame.request(id: id, method: "client.request", params: [
             "body": .string(body.base64EncodedString()), "sequence": .number(Double(sequence)),
             "signature": .string(signature)], token: token)
+    }
+
+    public func signDeviceRequest(binding: String, serverID: String, nonce: String, body: Data) throws -> String {
+        let payload = ["jarvis-device-node/1", binding, serverID, clientID, nonce,
+                       MacDeviceFile.digest(body)].joined(separator: "\n")
+        return try key.signature(for: Data(payload.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 }

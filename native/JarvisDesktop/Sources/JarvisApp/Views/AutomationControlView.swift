@@ -92,6 +92,13 @@ struct AutomationControlView: View {
                 if let error = host.errorMessage {
                     Text(error).font(.caption).foregroundStyle(.red).textSelection(.enabled)
                 }
+                if store.ready, !store.isRecoveryOnly, let options = store.launchOptions, let controls = store.macDevices {
+                    Divider()
+                    MacDeviceControlsView(controls: controls)
+                        .id(ObjectIdentifier(controls))
+                    Divider()
+                    NodeGatewaySettingsView(stateDirectory: options.state, runtime: store.runtime)
+                }
             }.padding()
         }.task { await store.automation.refresh() }
     }

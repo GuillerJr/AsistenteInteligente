@@ -1,0 +1,783 @@
+"""Device-node pairing and work backed by one private, bounded registry.
+
+The signed node role can only announce its own sessions and consume exact work
+the owner reviewed. An uncertain dispatch is never delivered again.
+"""
+
+from __future__ import annotations
+
+import hmac
+import secrets
+import threading
+import time
+from pathlib import Path
+
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+from jarvis_core.client_identity import ClientIdentityError, key_id, profile_binding
+from jarvis_core.device_node_contract import (
+    BINARY_COMMANDS,
+    COMMANDS,
+    MAX_ATTACHMENT_BYTES,
+    MAX_BODY_BYTES,
+    DeviceNodeError,
+    attachment,
+    capabilities,
+    command_arguments,
+    command_result,
+    decode_base64,
+    digest_json,
+    exact,
+    hex_value,
+    identifier,
+    integer,
+    label,
+    request_body,
+    session_list,
+    signing_bytes,
+)
+from jarvis_core.private_json import PrivateJsonDocument, PrivateJsonError
+from jarvis_core.state import ensure_private_directory
+
+_NODE_LIMIT = 16
+_WORK_LIMIT = 128
+_BINARY_LIMIT = 16
+_PENDING_LIMIT = 32
+_CHALLENGE_LIMIT = 128
+_REVIEW_LIMIT = 16
+_PAIR_SECONDS = 120
+_CHALLENGE_SECONDS = 15
+_REVIEW_SECONDS = 90
+_PRESENCE_SECONDS = 45
+_HISTORY_SECONDS = 7 * 86400
+_RESULT_SECONDS = 3600
+_ACTIVE = frozenset({"queued", "claimed", "dispatching"})
+_TERMINAL = frozenset({"reported", "denied", "failed", "unknown", "expired",
+                       "cancelled", "revoked"})
+_DISPATCH = frozenset({"invoke", "queue"})
+_PAIR = frozenset({"pair", "reject"})
+
+
+class DeviceNodeStore:
+    def __init__(self, directory: Path, *, assert_owner, clock=time.time,
+                 monotonic_clock=time.monotonic):
+        self.directory = ensure_private_directory(Path(directory))
+        self.binding = profile_binding(self.directory)
+        self.assert_owner = assert_owner
+        self.clock = clock
+        self.monotonic_clock = monotonic_clock
+        self.server_id = secrets.token_hex(32)
+        self._lock = threading.RLock()
+        self._challenges = {}
+        self._pairings = {}
+        self._reviews = {}
+        self._presence = {}
+        self._pending_cleanup = None
+        self.document = PrivateJsonDocument(
+            self.directory, "device_nodes.json",
+            initial=lambda: {"version": 1, "binding": self.binding, "nodes": {}, "work": {}},
+            validate=self._validate, max_bytes=4 * 1024 * 1024,
+        )
+
+    @property
+    def blocks_maintenance(self):
+        with self._lock:
+            if self._pending_cleanup is not None:
+                return True
+            state, now = self._snapshot()
+            return any(
+                row["status"] in {"claimed", "dispatching"} or (
+                    row["status"] == "unknown" and now < row["expires_at"])
+                for row in state["work"].values()
+            )
+
+    def invalidate_challenges(self, *, ingress=None):
+        with self._lock:
+            self._challenges = {
+                nonce: entry for nonce, entry in self._challenges.items()
+                if ingress is not None and entry["ingress"] != ingress
+            }
+            # A stopped gateway immediately loses remote presence. Already
+            # authorized work keeps its uncertain receipt until reconciliation.
+            if ingress is None or ingress == "remote":
+                self._presence = {
+                    key: row for key, row in self._presence.items() if row["ingress"] != "remote"
+                }
+
+    def retry_cleanup(self):
+        """Close retained registry descriptors without publishing another change."""
+        with self._lock:
+            if self._pending_cleanup is not None:
+                try:
+                    self._pending_cleanup.cleanup()
+                except (OSError, PrivateJsonError):
+                    raise DeviceNodeError("node_registry_cleanup_pending") from None
+                self._pending_cleanup = None
+
+    def revoke_owner(self, owner_id):
+        """Drop queued authority and preserve uncertainty after dispatch."""
+        hex_value(owner_id, 64)
+        with self._lock:
+            self._reviews = {key: row for key, row in self._reviews.items()
+                             if row["owner_id"] != owner_id}
+
+            def change(state, now):
+                for row in state["work"].values():
+                    if row["owner_id"] == owner_id and row["status"] in _ACTIVE:
+                        status = "unknown" if row["status"] == "dispatching" else "revoked"
+                        self._settle(row, status, now)
+            self._transaction(change)
+
+    def _validate(self, value):
+        exact(value, "version", "binding", "nodes", "work")
+        if (type(value["version"]) is not int or value["version"] != 1
+                or value["binding"] != self.binding or type(value["nodes"]) is not dict
+                or len(value["nodes"]) > _NODE_LIMIT or type(value["work"]) is not dict
+                or len(value["work"]) > _WORK_LIMIT):
+            raise DeviceNodeError("node_registry_invalid")
+        for node_id, row in value["nodes"].items():
+            exact(row, "public_key", "label", "platform", "capabilities", "sessions", "revoked")
+            if (key_id(hex_value(row["public_key"], 64)) != node_id
+                    or row["platform"] != "macos" or type(row["revoked"]) is not bool):
+                raise DeviceNodeError("node_registry_invalid")
+            label(row["label"])
+            capabilities(row["capabilities"])
+            session_list(row["sessions"])
+        for work_id, row in value["work"].items():
+            hex_value(work_id, 32)
+            exact(row, "node_id", "owner_id", "request_id", "request_digest", "session_id",
+                  "session_digest", "command", "arguments", "write_meta", "created_at",
+                  "expires_at", "status", "percent", "result", "claim_hash", "server_id",
+                  "settled_at", "authorized", "receipt_digest", "invoke_presence",
+                  "claim_presence", "claim_ingress")
+            if (hex_value(row["node_id"], 64) not in value["nodes"]
+                    or not isinstance(row["command"], str) or row["command"] not in COMMANDS
+                    or not isinstance(row["status"], str)
+                    or row["status"] not in _ACTIVE | _TERMINAL
+                    or type(row["authorized"]) is not bool):
+                raise DeviceNodeError("node_registry_invalid")
+            hex_value(row["owner_id"], 64)
+            hex_value(row["request_digest"], 64)
+            hex_value(row["session_digest"], 64)
+            if row["receipt_digest"] is not None:
+                hex_value(row["receipt_digest"], 64)
+            if row["invoke_presence"] is not None:
+                hex_value(row["invoke_presence"], 32)
+            identifier(row["request_id"])
+            identifier(row["session_id"])
+            integer(row["created_at"], 0, 2**53 - 1)
+            integer(row["expires_at"], row["created_at"] + 1, row["created_at"] + 600)
+            integer(row["percent"], 0, 100)
+            if row["command"] == "file.write":
+                exact(row["write_meta"], "sha256", "bytes")
+                hex_value(row["write_meta"]["sha256"], 64)
+                integer(row["write_meta"]["bytes"], 1, MAX_ATTACHMENT_BYTES)
+            elif row["write_meta"] is not None:
+                raise DeviceNodeError("node_registry_invalid")
+            if row["status"] == "queued":
+                args = command_arguments(row["command"], row["arguments"])
+                if row["command"] == "file.write" and (
+                    args["sha256"] != row["write_meta"]["sha256"]
+                    or attachment(args) != row["write_meta"]["bytes"]
+                ):
+                    raise DeviceNodeError("node_registry_invalid")
+            elif row["arguments"] is not None:
+                raise DeviceNodeError("node_registry_invalid")
+            if row["claim_hash"] is not None:
+                hex_value(row["claim_hash"], 64)
+                hex_value(row["server_id"], 64)
+                hex_value(row["claim_presence"], 32)
+                if row["claim_ingress"] not in ("local", "remote"):
+                    raise DeviceNodeError("node_registry_invalid")
+            elif (row["server_id"] is not None or row["claim_presence"] is not None
+                  or row["claim_ingress"] is not None
+                  or row["status"] in {"claimed", "dispatching"}):
+                raise DeviceNodeError("node_registry_invalid")
+            if row["status"] == "reported" and row["result"] is not None:
+                command_result(row["command"], row["result"], row["write_meta"])
+            elif row["result"] is not None:
+                raise DeviceNodeError("node_registry_invalid")
+            if row["status"] in _TERMINAL:
+                integer(row["settled_at"], 0, 2**53 - 1)
+            elif row["settled_at"] is not None:
+                raise DeviceNodeError("node_registry_invalid")
+
+    def _now(self):
+        return int(self.clock())
+
+    def _owner(self, owner_id):
+        hex_value(owner_id, 64)
+        self.assert_owner(owner_id)
+
+    def _snapshot(self):
+        try:
+            state = self.document.read()
+        except PrivateJsonError as error:
+            raise DeviceNodeError(error.code) from None
+        now = self._now()
+        self._age_work(state, now)
+        return state, now
+
+    def _transaction(self, change, *, before_publish=None):
+        if self._pending_cleanup is not None:
+            raise DeviceNodeError("node_registry_cleanup_pending")
+        result = None
+
+        def update(state):
+            nonlocal result
+            now = self._now()
+            self._age_work(state, now)
+            result = change(state, now)
+            return state
+
+        try:
+            self.document.update(update, before_publish=before_publish)
+        except PrivateJsonError as error:
+            if getattr(error, "owner", None) is not None:
+                self._pending_cleanup = error.owner
+            raise DeviceNodeError(error.code) from None
+        return result
+
+    def _age_work(self, state, now):
+        for work_id, row in tuple(state["work"].items()):
+            if row["status"] in _TERMINAL:
+                if row["settled_at"] + _HISTORY_SECONDS <= now:
+                    del state["work"][work_id]
+                elif row["settled_at"] + _RESULT_SECONDS <= now:
+                    row["result"] = None
+                continue
+            old_dispatch = (row["server_id"] is not None and row["server_id"] != self.server_id)
+            out_of_time = not row["created_at"] <= now < row["expires_at"]
+            connection_id = (row["invoke_presence"] if row["status"] == "queued"
+                             else row["claim_presence"] if row["status"] == "claimed"
+                             else None)
+            online = self._online(row["node_id"]) if connection_id is not None else None
+            connection_lost = connection_id is not None and (
+                online is None or online["connection_id"] != connection_id)
+            if old_dispatch or out_of_time or connection_lost:
+                status = "unknown" if row["status"] == "dispatching" else "expired"
+                self._settle(row, status, now)
+
+    @staticmethod
+    def _settle(row, status, now, result=None):
+        row.update(status=status, arguments=None, settled_at=now, result=result)
+        if status == "reported":
+            row["percent"] = 100
+
+    def _trim_ephemeral(self):
+        now = self.monotonic_clock()
+        for entries in (self._challenges, self._pairings, self._reviews, self._presence):
+            for identity, row in tuple(entries.items()):
+                if row["deadline"] <= now:
+                    del entries[identity]
+
+    @staticmethod
+    def _node(state, node_id):
+        row = state["nodes"].get(node_id)
+        if row is None or row["revoked"]:
+            raise DeviceNodeError("node_not_paired")
+        return row
+
+    def _online(self, node_id):
+        row = self._presence.get(node_id)
+        if row is None or row["deadline"] <= self.monotonic_clock():
+            return None
+        return row
+
+    def _node_view(self, node_id, row):
+        presence = None if row["revoked"] else self._online(node_id)
+        return {
+            "node_id": node_id, "label": row["label"], "platform": row["platform"],
+            "capabilities": list(row["capabilities"]),
+            "available_capabilities": list(presence["capabilities"]) if presence else [],
+            "presence": "revoked" if row["revoked"] else "online" if presence else "offline",
+            "last_seen_at": presence["seen_at"] if presence else None,
+        }
+
+    @staticmethod
+    def _work_view(work_id, row):
+        status = row["status"]
+        if status == "dispatching" or status == "unknown":
+            effect = "unknown"
+        elif status in {"reported", "failed", "denied"} and row["authorized"]:
+            effect = "reported_unverified"
+        else:
+            effect = "none"
+        return {"work_id": work_id, "node_id": row["node_id"],
+                "session_id": row["session_id"], "command": row["command"], "status": status,
+                "percent": row["percent"],
+                "result": dict(row["result"]) if row["result"] is not None else None,
+                "effect": effect,
+                "created_at": row["created_at"], "expires_at": row["expires_at"],
+                "settled_at": row["settled_at"]}
+
+    @staticmethod
+    def _pair_view(node_id, row):
+        return {"node_id": node_id, "label": row["label"], "platform": row["platform"],
+                "capabilities": list(row["capabilities"]), "expires_at": row["expires_at"]}
+
+    def owner_rpc(self, owner_id, method, params):
+        self._owner(owner_id)
+        with self._lock:
+            self._trim_ephemeral()
+            if method == "nodes.pairings":
+                exact(params)
+                return {"pairings": [self._pair_view(key, row)
+                                     for key, row in self._pairings.items()]}
+            if method == "nodes.decide":
+                return self._decide(owner_id, params)
+            state, now = self._snapshot()
+            return self._owner_query(state, now, owner_id, method, params)
+
+    def _owner_query(self, state, now, owner_id, method, params):
+        self._owner(owner_id)
+        if method == "nodes.list":
+            exact(params)
+            return {"nodes": [self._node_view(key, row)
+                              for key, row in state["nodes"].items()]}
+        if method in {"nodes.describe", "nodes.sessions"}:
+            exact(params, "node_id")
+            node_id = hex_value(params["node_id"], 64)
+            row = state["nodes"].get(node_id)
+            if row is None:
+                raise DeviceNodeError("node_not_paired")
+            if method == "nodes.sessions":
+                return {"sessions": row["sessions"] if not row["revoked"] else []}
+            return self._node_view(node_id, row)
+        if method == "nodes.work.get":
+            exact(params, "work_id")
+            work_id = hex_value(params["work_id"], 32)
+            row = state["work"].get(work_id)
+            if row is None or row["owner_id"] != owner_id:
+                raise DeviceNodeError("node_work_not_found")
+            return self._work_view(work_id, row)
+        if method == "nodes.review":
+            return self._review(state, now, owner_id, params)
+        raise DeviceNodeError("node_method_unsupported")
+
+    @staticmethod
+    def _action_args(action, args):
+        if action in _PAIR | {"revoke"}:
+            exact(args, "node_id")
+            return {"node_id": hex_value(args["node_id"], 64)}
+        if action == "cancel":
+            exact(args, "work_id")
+            return {"work_id": hex_value(args["work_id"], 32)}
+        if action in _DISPATCH:
+            exact(args, "node_id", "session_id", "command", "arguments", "request_id",
+                  "ttl_seconds")
+            return {
+                "node_id": hex_value(args["node_id"], 64),
+                "session_id": identifier(args["session_id"]),
+                "command": args["command"],
+                "arguments": command_arguments(args["command"], args["arguments"]),
+                "request_id": identifier(args["request_id"]),
+                "ttl_seconds": integer(args["ttl_seconds"], 1, 600),
+            }
+        raise DeviceNodeError("node_action_unsupported")
+
+    def _review(self, state, now, owner_id, params):
+        exact(params, "action", "arguments")
+        action = params["action"]
+        if not isinstance(action, str):
+            raise DeviceNodeError("node_action_unsupported")
+        args = self._action_args(action, params["arguments"])
+        details = self._review_details(state, owner_id, action, args)
+        if len(self._reviews) >= _REVIEW_LIMIT:
+            raise DeviceNodeError("node_review_limit")
+        review_id = secrets.token_hex(16)
+        digest = digest_json([self.server_id, owner_id, review_id, action, args, details])
+        self._reviews[review_id] = {
+            "owner_id": owner_id, "action": action, "arguments": args, "details": details,
+            "digest": digest, "deadline": self.monotonic_clock() + _REVIEW_SECONDS,
+        }
+        # Return a detached value so local callers cannot mutate the pending approval.
+        public_args = {key: value for key, value in args.items() if key != "arguments"}
+        if action in _DISPATCH:
+            public_args["arguments"] = dict(args["arguments"])
+        return {"review_id": review_id, "review_digest": digest, "action": action,
+                "arguments": public_args, "expires_at": now + _REVIEW_SECONDS,
+                "details": self._copy_details(details)}
+
+    @staticmethod
+    def _copy_details(details):
+        return {key: list(value) if type(value) is list else value
+                for key, value in details.items()}
+
+    def _review_details(self, state, owner_id, action, args):
+        if action in _PAIR:
+            node_id = args["node_id"]
+            pending = self._pairings.get(node_id)
+            if pending is None or node_id in state["nodes"]:
+                raise DeviceNodeError("node_pairing_unavailable")
+            return self._pair_view(node_id, pending) | {"pairing_id": pending["pairing_id"]}
+        if action == "cancel":
+            row = state["work"].get(args["work_id"])
+            if row is None or row["owner_id"] != owner_id or row["status"] not in _ACTIVE:
+                raise DeviceNodeError("node_work_not_found")
+            return {key: row[key] for key in ("node_id", "session_id", "command", "status")}
+
+        node_id = args["node_id"]
+        node = self._node(state, node_id)
+        details = {"node_id": node_id, "label": node["label"], "platform": node["platform"],
+                   "capabilities": list(node["capabilities"])}
+        if action == "revoke":
+            return details
+        command = args["command"]
+        if command not in node["capabilities"]:
+            raise DeviceNodeError("node_capability_not_approved")
+        hosted = self._session(node["sessions"], args["session_id"])
+        if hosted is None:
+            raise DeviceNodeError("node_session_not_found")
+        if action == "invoke":
+            self._require_available(node_id, args["session_id"], command, digest_json(hosted))
+        return {**details, "session_id": hosted["id"], "session_label": hosted["label"]}
+
+    def _decide(self, owner_id, params):
+        exact(params, "review_id", "review_digest", "approve")
+        review_id = hex_value(params["review_id"], 32)
+        digest = hex_value(params["review_digest"], 64)
+        if type(params["approve"]) is not bool:
+            raise DeviceNodeError("node_params_invalid")
+        row = self._reviews.get(review_id)
+        if (row is None or row["owner_id"] != owner_id
+                or not hmac.compare_digest(row["digest"], digest)):
+            raise DeviceNodeError("node_review_expired_or_changed")
+        del self._reviews[review_id]
+        if not params["approve"]:
+            return {"approved": False}
+        action, args = row["action"], row["arguments"]
+
+        def guard(_=None):
+            self._owner(owner_id)
+            if row["deadline"] <= self.monotonic_clock():
+                raise DeviceNodeError("node_review_expired_or_changed")
+            if action in _PAIR:
+                pending = self._pairings.get(args["node_id"])
+                if pending is None or pending["deadline"] <= self.monotonic_clock():
+                    raise DeviceNodeError("node_pairing_unavailable")
+
+        def apply(state, now):
+            guard()
+            if self._review_details(state, owner_id, action, args) != row["details"]:
+                raise DeviceNodeError("node_review_expired_or_changed")
+            return self._apply(state, now, owner_id, action, args)
+
+        result = self._transaction(apply, before_publish=guard)
+        if action in _PAIR:
+            self._pairings.pop(args["node_id"], None)
+        if action == "revoke":
+            self._presence.pop(args["node_id"], None)
+        return {"approved": True, **result}
+
+    def _apply(self, state, now, owner_id, action, args):
+        if action == "cancel":
+            work_id = args["work_id"]
+            row = state["work"][work_id]
+            self._settle(row, "unknown" if row["status"] == "dispatching" else "cancelled", now)
+            return self._work_view(work_id, row)
+
+        node_id = args["node_id"]
+        if action == "pair":
+            if len(state["nodes"]) >= _NODE_LIMIT:
+                raise DeviceNodeError("node_registry_full")
+            pending = self._pairings[node_id]
+            state["nodes"][node_id] = {
+                key: pending[key] for key in ("public_key", "label", "platform", "capabilities")
+            } | {"sessions": [], "revoked": False}
+            return {"node_id": node_id, "status": "paired"}
+        if action == "reject":
+            return {"node_id": node_id, "status": "rejected"}
+        if action == "revoke":
+            state["nodes"][node_id].update(revoked=True, sessions=[])
+            for row in state["work"].values():
+                if row["node_id"] == node_id and row["status"] in _ACTIVE:
+                    status = "unknown" if row["status"] == "dispatching" else "revoked"
+                    self._settle(row, status, now)
+            return {"node_id": node_id, "status": "revoked"}
+
+        digest = digest_json([action, args])
+        for work_id, row in state["work"].items():
+            if row["owner_id"] == owner_id and row["request_id"] == args["request_id"]:
+                if row["request_digest"] != digest:
+                    raise DeviceNodeError("node_request_conflict")
+                return self._work_view(work_id, row)
+        if len(state["work"]) >= _WORK_LIMIT or (
+            args["command"] in BINARY_COMMANDS
+            and sum(row["command"] in BINARY_COMMANDS
+                    and (row["status"] in _ACTIVE or row["result"] is not None)
+                    for row in state["work"].values())
+            >= _BINARY_LIMIT
+        ):
+            raise DeviceNodeError("node_work_limit")
+        work_id = secrets.token_hex(16)
+        if work_id in state["work"]:
+            raise DeviceNodeError("node_work_id_conflict")
+        write_meta = None
+        if args["command"] == "file.write":
+            write_meta = {"sha256": args["arguments"]["sha256"],
+                          "bytes": attachment(args["arguments"])}
+        row = {
+            key: args[key] for key in ("node_id", "session_id", "command", "arguments",
+                                       "request_id")
+        } | {
+            "owner_id": owner_id, "request_digest": digest, "write_meta": write_meta,
+            "session_digest": digest_json(
+                self._session(state["nodes"][node_id]["sessions"], args["session_id"])),
+            "created_at": now, "expires_at": now + args["ttl_seconds"],
+            "status": "queued", "percent": 0, "result": None, "claim_hash": None,
+            "server_id": None, "settled_at": None, "authorized": False,
+            "receipt_digest": None,
+            "invoke_presence": (self._require_available(node_id)["connection_id"]
+                                if action == "invoke" else None),
+            "claim_presence": None, "claim_ingress": None,
+        }
+        state["work"][work_id] = row
+        return self._work_view(work_id, row)
+
+    @staticmethod
+    def _session(rows, session_id):
+        return next((row for row in rows if row["id"] == session_id), None)
+
+    def _require_available(self, node_id, session_id=None, command=None, session_digest=None,
+                           *, ingress=None):
+        presence = self._online(node_id)
+        if presence is None:
+            raise DeviceNodeError("node_offline")
+        if ingress is not None and presence["ingress"] != ingress:
+            raise DeviceNodeError("node_ingress_changed")
+        if session_id is not None:
+            hosted = self._session(presence["sessions"], session_id)
+            if hosted is None or digest_json(hosted) != session_digest:
+                raise DeviceNodeError("node_session_offline")
+        if command is not None and command not in presence["capabilities"]:
+            raise DeviceNodeError("node_capability_unavailable")
+        return presence
+
+    def node_rpc(self, method, params, *, ingress="local"):
+        if ingress not in ("local", "remote"):
+            raise DeviceNodeError("node_transport_invalid")
+        with self._lock:
+            self._trim_ephemeral()
+            if method == "node.challenge":
+                return self._challenge(params, ingress)
+            if method != "node.request":
+                raise DeviceNodeError("node_method_unsupported")
+            public_key, node_id, body = self._verified_request(params, ingress)
+            publication = {}
+
+            def recheck(_):
+                if not publication:
+                    return
+                if body["method"] == "authorize":
+                    self._authorize_dispatch(publication["row"], node_id, ingress)
+                else:
+                    self._owner(publication["row"]["owner_id"])
+                    if self._now() >= publication["row"]["expires_at"]:
+                        raise DeviceNodeError("node_claim_expired")
+
+            result = self._transaction(
+                lambda state, now: self._node_request(
+                    state, now, node_id, public_key, body, publication, ingress),
+                before_publish=recheck if body["method"] in ("authorize", "finish") else None,
+            )
+            if body["method"] == "sessions":
+                self._require_available(node_id, ingress=ingress)["sessions"] = result["sessions"]
+                return {"sessions": [dict(row) for row in result["sessions"]]}
+            return result
+
+    def _challenge(self, params, ingress):
+        exact(params, "public_key")
+        public_key = hex_value(params["public_key"], 64)
+        node_id = key_id(public_key)
+        if len(self._challenges) >= _CHALLENGE_LIMIT or sum(
+            entry["value"]["node_id"] == node_id for entry in self._challenges.values()
+        ) >= 4:
+            raise DeviceNodeError("node_challenge_limit")
+        challenge = {"node_id": node_id, "nonce": secrets.token_hex(32),
+                     "binding": self.binding, "server_id": self.server_id,
+                     "expires_in_seconds": _CHALLENGE_SECONDS}
+        self._challenges[challenge["nonce"]] = {
+            "value": challenge, "deadline": self.monotonic_clock() + _CHALLENGE_SECONDS,
+            "ingress": ingress,
+        }
+        return dict(challenge)
+
+    def _verified_request(self, params, ingress):
+        exact(params, "public_key", "nonce", "body", "signature")
+        public_key = hex_value(params["public_key"], 64)
+        node_id = key_id(public_key)
+        nonce = hex_value(params["nonce"], 64)
+        signature = hex_value(params["signature"], 128)
+        raw = decode_base64(params["body"], MAX_BODY_BYTES)
+        entry = self._challenges.get(nonce)
+        if (entry is None or entry["ingress"] != ingress
+                or entry["value"]["node_id"] != node_id
+                or entry["deadline"] <= self.monotonic_clock()):
+            raise DeviceNodeError("node_challenge_expired_or_changed")
+        try:
+            Ed25519PublicKey.from_public_bytes(bytes.fromhex(public_key)).verify(
+                bytes.fromhex(signature), signing_bytes(entry["value"], raw))
+        except (InvalidSignature, ValueError):
+            raise DeviceNodeError("node_signature_invalid") from None
+        del self._challenges[nonce]
+        return public_key, node_id, request_body(raw)
+
+    def _node_request(self, state, now, node_id, public_key, body, publication, ingress):
+        method, params = body["method"], body["params"]
+        if method == "pair":
+            return self._pair_request(state, now, node_id, public_key, params)
+        node = self._node(state, node_id)
+        if method == "presence":
+            return self._announce_presence(node_id, node, now, params, ingress)
+        if method == "sessions":
+            exact(params, "sessions")
+            self._require_available(node_id, ingress=ingress)
+            node["sessions"] = session_list(params["sessions"])
+            return {"sessions": node["sessions"]}
+        if method == "poll":
+            return self._poll(state, now, node_id, params, ingress)
+        if method in ("authorize", "progress", "finish"):
+            return self._work_response(state, now, node_id, method, params, publication, ingress)
+        raise DeviceNodeError("node_method_unsupported")
+
+    def _pair_request(self, state, now, node_id, public_key, params):
+        exact(params, "label", "platform", "capabilities")
+        proposal = {"public_key": public_key, "label": label(params["label"]),
+                    "platform": params["platform"],
+                    "capabilities": capabilities(params["capabilities"])}
+        if proposal["platform"] != "macos":
+            raise DeviceNodeError("node_platform_unsupported")
+        if node_id in state["nodes"]:
+            self._node(state, node_id)
+            return {"node_id": node_id, "status": "paired", "expires_at": None}
+        pending = self._pairings.get(node_id)
+        if pending:
+            if any(pending[key] != value for key, value in proposal.items()):
+                raise DeviceNodeError("node_pairing_changed")
+        else:
+            if len(self._pairings) >= _PENDING_LIMIT:
+                raise DeviceNodeError("node_pairing_limit")
+            pending = proposal | {"pairing_id": secrets.token_hex(16),
+                                  "expires_at": now + _PAIR_SECONDS,
+                                  "deadline": self.monotonic_clock() + _PAIR_SECONDS}
+            self._pairings[node_id] = pending
+        return {"node_id": node_id, "status": "pending", "expires_at": pending["expires_at"]}
+
+    def _announce_presence(self, node_id, node, now, params, ingress):
+        exact(params, "capabilities", "status")
+        available = capabilities(params["capabilities"])
+        if not set(available).issubset(node["capabilities"]):
+            raise DeviceNodeError("node_capability_not_approved")
+        old = self._online(node_id)
+        if params["status"] == "offline":
+            if old is not None and old["ingress"] != ingress:
+                raise DeviceNodeError("node_ingress_changed")
+            self._presence.pop(node_id, None)
+            return {"presence": "offline"}
+        if params["status"] != "ready":
+            raise DeviceNodeError("node_presence_invalid")
+        if old is not None and old["ingress"] != ingress:
+            old = None
+        self._presence[node_id] = {
+            "capabilities": available, "seen_at": now,
+            "deadline": self.monotonic_clock() + _PRESENCE_SECONDS,
+            "sessions": old["sessions"] if old else [],
+            "connection_id": old["connection_id"] if old else secrets.token_hex(16),
+            "ingress": ingress,
+        }
+        return {"presence": "online", "expires_in_seconds": _PRESENCE_SECONDS}
+
+    def _poll(self, state, now, node_id, params, ingress):
+        exact(params, "limit")
+        integer(params["limit"], 1, 1)
+        live = self._require_available(node_id, ingress=ingress)
+        work = []
+        if any(row["node_id"] == node_id and row["status"] in {"claimed", "dispatching"}
+               for row in state["work"].values()):
+            return {"work": work}
+        for work_id, row in sorted(state["work"].items(),
+                                   key=lambda item: (item[1]["created_at"], item[0])):
+            if (row["node_id"] != node_id or row["status"] != "queued"
+                    or row["command"] not in live["capabilities"]):
+                continue
+            hosted = self._session(live["sessions"], row["session_id"])
+            if hosted is None or digest_json(hosted) != row["session_digest"]:
+                continue
+            try:
+                self._owner(row["owner_id"])
+            except ClientIdentityError as error:
+                if error.code != "client_not_admitted":
+                    raise
+                self._settle(row, "revoked", now)
+                continue
+            claim = secrets.token_hex(32)
+            work.append({
+                key: row[key] for key in ("node_id", "session_id", "command", "arguments",
+                                          "expires_at")
+            } | {"work_id": work_id, "claim": claim})
+            row.update(status="claimed", claim_hash=digest_json(claim),
+                       server_id=self.server_id, arguments=None,
+                       claim_presence=live["connection_id"], claim_ingress=ingress)
+            break
+        return {"work": work}
+
+    def _authorize_dispatch(self, row, node_id, ingress):
+        self._owner(row["owner_id"])
+        if not row["created_at"] <= self._now() < row["expires_at"]:
+            raise DeviceNodeError("node_claim_expired")
+        presence = self._require_available(node_id, row["session_id"], row["command"],
+                                           row["session_digest"], ingress=ingress)
+        if row["claim_presence"] != presence["connection_id"]:
+            raise DeviceNodeError("node_claim_invalid")
+
+    def _work_response(self, state, now, node_id, method, params, publication, ingress):
+        extra = {"authorize": (), "progress": ("percent",),
+                 "finish": ("status", "result")}[method]
+        exact(params, "work_id", "claim", *extra)
+        work_id = hex_value(params["work_id"], 32)
+        claim = hex_value(params["claim"], 64)
+        row = state["work"].get(work_id)
+        if (row is None or row["node_id"] != node_id or row["server_id"] != self.server_id
+                or row["claim_hash"] is None or row["claim_ingress"] != ingress
+                or not hmac.compare_digest(row["claim_hash"], digest_json(claim))):
+            raise DeviceNodeError("node_claim_invalid")
+        self._owner(row["owner_id"])
+        if method == "authorize":
+            if row["status"] != "claimed":
+                raise DeviceNodeError("node_claim_invalid")
+            self._authorize_dispatch(row, node_id, ingress)
+            publication["row"] = row
+            row.update(status="dispatching", authorized=True)
+            return {"authorized": True, "expires_at": row["expires_at"]}
+        if method == "progress":
+            percent = integer(params["percent"], 1, 99)
+            if row["status"] != "dispatching" or percent < row["percent"]:
+                raise DeviceNodeError("node_progress_invalid")
+            row["percent"] = percent
+            return {"accepted": True, "percent": percent}
+        result = self._finish(row, now, params)
+        if not result["duplicate"]:
+            publication["row"] = row
+        return result
+
+    @staticmethod
+    def _finish(row, now, params):
+        status = params["status"]
+        if status not in ("reported", "denied", "failed", "unknown"):
+            raise DeviceNodeError("node_result_invalid")
+        result = None
+        if status == "reported":
+            result = command_result(row["command"], params["result"], row["write_meta"])
+        else:
+            exact(params["result"])
+        receipt_digest = digest_json([status, result])
+        if row["receipt_digest"] == receipt_digest:
+            return {"accepted": True, "duplicate": True, "status": status}
+        if row["status"] != "dispatching" and not (
+                row["status"] == "claimed" and status == "denied"):
+            raise DeviceNodeError("node_claim_invalid")
+        DeviceNodeStore._settle(row, status, now, result)
+        row["receipt_digest"] = receipt_digest
+        return {"accepted": True, "duplicate": False, "status": status}

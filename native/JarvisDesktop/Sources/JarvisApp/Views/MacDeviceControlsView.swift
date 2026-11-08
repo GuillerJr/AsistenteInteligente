@@ -1,0 +1,322 @@
+import AppKit
+import DesktopCore
+import SwiftUI
+
+@MainActor struct MacDeviceControlsView: View {
+    let controls: MacDeviceControls
+    @State private var apps: [RunningAppChoice] = []
+    @State private var application = ""
+    @State private var remoteLink = false
+    @State private var requestingPermission = false
+    @State private var panel: NSPanel?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            surfacesSection
+            Divider()
+            nodeSection
+            if !controls.status.isEmpty {
+                Text(controls.status).font(.callout).textSelection(.enabled)
+                    .accessibilityLabel("Estado de superficies y dispositivos: \(controls.status)")
+            }
+            if let data = controls.preview, let image = NSImage(data: data) {
+                DisclosureGroup("Última imagen de esta revisión") {
+                    Image(nsImage: image)
+                        .resizable().scaledToFit().frame(maxHeight: 220)
+                        .accessibilityLabel("Imagen de la superficie o cámara elegida")
+                    Button("Descartar imagen") { controls.preview = nil }
+                }
+            }
+        }
+        .onAppear { controls.enter() }
+        .onDisappear {
+            controls.leave()
+            panel?.close()
+            panel = nil
+        }
+        .onChange(of: controls.selectedSurface) { _, _ in controls.preview = nil }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
+            controls.loadDisplays()
+            panel?.close()
+            panel = nil
+        }
+    }
+
+    private var changingSelection: Bool { controls.busy || controls.pending != nil || requestingPermission }
+
+    private var surfacesSection: some View {
+        @Bindable var model = controls
+        return VStack(alignment: .leading, spacing: 8) {
+            Label("Superficies del Mac", systemImage: "rectangle.on.rectangle").font(.subheadline.bold())
+            Text("Elige un monitor o una ventana concreta. La vista previa conserva un solo cuadro en memoria.")
+                .font(.caption).foregroundStyle(.secondary)
+            ViewThatFits(in: .horizontal) {
+                HStack { surfaceDiscoveryButtons }
+                VStack(alignment: .leading, spacing: 6) { surfaceDiscoveryButtons }
+            }
+            if !apps.isEmpty {
+                Picker("Aplicación", selection: $application) {
+                    Text("Selecciona una aplicación").tag("")
+                    ForEach(apps) { Text($0.title).tag($0.id) }
+                }
+                .onChange(of: application) { _, value in
+                    if value.isEmpty { controls.loadDisplays() } else { controls.loadWindows(value) }
+                }
+            }
+            Picker("Superficie", selection: $model.selectedSurface) {
+                Text("Selecciona una superficie").tag("")
+                ForEach(controls.surfaceItems) { Text($0.title).tag($0.id) }
+            }
+            if let surface = controls.currentSurface {
+                ViewThatFits(in: .horizontal) {
+                    HStack { surfaceActions(surface) }
+                    VStack(alignment: .leading, spacing: 6) { surfaceActions(surface) }
+                }
+                if controls.remote { selectionTicket(surface.id) }
+            }
+        }.disabled(changingSelection)
+    }
+
+    @ViewBuilder private var surfaceDiscoveryButtons: some View {
+        Button("Actualizar monitores") {
+            application = ""; controls.loadDisplays()
+        }
+        Button("Elegir aplicación…") {
+            apps = RunningAppChoice.available()
+            if apps.isEmpty { controls.report("No hay aplicaciones aptas para elegir.") }
+        }
+    }
+
+    @ViewBuilder private func surfaceActions(_ surface: MacDeviceSurface) -> some View {
+        Button("Previsualizar…") {
+            guard OwnerManagementReview.confirm(title: "Observar superficie", action: "Mostrar un cuadro",
+                detail: "Observa una vez «\(surface.title)». La imagen sólo se mostrará en este panel. Un monitor puede contener información visible de varias apps.",
+                isCurrent: { controls.currentSurface == surface && !changingSelection }) else { return }
+            Task { await controls.previewSelected() }
+        }
+        if surface.kind == .display {
+            Button("Abrir panel aquí…") {
+                guard OwnerManagementReview.confirm(title: "Mostrar panel", action: "Abrir en este monitor",
+                    detail: "Abre el panel local de Jarvis en «\(surface.title)».",
+                    isCurrent: { controls.currentSurface == surface && !changingSelection }) else { return }
+                openPanel(on: surface)
+            }
+        } else {
+            Button("Traer ventana al frente…") {
+                guard OwnerManagementReview.confirm(title: "Traer ventana al frente", action: "Traer esta ventana",
+                    detail: "Actúa únicamente sobre «\(surface.title)».",
+                    isCurrent: { controls.currentSurface == surface && !changingSelection }) else { return }
+                controls.raiseSelected()
+            }
+        }
+    }
+
+    private var nodeSection: some View {
+        @Bindable var model = controls
+        return VStack(alignment: .leading, spacing: 8) {
+            Label("Dispositivo Mac", systemImage: "desktopcomputer").font(.subheadline.bold())
+            Text("Vincula este Mac a Jarvis para usar cámara, pantalla, ubicación, avisos y archivos. Cada solicitud se revisa aquí antes de actuar.")
+                .font(.caption).foregroundStyle(.secondary)
+            if !controls.running {
+                Toggle("Vincular a otro servidor Jarvis", isOn: $remoteLink)
+                    .onChange(of: remoteLink) { _, _ in controls.stop() }
+                    .disabled(changingSelection)
+                if remoteLink {
+                    TextField("IPv4 del servidor", text: $model.remoteAddress)
+                    TextField("Puerto del servidor", text: $model.remotePort)
+                    TextField("Huella SHA-256 del certificado", text: $model.remoteFingerprint)
+                    Text("Compara la huella con el dueño del servidor antes de conectarte.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Button(controls.nodeID == nil ? "Revisar conexión remota…" : "Comprobar vínculo remoto") { startRemote() }
+                        .disabled(changingSelection || model.remoteAddress.isEmpty || model.remotePort.isEmpty
+                            || model.remoteFingerprint.isEmpty)
+                } else if controls.nodeID == nil {
+                    Button("Vincular este Mac…") { Task { await controls.start() } }.disabled(changingSelection)
+                } else {
+                    Button("Revisar solicitud de vínculo…") { Task { await controls.authorizePairing() } }
+                        .disabled(changingSelection)
+                    Button("Actualizar solicitud") { Task { await controls.start() } }.disabled(changingSelection)
+                }
+            }
+            if let id = controls.nodeID {
+                Text("Identificador del nodo \(id)").font(.caption).textSelection(.enabled)
+            }
+            if controls.running {
+                Label(controls.remote ? "Conectado a servidor remoto" : "Conectado a este Jarvis", systemImage: "link")
+                    .font(.caption)
+                HStack {
+                    Button("Desconectar aquí") { controls.stop() }.disabled(controls.busy)
+                    if !controls.remote {
+                        Button("Revocar vínculo…", role: .destructive) { Task { await controls.revoke() } }
+                            .disabled(controls.busy)
+                    }
+                }
+                if let work = controls.pending {
+                    pendingReview(work)
+                } else {
+                    capabilityForm
+                }
+            }
+        }
+    }
+
+    private var capabilityForm: some View {
+        @Bindable var model = controls
+        return VStack(alignment: .leading, spacing: 8) {
+            Picker("Operación", selection: $model.command) {
+                ForEach(MacDeviceCommand.allCases) { Text($0.title).tag($0) }
+            }
+            switch controls.command {
+            case .screen:
+                Text("Elige el monitor o la ventana en Superficies del Mac.")
+                    .font(.caption).foregroundStyle(.secondary)
+            case .camera:
+                Picker("Cámara", selection: $model.selectedCamera) {
+                    Text("Selecciona una cámara").tag("")
+                    ForEach(controls.cameraItems) { Text($0.name).tag($0.id) }
+                }
+                if controls.remote, !controls.selectedCamera.isEmpty { selectionTicket(controls.selectedCamera) }
+                Button("Actualizar cámaras") { controls.reloadCameras() }
+                Button("Solicitar permiso de cámara…") { requestPermission { await controls.sensors.requestCameraPermission() } }
+            case .location:
+                Button("Solicitar permiso de ubicación…") { controls.sensors.requestLocationPermission() }
+            case .notification:
+                if !controls.remote {
+                    TextField("Título del aviso", text: $model.notificationTitle)
+                    TextField("Mensaje del aviso", text: $model.notificationBody)
+                }
+                Button("Solicitar permiso de avisos…") { requestPermission { try await controls.sensors.requestNotificationPermission() } }
+            case .read:
+                Button("Elegir archivo para enviar…") { selectFile(mode: .read) }
+                if let name = controls.readName { Text(name).font(.caption) }
+                if controls.remote, let id = controls.readSelectionID { selectionTicket(id) }
+            case .write:
+                Button("Elegir nombre nuevo para guardar…") { selectFile(mode: .create) }
+                if let name = controls.writeName { Text(name).font(.caption) }
+                if controls.remote {
+                    if let id = controls.writeSelectionID { selectionTicket(id) }
+                } else {
+                    Button("Elegir contenido de prueba…") { selectFile(mode: .read, payload: true) }
+                    if let bytes = controls.writePayloadSize { Text("\(bytes) bytes seleccionados").font(.caption) }
+                }
+            }
+            if controls.remote {
+                Text("El dueño del servidor remoto envía las operaciones a la sesión Mesa de dispositivos.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } else {
+                Button("Revisar solicitud…") { Task { await controls.submit() } }
+                    .disabled(!controls.canSubmit)
+            }
+        }.disabled(changingSelection)
+    }
+
+    private func pendingReview(_ work: MacDeviceNodeWork) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Solicitud para este Mac").font(.subheadline.bold())
+            Text(work.command.title).font(.callout.bold())
+            if let detail = controls.pendingDetails(work) {
+                Text(detail).font(.callout).textSelection(.enabled)
+            } else {
+                Text("La selección ya no coincide. Rechaza la operación y revisa el destino.").font(.callout)
+            }
+            Text("Vence a las \(work.expires.formatted(date: .omitted, time: .standard)).")
+                .font(.caption).foregroundStyle(.secondary)
+            ViewThatFits(in: .horizontal) {
+                HStack { decisionButtons(work) }
+                VStack(alignment: .leading, spacing: 6) { decisionButtons(work) }
+            }
+        }
+    }
+
+    @ViewBuilder private func decisionButtons(_ work: MacDeviceNodeWork) -> some View {
+        Button("Autorizar en este Mac") { controls.decide(work, approve: true) }
+            .disabled(controls.busy || requestingPermission || controls.pendingDetails(work) == nil)
+        Button("Rechazar") { controls.decide(work, approve: false) }
+            .disabled(controls.busy)
+    }
+
+    private func selectionTicket(_ id: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Referencia para el servidor").font(.caption).foregroundStyle(.secondary)
+            Text(id).font(.caption.monospaced()).textSelection(.enabled)
+        }
+    }
+
+    private func startRemote() {
+        let address = controls.remoteAddress
+        let port = controls.remotePort
+        let fingerprint = controls.remoteFingerprint
+        let current = {
+            remoteLink && !changingSelection && controls.remoteAddress == address
+                && controls.remotePort == port && controls.remoteFingerprint == fingerprint
+        }
+        guard OwnerManagementReview.confirm(title: "Vincular servidor remoto", action: "Conectar a este servidor",
+            detail: "Servidor \(address):\(port).\n\nHuella SHA-256\n\(fingerprint)\n\nCompara la huella por un medio de confianza. El Mac pedirá autorización antes de cada operación.",
+            isCurrent: current) else { return }
+        Task { if current() { await controls.start(remoteLink: true) } }
+    }
+
+    private func selectFile(mode: MacDeviceFile.Mode, payload: Bool = false) {
+        if mode == .read {
+            let picker = NSOpenPanel()
+            picker.canChooseFiles = true; picker.canChooseDirectories = false; picker.allowsMultipleSelection = false
+            picker.resolvesAliases = false
+            picker.prompt = "Elegir archivo"
+            if picker.runModal() == .OK, let url = picker.url, !changingSelection {
+                if payload { controls.chooseWritePayload(url) } else { controls.chooseFile(url, mode: .read) }
+            }
+        } else {
+            let picker = NSSavePanel()
+            picker.prompt = "Elegir destino"
+            picker.canCreateDirectories = false
+            picker.message = "Elige un nombre nuevo. Jarvis comprobará que el archivo no exista."
+            if picker.runModal() == .OK, let url = picker.url, !changingSelection { controls.chooseFile(url, mode: .create) }
+        }
+    }
+
+    private func openPanel(on surface: MacDeviceSurface) {
+        do {
+            let visible = try controls.surfaces.panelDestination(surface.id)
+            let size = NSSize(width: min(360, visible.width), height: min(140, visible.height))
+            let rect = NSRect(x: visible.midX - size.width / 2, y: visible.midY - size.height / 2,
+                              width: size.width, height: size.height)
+            let window = panel ?? NSPanel(contentRect: rect, styleMask: [.titled, .closable],
+                backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.title = "Panel de Jarvis"
+            window.contentView = NSHostingView(rootView: VStack(alignment: .leading, spacing: 8) {
+                Label("Panel de Jarvis", systemImage: "rectangle.inset.filled").font(.headline)
+                Text(surface.title).font(.caption).foregroundStyle(.secondary)
+            }.padding(20).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading))
+            window.setFrame(window.frameRect(forContentRect: rect), display: true)
+            window.makeKeyAndOrderFront(nil)
+            panel = window
+        } catch { controls.report(error.localizedDescription) }
+    }
+
+    private func requestPermission(_ action: @escaping @MainActor () async throws -> Bool) {
+        guard !changingSelection else { return }
+        requestingPermission = true
+        Task {
+            defer { requestingPermission = false }
+            do { controls.report(try await action() ? "Permiso concedido." : "Permiso sin conceder.") }
+            catch { controls.report(error.localizedDescription) }
+        }
+    }
+
+    private struct RunningAppChoice: Identifiable {
+        let id: String
+        let title: String
+
+        @MainActor static func available() -> [Self] {
+            let apps = NSWorkspace.shared.runningApplications.compactMap { app -> Self? in
+                guard app.activationPolicy == .regular, !app.isTerminated, let id = app.bundleIdentifier,
+                      let title = app.localizedName else { return nil }
+                return Self(id: id, title: title)
+            }
+            var seen: Set<String> = []
+            return apps.filter { seen.insert($0.id).inserted }
+                .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        }
+    }
+}

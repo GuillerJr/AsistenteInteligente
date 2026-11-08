@@ -2,11 +2,10 @@
 
 Referencia fijada: OpenClaw `1e3ff306abaff29f03e7668d53b01c07f10294ac` (`2026.10.7`), 24-10-2026. Este registro define **lo que falta reconstruir**, no una variante completa disponible. El [JSON](OPENCLAW_BASELINE_PARITY.json) conserva estados, catálogos, fuentes y hashes.
 
-El [cierre de A-23](REA_OC31_A23_CODEX_USAGE_LIMITS.md#cualificación-de-a-23)
-del 7 de noviembre acredita límites reales en Jarvis, con revocación durante
-una ejecución probada en CI mediante un peer sintético. La matriz registra
-60 familias parciales, 18 sin implementar y dos cualificadas con límites
-(A-21 y A-23).
+El [incremento de acceso remoto y nodos](PHASE_A_REMOTE_NODES.md) incorpora
+A-04, A-37, A-51 a A-53 y A-80 al alcance implementado. Sus límites de
+cualificación se registran por capacidad. La matriz registra 66 familias
+parciales, 12 sin implementar y dos cualificadas con límites (A-21 y A-23).
 
 ## Cualificación histórica — 4 de noviembre
 
@@ -133,7 +132,7 @@ El incremento de producto conserva los fallos y la custodia de cada intento: 57f
 
 La [continuación de recuperación](PHASE_A_RECOVERY_COMPLETION.md) implementa variantes WAL ausente/vacío/cabecera, journals compatibles, archivos/artefactos de workspace, reparaciones FTS/prefijo WAL y actualización/rollback locales. Conserva originales, usa una copia verificada actual y esquemas compatibles para versiones, y publica nuevos destinos para reparación/restauración. Los tests de motor y host usan decisiones sintéticas. Los recorridos GUI autorizados/delegados y la matriz finita de variantes y negativas están acreditados en PHASE_A_RECOVERY_NATIVE_CLOSEOUT.md; quedan la distribución completa y los escenarios adicionales especificados en P-RECOVERY.remaining. A-71 no se declara cerrada.
 
-REA registra **51 lotes estáticos con 231 rutas TS/JS únicas** seleccionadas (229 TypeScript y dos MJS). [OC29](REA_OC29_CODEX_CODE_MODE.md) añade el modo de código del arnés Codex, [OC30](REA_OC30_A21_CODEX_CLOSURE.md) su login, cuenta, catálogo, versión y reanudación para cerrar A-21 y [OC31](REA_OC31_A23_CODEX_USAGE_LIMITS.md) uso, límites, errores de cuota y cuenta para A-23. La unión deduplica rutas, excluye manifiestos y no mide comprensión semántica ni comportamiento runtime. [OC28](REA_OC28_PRODUCT_COORDINATION.md) añade tres particiones de cinco fuentes, 15 blobs exactos y 182.916 bytes, con [manifiesto](REA_OC28_SOURCE_MANIFEST.json), hashes y Evidence IDs padre/resumen conservados en [REA_COVERAGE.json](REA_COVERAGE.json). El estado global sigue parcial y ninguna ejecución de OpenClaw fue observada. Los checkpoints históricos conservan sus cifras propias; el snapshot actual reconcilia las 80 filas en **60 familias parciales, 18 sin implementar y dos cualificadas con límites (A-21 y A-23)**. La fase A sigue abierta y B no se inicia.
+REA registra **59 lotes estáticos con 252 rutas TS/JS únicas** seleccionadas. OC-32 a OC-35 cubren las nuevas selecciones de gateway, superficies, nodos y conectores. [OC29](REA_OC29_CODEX_CODE_MODE.md) añade el modo de código del arnés Codex, [OC30](REA_OC30_A21_CODEX_CLOSURE.md) su login, cuenta, catálogo, versión y reanudación para cerrar A-21 y [OC31](REA_OC31_A23_CODEX_USAGE_LIMITS.md) uso, límites, errores de cuota y cuenta para A-23. La unión deduplica rutas, excluye manifiestos y no mide comprensión semántica ni comportamiento runtime. [OC28](REA_OC28_PRODUCT_COORDINATION.md) añade tres particiones de cinco fuentes, 15 blobs exactos y 182.916 bytes, con [manifiesto](REA_OC28_SOURCE_MANIFEST.json), hashes y Evidence IDs padre/resumen conservados en [REA_COVERAGE.json](REA_COVERAGE.json). El estado global sigue parcial y ninguna ejecución de OpenClaw fue observada. Los checkpoints históricos conservan sus cifras propias; el snapshot actual reconcilia las 80 filas en **66 familias parciales, 12 sin implementar y dos cualificadas con límites (A-21 y A-23)**. La fase A sigue abierta y B no se inicia.
 
 El [cierre integrado de núcleo y sesiones](PHASE_A_CORE_CLOSEOUT.md) reúne los
 contratos de [servicio](PHASE_A_CORE_SERVICE.md), [sesiones](PHASE_A_CORE_SESSIONS.md)
