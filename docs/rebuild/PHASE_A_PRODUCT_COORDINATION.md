@@ -285,10 +285,11 @@ o revisiones vencidas.
 [Dominio](../../tests/test_product_interactions.py) ·
 [IPC y herramientas](../../tests/test_dashboard_tools.py)
 
-La cualificación de este incremento corresponde
-a la CI remota del commit exacto. A-61 sigue parcial. La edición
-arbitraria de widgets de plugins y las variantes amplias de dashboards
-remotos quedan fuera de este recorrido.
+La CI de `3e7125e69ed50888e97636dca5963970efc9cce0` aprobó Ubuntu, macOS
+y el renderizado sintético a 320 y 560 puntos. A-61 sigue parcial. La
+edición arbitraria de widgets de plugins y las variantes amplias de
+dashboards remotos quedan fuera de este recorrido.
+[Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42680161456)
 
 ## Criterios de cierre
 

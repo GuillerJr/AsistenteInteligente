@@ -278,12 +278,27 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   relanzamiento creó sólo el trabajo de macOS, que aprobó. Una ejecución
   manual del mismo SHA validó los dos sistemas con el workflow existente.
   [Ejecución anterior](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42672096491)
-- **Activo**. `dashboard`, punto 7 (A-61). OpenClaw `1e3ff30`, selección
-  estática REA OC-38H. Añadir a los paneles declarativos de Jarvis la
-  creación, el orden y el foco de pestañas, y el movimiento y tamaño de
-  widgets. Aceptación: conservar contenido e identidad, rechazar cambios
-  ajenos o con revisión vencida y mantener el recorrido nativo del panel.
-  La evidencia de OpenClaw cubre seis fuentes fijadas y deja fuera el runtime.
+- **Cerrado**. `dashboard`, punto 7 (A-61). OpenClaw `1e3ff30`, selección
+  estática REA OC-38H de seis fuentes. El panel nativo permite crear,
+  ordenar y enfocar pestañas y mover o redimensionar widgets. Jarvis
+  guarda el foco por panel y conserva identidad y contenido. El modelo
+  consulta la distribución con `dashboard_read` y cada mutación con
+  `dashboard` exige aprobación nueva y revisión exacta. El IPC firmado
+  conserva el aislamiento por chat y ejecución.
+  [Alcance y evidencia REA](PHASE_A_PRODUCT_COORDINATION.md#pestañas-y-distribución-del-panel)
+- **Validación de `dashboard`**. CI de `3e7125e69ed50888e97636dca5963970efc9cce0`
+  aprobada. Python registró 4.468 aprobados y 48 omitidos en Ubuntu y
+  4.515 aprobados y uno omitido en macOS. Swift registró 775 casos, una
+  omisión y cero fallos. Pasaron el bundle autocontenido y la instalación
+  aislada de wheel y sdist. Las pruebas sintéticas incluyen IPC firmado,
+  permisos, revisiones obsoletas, persistencia, aislamiento y renderizado
+  en dos anchos de inspector. A-61 sigue parcial para la equivalencia
+  productiva amplia de dashboards y widgets de plugins.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42680161456)
+- **Punto de reanudación**. `gateway`, punto 8. Contrastar con REA la
+  consulta de configuración y esquema y las operaciones revisadas de
+  reinicio, actualización y limpieza. Partir de los controles locales
+  existentes y comprobar el alcance y la autorización de cada efecto.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 

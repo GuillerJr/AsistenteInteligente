@@ -2321,7 +2321,7 @@
         },
         {
           "progress_id": "P-PRODUCT-COORDINATION",
-          "scope": "OC-38H. dashboard_read devuelve la estructura del panel nativo del chat; dashboard crea, ordena y enfoca pestañas y mueve o redimensiona widgets con revisión exacta. Las mutaciones del modelo requieren aprobación nueva y el dueño dispone de controles nativos firmados. La cualificación productiva de A-61 queda abierta."
+          "scope": "OC-38H. dashboard_read devuelve la estructura del panel nativo del chat. dashboard crea, ordena y enfoca pestañas y mueve o redimensiona widgets con revisión exacta. Las mutaciones del modelo requieren aprobación nueva y el dueño dispone de controles nativos firmados. CI exacta 3e7125e aprobada en Ubuntu y macOS (run 42680161456), con renderizado sintético Swift. La cualificación productiva amplia de A-61 queda abierta."
         }
       ],
       "acceptance": {
