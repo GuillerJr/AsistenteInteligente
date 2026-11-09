@@ -46,6 +46,7 @@ _MAX_TIMESTAMP = 253402214400.0  # Leaves room for next-date arithmetic in year 
 CONTINUATION_MIN_DELAY = 2
 CONTINUATION_MAX_DELAY = 7 * 24 * 60 * 60
 PRIVATE_CONTINUATION_TITLE = "Continuación privada"
+PRIVATE_CONTINUATION_PROMPT = "Prompt del chat de origen"
 _SCHEMA_V1 = """
 CREATE TABLE schedules (
  schedule_id TEXT PRIMARY KEY, title TEXT NOT NULL, prompt TEXT NOT NULL,
@@ -865,7 +866,7 @@ class ScheduleStore:
                         record.schedule_id,
                         record.revision,
                         PRIVATE_CONTINUATION_TITLE if private else record.title,
-                        "Prompt del chat de origen" if private else record.prompt,
+                        PRIVATE_CONTINUATION_PROMPT if private else record.prompt,
                         record.agent_id,
                         record.workspace_id,
                         scheduled_at,
@@ -1261,6 +1262,13 @@ class Scheduler:
                     error_code="scheduler_cancelled_before_dispatch",
                 )
 
+    def _request_cancel(self, occurrence_id: str) -> asyncio.Task | None:
+        task = self._occurrence_tasks.get(occurrence_id)
+        if task is not None and occurrence_id not in self._cancel_requested:
+            self._cancel_requested.add(occurrence_id)
+            task.cancel()
+        return task
+
     async def cancel_occurrence(self, occurrence_id: str) -> JobOccurrence:
         receipt = self.store.occurrence(occurrence_id)
         if receipt.status not in _ACTIVE:
@@ -1270,11 +1278,9 @@ class Scheduler:
                 occurrence_id, "cancelled", "known",
                 error_code="scheduler_cancelled_before_dispatch",
             )
-        task = self._occurrence_tasks.get(occurrence_id)
+        task = self._request_cancel(occurrence_id)
         if task is None:
             raise SchedulerError("scheduler_occurrence_unowned")
-        self._cancel_requested.add(occurrence_id)
-        task.cancel()
         _, pending = await asyncio.wait((task,), timeout=self.close_timeout)
         if pending:
             raise SchedulerError("scheduler_cleanup_incomplete")

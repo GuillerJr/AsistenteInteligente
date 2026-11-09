@@ -229,6 +229,57 @@ async def test_sharing_the_chat_invalidates_the_pending_continuation(product_con
     assert [call["message"] for call in peer.calls] == [_ORIGIN]
 
 
+@pytest.mark.parametrize("operation", ["pause", "remove"])
+async def test_revoking_a_waiting_continuation_frees_scheduler_without_cancelling_chat(
+    product_connection, monkeypatch, operation,
+):
+    service, client, peer, *_ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    clock = Clock(service)
+    await start_scheduler(client)
+    schedule = await _create(client, peer, ref)
+    later_prompt = "Otra tarea sintética del planificador"
+    later = (await client.call("schedules.create", {
+        "title": "Tarea posterior", "prompt": later_prompt, "agent_id": "jarvis",
+        "enabled": True, "spec": {"kind": "once", "at": clock.now + 10},
+    }))["schedule"]
+    foreground = (await client.call("runs.start", {**ref, "message": "hold"}))["run_id"]
+    await asyncio.wait_for(peer.hold_entered.wait(), timeout=5)
+    waiting = asyncio.Event()
+    await_receipt = service._await_run_receipt
+
+    async def observe_wait(source, handle):
+        if handle.run_id == foreground:
+            waiting.set()
+        return await await_receipt(source, handle)
+
+    monkeypatch.setattr(service, "_await_run_receipt", observe_wait)
+    clock.advance()
+    await asyncio.wait_for(waiting.wait(), timeout=5)
+    [claimed] = await _history(client, schedule, 1, final=False)
+    assert claimed["status"] == "running" and claimed["run_id"] is None
+
+    revision = {"schedule_id": schedule["schedule_id"], "expected_revision": schedule["revision"]}
+    if operation == "pause":
+        paused = (await client.call("schedules.update", {**revision, "enabled": False}))["schedule"]
+        assert not paused["enabled"]
+    else:
+        assert (await client.call("schedules.remove", revision))["removed"]
+    [cancelled] = await _history(client, schedule, 1)
+    assert cancelled["occurrence_id"] == claimed["occurrence_id"]
+    assert cancelled["status"] == "cancelled" and cancelled["run_id"] is None
+
+    clock.advance()
+    [next_job] = await _history(client, later, 1)
+    assert next_job["status"] == "completed" and next_job["outcome"] == "known"
+    active = (await client.call("runs.get", {**ref, "run_id": foreground}))["run"]
+    assert active["status"] == "running" and not peer.hold_release.is_set()
+    assert [call["message"] for call in peer.calls] == [_ORIGIN, "hold", later_prompt]
+    peer.hold_release.set()
+    assert (await settle(client, ref, foreground))["status"] == "completed"
+
+
 async def test_other_signed_owner_cannot_view_or_consume_continuation(
     product_connection, monkeypatch,
 ):

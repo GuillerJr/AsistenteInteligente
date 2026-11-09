@@ -70,8 +70,10 @@ Jarvis ofrece `automations` en un turno del dueño firmado, dentro de su chat
 privado persistente y con el programador activo bajo su identidad. El dueño
 revisa el título, el prompt y la demora de `schedule_continuation`, entre
 dos segundos y siete días. La tarea conserva el chat, agente y carpeta
-de origen. El planificador espera el cierre de un turno que ya ocupa ese
-chat y vuelve a comprobar el destino antes de inferir. Otro cliente no
+de origen. El planificador espera el cierre conocido de un turno que ya
+ocupa ese chat y vuelve a comprobar el destino antes de inferir. Pausar
+o quitar la continuación mientras espera libera el planificador y conserva
+el turno anterior. Otro cliente no
 puede ver la definición, modificarla ni consumir su vencimiento. Los
 recibos de ocurrencia conservan el resultado y usan etiquetas genéricas
 para evitar duplicar el prompt privado fuera de la definición y el chat.

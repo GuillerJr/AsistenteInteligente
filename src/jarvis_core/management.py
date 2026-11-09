@@ -25,6 +25,7 @@ from jarvis_core.processes import (
 from jarvis_core.protocol import RpcError, authenticated_client
 from jarvis_core.runtime import current_dispatch_operation
 from jarvis_core.scheduler import (
+    PRIVATE_CONTINUATION_PROMPT,
     PRIVATE_CONTINUATION_TITLE,
     DispatchResult,
     Scheduler,
@@ -251,13 +252,15 @@ class ManagementAPI:
 
     def _check_schedule_owner(self, schedule_id):
         try:
-            target = self.schedule_store.get(schedule_id).spec.continuation
+            schedule = self.schedule_store.get(schedule_id)
         except SchedulerError as error:
             if error.code != "scheduler_not_found":
                 raise
             return
+        target = schedule.spec.continuation
         if target is not None and target.owner_id != authenticated_client.get():
             raise SchedulerError("scheduler_not_found")
+        return schedule
 
     async def create_schedule(self, value):
         params(
@@ -326,21 +329,28 @@ class ManagementAPI:
                 handle = self._handles.get(occurrence.run_id)
                 if handle is not None:
                     handle.cancel()
+                elif occurrence.run_id is None:
+                    # This may be a continuation waiting for the foreground
+                    # chat to settle. Cancel only the scheduler-owned waiter.
+                    self.scheduler._request_cancel(occurrence.occurrence_id)
         if self.scheduler.running:
             self.scheduler.wake()
 
     async def schedule_history(self, value):
         params(value, {"schedule_id"}, {"schedule_id"})
-        self._check_schedule_owner(value["schedule_id"])
+        schedule = self._check_schedule_owner(value["schedule_id"])
         owner = authenticated_client.get()
         rows = []
         for row in self.schedule_store.history(**value):
             ref = self.store.session_for_run(row.run_id) if row.run_id else None
             detail = {**asdict(row), "session_id": None, "temporary": False}
+            private = (schedule.spec.continuation is not None if schedule is not None else
+                       (row.title, row.prompt) == (PRIVATE_CONTINUATION_TITLE,
+                                                  PRIVATE_CONTINUATION_PROMPT))
             if ref is not None:
                 if owner is not None and self.product.enabled and self.product.can_read(owner, ref):
                     detail["session_id"] = ref.session_id
-                elif row.title == PRIVATE_CONTINUATION_TITLE:
+                elif private:
                     detail["run_id"] = None
                 else:
                     detail["session_id"] = ref.session_id
@@ -449,7 +459,10 @@ class ManagementAPI:
                 if (self._refs.get(run_id) == ref
                         and not self._parallel_background(run_id, target.owner_id)):
                     receipt = await self._await_run_receipt(ref, handle)
-                    if receipt is None or not receipt["cleanup_confirmed"]:
+                    if (receipt is None or not receipt["cleanup_confirmed"]
+                            or receipt["outcome"] != "known"
+                            or any(item["effect_status"] != "known"
+                                   for item in receipt["action_receipts"])):
                         raise SchedulerError("scheduled_continuation_unavailable")
             self._assert_continuation_target(occurrence, target, ref)
             self.client_authority.lookup(target.owner_id, scope="owner")
