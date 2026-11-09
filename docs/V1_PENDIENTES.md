@@ -13,6 +13,13 @@ El [incremento de dashboard](rebuild/PHASE_A_PRODUCT_COORDINATION.md#pestañas-y
 añade pestañas y disposición de widgets a los paneles nativos del chat.
 La equivalencia productiva de A-61 sigue pendiente.
 
+El [incremento de gateway](rebuild/PHASE_A_REMOTE_NODES.md#consultas-y-mantenimiento-del-gateway)
+añade consultas públicas por ruta, reinicio aprobado del listener TLS y
+limpieza aprobada de sus recursos de red retenidos. La actualización local
+usa mantenimiento firmado del dueño. La actualización iniciada por el
+modelo o desde una fuente remota y la retirada de copias de rollback
+siguen pendientes.
+
 El [incremento de acceso remoto y nodos](rebuild/PHASE_A_REMOTE_NODES.md)
 añade las seis capacidades de base antes ausentes. Queda cualificar los
 casos físicos de red, superficies y dispositivos y las variantes fuera del

@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 84 lotes REA con 351 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 86 lotes REA con 357 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -132,6 +132,10 @@
         {
           "progress_id": "P-CORE-SERVICE",
           "scope": "Contrato propio finito y cualificación nativa acotada en PHASE_A_CORE_CLOSEOUT.md; no cierra la familia completa."
+        },
+        {
+          "progress_id": "P-CORE-SERVICE",
+          "scope": "OC-38I. gateway_config conserva la consulta por sección y añade lectura pública y consulta del esquema por ruta. El contrato acotado no cierra la familia API."
         }
       ],
       "acceptance": {
@@ -146,7 +150,16 @@
         "E007",
         "E008"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_analysis": [
+        {
+          "batch_id": "OC-38I",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_7816c01d4d6f02b144aba8453f72e9c73fcaf5f83d044f2491f82a4ba0e8a74b",
+          "summary_evidence_id": "ev_2b1f0283da39bc74d8fa5dcd10c1e8bf46ddcdb58598d07851b44f41e01537f8",
+          "scope": "Selección estática de la proyección de configuración y el lookup del esquema, con identidad de la llamada."
+        }
+      ]
     },
     {
       "id": "A-03",
@@ -198,6 +211,10 @@
         {
           "progress_id": "P-REMOTE-NODES",
           "scope": "Gateway optativo TLS 1.3 para nodos, huella SHA-256, IPv4/CIDR explícito y Bonjour. Falta acreditar dos Macs físicos y TCC de red local."
+        },
+        {
+          "progress_id": "P-REMOTE-NODES",
+          "scope": "OC-38J. Reinicio del listener TLS y cierre de recursos de red retenidos por un listener detenido, con aprobación nueva del dueño y generación exacta. La prueba entre dos Macs físicos queda abierta."
         }
       ],
       "acceptance": {
@@ -212,7 +229,16 @@
         "E007",
         "E008"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_analysis": [
+        {
+          "batch_id": "OC-38J",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_d46ca7d36b2586aef869fb94ca2cc1ff929b76699ea2ae0b3b5ee4eaa9ea5292",
+          "summary_evidence_id": "ev_3e9ddf4d6526b9510a344285b017a882844ad85457c1ee3ca2ca2470ae94aa3e",
+          "scope": "Selección estática de los contratos de solicitud, admisión y custodia de las operaciones del gateway."
+        }
+      ]
     },
     {
       "id": "A-05",
@@ -2667,6 +2693,10 @@
         {
           "progress_id": "P-RECOVERY",
           "scope": "Base de respaldo/restauración y seis bloques propios implementados. Matriz nativa finita y recorridos autorizados/delegados de los puntos 1 y 2 acreditados en PHASE_A_RECOVERY_NATIVE_CLOSEOUT.md, sin confundir decisiones sintéticas IPC con GUI. La continuación amplía activación/copia de memoria y rutas conservadas; cualificación final del incremento en PHASE_A_RECONCILIATION_CLOSEOUT.md. Distribución y cierre global de la familia siguen pendientes; ver P-RECOVERY.remaining."
+        },
+        {
+          "progress_id": "P-RECOVERY",
+          "scope": "OC-38J. gateway.update.review y gateway.update.apply integran la actualización local firmada con artefacto seleccionado, respaldo verificado, revisión y corte de mantenimiento. La actualización iniciada por el modelo, la actualización remota firmada y la retirada de rollback quedan abiertas."
         }
       ],
       "acceptance": {
@@ -2683,7 +2713,16 @@
         "E013",
         "E014"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_analysis": [
+        {
+          "batch_id": "OC-38J",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_d46ca7d36b2586aef869fb94ca2cc1ff929b76699ea2ae0b3b5ee4eaa9ea5292",
+          "summary_evidence_id": "ev_3e9ddf4d6526b9510a344285b017a882844ad85457c1ee3ca2ca2470ae94aa3e",
+          "scope": "Selección estática de la admisión de actualización y la entrada de limpieza de copias de recuperación de la referencia."
+        }
+      ]
     },
     {
       "id": "A-72",
@@ -16020,8 +16059,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 84,
-      "unique_typescript_paths_in_completed_batches": 349,
+      "static_batches": 86,
+      "unique_typescript_paths_in_completed_batches": 355,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16109,10 +16148,12 @@
         "OC-38E",
         "OC-38F",
         "OC-38G",
-        "OC-38H"
+        "OC-38H",
+        "OC-38I",
+        "OC-38J"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 351,
+      "unique_ts_js_paths_in_completed_batches": 357,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

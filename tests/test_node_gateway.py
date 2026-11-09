@@ -179,6 +179,17 @@ class Peer:
         pass
 
 
+async def _gateway_review(rpc, action, arguments=None):
+    return await rpc.call("gateway.review", {"action": action, "arguments": arguments or {}})
+
+
+async def _gateway_decision(rpc, review, approve=True):
+    return await rpc.call("gateway.decide", {
+        "review_id": review["review_id"], "review_digest": review["review_digest"],
+        "approve": approve,
+    })
+
+
 async def test_signed_owner_start_pair_and_revoke_over_tls_while_local_chat_stays_available():
     async def decision(rpc, prefix, action, arguments, *, approve=True):
         review = await rpc.call(prefix + ".review", {"action": action, "arguments": arguments})
@@ -243,6 +254,23 @@ async def test_signed_owner_start_pair_and_revoke_over_tls_while_local_chat_stay
                 }))["accepted"]
                 stored = await rpc.call("nodes.work.get", {"work_id": work["work_id"]})
                 assert stored["result"] == receipt and stored["effect"] == "reported_unverified"
+
+                stale = await _gateway_review(rpc, "restart")
+                denied = await _gateway_decision(rpc, await _gateway_review(rpc, "restart"), False)
+                assert not denied["approved"] and denied["endpoint"] == active["endpoint"]
+                challenge = await remote.call("node.challenge", {"public_key": node.public_key})
+                restarted = await _gateway_decision(rpc, await _gateway_review(rpc, "restart"))
+                assert restarted["approved"] and restarted["endpoint"] == active["endpoint"]
+                assert challenge["nonce"] not in service.device_management.store._challenges
+                with pytest.raises(RpcError, match="gateway_review_stale"):
+                    await _gateway_decision(rpc, stale)
+                assert (await rpc.call("nodes.describe", {
+                    "node_id": node.client_id,
+                }))["presence"] == "offline"
+                assert (await device.request("presence", {
+                    "capabilities": commands, "status": "ready",
+                }))["presence"] == "online"
+
                 stopped, _ = await decision(rpc, "gateway", "stop", {})
                 assert not stopped["running"]
                 assert (await rpc.call("nodes.describe", {
@@ -260,5 +288,108 @@ async def test_signed_owner_start_pair_and_revoke_over_tls_while_local_chat_stay
                 stopped, _ = await decision(rpc, "gateway", "stop", {})
                 assert not stopped["running"]
                 assert (await rpc.call("service.local_status"))["profile_id"]
+        finally:
+            await service.aclose()
+
+
+async def test_signed_gateway_cleanup_can_release_only_retained_transport_custody():
+    class FailingAdvertisement:
+        close_calls = 0
+
+        def __init__(self, *_):
+            pass
+
+        async def start(self):
+            pass
+
+        async def aclose(self):
+            self.close_calls += 1
+            if self.close_calls < 3:
+                raise OSError("synthetic close failure")
+
+    with tempfile.TemporaryDirectory(prefix="jgc-") as root:
+        profile = Path(root).resolve() / "p"
+        profile.mkdir(mode=0o700)
+        owner = ClientIdentity.generate()
+        service = JarvisService(profile, Peer(), bootstrap_public_key=owner.public_key)
+        device = service.device_management
+        device.gateway._advertise_with = FailingAdvertisement
+        await service.start()
+        try:
+            async with LocalRpcClient(profile, identity=owner) as rpc:
+                maintenance_status = "gateway.maintenance.status"
+                assert (await rpc.call(maintenance_status))["cleanup_available"] is False
+                active = await _gateway_decision(rpc, await _gateway_review(
+                    rpc, "start", SPEC | {"advertise": True}))
+                assert active["running"]
+                with pytest.raises(RpcError, match="gateway_cleanup_unavailable"):
+                    await _gateway_review(rpc, "cleanup")
+                token = device.restart_generation(owner.client_id)
+                assert token is not None
+
+                with pytest.raises(NodeGatewayError, match="gateway_cleanup_incomplete") as error:
+                    await device.restart_for_model(owner.client_id, token, lambda: None)
+                assert error.value.effect_status == "unknown"
+                assert await rpc.call(maintenance_status) == {
+                    "running": False, "endpoint": None, "cleanup_available": True,
+                }
+                with pytest.raises(RpcError, match="gateway_cleanup_review_required"):
+                    await _gateway_review(rpc, "stop")
+                assert device.restart_generation(owner.client_id) is None
+                stale = await _gateway_review(rpc, "cleanup")
+                denied = await _gateway_decision(rpc, await _gateway_review(rpc, "cleanup"), False)
+                assert not denied["approved"] and device.gateway._advertiser.close_calls == 1
+
+                token = device.cleanup_generation(owner.client_id)
+                assert token is not None
+                with pytest.raises(NodeGatewayError, match="gateway_cleanup_incomplete") as error:
+                    await device.cleanup_for_model(owner.client_id, token, lambda: None)
+                assert error.value.effect_status == "unknown"
+                with pytest.raises(RpcError, match="gateway_review_stale"):
+                    await _gateway_decision(rpc, stale)
+                approved = await _gateway_decision(rpc, await _gateway_review(rpc, "cleanup"))
+                assert approved == {"approved": True, "running": False, "endpoint": None}
+                assert not device.gateway.blocks_maintenance
+                assert (await rpc.call(maintenance_status))["cleanup_available"] is False
+        finally:
+            await service.aclose()
+
+
+async def test_gateway_restart_revalidates_authority_after_confirmed_close_before_reopen():
+    events = []
+
+    class RevokingAdvertisement:
+        def __init__(self, *_):
+            pass
+
+        async def start(self):
+            events.append("opened")
+
+        async def aclose(self):
+            events.append("closed")
+
+    def authority():
+        if events[-1] == "closed":
+            raise NodeGatewayError("synthetic_authority_revoked")
+
+    with tempfile.TemporaryDirectory(prefix="jgr-") as root:
+        profile = Path(root).resolve() / "p"
+        profile.mkdir(mode=0o700)
+        owner = ClientIdentity.generate()
+        service = JarvisService(profile, Peer(), bootstrap_public_key=owner.public_key)
+        device = service.device_management
+        device.gateway._advertise_with = RevokingAdvertisement
+        await service.start()
+        try:
+            async with LocalRpcClient(profile, identity=owner) as rpc:
+                await _gateway_decision(rpc, await _gateway_review(
+                    rpc, "start", SPEC | {"advertise": True}))
+                token = device.restart_generation(owner.client_id)
+                with pytest.raises(NodeGatewayError, match="synthetic_authority_revoked") as error:
+                    await device.restart_for_model(owner.client_id, token, authority)
+                assert error.value.effect_status == "known"
+                assert events == ["opened", "closed"]
+                assert await rpc.call("gateway.status") == {"running": False, "endpoint": None}
+                assert not device.gateway.blocks_maintenance
         finally:
             await service.aclose()

@@ -8675,6 +8675,82 @@
         }
       ],
       "semantic_unknowns": 1708
+    },
+    {
+      "id": "OC-38I",
+      "topic": "Configuración y autoridad del gateway",
+      "partition_sha256": "0305ddf9a88c8ff645afa03549864fa90faff10e279164c6996ab1a93ad8e949",
+      "parent_evidence_id": "ev_7816c01d4d6f02b144aba8453f72e9c73fcaf5f83d044f2491f82a4ba0e8a74b",
+      "summary_evidence_id": "ev_2b1f0283da39bc74d8fa5dcd10c1e8bf46ddcdb58598d07851b44f41e01537f8",
+      "source_paths": [
+        "src/agents/tools/gateway-caller-context.ts",
+        "src/agents/tools/gateway-tool.ts",
+        "src/gateway/server-methods/config.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
+      "execution_observed": false,
+      "coverage": "3 fuentes TS inertes, 77047 bytes, 0 fallos de análisis, 8067 nodos AST y 221 hallazgos sin truncamiento. La selección abarca la herramienta, la identidad del solicitante y los handlers de configuración. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/gateway-caller-context.ts",
+          "bytes": 30417,
+          "sha256": "915ba9d5253fe4776346204c3d1700f33eb749f81da53d479d7bc8cf7e516328"
+        },
+        {
+          "path": "src/agents/tools/gateway-tool.ts",
+          "bytes": 11630,
+          "sha256": "a31470f2094471caa459973f25a2e1e0efc00624a14fd87d3fed0e0d751ffd4d"
+        },
+        {
+          "path": "src/gateway/server-methods/config.ts",
+          "bytes": 35000,
+          "sha256": "9e2f038f7a3a08ea1267cc58fff938dd8cfabcbf66f629c85dbef4d1fd9bf6a4"
+        }
+      ],
+      "semantic_unknowns": 1559
+    },
+    {
+      "id": "OC-38J",
+      "topic": "Reinicio, actualización y limpieza bajo custodia del gateway",
+      "partition_sha256": "a51a7f0072543e0539443091684d54da58e3ff053d5dcd0c6e29af20308f4374",
+      "parent_evidence_id": "ev_d46ca7d36b2586aef869fb94ca2cc1ff929b76699ea2ae0b3b5ee4eaa9ea5292",
+      "summary_evidence_id": "ev_3e9ddf4d6526b9510a344285b017a882844ad85457c1ee3ca2ca2470ae94aa3e",
+      "source_paths": [
+        "src/gateway/server-methods/restart-request.ts",
+        "src/gateway/server-methods/restart.ts",
+        "src/gateway/server-methods/update-cleanup.ts",
+        "src/gateway/server-methods/update.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
+      "execution_observed": false,
+      "coverage": "4 fuentes TS inertes, 43215 bytes, 0 fallos de análisis, 4343 nodos AST y 186 hallazgos sin truncamiento. La selección abarca la solicitud de reinicio y la entrada de actualización y limpieza. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/gateway/server-methods/restart-request.ts",
+          "bytes": 4160,
+          "sha256": "98625b5ae52229b38222986f555b910fb2081844caaa0b85457866df8d9f35f2"
+        },
+        {
+          "path": "src/gateway/server-methods/restart.ts",
+          "bytes": 7711,
+          "sha256": "22e59ac8fa593b03638d3442ea9c511d7c4d7f75665183b036c333e1e12ba77d"
+        },
+        {
+          "path": "src/gateway/server-methods/update-cleanup.ts",
+          "bytes": 977,
+          "sha256": "20fe812effb3b7cfd9d1d87e970afcdf12ac7a074735c3382a2a26b1ced20750"
+        },
+        {
+          "path": "src/gateway/server-methods/update.ts",
+          "bytes": 30367,
+          "sha256": "c2492885e7fbba2365b94add5f11242ba98d01745d162e61b46d64721349ac99"
+        }
+      ],
+      "semantic_unknowns": 803
     }
   ],
   "remaining_parts": [
@@ -8701,9 +8777,11 @@
         "OC-21B",
         "OC-22B1",
         "OC-28A",
-        "OC-28B"
+        "OC-28B",
+        "OC-38I",
+        "OC-38J"
       ],
-      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open."
+      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos."
     },
     {
       "id": "SCOPE-03",
@@ -8820,7 +8898,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 351,
+  "rea_parsed_unique_source_files": 357,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -9004,6 +9082,7 @@
     "src/agents/tools/cron-tool.ts",
     "src/agents/tools/dashboard-tool.ts",
     "src/agents/tools/decision-tool.ts",
+    "src/agents/tools/gateway-caller-context.ts",
     "src/agents/tools/gateway-tool.ts",
     "src/agents/tools/goal-tools.ts",
     "src/agents/tools/image-generate-tool.ts",
@@ -9087,6 +9166,7 @@
     "src/gateway/server-methods/canvas.ts",
     "src/gateway/server-methods/channels.ts",
     "src/gateway/server-methods/chat.ts",
+    "src/gateway/server-methods/config.ts",
     "src/gateway/server-methods/cron-wake.ts",
     "src/gateway/server-methods/health.ts",
     "src/gateway/server-methods/nodes.invoke-authority.ts",
@@ -9095,9 +9175,13 @@
     "src/gateway/server-methods/projects-session-store.ts",
     "src/gateway/server-methods/projects.ts",
     "src/gateway/server-methods/question.ts",
+    "src/gateway/server-methods/restart-request.ts",
+    "src/gateway/server-methods/restart.ts",
     "src/gateway/server-methods/session-create-project.ts",
     "src/gateway/server-methods/sessions-rewind.ts",
     "src/gateway/server-methods/terminal.ts",
+    "src/gateway/server-methods/update-cleanup.ts",
+    "src/gateway/server-methods/update.ts",
     "src/gateway/server-methods/worktrees.ts",
     "src/gateway/server-shutdown.ts",
     "src/gateway/server-tailscale.ts",

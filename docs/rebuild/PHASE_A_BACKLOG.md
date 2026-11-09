@@ -295,10 +295,13 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   en dos anchos de inspector. A-61 sigue parcial para la equivalencia
   productiva amplia de dashboards y widgets de plugins.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42680161456)
-- **Punto de reanudación**. `gateway`, punto 8. Contrastar con REA la
-  consulta de configuración y esquema y las operaciones revisadas de
-  reinicio, actualización y limpieza. Partir de los controles locales
-  existentes y comprobar el alcance y la autorización de cada efecto.
+- **Activo**. `gateway`, punto 8. OpenClaw `1e3ff30`, selecciones
+  estáticas REA OC-38I y OC-38J. Añadir consulta pública por ruta y
+  consulta de esquema. Revisar el reinicio del listener local, la
+  actualización desde un artefacto preparado por el dueño y la limpieza
+  de recursos de mantenimiento bajo custodia comprobada. Aceptación:
+  comprobar el destino, la vigencia y la aprobación antes de cada efecto,
+  conservar los recibos y excluir credenciales y datos privados.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 

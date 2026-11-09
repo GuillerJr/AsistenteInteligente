@@ -1,15 +1,19 @@
 """Real service/cut/authority release integration with synthetic local artifacts."""
 
 import asyncio
+import json
+import tempfile
+from pathlib import Path
 
 import pytest
 from test_local_release_update import artifact
 from test_maintenance_integration import allow_synthetic_owner, finish, new_backup
 
 from jarvis_core import release_maintenance as module
+from jarvis_core.client_identity import ClientIdentity
 from jarvis_core.local_release_launch import resolve_launch
 from jarvis_core.local_release_update import ReleaseError
-from jarvis_core.protocol import RpcError
+from jarvis_core.protocol import LocalRpcClient, RpcError
 from jarvis_core.service import JarvisService
 
 
@@ -118,6 +122,70 @@ async def test_host_install_update_rollback_durable_receipts_and_coherent_launch
     assert not service.provider.calls
     journal = coordinator.journal.document.read()["operations"]
     assert journal[-1]["receipt"] == back["receipt"]
+
+
+async def test_signed_gateway_update_requires_exact_owner_review_and_records_selected_release():
+    with tempfile.TemporaryDirectory(prefix="jgu-") as directory:
+        parent = Path(directory).resolve()
+        profile, target = parent / "p", parent / "install"
+        profile.mkdir(mode=0o700)
+        target.mkdir(mode=0o700)
+        owner = ClientIdentity.generate()
+        service = JarvisService(profile, _OwnPeer(), bootstrap_public_key=owner.public_key)
+        coordinator = service.maintenance_coordinator
+        try:
+            service.store.create_session("Fixture de actualización del gateway")
+            await service.start()
+            identity = await verification(coordinator, parent)
+            review_args = {"artifact_path": str(source(parent, "v1")),
+                           "install_root": str(target), "verification_id": identity}
+            async with LocalRpcClient(profile, identity=owner) as rpc:
+                for allow in (False, True):
+                    job = await rpc.call("gateway.update.review", review_args)
+                    checked = await finish(coordinator, job["operation_id"])
+                    assert checked["phase"] == "complete", checked
+                    review = checked["result"]["review"]
+                    ticket = {key: review[key] for key in ("review_id", "review_digest")}
+                    assert review["metadata"]["source_profile_and_recovery_copy_match"]
+                    assert not list(target.iterdir())
+                    with pytest.raises(RpcError, match="revisión cambió"):
+                        await rpc.call("gateway.update.apply", {
+                            **ticket, "review_digest": "0" * 64,
+                        })
+                    operation = await rpc.call("gateway.update.apply", ticket)
+                    assert operation["phase"] == "awaiting_owner"
+                    async with asyncio.timeout(3):
+                        while not (cards := (await rpc.call("maintenance.pending"))["pending"]):
+                            await asyncio.sleep(0.001)
+                    [card] = cards
+                    assert card["purpose"] == "release.update.apply"
+                    assert json.loads(card["arguments_json"]) == {
+                        **ticket, "review": review["metadata"],
+                    }
+                    assert not list(target.iterdir())
+                    assert await rpc.call("maintenance.decide", {
+                        "approval_id": card["approval_id"], "digest": card["digest"],
+                        "allow": allow, **card["scope"],
+                    }) == {"accepted": True}
+                    await finish(coordinator, operation["operation_id"])
+                    result = await rpc.call("maintenance.status", {
+                        "operation_id": operation["operation_id"],
+                    })
+                    if not allow:
+                        assert result["phase"] == "denied" and not list(target.iterdir())
+                        continue
+                    assert result["phase"] == "complete" and result["receipt_durable"], result
+                    assert result["receipt"]["effect_status"] == "current_selected"
+                    assert result["result"]["release"]["launch_performed"] is False
+                    current = json.loads((target / "CURRENT").read_bytes())
+                    assert current["release_key"] == "v1"
+                    assert current["operation_id"] == operation["operation_id"]
+                    [record] = [row for row in coordinator.journal.document.read()["operations"]
+                                if row["operation_id"] == operation["operation_id"]]
+                    assert record["receipt"] == result["receipt"]
+            assert not service.provider.calls
+        finally:
+            await service.aclose()
 
 
 @pytest.mark.parametrize("decision", ["deny", "cancel", "revoke"])

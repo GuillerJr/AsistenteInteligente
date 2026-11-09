@@ -1,4 +1,5 @@
 import DesktopCore
+import Foundation
 import SwiftUI
 
 struct ApprovalListView: View {
@@ -33,8 +34,11 @@ private struct ApprovalCard: View {
             VStack(alignment: .leading, spacing: 10) {
                 Label("Tu aprobación es necesaria", systemImage: "hand.raised")
                     .font(.headline)
-                Text(waitsForTelegram ? "Intercambio en Telegram" : (sequence?.title ?? operation.toolName))
+                Text(waitsForTelegram ? "Intercambio en Telegram" : (sequence?.title ?? gatewayReview?.title ?? operation.toolName))
                     .font(.callout.weight(.semibold))
+                if let gatewayReview {
+                    Text(gatewayReview.detail).font(.caption).foregroundStyle(.secondary)
+                }
                 if let requester = operation.requesterClientID {
                     Text("Cliente solicitante: \(requester.prefix(12))…")
                         .font(.caption.monospaced()).foregroundStyle(.secondary)
@@ -97,6 +101,21 @@ private struct ApprovalCard: View {
             .padding(14).background(.quaternary, in: .rect(cornerRadius: 12))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("jarvis.approval.\(operation.id)")
+        }
+    }
+
+    private var gatewayReview: (title: String, detail: String)? {
+        guard operation.toolName == "gateway",
+              let arguments = try? JSONDecoder().decode(RPCValue.self, from: Data(operation.argumentsJSON.utf8))
+        else { return nil }
+        switch arguments["action"].string {
+        case "restart":
+            return ("Reiniciar acceso remoto de este perfil",
+                    "Interrumpirá las conexiones de nodos y volverá a abrir el mismo destino.")
+        case "cleanup":
+            return ("Limpiar acceso remoto de este perfil",
+                    "Intentará cerrar el recurso de red retenido. El acceso seguirá apagado.")
+        default: return nil
         }
     }
 

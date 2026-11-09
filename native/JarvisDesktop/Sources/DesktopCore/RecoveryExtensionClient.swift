@@ -42,7 +42,7 @@ public final class RecoveryExtensionClient: Sendable {
     }
     public func release(artifact: String, installation: String, verificationID: String) async throws -> MaintenanceOperation {
         guard MaintenanceValidation.path(artifact), MaintenanceValidation.path(installation), ManagementValidation.identifier(verificationID) else { throw RPCFailure.configuration }
-        return try await read("maintenance.release.review", kind: "release.review", ["artifact_path": .string(artifact), "install_root": .string(installation), "verification_id": .string(verificationID)])
+        return try await read("gateway.update.review", kind: "release.review", ["artifact_path": .string(artifact), "install_root": .string(installation), "verification_id": .string(verificationID)])
     }
     public func rollback(installation: String, verificationID: String) async throws -> MaintenanceOperation {
         guard MaintenanceValidation.path(installation), ManagementValidation.identifier(verificationID) else { throw RPCFailure.configuration }
@@ -60,7 +60,11 @@ public final class RecoveryExtensionClient: Sendable {
     }
     public func submit(_ review: RecoveryExtensionReview, now: Date = Date()) async throws -> MaintenanceOperation {
         guard review.expiresAt > now else { throw RPCFailure.configuration }; try runtime.check()
-        let method = review.kind.hasPrefix("release.") ? "maintenance." + review.kind.replacingOccurrences(of: "update.", with: "") : review.kind
+        let method = switch review.kind {
+        case "release.update.apply": "gateway.update.apply"
+        case "release.rollback.apply": "maintenance.release.rollback.apply"
+        default: review.kind
+        }
         let value = try await MaintenanceOperation(request(method, review.params)); try runtime.check()
         try review.validateResult(value); return value
     }

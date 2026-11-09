@@ -39,9 +39,10 @@ PRIVATE_NETWORKS = tuple(map(ipaddress.IPv4Network, (
 
 
 class NodeGatewayError(ValueError):
-    def __init__(self, code):
+    def __init__(self, code, *, effect_status="known"):
         super().__init__(code)
         self.code = code
+        self.effect_status = effect_status
 
 
 def _ipv4(value):
@@ -126,7 +127,8 @@ def _server_identity(directory):
             with path.open("w", encoding="ascii") as stream:
                 stream.write(row["certificate"] + row["private_key"])
             context.load_cert_chain(path)
-        return context, certificate.fingerprint(hashes.SHA256()).hex()
+        return (context, certificate.fingerprint(hashes.SHA256()).hex(),
+                certificate.not_valid_before_utc, certificate.not_valid_after_utc)
     except (OSError, UnicodeError, ValueError) as error:
         if isinstance(error, NodeGatewayError):
             raise
@@ -163,7 +165,7 @@ class NodeGateway:
         self.directory, self.dispatch = directory, dispatch
         self._limit, self._advertise_with = max_connections, advertise_with
         self._lock = asyncio.Lock()
-        self._socket = self._acceptor = self._advertiser = self._endpoint = None
+        self._socket = self._acceptor = self._advertiser = self._endpoint = self._identity = None
         self._children: dict[asyncio.Task, socket.socket] = {}
 
     def status(self):
@@ -176,34 +178,67 @@ class NodeGateway:
                 or self._acceptor is not None or bool(self._children))
 
     async def start(self, spec, *, assert_current=lambda: None):
-        address, port, peers, advertise = listener_spec(spec)
+        listener = listener_spec(spec)
         async with self._lock:
             if self.blocks_maintenance:
                 raise NodeGatewayError("gateway_already_running_or_closing")
             assert_current()
-            context, fingerprint = _server_identity(self.directory)
+            identity = _server_identity(self.directory)
+            return await self._open(listener, identity, assert_current)
+
+    async def restart(self, endpoint, *, before_close, before_open, assert_current):
+        async with self._lock:
+            if self._endpoint is None or self._endpoint != endpoint or self._identity is None:
+                raise NodeGatewayError("gateway_review_stale")
+            spec = listener_spec({
+                "address": endpoint["address"], "port": endpoint["port"],
+                "peers": endpoint["peers"], "advertise": endpoint["advertised"],
+            })
+            # Preserve the actual bound port and the admitted in-memory TLS identity.
+            # Restart cannot regenerate credentials or reread a replacement key file.
+            identity = self._identity
+            self._assert_identity_current(identity)
+            before_close()
+            await self._stop()
+            before_open()
+            return await self._open(spec, identity, assert_current)
+
+    @staticmethod
+    def _assert_identity_current(identity):
+        _context, _fingerprint, not_before, not_after = identity
+        if not not_before <= datetime.now(UTC) < not_after:
+            raise NodeGatewayError("gateway_certificate_expired")
+
+    async def _open(self, spec, identity, assert_current):
+        address, port, peers, advertise = spec
+        context, fingerprint, *_ = identity
+        assert_current()
+        self._assert_identity_current(identity)
+        try:
             listener = self._socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            try:
-                listener.setblocking(False)
-                listener.bind((address, port))
-                listener.listen(self._limit)
-                port = listener.getsockname()[1]
-                if advertise:
-                    self._advertiser = self._advertise_with(address, port, fingerprint)
-                    async with asyncio.timeout(5):
-                        await self._advertiser.start()
-                assert_current()
-                self._endpoint = {
-                    "address": address, "port": port, "peers": str(peers), "advertised": advertise,
-                    "certificate_sha256": fingerprint, "protocol": PROTOCOL,
-                }
-                self._acceptor = asyncio.create_task(self._accept(context, peers, listener))
-            except BaseException as error:
-                await self._stop()
-                if isinstance(error, (OSError, TimeoutError)):
-                    raise NodeGatewayError("gateway_listener_unavailable") from None
-                raise
-            return self.status()
+            # Closing an accepted TCP connection can leave the bound address in TIME_WAIT.
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            listener.setblocking(False)
+            listener.bind((address, port))
+            listener.listen(self._limit)
+            port = listener.getsockname()[1]
+            if advertise:
+                self._advertiser = self._advertise_with(address, port, fingerprint)
+                async with asyncio.timeout(5):
+                    await self._advertiser.start()
+            assert_current()
+            self._identity = identity
+            self._endpoint = {
+                "address": address, "port": port, "peers": str(peers), "advertised": advertise,
+                "certificate_sha256": fingerprint, "protocol": PROTOCOL,
+            }
+            self._acceptor = asyncio.create_task(self._accept(context, peers, listener))
+        except BaseException as error:
+            await self._stop()
+            if isinstance(error, (OSError, TimeoutError)):
+                raise NodeGatewayError("gateway_listener_unavailable") from None
+            raise
+        return self.status()
 
     async def _accept(self, context, peers, listener):
         loop = asyncio.get_running_loop()
@@ -276,6 +311,7 @@ class NodeGateway:
 
     async def _stop(self):
         self._endpoint = None
+        self._identity = None
         if self._acceptor is not None:
             self._acceptor.cancel()
             await asyncio.gather(self._acceptor, return_exceptions=True)
@@ -292,7 +328,9 @@ class NodeGateway:
                 async with asyncio.timeout(5):
                     await self._advertiser.aclose()
             except (TimeoutError, OSError):
-                raise NodeGatewayError("gateway_cleanup_incomplete") from None
+                raise NodeGatewayError(
+                    "gateway_cleanup_incomplete", effect_status="unknown",
+                ) from None
             self._advertiser = None
 
     async def aclose(self):

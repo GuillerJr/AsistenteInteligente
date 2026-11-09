@@ -176,6 +176,8 @@ class ReleaseManagement:
 
     def release_handlers(self):
         return {
+            "gateway.update.review": self.release_review,
+            "gateway.update.apply": self.release_apply,
             "maintenance.release.inspect": self.release_inspect,
             "maintenance.release.review": self.release_review,
             "maintenance.release.apply": self.release_apply,

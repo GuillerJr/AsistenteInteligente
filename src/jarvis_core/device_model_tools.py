@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hmac
 import json
+import re
 from contextvars import copy_context
 
 from jarvis_core.client_identity import ClientIdentityError
@@ -20,7 +21,7 @@ from jarvis_core.device_node_contract import (
     label,
 )
 from jarvis_core.host_profile import HostProfileError
-from jarvis_core.node_gateway import LIMIT, PROTOCOL
+from jarvis_core.node_gateway import LIMIT, METHODS, PROTOCOL, NodeGatewayError
 from jarvis_core.private_json import PrivateJsonError
 from jarvis_core.runtime import ToolDefinition, ToolResult, current_dispatch_operation
 from jarvis_core.state import StateError
@@ -50,6 +51,52 @@ _GATEWAY_FIELDS = {
     "discovery": "Si el gateway está anunciando el servicio localmente.",
     "protocol": "Protocolo, autenticación y límite de tamaño de las tramas.",
 }
+_GATEWAY_PATH = re.compile(r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)?\Z")
+_GATEWAY_QUERY_ACTIONS = ("config.get", "config.schema.lookup")
+
+
+def _gateway_section(description, properties):
+    return {"description": description, "type": "object", "properties": properties,
+            "required": list(properties), "additionalProperties": False}
+
+
+_GATEWAY_SCHEMA = {
+    "listener": _gateway_section(_GATEWAY_FIELDS["listener"], {
+        "running": {"type": "boolean", "description": "Si el listener está activo."},
+        "scope": {"type": "string", "const": "private_ipv4",
+                  "description": "El listener se limita a redes IPv4 privadas."},
+    }),
+    "discovery": _gateway_section(_GATEWAY_FIELDS["discovery"], {
+        "advertised": {"type": "boolean", "description": "Si se anuncia el servicio por Bonjour."},
+    }),
+    "protocol": _gateway_section(_GATEWAY_FIELDS["protocol"], {
+        "name": {"type": "string", "description": "Nombre y versión del protocolo de nodos."},
+        "transport": {"type": "string", "const": "tls",
+                      "description": "Transporte cifrado del listener."},
+        "signed_requests": {"type": "boolean", "const": True,
+                            "description": "Las operaciones node.request exigen firma."},
+        "max_frame_bytes": {"type": "integer", "minimum": 1,
+                            "description": "Límite de bytes de una trama."},
+    }),
+    "peer_access": _gateway_section("Superficie admitida del protocolo de nodos.", {
+        "methods": {"type": "array", "items": {"type": "string"}, "uniqueItems": True,
+                    "description": "Métodos que admite el listener remoto."},
+        "certificate_pin_required": {
+            "type": "boolean", "const": True,
+            "description": "El cliente verifica la huella elegida antes de enviar datos.",
+        },
+    }),
+    "maintenance": _gateway_section("Revisiones públicas para el mantenimiento del gateway.", {
+        "restart_generation": {
+            "type": ["string", "null"], "pattern": "^[0-9a-f]{32}$",
+            "description": "Revisión opaca del reinicio disponible para este dueño.",
+        },
+        "cleanup_generation": {
+            "type": ["string", "null"], "pattern": "^[0-9a-f]{32}$",
+            "description": "Revisión opaca de la limpieza disponible para este dueño.",
+        },
+    }),
+}
 _CONTRACTS = {
     "nodes_status": ("Consulta el estado y las capacidades de los nodos vinculados.", {}),
     "node_describe": (
@@ -75,13 +122,28 @@ _CONTRACTS = {
     ),
     "gateway_status": ("Consulta si el gateway de nodos del perfil está activo.", {}),
     "gateway_config": (
-        "Consulta una sección del esquema de red y sus valores públicos efectivos. "
-        "Las direcciones, credenciales y cambios de configuración son controles del dueño.",
-        {"section": {"type": "string", "enum": list(_GATEWAY_FIELDS)}},
+        "Consulta valores públicos efectivos con config.get. Omite path para ver todo el "
+        "catálogo público o elige una sección o un campo como protocol.max_frame_bytes. "
+        "Usa config.schema.lookup con path para consultar tipos y significado. "
+        "También admite la forma anterior con sólo section. No devuelve endpoints ni credenciales.",
+        {"section": {"type": "string", "enum": list(_GATEWAY_FIELDS)},
+         "action": {"type": "string", "enum": list(_GATEWAY_QUERY_ACTIONS)},
+         "path": {"type": "string", "minLength": 1, "maxLength": 64,
+                  "pattern": r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$"}},
+    ),
+    "gateway": (
+        "Reinicia el listener TLS de nodos del perfil o cierra sus recursos de red retenidos. "
+        "Consulta gateway_config con config.get y path maintenance. Usa restart_generation "
+        "para restart o cleanup_generation para cleanup como expected_generation. "
+        "Cada efecto requiere una aprobación nueva. Para actualizar un paquete local, "
+        "el dueño usa la revisión de actualización en Recuperación con el perfil inactivo.",
+        {"action": {"enum": ["restart", "cleanup"]},
+         "expected_generation": {"type": "string", "pattern": "^[0-9a-f]{32}$"}},
     ),
 }
+_TOOL_REQUIRED = {"canvas": _CANVAS_REQUIRED, "gateway_config": ()}
 DEVICE_MODEL_TOOL_NAMES = frozenset(_CONTRACTS)
-DEVICE_FRESH_APPROVAL_TOOLS = frozenset({"node_notify", "canvas"})
+DEVICE_FRESH_APPROVAL_TOOLS = frozenset({"node_notify", "canvas", "gateway"})
 _UNAVAILABLE = (ClientIdentityError, HostProfileError, PrivateJsonError, StateError, ToolError)
 _ACTIVE = {"queued", "claimed", "dispatching"}
 
@@ -104,6 +166,25 @@ def _node_view(row):
     )}
 
 
+def _validate_gateway_query(data):
+    if type(data) is not dict:
+        raise DeviceNodeError("gateway_query_invalid")
+    if data.keys() == {"section"}:
+        if type(data["section"]) is not str or data["section"] not in _GATEWAY_FIELDS:
+            raise DeviceNodeError("gateway_section_invalid")
+        return
+    action = data.get("action")
+    if action not in _GATEWAY_QUERY_ACTIONS:
+        raise DeviceNodeError("gateway_query_invalid")
+    if action == "config.get" and "path" not in data:
+        exact(data, "action")
+        return
+    exact(data, "action", "path")
+    path = data["path"]
+    if type(path) is not str or len(path) > 64 or _GATEWAY_PATH.fullmatch(path) is None:
+        raise DeviceNodeError("gateway_path_invalid")
+
+
 def _validate(name, data):
     try:
         if name == "canvas":
@@ -116,6 +197,8 @@ def _validate(name, data):
             if action != "present":
                 hex_value(data["canvas_ref"], 96)
                 integer(data["expected_revision"], 1, CANVAS_MAX_REVISION - 1)
+        elif name == "gateway_config":
+            _validate_gateway_query(data)
         else:
             exact(data, *_CONTRACTS[name][1])
         if name in {"node_describe", "node_notify", "canvas"}:
@@ -126,9 +209,10 @@ def _validate(name, data):
         if name == "node_notify":
             label(data["title"], 80)
             label(data["body"], 500)
-        if name == "gateway_config" and (
-                type(data["section"]) is not str or data["section"] not in _GATEWAY_FIELDS):
-            raise DeviceNodeError("gateway_section_invalid")
+        if name == "gateway":
+            if data["action"] not in ("restart", "cleanup"):
+                raise DeviceNodeError("gateway_action_invalid")
+            hex_value(data["expected_generation"], 32)
     except DeviceNodeError:
         raise ToolError("device_model_arguments_invalid") from None
 
@@ -156,17 +240,48 @@ def _work_receipt(name, row, canvas_ref=None):
                       effect_status="unknown" if uncertain else "known")
 
 
-def _gateway_config(gateway, section):
-    status = gateway.status()
+def _gateway_maintenance_values(device, owner):
+    return {"restart_generation": device.restart_generation(owner),
+            "cleanup_generation": device.cleanup_generation(owner)}
+
+
+def _gateway_values(device, owner, section=None):
+    if section == "maintenance":
+        return _gateway_maintenance_values(device, owner)
+    status = device.gateway.status()
     endpoint = status["endpoint"]
     values = {
         "listener": {"running": status["running"], "scope": "private_ipv4"},
         "discovery": {"advertised": bool(endpoint and endpoint.get("advertised") is True)},
         "protocol": {"name": PROTOCOL, "transport": "tls", "signed_requests": True,
                      "max_frame_bytes": LIMIT},
+        "peer_access": {"methods": sorted(METHODS), "certificate_pin_required": True},
     }
-    return {"section": section, "description": _GATEWAY_FIELDS[section],
-            "values": values[section], "owner_controlled": True}
+    if section is not None:
+        return values[section]
+    values["maintenance"] = _gateway_maintenance_values(device, owner)
+    return values
+
+
+def _gateway_config(device, owner, data):
+    if "section" in data:
+        section = data["section"]
+        return {"section": section, "description": _GATEWAY_FIELDS[section],
+                "values": _gateway_values(device, owner, section), "owner_controlled": True}
+    path = data.get("path")
+    if path is None:
+        return {"value": _gateway_values(device, owner), "owner_controlled": True}
+    section, _, field = path.partition(".")
+    schema = _GATEWAY_SCHEMA.get(section)
+    schema_only = data["action"] == "config.schema.lookup"
+    if schema is None or (field and field not in schema["properties"]):
+        raise DeviceNodeError("gateway_schema_path_not_found" if schema_only
+                              else "gateway_config_path_not_found")
+    if schema_only:
+        return {"path": path, "schema": schema["properties"][field] if field else schema,
+                "owner_controlled": True}
+    value = _gateway_values(device, owner, section)
+    return {"path": path, "value": value[field] if field else value, "owner_controlled": True}
 
 
 class DeviceModelTools:
@@ -183,7 +298,7 @@ class DeviceModelTools:
     def specs(self):
         return tuple(ToolSpec(name, description, {
             "type": "object", "properties": properties,
-            "required": list(_CANVAS_REQUIRED if name == "canvas" else properties),
+            "required": list(_TOOL_REQUIRED.get(name, properties)),
             "additionalProperties": False,
         }) for name, (description, properties) in _CONTRACTS.items())
 
@@ -206,10 +321,12 @@ class DeviceModelTools:
                 raise asyncio.CancelledError()
             if name in {"node_notify", "canvas"}:
                 return await self._dispatch_work(operation, owner, arguments, data, cancelled)
+            if name == "gateway":
+                return await self._dispatch_gateway(operation, owner, arguments, data, cancelled)
             if name == "gateway_status":
                 result = {"running": device.gateway.status()["running"], "transport": "tls"}
             elif name == "gateway_config":
-                result = _gateway_config(device.gateway, data["section"])
+                result = _gateway_config(device, owner, data)
             elif name == "nodes_status":
                 rows = device.store.owner_rpc(owner, "nodes.list", {})["nodes"]
                 result = {
@@ -227,6 +344,36 @@ class DeviceModelTools:
             return ToolResult(name, False, False, error=error.code)
         except (StateError, ValueError):
             return ToolResult(name, False, False, error="device_model_unavailable")
+
+    async def _dispatch_gateway(self, operation, owner, arguments, data, cancelled):
+        name = operation.tool_name
+        device = self.service.device_management
+        committed = False
+
+        def guard():
+            nonlocal committed
+            if cancelled.is_set():
+                raise NodeGatewayError("gateway_authority_stale")
+            try:
+                self.service._native_guard(operation.run_id)
+                if current_tool_operation() != operation:
+                    raise ToolError("tool_authority_mismatch")
+                if committed:
+                    revalidate_committed_tool_authority(name, arguments)
+                else:
+                    check_tool_authority(name, arguments, commit=True)
+                    committed = True
+            except (*_UNAVAILABLE, ValueError):
+                raise NodeGatewayError("gateway_authority_stale") from None
+
+        action = (device.restart_for_model if data["action"] == "restart"
+                  else device.cleanup_for_model)
+        try:
+            result = await action(owner, data["expected_generation"], guard)
+        except NodeGatewayError as error:
+            return ToolResult(name, False, False, error=error.code,
+                              effect_status=error.effect_status)
+        return ToolResult(name, True, True, output=json.dumps(result))
 
     def _canvas_work(self, operation, owner, data):
         action = data["action"]

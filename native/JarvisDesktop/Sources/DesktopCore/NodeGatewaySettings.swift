@@ -25,6 +25,19 @@ public struct NodeGatewayEndpoint: Equatable, Sendable {
 
 /// Privileged local controls are separate from the peer's network connection.
 public struct NodeGatewaySettings: Sendable {
+    public struct MaintenanceStatus: Equatable, Sendable {
+        public let endpoint: NodeGatewayEndpoint?
+        public let cleanupAvailable: Bool
+
+        init(_ value: RPCValue) throws {
+            endpoint = try NodeGatewaySettings.endpoint(value)
+            guard let cleanup = value["cleanup_available"].bool, !cleanup || endpoint == nil else {
+                throw RPCFailure.invalidResponse
+            }
+            cleanupAvailable = cleanup
+        }
+    }
+
     public struct Review: Sendable {
         fileprivate let id: String
         fileprivate let digest: String
@@ -34,12 +47,17 @@ public struct NodeGatewaySettings: Sendable {
     private let transport: LocalRPCClient
 
     public init(stateDirectory: String, runtime: ProfileRuntimeGuard) {
-        transport = LocalRPCClient(stateDirectory: stateDirectory, timeout: 10, runtime: runtime)
+        transport = LocalRPCClient(stateDirectory: stateDirectory, timeout: 15, runtime: runtime)
     }
 
     public func status() async throws -> NodeGatewayEndpoint? {
         let value = try await transport.call("gateway.status")
         return try Self.endpoint(value)
+    }
+
+    public func maintenanceStatus() async throws -> MaintenanceStatus {
+        let value = try await transport.call("gateway.maintenance.status")
+        return try MaintenanceStatus(value)
     }
 
     public func review(address: String, port: Int, peers: String, announce: Bool) async throws -> Review {
@@ -52,6 +70,18 @@ public struct NodeGatewaySettings: Sendable {
     }
 
     public func reviewStop() async throws -> Review { try await review(action: "stop", arguments: [:]) }
+
+    public func reviewRestart() async throws -> Review {
+        let prepared = try await review(action: "restart", arguments: [:])
+        guard prepared.endpoint != nil else { throw RPCFailure.invalidResponse }
+        return prepared
+    }
+
+    public func reviewCleanup() async throws -> Review {
+        let prepared = try await review(action: "cleanup", arguments: [:])
+        guard prepared.endpoint == nil else { throw RPCFailure.invalidResponse }
+        return prepared
+    }
 
     private func review(action: String, arguments: [String: RPCValue]) async throws -> Review {
         let value = try await transport.call("gateway.review",

@@ -29,7 +29,7 @@ _INVOCATION_ALIASES = {"request_user_input": USER_INPUT_WIRE_NAME}
 # Preserve the established tools and connected MCP catalog. Trim the recent
 # additions only when the provider's envelope cannot include them all.
 _SHEDDABLE = (
-    "gateway_status", "session_status", "sessions_search", "desktop_sequence", "canvas",
+    "gateway_status", "session_status", "sessions_search", "desktop_sequence", "canvas", "gateway",
     "nodes_status", DASHBOARD_TOOL,
     "skills_search", "agents_wait", "automations", "browser_action_batch", "browser_dialog",
     "browser_upload",

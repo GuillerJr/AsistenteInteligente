@@ -116,6 +116,41 @@ La implementación de Bonjour fija Zeroconf 0.154.0. Se evitó incorporar las
 versiones anteriores afectadas por los
 [avisos de seguridad del mantenedor](https://github.com/python-zeroconf/python-zeroconf/security).
 
+## Consultas y mantenimiento del gateway
+
+OC-38I estudió la identidad de llamada, `config.get` y
+`config.schema.lookup` en tres fuentes fijadas. OpenClaw proyecta una
+configuración saneada, acota la respuesta y permite pedir un subárbol. La
+consulta de esquema distingue una ruta desconocida. OC-38J examinó cuatro
+fuentes fijadas sobre reinicio, actualización y limpieza de recuperación.
+La referencia comprueba la autoridad del solicitante antes del efecto,
+preserva la identidad del propietario del estado y separa admitir un
+reinicio de observar su resultado. Los dos lotes registran 1.559 y 803
+incógnitas semánticas. No ejecutaron OpenClaw ni incluyen todas sus
+dependencias. [Evidencia REA](REA_COVERAGE.json)
+
+Jarvis mantiene `gateway_status` y la consulta por sección de `gateway_config`.
+El recorrido ampliado devuelve valores públicos y esquema por ruta, sin
+exponer direcciones, rutas privadas o credenciales. No habilita edición de
+la configuración. `gateway` admite `restart` para el listener TLS activo
+y `cleanup` para cerrar recursos de red retenidos por un listener ya
+detenido. Cada acción exige aprobación nueva y el valor opaco de
+`expected_generation` devuelto como `maintenance.restart_generation` o
+`maintenance.cleanup_generation`, respectivamente.
+El control firmado del dueño usa `gateway.maintenance.status`,
+`gateway.review` y `gateway.decide` para ambos efectos. Su alcance se
+limita al listener de nodos y sus conexiones, sin reiniciar el servicio
+Python ni la app o retirar archivos.
+
+La actualización se aplica desde Recuperación mediante
+`gateway.update.review` y `gateway.update.apply`, con una versión local
+seleccionada, una copia verificada del perfil y la aprobación del dueño.
+El corte de actualización exige que terminen los turnos activos y se
+cierre el listener. La selección conserva originales y copias de rollback.
+La actualización iniciada por el modelo, la actualización remota firmada y
+la retirada de copias de rollback siguen abiertas.
+[Flujo de recuperación](PHASE_A_RECOVERY_COMPLETION.md)
+
 ## Validación remota
 
 La [primera ejecución, sobre `8b67b98`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42443902268),

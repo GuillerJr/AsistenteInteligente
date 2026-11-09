@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 from test_device_nodes import Scenario
-from test_product_service import new_session, pending_approval, settle
+from test_product_service import model_tool_output, new_session, pending_approval, settle
 from test_product_service import product_connection as product_connection
 
 from jarvis_core.device_model_tools import (
@@ -16,6 +16,7 @@ from jarvis_core.device_model_tools import (
     device_model_tools_allowed,
 )
 from jarvis_core.device_node_contract import DeviceNodeError
+from jarvis_core.node_gateway import LIMIT, METHODS, PROTOCOL, NodeGatewayError
 from jarvis_core.protocol import RpcError
 from jarvis_core.runtime import AgentRuntime, FinalAnswer, ToolProposal
 from jarvis_core.tools import ApprovalAuthority
@@ -26,14 +27,26 @@ def setup(tmp_path):
     app = Scenario(tmp_path / "nodes")
     app.admit()
     app.online(session_label="PRIVATE SESSION LABEL")
+
+    def restart_generation(owner):
+        assert owner == app.owner
+        return "a" * 32
+
+    def cleanup_generation(owner):
+        assert owner == app.owner
+        return None
+
     device = SimpleNamespace(
         store=app.store,
         _assert_owner=app.assert_owner,
         _canvas_key=secrets.token_bytes(32),
+        restart_generation=restart_generation,
+        cleanup_generation=cleanup_generation,
         gateway=SimpleNamespace(status=lambda: {
             "running": True, "endpoint": {
-                "address": "PRIVATE ADDRESS", "certificate_sha256": "PRIVATE FINGERPRINT",
-                "advertised": True,
+                "address": "PRIVATE ADDRESS", "port": 54321, "peers": "PRIVATE NETWORK",
+                "certificate_sha256": "PRIVATE FINGERPRINT", "advertised": True,
+                "private_key": "PRIVATE KEY",
             },
         }),
     )
@@ -124,6 +137,169 @@ async def test_model_node_and_gateway_metadata_is_scoped_and_sanitized(setup):
         assert not device_model_tools_allowed(service, handle.run_id)
         receipt = (await result(handle)).tool_results[0]
         assert not receipt.succeeded and receipt.error == "device_model_owner_required"
+
+
+async def gateway_query(app, service, arguments):
+    authority = ApprovalAuthority()
+    handle = start(service, authority, "gateway_config", arguments, owner=app.owner)
+    outcome = await result(handle)
+    assert not authority.list_pending("chat")
+    return outcome
+
+
+async def test_gateway_restart_requires_fresh_approval_and_exact_listener(product_connection):
+    service, client, peer, *_ = product_connection
+    review = await client.call("gateway.review", {"action": "start", "arguments": {
+        "address": "127.0.0.1", "port": 0, "peers": "127.0.0.1/32", "advertise": False,
+    }})
+    active = await client.call("gateway.decide", {"review_id": review["review_id"],
+        "review_digest": review["review_digest"], "approve": True})
+    original = active["endpoint"]
+    ref = await new_session(client)
+    peer.scoped_calls["Consulta sintética"] = [("gateway_config", {
+        "action": "config.get", "path": "maintenance.restart_generation",
+    })]
+    query = await client.call("runs.start", {**ref, "message": "Consulta sintética"})
+    await settle(client, ref, query["run_id"])
+    generation = model_tool_output(peer.scoped_outputs["Consulta sintética"][0])["value"]
+    args = {"action": "restart", "expected_generation": generation}
+
+    async def propose(message):
+        peer.scoped_calls[message] = [("gateway", args)]
+        run = (await client.call("runs.start", {**ref, "message": message}))["run_id"]
+        row = await pending_approval(client, ref, run)
+        assert row["tool_name"] == "gateway" and row["arguments"] == args
+        return run, {**ref, "approval_id": row["approval_id"], "digest": row["digest"]}
+
+    run, params = await propose("Reinicio denegado")
+    with pytest.raises(RpcError, match="exige una aprobación nueva"):
+        await client.call("approvals.decide", {**params, "allow": True, "remember": "always"})
+    assert (await client.call("approvals.decide", {**params, "allow": False}))["accepted"]
+    assert (await settle(client, ref, run))["action_receipts"] == []
+    assert service.device_management._gateway_generation == generation
+
+    run, params = await propose("Reinicio admitido")
+    assert (await client.call("approvals.decide", {**params, "allow": True}))["accepted"]
+    assert (await settle(client, ref, run))["status"] == "completed"
+    result = model_tool_output(peer.scoped_outputs["Reinicio admitido"][0])
+    assert result == {"running": True, "restarted": True,
+                      "generation": service.device_management._gateway_generation}
+    assert result["generation"] != generation
+    assert (await client.call("gateway.status"))["endpoint"] == original
+
+    run, params = await propose("Reinicio con revisión anterior")
+    assert (await client.call("approvals.decide", {**params, "allow": True}))["accepted"]
+    [receipt] = (await settle(client, ref, run))["action_receipts"]
+    assert not receipt["succeeded"] and receipt["error"] == "gateway_review_stale"
+    assert service.device_management._gateway_generation == result["generation"]
+
+
+async def test_gateway_cleanup_preserves_an_uncertain_effect_in_the_runtime_receipt(setup):
+    app, service = setup
+    observed = []
+
+    async def clean(owner, generation, guard):
+        guard()
+        observed.append((owner, generation))
+        raise NodeGatewayError("gateway_cleanup_incomplete", effect_status="unknown")
+
+    service.device_management.restart_for_model = None
+    service.device_management.cleanup_for_model = clean
+    authority = ApprovalAuthority()
+    handle = start(service, authority, "gateway", {"action": "cleanup",
+                   "expected_generation": "a" * 32}, owner=app.owner)
+    await approve(authority, name="gateway")
+    [receipt] = (await result(handle)).tool_results
+    assert not receipt.succeeded and receipt.effect_status == "unknown"
+    assert receipt.error == "gateway_cleanup_incomplete"
+    assert observed == [(app.owner, "a" * 32)]
+
+
+async def test_gateway_config_get_projects_public_root_section_and_leaf(setup):
+    app, service = setup
+    expected = {
+        "listener": {"running": True, "scope": "private_ipv4"},
+        "discovery": {"advertised": True},
+        "protocol": {"name": PROTOCOL, "transport": "tls", "signed_requests": True,
+                     "max_frame_bytes": LIMIT},
+        "peer_access": {"methods": sorted(METHODS), "certificate_pin_required": True},
+        "maintenance": {"restart_generation": "a" * 32, "cleanup_generation": None},
+    }
+    for selector, value in (({}, expected), ({"path": "protocol"}, expected["protocol"]),
+                            ({"path": "discovery.advertised"}, True),
+                            ({"path": "peer_access.methods"}, sorted(METHODS)),
+                            ({"path": "maintenance"}, expected["maintenance"]),
+                            ({"path": "maintenance.cleanup_generation"}, None)):
+        outcome = await gateway_query(app, service, {"action": "config.get", **selector})
+        [receipt] = outcome.tool_results
+        assert receipt.succeeded and receipt.verified
+        assert json.loads(receipt.output) == {**selector, "value": value, "owner_controlled": True}
+
+    service.device_management.gateway.status = lambda: {"running": False, "endpoint": None}
+    outcome = await gateway_query(app, service, {"action": "config.get", "path": "discovery"})
+    assert json.loads(outcome.tool_results[0].output)["value"] == {"advertised": False}
+
+
+async def test_gateway_schema_lookup_describes_only_public_contract_without_reading_status(setup):
+    app, service = setup
+
+    def unavailable_status():
+        raise AssertionError("Schema lookup does not need the listener state")
+
+    service.device_management.gateway.status = unavailable_status
+    outcome = await gateway_query(app, service, {"action": "config.schema.lookup",
+                                                 "path": "protocol"})
+    [receipt] = outcome.tool_results
+    payload = json.loads(receipt.output)
+    assert receipt.succeeded and receipt.verified
+    assert payload["path"] == "protocol" and payload["owner_controlled"]
+    schema = payload["schema"]
+    assert schema["type"] == "object" and not schema["additionalProperties"]
+    assert set(schema["properties"]) == set(schema["required"]) == {
+        "name", "transport", "signed_requests", "max_frame_bytes",
+    }
+    outcome = await gateway_query(app, service, {"action": "config.schema.lookup",
+                                                 "path": "protocol.max_frame_bytes"})
+    leaf = json.loads(outcome.tool_results[0].output)["schema"]
+    assert leaf == schema["properties"]["max_frame_bytes"]
+    assert leaf["type"] == "integer" and leaf["minimum"] == 1 and leaf["description"]
+    outcome = await gateway_query(app, service, {"action": "config.schema.lookup",
+                                                 "path": "maintenance.restart_generation"})
+    leaf = json.loads(outcome.tool_results[0].output)["schema"]
+    assert leaf["type"] == ["string", "null"] and "value" not in leaf
+
+
+@pytest.mark.parametrize(("action", "path", "code"), [
+    ("config.get", "listener.address", "gateway_config_path_not_found"),
+    ("config.get", "listener.port", "gateway_config_path_not_found"),
+    ("config.get", "listener.certificate_sha256", "gateway_config_path_not_found"),
+    ("config.schema.lookup", "authentication.private_key", "gateway_schema_path_not_found"),
+    ("config.schema.lookup", "discovery.hostname", "gateway_schema_path_not_found"),
+])
+async def test_gateway_query_rejects_unknown_or_sensitive_paths(setup, action, path, code):
+    app, service = setup
+    outcome = await gateway_query(app, service, {"action": action, "path": path})
+    [receipt] = outcome.tool_results
+    assert not receipt.succeeded and receipt.error == code and not receipt.output
+
+
+@pytest.mark.parametrize("arguments", [
+    {},
+    {"action": "config.schema.lookup"},
+    {"action": "config.get", "section": "listener"},
+    {"action": "config.get", "path": "listener..running"},
+    {"action": "config.get", "path": "peer_access.methods[0]"},
+    {"action": "config.get", "path": "listener.running\n"},
+    {"action": "config.get", "path": "x" * 65},
+    {"action": "config.get", "path": []},
+    {"action": "config.get", "url": "https://example.com/"},
+    {"section": "protocol", "path": "protocol.name"},
+])
+async def test_gateway_query_validates_exact_public_argument_shapes(setup, arguments):
+    app, service = setup
+    outcome = await gateway_query(app, service, arguments)
+    assert outcome.status == "failed" and outcome.error == "invalid_arguments"
+    assert outcome.tool_results == ()
 
 
 async def test_notify_waits_for_both_approvals_and_returns_only_peer_report(setup):

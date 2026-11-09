@@ -1093,7 +1093,8 @@ def service_blockers(service):
 # Reads may initialize SQLite or provider/pairing state, so ALL handlers are
 # admitted. This set only avoids false generation bumps for unchanged polling.
 READ_RPCS = frozenset({
-    "gateway.status", "nodes.list", "nodes.describe", "nodes.pairings", "nodes.work.get",
+    "gateway.status", "gateway.maintenance.status", "nodes.list", "nodes.describe",
+    "nodes.pairings", "nodes.work.get",
     "nodes.sessions", "channels.catalog", "channels.status",
     "product.snapshot", "product.tool.result",
     "telegram.group.discover.review", "telegram.group.discover.status",

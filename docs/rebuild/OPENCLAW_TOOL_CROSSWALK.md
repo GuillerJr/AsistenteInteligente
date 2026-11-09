@@ -36,7 +36,7 @@ hardware, cuentas o TCC. Los lotes enlazan fuentes y huellas estáticas en
 | `dismiss_task` | OC-36F | Disponible | `dismiss_task` retira la tarjeta de sugerencias de la ejecución actual con ID y revisión; también existe el botón del dueño. |
 | `edit` | OC-22A, OC-37A | Disponible | `workspace_edit` aplica un reemplazo único ligado a la huella del archivo y a la aprobación. |
 | `exec` | OC-22A, OC-37B | Disponible | `process_run` usa argv y confinamiento disponible, con límites y recibo. |
-| `gateway` | OC-33A/B, OC-37E | Parcial | `gateway_status` y `gateway_config` consultan estado y secciones públicas del esquema. Activación, cierre y mantenimiento conservan sus controles del dueño. |
+| `gateway` | OC-33A/B, OC-37E, OC-38I, OC-38J | Parcial | `gateway_config` consulta la configuración pública y su esquema por ruta. `gateway` reinicia el listener TLS de nodos o completa la limpieza de su custodia de red retenida, con aprobación nueva. Los controles firmados del dueño cubren ambos efectos y `gateway.update.review/apply` aplica una versión local con respaldo verificado. El reinicio completo del host, la actualización iniciada por el modelo o desde una fuente remota y la retirada de copias de rollback quedan fuera de este recorrido. |
 | `get_goal` | OC-36B | Disponible | `get_goal` consulta el objetivo durable del chat actual. `goals_status` consulta aparte el objetivo de delegación de la ejecución. |
 | `github_identity_status` | OC-28C | Disponible | `github_connection` muestra identidad pública y repositorio elegidos, con credencial fuera de la respuesta. |
 | `github_publish` | OC-28C | Parcial | `github_publish` abre una PR desde referencias exactas. Z5 acreditó PR real y recibo; push, merge y variantes de publicación quedan aparte. |
