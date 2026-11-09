@@ -42,7 +42,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 
 | # | Herramienta | Pendiente concreto |
 | ---: | --- | --- |
-| 1 | `agents_wait` | Implementada la espera desde otro turno del mismo chat privado y persistente, con permisos, plazo y cancelación de la espera. Su validación se registra en el punto de reanudación. |
+| 1 | `agents_wait` | Cerrada para turnos del dueño en el mismo chat privado y persistente. Permisos, plazo y cancelación verificados en CI. |
 | 2 | `automations` | Ampliar el control desde el agente para programar continuaciones y rearmar trabajos. El dueño ya administra horarios, eventos, flujos y pausas desde el panel. |
 | 3 | `browser` | Ampliar acciones como cargar archivos en formularios, gestionar diálogos y ejecutar lotes de acciones. |
 | 4 | `canvas` | Mostrar, navegar y controlar un canvas remoto en un nodo. Jarvis ya tiene paneles locales. |
@@ -150,7 +150,7 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
 
 ## Punto de reanudación
 
-- **Activo**. `agents_wait`, punto 1. El turno del dueño en el mismo chat
+- **Cerrado**. `agents_wait`, punto 1. El turno del dueño en el mismo chat
   privado y persistente espera un objetivo admitido y recupera su resultado
   correlacionado. La consulta no vuelve a iniciar la tarea.
 - **Referencia**. OC-38A analizó dos fuentes TypeScript fijadas. REA observó
@@ -167,9 +167,16 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   El plazo, la cancelación y una consulta rechazada conservan la ejecución
   del objetivo.
   [Casos de integración](../../tests/test_agents_wait.py)
-- **Validación**. CI remota del cambio de producto pendiente de registrar.
-- **Siguiente tras aprobar ese cambio**. `automations`, punto 2.
-- **Último corte de producto comprobado**. `0f5692a`, con CI enlazada arriba.
+- **Validación**. CI de `164f2993df2517d67e492601d43c9c36de80a2ef` aprobada.
+  Python registró 4.318 casos aprobados y 48 omitidos en Ubuntu, y 4.365
+  aprobados y uno omitido en macOS. Swift registró 748 casos, uno omitido y
+  cero fallos. También pasaron el bundle autocontenido de macOS y la
+  instalación aislada de wheel y sdist. Los casos nuevos usan perfiles
+  sintéticos y un proveedor simulado.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42625307740)
+- **Punto de reanudación**. `automations`, punto 2. Contrastar con REA el
+  contrato de continuaciones y rearme, y delimitar qué operaciones puede
+  solicitar el agente y cuáles requieren aprobación.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
