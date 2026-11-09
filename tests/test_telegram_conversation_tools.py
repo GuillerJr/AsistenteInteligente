@@ -156,7 +156,8 @@ async def test_send_review_fails_closed_after_stop_and_reference_rotates(telegra
         })
     assert (await owner.call("approvals.decide", {**decision, "allow": False}))["accepted"]
     denied = await settle(owner, ref, run_id)
-    assert denied["action_receipts"][0]["error"] == "approval_denied"
+    assert denied["error"] == "approval_denied" and denied["outcome"] == "known"
+    assert denied["action_receipts"] == []
     snapshot = await owner.call("telegram.status")
     await owner.call("telegram.start", {"configuration_hash": snapshot["configuration_hash"]})
     renewed = await _route_reference(owner, peer, ref, "nueva activación")

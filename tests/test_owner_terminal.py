@@ -107,8 +107,11 @@ async def test_native_terminal_uses_two_scoped_runs_and_private_output(product_c
     run = await settle(client, ref, run_id)
     assert run["status"] == "completed"
     assert process_id in str(seen["listed"]) and seen["hidden"]["success"] is False
-    assert len(seen["read"]["contentItems"]) == 2
-    assert marker in seen["read"]["contentItems"][1]["text"]
+    assert seen["read"]["success"]
+    receipt, metadata, transient = seen["read"]["contentItems"]
+    assert marker not in receipt["text"] and marker not in metadata["text"]
+    assert transient["text"].startswith("Salida del programa de esta terminal.")
+    assert marker in json.loads(transient["text"].split(":\n", 1)[1])["output"]
     assert marker not in json.dumps(run["action_receipts"])
 
     await client.call("approvals.revoke", ref)

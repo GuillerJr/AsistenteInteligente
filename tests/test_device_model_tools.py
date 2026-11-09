@@ -112,7 +112,9 @@ async def test_model_node_and_gateway_metadata_is_scoped_and_sanitized(setup):
 
     handle = start(service, ApprovalAuthority(), "gateway_config", {"section": "private_key"},
                    owner=app.owner)
-    assert not (await result(handle)).tool_results[0].succeeded
+    rejected = await result(handle)
+    assert rejected.status == "failed" and rejected.error == "invalid_arguments"
+    assert rejected.tool_results == ()
 
     for owner, automation in ((None, False), (app.owner, True), ("f" * 64, False)):
         handle = start(service, ApprovalAuthority(), "nodes_status", {}, owner=owner,
