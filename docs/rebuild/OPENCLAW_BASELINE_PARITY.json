@@ -2480,7 +2480,7 @@
         },
         {
           "progress_id": "P-PRODUCT-COORDINATION",
-          "scope": "OC-38K/L fundamentan la publicación de archivos seleccionados en ramas explícitas y las acciones revisadas sobre PR existentes del mismo repositorio. El recorrido ampliado tiene cualificación sintética pendiente de CI; Z5 sigue siendo la prueba real de apertura."
+          "scope": "OC-38K/L fundamentan la publicación de archivos seleccionados en ramas explícitas y las acciones revisadas sobre PR existentes del mismo repositorio. CI exacta a6e155a aprobada en Ubuntu y macOS (run 42710087009), con Git real para la selección y un GitHub sintético para las escrituras. Z5 sigue siendo la prueba real de apertura."
         }
       ],
       "acceptance": {

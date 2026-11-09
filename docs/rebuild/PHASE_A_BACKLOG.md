@@ -50,7 +50,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | 6 | `conversations_turn` | Cerrado el recorrido de enviar una consulta de texto a una ruta Telegram admitida y devolver una respuesta directa al turno que la solicitó. Queda abierta la comprobación con un bot real. |
 | 7 | `dashboard` | Crear, ordenar y enfocar pestañas, y mover o redimensionar widgets individuales. Jarvis ya publica paneles declarativos. |
 | 8 | `gateway` | Cerrado el recorrido local de consultas públicas, reinicio y limpieza del listener TLS y actualización de un paquete local con revisión del dueño. La equivalencia amplia sigue parcial. |
-| 9 | `github_publish` | Publicar cambios locales en una rama, continuar una PR existente, actualizar su base, editarla, pedir revisión, adjuntar evidencia, marcarla lista, cerrarla o fusionarla. Jarvis ya verificó la apertura de una PR real desde referencias exactas. |
+| 9 | `github_publish` | Cerrada la publicación de archivos seleccionados y la gestión revisada de PR del mismo repositorio. La evidencia se enlaza a un commit. La cualificación real de las acciones nuevas sigue abierta. |
 | 10 | `message` | Ampliar destinos y acciones de mensajería. Telegram ya cubre texto y adjuntos en rutas admitidas. Cada otro canal requiere una elección y un adaptador. |
 | 11 | `nodes` | Exponer al agente, con aprobación, cámara, pantalla, ubicación y transferencia de archivos de un nodo. El dueño ya dispone de esos controles. |
 | 12 | `openclaw` | Incorporar un asistente de sistema dedicado a configurar y reparar la instalación. Jarvis ya tiene diagnóstico y controles de mantenimiento. |
@@ -322,12 +322,32 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   la limpieza. Ambas correcciones pasaron en la CI final.
   [Primer intento](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42684971657) ·
   [Diagnóstico Swift](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42686196353/job/129393751973)
-- **Activo**. `github_publish`, punto 9. OpenClaw `1e3ff30`, selecciones
-  estáticas REA OC-38K y OC-38L. Publicar cambios de rutas locales
-  seleccionadas en una rama exacta y continuar una PR del repositorio
-  admitido. Aceptación: fijar identidad, revisiones y contenido antes de
-  escribir, aprobar cada operación y conservar el resultado observado
-  o su incertidumbre sin repetir una escritura.
+- **Cerrado para el repositorio admitido**. `github_publish`, punto 9
+  (A-64). OpenClaw `1e3ff30`, selecciones REA OC-38K y OC-38L de once
+  fuentes. Jarvis crea ramas y publica archivos seleccionados con HEAD
+  local, manifiesto y destino remoto exactos. Puede continuar una PR del
+  mismo repositorio, cambiar o incorporar su base, editarla, pedir revisión,
+  enlazar evidencia de un commit, marcarla lista, cerrarla o fusionarla.
+  Cada efecto exige aprobación nueva. La recepción HTTP 202 y un efecto
+  incierto quedan diferenciados del resultado confirmado.
+  [Alcance y evidencia REA](PHASE_A_PRODUCT_COORDINATION.md#publicación-local-y-pr-existentes)
+- **Validación de `github_publish`**. CI de `a6e155a929b9a824d81d36577e37c757fa1b9f73`
+  aprobada. Python registró 4.525 aprobados y 48 omitidos en Ubuntu y
+  4.572 aprobados y uno omitido en macOS. Swift registró 778 casos, una
+  omisión y cero fallos. Pasaron el bundle autocontenido y la instalación
+  aislada de wheel y sdist. Las escrituras se probaron con GitHub sintético.
+  Git real verificó selección, exclusión de ignorados y conservación del
+  índice y HEAD. A-64 conserva pendiente la cualificación real de las
+  acciones nuevas, la adopción automática, los forks y los adjuntos nativos.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42710087009)
+- **Ajuste de CI**. Ubuntu detectó en `c18e16e` que `git check-ignore`
+  rechaza `--literal-pathspecs`. `a6e155a` usa una ruta relativa explícita
+  y verifica también que un archivo ignorado se rechace con Git real.
+  [Primer intento](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42708199917/job/129470504465)
+- **Punto de reanudación**. `message`, punto 10. Contrastar con REA las
+  acciones y destinos de mensajería que faltan. Partir de las rutas de
+  Telegram admitidas y separar las extensiones que requieran una nueva
+  elección de canal o una credencial del dueño.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 

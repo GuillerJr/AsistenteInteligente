@@ -508,6 +508,10 @@ La adopción automática de workspaces de PR, la preparación de ramas de forks
 y el upload de adjuntos nativos de GitHub quedan fuera de este recorrido.
 La prueba real Z5 acredita la apertura. Las operaciones nuevas tienen
 cobertura sintética y quedan pendientes de cualificación real propia.
+La CI de `a6e155a929b9a824d81d36577e37c757fa1b9f73` aprobó Ubuntu, macOS,
+Swift y el bundle autocontenido. La prueba con Git real comprobó la
+selección de archivos y la conservación del índice y HEAD.
+[Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42710087009)
 
 Los respaldos nuevos conservarán metadatos durables y blobs de snapshots en un
 sidecar histórico validado. Al restaurarlos no se admiten rutas, clientes,
