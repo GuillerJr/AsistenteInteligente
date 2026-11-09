@@ -81,3 +81,5 @@ autocontenida. No afirmar paridad por compilar o por usar un modelo de fixture.
 
 Consultar `docs/rebuild/README.md`, `docs/rebuild/CLEAN_START.md` y
 `docs/V1_PENDIENTES.md` antes de ampliar el alcance.
+Para retomar la fase A, seguir el punto de reanudación y el flujo de
+`docs/rebuild/PHASE_A_BACKLOG.md`.

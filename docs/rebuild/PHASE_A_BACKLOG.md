@@ -1,0 +1,169 @@
+# Jarvis — pendientes y continuidad de la fase A
+
+Este documento conserva el inventario de la comparación con OpenClaw y el
+punto de reanudación. La fase A busca equivalencia funcional con código propio
+de Jarvis. El alcance inicial elegido es macOS Apple Silicon, el cliente
+oficial Codex con ChatGPT y Telegram como primer canal externo. Las mejoras
+propias de la fase B esperan el cierre del alcance acordado de la fase A.
+[Decisiones de alcance](PHASE_A_TARGETS.md) · [Reglas del repositorio](../../AGENTS.md)
+
+## Punto de partida verificado
+
+- Jarvis `0f5692a6a3ec2b875a431b9c2c8858d84e691884`. La CI de esa revisión
+  aprobó 4.313 pruebas Python en Ubuntu, 4.360 en macOS y 747 casos Swift
+  con una omisión y cero fallos, además del bundle autocontenido y la
+  instalación aislada del paquete Python.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42538631140)
+- OpenClaw fijado en `1e3ff306abaff29f03e7668d53b01c07f10294ac`. La
+  comparación se basa en fuentes y selecciones estáticas identificadas por
+  REA. Los resultados observados corresponden a los recorridos de Jarvis.
+  [Cobertura y evidencia REA](REA_COVERAGE.json)
+- El cruce de 67 herramientas base y 7 de runtime registra **41 disponibles,
+  25 parciales, 7 sujetas a decisión y 1 aplazada**. Las siete de runtime
+  están disponibles dentro de los límites documentados.
+  [Cruce de herramientas](OPENCLAW_TOOL_CROSSWALK.md)
+- La matriz general de 80 familias registra **66 parciales, 12 sin
+  implementar y 2 cualificadas con límites** (A-21 y A-23). Es un inventario
+  de capacidades más amplio. Una familia puede abarcar varias herramientas
+  y requerir comprobaciones adicionales.
+  [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)
+
+Los recuentos anteriores corresponden al commit de partida. Al reanudar, el
+cruce y la matriz vigentes son la fuente del estado. Este archivo conserva el
+detalle del pendiente, la próxima acción y el contexto necesario para retomarla.
+
+El incremento que dejó ese punto de partida añadió búsqueda de archivos y
+texto, descubrimiento de herramientas, salida estructurada para tareas
+delegadas, lectura de citas de memoria, objetivos por chat, terminal aislada,
+envío directo por Telegram y verificación de credenciales de GitHub mediante
+un campo seguro. El cruce recoge el alcance de cada recorrido.
+
+## Las 25 herramientas parciales
+
+| # | Herramienta | Pendiente concreto |
+| ---: | --- | --- |
+| 1 | `agents_wait` | Esperar de forma asíncrona desde otro turno y recuperar el resultado de una delegación previa. |
+| 2 | `automations` | Ampliar el control desde el agente para programar continuaciones y rearmar trabajos. El dueño ya administra horarios, eventos, flujos y pausas desde el panel. |
+| 3 | `browser` | Ampliar acciones como cargar archivos en formularios, gestionar diálogos y ejecutar lotes de acciones. |
+| 4 | `canvas` | Mostrar, navegar y controlar un canvas remoto en un nodo. Jarvis ya tiene paneles locales. |
+| 5 | `computer` | Ampliar las acciones de escritorio con variantes como grabar y reproducir secuencias de interacción. |
+| 6 | `conversations_turn` | Iniciar un intercambio externo y vincular la respuesta del destinatario al turno que lo solicitó. El envío directo por Telegram ya existe. |
+| 7 | `dashboard` | Crear, ordenar y enfocar pestañas, y mover o redimensionar widgets individuales. Jarvis ya publica paneles declarativos. |
+| 8 | `gateway` | Ampliar la consulta de configuración y esquema, y ofrecer operaciones revisadas de reinicio, actualización y limpieza. El dueño ya tiene controles locales. |
+| 9 | `github_publish` | Publicar cambios locales en una rama, continuar una PR existente, actualizar su base, editarla, pedir revisión, adjuntar evidencia, marcarla lista, cerrarla o fusionarla. Jarvis ya verificó la apertura de una PR real desde referencias exactas. |
+| 10 | `message` | Ampliar destinos y acciones de mensajería. Telegram ya cubre texto y adjuntos en rutas admitidas. Cada otro canal requiere una elección y un adaptador. |
+| 11 | `nodes` | Exponer al agente, con aprobación, cámara, pantalla, ubicación y transferencia de archivos de un nodo. El dueño ya dispone de esos controles. |
+| 12 | `openclaw` | Incorporar un asistente de sistema dedicado a configurar y reparar la instalación. Jarvis ya tiene diagnóstico y controles de mantenimiento. |
+| 13 | `pdf` | Admitir PDFs desde URL y añadir lectura nativa en otros proveedores cuando se elijan. Los PDFs adjuntos ya tienen un recorrido. |
+| 14 | `plugins` | Completar el catálogo remoto y ampliar los tipos de extensiones que pueden instalarse, configurarse y retirarse. |
+| 15 | `portal` | Crear, listar y cerrar enlaces temporales a un servicio de un entorno o sesión. Las apps MCP ya cubren parte de la experiencia local. |
+| 16 | `screen` | Permitir al agente dividir, enfocar y cerrar paneles, mostrar u ocultar superficies y navegar entre sesiones. |
+| 17 | `secrets` | Añadir un almacén general de secretos y más adaptadores. El campo seguro actual cubre la verificación de credenciales de GitHub. |
+| 18 | `sessions` | Ampliar la gestión desde el agente, incluidos cambios de configuración en varias sesiones, grupos y asignación de dueño. |
+| 19 | `sessions_send` | Añadir los modos de envío que inician, guían o reanudan un turno en la sesión de destino. El envío local aprobado ya existe. |
+| 20 | `sessions_yield` | Ceder y reanudar un turno mediante una herramienta independiente, conservando el contexto y el destino. |
+| 21 | `skill_workshop` | Crear, archivar y restaurar habilidades, y editar sus archivos de recursos desde el taller. Jarvis ya permite revisar y cambiar el manifiesto activo. |
+| 22 | `subagents` | Ampliar los controles de coordinación del agente sobre sus hijos y cubrir la delegación recursiva. Los trabajadores remotos requieren una decisión de alcance. |
+| 23 | `theme` | Gestionar e importar temas completos de perfil mediante una herramienta. Ya se puede dar tema a un panel. |
+| 24 | `tts` | Sintetizar voz y entregarla como archivo de audio desde una herramienta. Ya hay lectura y respuesta hablada local. |
+| 25 | `web_search` | Integrar un proveedor elegido que devuelva resultados estructurados con sus referencias. Hoy Jarvis abre y observa la página del buscador. |
+
+## Herramientas sujetas a decisión o aplazadas
+
+| Herramienta | Estado y condición |
+| --- | --- |
+| `code_execution` | Decisión sobre el modo experimental para componer herramientas en un programa controlado (A-32). |
+| `decision_evaluate` | Decisión sobre evaluación, revisión y asistencia automatizadas (A-77). |
+| `image_generate` | Elección de proveedor de generación de imágenes (A-57). |
+| `music_generate` | Elección de proveedor de generación de música (A-57). |
+| `video_generate` | Elección de proveedor de generación de vídeo (A-57). |
+| `transcripts` | Elección de integración para capturar e importar reuniones. Jarvis ya transcribe audio adjunto autorizado (A-66). |
+| `x_search` | Elección de proveedor y credencial para la búsqueda en X. |
+| `mobile_ui` | Aplazada. El dueño dejó iPhone para otra ocasión y Android sigue pendiente de decisión (A-74). |
+
+## Las 12 familias de la matriz general sin implementación
+
+Estas familias dependen de elegir un proveedor o plataforma, o de adoptar una
+capacidad opcional. Se conservan sus IDs para rastrear decisiones posteriores.
+
+| Familia | Capacidad |
+| --- | --- |
+| A-22 | Proveedores de IA alternativos y selección de modelo entre ellos. |
+| A-27 | Motores opcionales de memoria, wiki y migración de corpus. |
+| A-32 | Modo de código y llamadas compuestas. |
+| A-57 | Generación de imágenes, música y vídeo. |
+| A-65 | Tablero de trabajo con tareas y coordinación persistente. |
+| A-66 | Reuniones, telefonía, correo y bitácora. |
+| A-67 | Trabajadores remotos, entornos, sesiones en la nube y escritorio remoto. |
+| A-74 | Clientes y nodos iOS y Android. |
+| A-75 | Distribuciones para Linux y Windows, modo sin interfaz y alojamiento. |
+| A-76 | Claws y catálogo, creación e incorporación de agentes. |
+| A-77 | Asesoría, revisión automática de cambios y asistencia de decisión. |
+| A-78 | Importadores y migración desde sistemas externos. |
+
+Fuera del catálogo de herramientas, la matriz conserva pendientes concretos
+como compactación de conversaciones por el modelo (A-12), guardado automático
+de memoria desde conversaciones y cifrado integral (A-24 a A-28), parches
+binarios y cambios de modo Git (A-29), ejecución multiproceso (A-30 y A-31),
+variantes de MCP (A-39 a A-41), voz en segundo plano (A-54 y A-55), y
+actualización pública firmada (A-71 y A-72). Los límites y el criterio de
+cierre de cada familia siguen en la [matriz general](OPENCLAW_BASELINE_PARITY.json).
+
+La **validación física pendiente** incluye el gateway y los nodos en dos Macs
+(A-04, A-37 y A-51 a A-53), con emparejamiento, permisos TCC, superficies,
+cámara, ubicación, transferencia y reconexión. Estas capacidades ya tienen
+código. Los nuevos recorridos de verificación de credenciales de GitHub y envío
+directo de Telegram se probaron en CI con datos sintéticos. La PR real y las
+pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
+[Nodos](PHASE_A_REMOTE_NODES.md) · [Producto y GitHub](PHASE_A_PRODUCT_COORDINATION.md) ·
+[Telegram](PHASE_A_TELEGRAM_VOICE_MEDIA.md)
+
+## Cómo retomar el trabajo
+
+1. Leer este punto de reanudación, [las reglas del repositorio](../../AGENTS.md),
+   [el cruce](OPENCLAW_TOOL_CROSSWALK.md), [la matriz](OPENCLAW_BASELINE_PARITY.json)
+   y la evidencia enlazada del punto activo. Verificar el commit actual y
+   distinguir el estado vigente de los hitos históricos.
+2. Elegir un pendiente concreto dentro del alcance acordado. Al recibir una
+   instrucción general de continuar, retomar el punto activo. Si no hay punto
+   activo, seguir el orden de la tabla y tomar la primera parte aplicable que
+   pueda avanzarse. Registrar cualquier dependencia que obligue a posponerla.
+3. Antes de cambiar código, anotar el ID, la conducta observable que falta, el
+   flujo de Jarvis que se ampliará, la fuente de OpenClaw fijada y el criterio
+   de aceptación. Si la evidencia disponible deja una duda, revisar esa parte
+   de la referencia con REA. Registrar fuente, huella, ID de evidencia y
+   qué sigue sin confirmarse.
+4. Implementar ese criterio con código propio y reutilizar los contratos de
+   Jarvis. Mantener la revisión de efectos y permisos del dueño. Para los
+   efectos que se amplíen, comprobar el caso permitido y los casos aplicables
+   de denegación, cancelación, revocación o resultado incierto. Los
+   proveedores, canales, plataformas y experimentos por elegir siguen en sus
+   apartados hasta que haya una decisión explícita.
+5. Registrar por separado **implementación**, **prueba sintética en CI** y
+   **comprobación real** cuando se requiera una cuenta, TCC o hardware. La CI
+   de producto corresponde al SHA probado. Usar los controles del repositorio
+   y publicar desde `main`. Las suites completas se ejecutan en GitHub Actions.
+6. Actualizar el cruce, la matriz y el punto de reanudación según la evidencia.
+   Cerrar sólo el criterio observado. Conservar las variantes restantes, las
+   omisiones y los fallos relevantes. La fase B se retoma cuando el alcance
+   acordado de la fase A esté acreditado.
+
+## Punto de reanudación
+
+- **Activo**. Por seleccionar.
+- **Siguiente al continuar sin otra indicación**. `agents_wait`, punto 1.
+  Revisar la delegación durable y definir cómo verificar que otro turno puede
+  esperar por una tarea admitida y leer su resultado correlacionado.
+- **Último corte de producto comprobado**. `0f5692a`, con CI enlazada arriba.
+
+Al avanzar, sustituir este registro por el punto que se pueda retomar:
+
+| Campo | Qué anotar |
+| --- | --- |
+| Pendiente activo | ID y conducta concreta que falta. |
+| Alcance y aceptación | Recorrido que se verificará y resultado observable esperado. |
+| Referencia | Revisión, fuente o ID de evidencia REA y dudas abiertas. |
+| Implementación | SHA y rutas que contienen el cambio. |
+| Validación | SHA y enlace de CI, casos sintéticos, comprobación real y su alcance. |
+| Bloqueo o decisión | Dependencia concreta y quién puede resolverla, si corresponde. |
+| Próxima acción | Primer paso que puede ejecutar la siguiente sesión. |
