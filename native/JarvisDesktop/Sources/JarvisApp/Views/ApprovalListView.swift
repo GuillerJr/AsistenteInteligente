@@ -27,7 +27,8 @@ private struct ApprovalCard: View {
         let github = operation.toolName == "github_publish"
             ? GitHubPublicationReview(argumentsJSON: operation.argumentsJSON) : nil
         let reviewTitle = sequence?.title ?? github?.title ?? gatewayReview?.title
-            ?? telegramMessageTitle ?? operation.toolName
+            ?? telegramMessageTitle ?? operation.nodeDestination.map { NodeApprovalDetails.title($0.command) }
+            ?? operation.toolName
         let canApprove = DesktopSequenceReview.supports(operation.toolName)
             ? sequence != nil : access.mayApprove(operation)
         let waitsForTelegram = operation.telegramDestination?.timeoutSeconds != nil
@@ -67,12 +68,12 @@ private struct ApprovalCard: View {
                         Text("Espera de hasta \(seconds) segundos tras el envío. Una respuesta directa de un remitente autorizado volverá a este turno.")
                             .font(.caption)
                     }
+                } else if let destination = operation.nodeDestination {
+                    NodeApprovalDetails(destination: destination)
                 } else if let detail = access.mediaApprovalDetails[operation.id] {
                     Text(detail).font(.caption).textSelection(.enabled)
                 } else if !canApprove {
-                    Text(DesktopSequenceReview.supports(operation.toolName)
-                         ? "La solicitud de escritorio no se puede verificar. Recházala y vuelve a pedir el plan."
-                         : "Archivo o destino sin confirmar. La autorización sigue desactivada.")
+                    Text(unavailableReview)
                         .font(.caption).foregroundStyle(.red)
                 }
                 if operation.toolName == "browser_upload" {
@@ -80,7 +81,7 @@ private struct ApprovalCard: View {
                         .font(.callout)
                 }
                 if let sequence { DesktopSequencePlanView(review: sequence) }
-                if sequence?.isReplay == true {
+                if sequence?.isReplay == true || operation.nodeDestination != nil {
                     DisclosureGroup("Identidad y argumentos exactos") { exactArguments }
                         .font(.caption)
                 } else {
@@ -113,6 +114,16 @@ private struct ApprovalCard: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("jarvis.approval.\(operation.id)")
         }
+    }
+
+    private var unavailableReview: String {
+        if DesktopSequenceReview.supports(operation.toolName) {
+            return "La solicitud de escritorio no se puede verificar. Recházala y vuelve a pedir el plan."
+        }
+        if operation.toolName == "nodes" {
+            return "El nodo, la sesión o el archivo cambiaron o ya no están disponibles. Revisa una solicitud nueva."
+        }
+        return "Archivo o destino sin confirmar. La autorización sigue desactivada."
     }
 
     private var gatewayReview: (title: String, detail: String)? {
@@ -155,6 +166,55 @@ private struct ApprovalCard: View {
         case "pin": "Fijar mensaje sin notificar"
         case "unpin": "Desfijar mensaje"
         default: nil
+        }
+    }
+}
+
+private struct NodeApprovalDetails: View {
+    let destination: NodeApprovalDestination
+
+    static func title(_ command: MacDeviceCommand) -> String {
+        switch command {
+        case .read: "Recibir un archivo del Mac"
+        case .write: "Enviar un archivo al Mac"
+        default: command.title
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("Mac \(destination.nodeLabel) · \(destination.nodeID.prefix(8))").font(.callout)
+            Text("Sesión \(destination.sessionLabel) · \(destination.sessionID)")
+                .font(.caption).foregroundStyle(.secondary)
+            if let selection = destination.selection {
+                Text("Código de selección \(selection)")
+                    .font(.caption).textSelection(.enabled)
+            }
+            if let file = destination.attachment {
+                Text("Archivo «\(file.name)» · \(file.bytes.formatted()) bytes").font(.caption)
+                Text("SHA-256 \(file.sha256)")
+                    .font(.caption.monospaced()).textSelection(.enabled)
+            }
+            Text(outcome).font(.caption)
+            Text("El Mac destinatario también debe autorizar esta operación.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private var outcome: String {
+        switch destination.command {
+        case .camera:
+            "Toma una foto de la cámara elegida y la adjunta a este chat. Analizarla exige otra aprobación."
+        case .screen:
+            "Adjunta un cuadro de la superficie elegida a este chat. Analizarlo exige otra aprobación."
+        case .location:
+            "Consulta la ubicación una vez. Codex recibirá las coordenadas y el margen de precisión."
+        case .read:
+            "Recibe el archivo del nodo. Puedes guardarlo en Administrar dispositivos con el identificador del recibo."
+        case .write:
+            "Envía el adjunto al nombre nuevo que el dueño eligió en el Mac destinatario."
+        default: destination.command.title
         }
     }
 }

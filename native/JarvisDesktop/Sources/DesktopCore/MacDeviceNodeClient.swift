@@ -13,6 +13,12 @@ public enum MacDeviceCommand: String, CaseIterable, Identifiable, Sendable {
 
     public var id: String { rawValue }
     public var isCanvas: Bool { self == .canvasPresent || self == .canvasNavigate || self == .canvasHide }
+    var supportsModelDeviceReview: Bool {
+        switch self {
+        case .camera, .screen, .location, .read, .write: true
+        default: false
+        }
+    }
 
     public var title: String {
         switch self {
@@ -133,23 +139,49 @@ public struct MacDeviceNodeWork: Identifiable, Equatable, Sendable {
     public let command: MacDeviceCommand
     public let arguments: [String: RPCValue]
     public let expires: Date
+    public let recheckBeforeEffect: Bool
+    public let stagedWriteBytes: Int?
 
     public init(_ value: RPCValue, nodeID: String, session: String) throws {
+        let requiredFields: Set<String> = ["work_id", "claim", "node_id", "session_id", "command", "arguments", "expires_at"]
         guard let object = value.object,
-              Set(object.keys) == ["work_id", "claim", "node_id", "session_id", "command", "arguments", "expires_at"],
+              Set(object.keys).subtracting(["recheck_before_effect"]) == requiredFields,
               let id = value["work_id"].string, ManagementValidation.identifier(id),
               let claim = value["claim"].string, ManagementValidation.hash(claim),
               value["node_id"].string == nodeID, value["session_id"].string == session,
               let name = value["command"].string, let command = MacDeviceCommand(rawValue: name),
               let arguments = value["arguments"].object, let expiry = value["expires_at"].integer, expiry > 0
         else { throw RPCFailure.invalidResponse }
-        try command.validate(arguments)
+        if let recheck = object["recheck_before_effect"] {
+            guard recheck == .bool(true), command.supportsModelDeviceReview else { throw RPCFailure.invalidResponse }
+            recheckBeforeEffect = true
+        } else { recheckBeforeEffect = false }
+        if recheckBeforeEffect && command == .write {
+            guard Set(arguments.keys) == ["selection_id", "sha256", "bytes"],
+                  let selection = arguments["selection_id"]?.string, ManagementValidation.identifier(selection),
+                  let hash = arguments["sha256"]?.string, ManagementValidation.hash(hash),
+                  let bytes = arguments["bytes"]?.integer, (1...MacDeviceFile.maximumBytes).contains(bytes)
+            else { throw RPCFailure.invalidResponse }
+            stagedWriteBytes = bytes
+        } else {
+            try command.validate(arguments)
+            stagedWriteBytes = nil
+        }
         self.id = id; self.claim = claim; self.nodeID = nodeID; self.session = session
         self.command = command; self.arguments = arguments
         expires = Date(timeIntervalSince1970: TimeInterval(expiry))
     }
 
     public var claimArguments: [String: RPCValue] { ["work_id": .string(id), "claim": .string(claim)] }
+
+    public func decodeStagedWritePayload(_ value: RPCValue) throws -> Data {
+        guard let stagedWriteBytes, let payload = value.object,
+              Set(payload.keys) == ["data_base64", "sha256"],
+              payload["sha256"] == arguments["sha256"] else { throw RPCFailure.invalidResponse }
+        let bytes = try MacDeviceCommand.transfer(payload)
+        guard bytes.count == stagedWriteBytes else { throw MacDeviceFailure.contentChanged }
+        return bytes
+    }
 }
 
 /// The node has a distinct device key. Its one-use challenge signs the exact

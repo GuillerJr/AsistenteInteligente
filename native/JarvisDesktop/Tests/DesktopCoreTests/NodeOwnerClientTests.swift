@@ -48,6 +48,39 @@ final class NodeOwnerClientTests: XCTestCase {
                                                                 sessionID: "work", command: .screen))
     }
 
+    func testReceivedFileRequiresAStillMatchingReceiptAndTheExactBytes() async throws {
+        let bytes = Data("ARCHIVO SINTÉTICO".utf8)
+        let result = try MacDeviceCommand.binaryResult(bytes)
+        let reply: [String: RPCValue] = [
+            "work_id": .string(Self.workID), "node_id": .string(Self.nodeID), "session_id": .string("work"),
+            "command": .string("file.read"), "status": .string("reported"), "percent": .number(100),
+            "effect": .string("reported_unverified"), "result": .object(result),
+        ]
+        let client = NodeOwnerClient { method, parameters in
+            XCTAssertEqual(method, "nodes.work.get")
+            XCTAssertEqual(parameters, ["work_id": .string(Self.workID)])
+            return .object(reply)
+        }
+        let reviewed = try await client.work(Self.workID)
+        XCTAssertTrue(reviewed.canSaveReceivedFile)
+        XCTAssertEqual(reviewed.attachmentBytes, bytes.count)
+        let retrieved = try await client.receivedFile(for: reviewed)
+        XCTAssertEqual(retrieved, bytes)
+        let corrupted = result.merging(["data_base64": .string(Data([0]).base64EncodedString())]) { _, new in new }
+        let replacement = try MacDeviceCommand.binaryResult(Data("OTRO".utf8))
+        for alteration: [String: RPCValue] in [
+            ["session_id": .string("other")], ["node_id": .string(Self.otherNode)],
+            ["result": .null], ["result": .object(corrupted)], ["result": .object(replacement)],
+        ] {
+            let changed = reply.merging(alteration) { _, new in new }
+            let changedClient = NodeOwnerClient { _, _ in .object(changed) }
+            do {
+                _ = try await changedClient.receivedFile(for: reviewed)
+                XCTFail("Un resultado cambiado o caducado no se guarda.")
+            } catch { }
+        }
+    }
+
     private static func review(arguments: [String: RPCValue]) -> RPCValue {
         .object(["action": .string("invoke"), "arguments": .object(arguments),
                  "review_id": .string(workID), "review_digest": .string(nodeID),

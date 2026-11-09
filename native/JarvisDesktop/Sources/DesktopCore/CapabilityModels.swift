@@ -143,6 +143,7 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
     public let expiresAt: Date
     public let requesterClientID: String?
     public let telegramDestination: TelegramApprovalDestination?
+    public let nodeDestination: NodeApprovalDestination?
     public var isTelegramConversation: Bool { TelegramApprovalDestination.tools.contains(toolName) }
 
     public init(_ value: RPCValue, expectedScope: SessionScope, expectedRunID: String?) throws {
@@ -172,6 +173,8 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
             ? (try? TelegramApprovalDestination(value["telegram_destination"], arguments: decoded,
                                                 toolName: name))
             : nil
+        nodeDestination = name == "nodes"
+            ? (try? NodeApprovalDestination(value["node_destination"], arguments: decoded)) : nil
         if value["requester_client_id"] == .null { requesterClientID = nil }
         else {
             guard let requester = value["requester_client_id"].string,
@@ -187,7 +190,9 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
         parameters["approval_id"] = .string(id)
         parameters["digest"] = .string(digest)
         parameters["allow"] = .bool(allow)
-        if allow, let telegramDestination { parameters["destination_digest"] = .string(telegramDestination.digest) }
+        if allow, let reviewDigest = telegramDestination?.digest ?? nodeDestination?.digest {
+            parameters["destination_digest"] = .string(reviewDigest)
+        }
         if remember != "operation" { parameters["remember"] = .string(remember) }
         return parameters
     }

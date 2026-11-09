@@ -15,11 +15,11 @@ MAX_ATTACHMENT_BYTES = 96 * 1024
 MAX_BODY_BYTES = 144 * 1024
 
 CANVAS_COMMANDS = frozenset({"canvas.present", "canvas.navigate", "canvas.hide"})
+NODE_EFFECT_COMMANDS = frozenset({
+    "camera.snapshot", "screen.snapshot", "location.current", "file.read", "file.write",
+})
 CANVAS_MAX_REVISION = 2**31 - 1
-COMMANDS = frozenset({
-    "camera.snapshot", "screen.snapshot", "location.current", "notification.show",
-    "file.read", "file.write",
-}) | CANVAS_COMMANDS
+COMMANDS = NODE_EFFECT_COMMANDS | CANVAS_COMMANDS | {"notification.show"}
 BINARY_COMMANDS = frozenset({"camera.snapshot", "screen.snapshot", "file.read", "file.write"})
 _ID = re.compile(r"[a-zA-Z0-9_-]{1,80}\Z")
 _HEX = re.compile(r"[0-9a-f]+\Z")

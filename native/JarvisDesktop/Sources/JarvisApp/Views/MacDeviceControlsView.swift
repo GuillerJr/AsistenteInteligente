@@ -72,7 +72,7 @@ import SwiftUI
                     HStack { surfaceActions(surface) }
                     VStack(alignment: .leading, spacing: 6) { surfaceActions(surface) }
                 }
-                if controls.remote { selectionTicket(surface.id) }
+                if controls.running { selectionTicket(surface.id) }
             }
         }.disabled(changingSelection)
     }
@@ -181,7 +181,7 @@ import SwiftUI
                     Text("Selecciona una cámara").tag("")
                     ForEach(controls.cameraItems) { Text($0.name).tag($0.id) }
                 }
-                if controls.remote, !controls.selectedCamera.isEmpty { selectionTicket(controls.selectedCamera) }
+                if !controls.selectedCamera.isEmpty { selectionTicket(controls.selectedCamera) }
                 Button("Actualizar cámaras") { controls.reloadCameras() }
                 Button("Solicitar permiso de cámara…") { requestPermission { await controls.sensors.requestCameraPermission() } }
             case .location:
@@ -195,13 +195,12 @@ import SwiftUI
             case .read:
                 Button("Elegir archivo para enviar…") { selectFile(mode: .read) }
                 if let name = controls.readName { Text(name).font(.caption) }
-                if controls.remote, let id = controls.readSelectionID { selectionTicket(id) }
+                if let id = controls.readSelectionID { selectionTicket(id) }
             case .write:
                 Button("Elegir nombre nuevo para guardar…") { selectFile(mode: .create) }
                 if let name = controls.writeName { Text(name).font(.caption) }
-                if controls.remote {
-                    if let id = controls.writeSelectionID { selectionTicket(id) }
-                } else {
+                if let id = controls.writeSelectionID { selectionTicket(id) }
+                if !controls.remote {
                     Button("Elegir contenido de prueba…") { selectFile(mode: .read, payload: true) }
                     if let bytes = controls.writePayloadSize { Text("\(bytes) bytes seleccionados").font(.caption) }
                 }
@@ -245,7 +244,7 @@ import SwiftUI
 
     private func selectionTicket(_ id: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Referencia para el servidor").font(.caption).foregroundStyle(.secondary)
+            Text("Código de selección para Jarvis").font(.caption).foregroundStyle(.secondary)
             Text(id).font(.caption.monospaced()).textSelection(.enabled)
         }
     }

@@ -62,6 +62,15 @@ final class MacDeviceNodeTests: XCTestCase {
         let admitted = try MacDeviceNodeWork(.object(work), nodeID: nodeID, session: "mac-desktop")
         XCTAssertEqual(admitted.command, .read)
         XCTAssertEqual(admitted.arguments["selection_id"]?.string, target)
+        XCTAssertFalse(admitted.recheckBeforeEffect)
+        work["recheck_before_effect"] = .bool(true)
+        XCTAssertTrue(try MacDeviceNodeWork(.object(work), nodeID: nodeID,
+                                            session: "mac-desktop").recheckBeforeEffect)
+        for invalid in [RPCValue.bool(false), .null, .number(1)] {
+            work["recheck_before_effect"] = invalid
+            XCTAssertThrowsError(try MacDeviceNodeWork(.object(work), nodeID: nodeID, session: "mac-desktop"))
+        }
+        work.removeValue(forKey: "recheck_before_effect")
         XCTAssertThrowsError(try MacDeviceNodeWork(.object(work), nodeID: nodeID, session: "other"))
         XCTAssertThrowsError(try MacDeviceNodeWork(.object(work), nodeID: String(repeating: "b", count: 64), session: "mac-desktop"))
         work["arguments"] = .object(["selection_id": .string(target), "path": .string("/private/tmp/foreign")])
@@ -111,6 +120,38 @@ final class MacDeviceNodeTests: XCTestCase {
         invalid = present
         invalid["canvas_id"] = .string(canvasID.uppercased())
         XCTAssertThrowsError(try MacDeviceNodeWork(envelope(.canvasPresent, invalid), nodeID: nodeID, session: "mac-desktop"))
+    }
+
+    func testModelWriteClaimStagesOnlyMetadataAndRequiresIdenticalBytes() throws {
+        let node = String(repeating: "a", count: 64)
+        let selection = String(repeating: "b", count: 32)
+        let payload = Data("Transferencia de prueba".utf8)
+        let encoded = try MacDeviceCommand.binaryResult(payload)
+        var reviewed: [String: RPCValue] = [
+            "node_id": .string(node), "session_id": .string("mac-desktop"),
+            "work_id": .string(selection), "claim": .string(node), "command": .string("file.write"),
+            "arguments": .object(["selection_id": .string(selection),
+                "sha256": try XCTUnwrap(encoded["sha256"]), "bytes": .number(Double(payload.count))]),
+            "expires_at": .number(2_000_000_000), "recheck_before_effect": .bool(true),
+        ]
+        let work = try MacDeviceNodeWork(.object(reviewed), nodeID: node, session: "mac-desktop")
+        XCTAssertEqual(work.stagedWriteBytes, payload.count)
+        XCTAssertNil(work.arguments["data_base64"])
+        XCTAssertEqual(try work.decodeStagedWritePayload(.object(encoded)), payload)
+        XCTAssertThrowsError(try work.decodeStagedWritePayload(.null))
+        XCTAssertThrowsError(try work.decodeStagedWritePayload(.object(
+            MacDeviceCommand.binaryResult(Data("Otro contenido".utf8)))))
+        var arguments = try XCTUnwrap(reviewed["arguments"]?.object)
+        arguments["bytes"] = .number(Double(payload.count + 1))
+        reviewed["arguments"] = .object(arguments)
+        let wrongSize = try MacDeviceNodeWork(.object(reviewed), nodeID: node, session: "mac-desktop")
+        XCTAssertThrowsError(try wrongSize.decodeStagedWritePayload(.object(encoded)))
+
+        let legacyArguments = encoded.merging(["selection_id": .string(selection)]) { first, _ in first }
+        reviewed["arguments"] = .object(legacyArguments)
+        XCTAssertThrowsError(try MacDeviceNodeWork(.object(reviewed), nodeID: node, session: "mac-desktop"))
+        reviewed.removeValue(forKey: "recheck_before_effect")
+        XCTAssertNil(try MacDeviceNodeWork(.object(reviewed), nodeID: node, session: "mac-desktop").stagedWriteBytes)
     }
 
     func testTransferVerifiesBoundsAndDigest() throws {

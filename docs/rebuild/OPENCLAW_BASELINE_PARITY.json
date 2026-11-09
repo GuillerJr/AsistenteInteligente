@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 90 lotes REA con 378 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 92 lotes REA con 389 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -2050,6 +2050,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Catálogo, destino exacto y aviso desde el modelo con aprobación local del nodo. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md."
+        },
+        {
+          "progress_id": "P-REMOTE-NODES",
+          "scope": "OC-38O. node_describe enumera referencias opacas por comando, ligadas al dueño, chat y conexión del nodo. nodes exige una aprobación nueva para el destino y la operación exactos y el nodo revalida antes del efecto."
         }
       ],
       "acceptance": {
@@ -2064,7 +2068,23 @@
         "E079",
         "E080"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_rea_batches": [
+        {
+          "batch_id": "OC-38O",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_5608a44b3a4290656579cfd7c1998b25b6e9a16a8d4983519676717af137fc84",
+          "summary_evidence_id": "ev_fd2b3ac7e46d5d1690ecf6d66fc1c9b47ccdffad2a11ec6e9b4c590e79b47a12",
+          "scope": "Selección, capacidad anunciada, cámara, pantalla, ubicación y revalidación de la autoridad antes del despacho. Análisis estático."
+        },
+        {
+          "batch_id": "OC-38P",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_cffe2197b0dfa1f5161f98d6664d80d31e1b9e927e99bdd4236883c37f23bb41",
+          "summary_evidence_id": "ev_6dea419edeb2cf673307eea3a8aae0e520f86bb65dd8cb49f8e8fb2251aa07f1",
+          "scope": "Aprobación, identidad de ruta, límites de transferencia y verificación del SHA-256 de bytes. Análisis estático."
+        }
+      ]
     },
     {
       "id": "A-52",
@@ -2080,6 +2100,10 @@
         {
           "progress_id": "P-REMOTE-NODES",
           "scope": "Canvas remoto OC-38E. Órdenes firmadas de presentación, navegación y cierre con aprobación de chat y nodo. La comprobación en dos Macs físicos permanece abierta."
+        },
+        {
+          "progress_id": "P-REMOTE-NODES",
+          "scope": "OC-38O/P. nodes invoca captura única de cámara o pantalla, ubicación y transferencia de archivo en ambos sentidos con aprobación en el chat y en el nodo. El receptor comprueba el SHA-256. Los efectos físicos y TCC siguen sin cualificar."
         }
       ],
       "acceptance": {
@@ -2094,7 +2118,23 @@
         "E079",
         "E080"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_rea_batches": [
+        {
+          "batch_id": "OC-38O",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_5608a44b3a4290656579cfd7c1998b25b6e9a16a8d4983519676717af137fc84",
+          "summary_evidence_id": "ev_fd2b3ac7e46d5d1690ecf6d66fc1c9b47ccdffad2a11ec6e9b4c590e79b47a12",
+          "scope": "Selección, capacidad anunciada, cámara, pantalla, ubicación y revalidación de la autoridad antes del despacho. Análisis estático."
+        },
+        {
+          "batch_id": "OC-38P",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_cffe2197b0dfa1f5161f98d6664d80d31e1b9e927e99bdd4236883c37f23bb41",
+          "summary_evidence_id": "ev_6dea419edeb2cf673307eea3a8aae0e520f86bb65dd8cb49f8e8fb2251aa07f1",
+          "scope": "Aprobación, identidad de ruta, límites de transferencia y verificación del SHA-256 de bytes. Análisis estático."
+        }
+      ]
     },
     {
       "id": "A-53",
@@ -2106,6 +2146,10 @@
         {
           "progress_id": "P-REMOTE-NODES",
           "scope": "Presencia con caducidad, sesiones anunciadas y cola por nodo con una sola entrega. Falta acreditar reconexión desde otro Mac físico."
+        },
+        {
+          "progress_id": "P-REMOTE-NODES",
+          "scope": "OC-38O/P. Las referencias de invocación conservan sesión y conexión del nodo. Los recibos de transferencia quedan ligados al solicitante y conservan el resultado incierto sin reentregar la orden."
         }
       ],
       "acceptance": {
@@ -2120,7 +2164,23 @@
         "E079",
         "E080"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_rea_batches": [
+        {
+          "batch_id": "OC-38O",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_5608a44b3a4290656579cfd7c1998b25b6e9a16a8d4983519676717af137fc84",
+          "summary_evidence_id": "ev_fd2b3ac7e46d5d1690ecf6d66fc1c9b47ccdffad2a11ec6e9b4c590e79b47a12",
+          "scope": "Selección, capacidad anunciada, cámara, pantalla, ubicación y revalidación de la autoridad antes del despacho. Análisis estático."
+        },
+        {
+          "batch_id": "OC-38P",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_cffe2197b0dfa1f5161f98d6664d80d31e1b9e927e99bdd4236883c37f23bb41",
+          "summary_evidence_id": "ev_6dea419edeb2cf673307eea3a8aae0e520f86bb65dd8cb49f8e8fb2251aa07f1",
+          "scope": "Aprobación, identidad de ruta, límites de transferencia y verificación del SHA-256 de bytes. Análisis estático."
+        }
+      ]
     },
     {
       "id": "A-54",
@@ -16137,8 +16197,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 90,
-      "unique_typescript_paths_in_completed_batches": 376,
+      "static_batches": 92,
+      "unique_typescript_paths_in_completed_batches": 387,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16232,10 +16292,12 @@
         "OC-38K",
         "OC-38L",
         "OC-38M",
-        "OC-38N"
+        "OC-38N",
+        "OC-38O",
+        "OC-38P"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 378,
+      "unique_ts_js_paths_in_completed_batches": 389,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

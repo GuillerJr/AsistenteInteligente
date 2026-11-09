@@ -96,6 +96,9 @@ public struct NodeOwnerClient: Sendable {
         public let attachmentHash: String?
         public let attachmentBytes: Int?
         public let notificationReported: Bool
+        public var canSaveReceivedFile: Bool {
+            command == .read && status == "reported" && attachmentHash != nil && attachmentBytes != nil
+        }
 
         init(_ value: RPCValue) throws {
             guard let id = value["work_id"].string, ManagementValidation.identifier(id),
@@ -118,7 +121,13 @@ public struct NodeOwnerClient: Sendable {
             self.percent = percent
             let result = value["result"]
             attachmentHash = result["sha256"].string.flatMap { ManagementValidation.hash($0) ? $0 : nil }
-            attachmentBytes = result["bytes"].integer.flatMap { (1...MacDeviceFile.maximumBytes).contains($0) ? $0 : nil }
+            if command == .read, result != .null {
+                guard status == "reported", effect == "reported_unverified", let attachmentHash
+                else { throw RPCFailure.invalidResponse }
+                attachmentBytes = try NodeOwnerClient.filePayload(result, hash: attachmentHash).count
+            } else {
+                attachmentBytes = result["bytes"].integer.flatMap { (1...MacDeviceFile.maximumBytes).contains($0) ? $0 : nil }
+            }
             notificationReported = command == .notification && result["delivered"].bool == true
         }
     }
@@ -177,6 +186,20 @@ public struct NodeOwnerClient: Sendable {
         let row = try Work(await request("nodes.work.get", ["work_id": .string(id)]))
         guard row.id == id else { throw RPCFailure.invalidResponse }
         return row
+    }
+
+    public func receivedFile(for reviewed: Work) async throws -> Data {
+        guard reviewed.canSaveReceivedFile, let hash = reviewed.attachmentHash
+        else { throw RPCFailure.configuration }
+        let response = try await request("nodes.work.get", ["work_id": .string(reviewed.id)])
+        guard try Work(response) == reviewed else { throw RPCFailure.invalidResponse }
+        return try Self.filePayload(response["result"], hash: hash)
+    }
+
+    private static func filePayload(_ result: RPCValue, hash: String) throws -> Data {
+        guard let fields = result.object, Set(fields.keys) == ["data_base64", "sha256"],
+              fields["sha256"]?.string == hash else { throw RPCFailure.invalidResponse }
+        return try MacDeviceCommand.transfer(fields)
     }
 
     public static func authorizedWork(_ response: RPCValue, nodeID: String, sessionID: String,

@@ -1,3 +1,4 @@
+import AppKit
 import DesktopCore
 import SwiftUI
 import UniformTypeIdentifiers
@@ -67,6 +68,7 @@ struct NodeOwnerControlsView: View {
         .onDisappear {
             generation = UUID()
             source = nil
+            work = nil
             peerProof = ""
         }
         .onChange(of: pairingID) { _, _ in peerProof = "" }
@@ -185,6 +187,11 @@ struct NodeOwnerControlsView: View {
                     Text("Huella SHA-256 \(hash)").font(.caption.monospaced()).textSelection(.enabled)
                 }
                 if let bytes = work.attachmentBytes { Text("\(bytes) bytes informados").font(.caption) }
+                if work.canSaveReceivedFile {
+                    Button("Guardar archivo recibido…") { selectReceivedFileDestination(work) }.disabled(busy)
+                } else if work.command == .read && work.status == "reported" {
+                    Text("Los bytes de este archivo ya no están disponibles.").font(.caption).foregroundStyle(.secondary)
+                }
                 if work.notificationReported {
                     Text("El nodo informó que macOS aceptó el aviso.").font(.caption)
                 }
@@ -347,6 +354,32 @@ struct NodeOwnerControlsView: View {
         await withClient(error: "No se encontró una solicitud de este dueño con ese identificador.") { client, current in
             let result = try await client.work(requested)
             if current(), workID == requested { work = result }
+        }
+    }
+
+    private func selectReceivedFileDestination(_ reviewed: NodeOwnerClient.Work) {
+        let picker = NSSavePanel()
+        picker.prompt = "Guardar archivo"
+        picker.canCreateDirectories = false
+        picker.message = "Elige un nombre nuevo para guardar los bytes verificados del nodo."
+        guard picker.runModal() == .OK, let url = picker.url, runtime.isActive, work == reviewed else { return }
+        Task { await saveReceivedFile(reviewed, to: url) }
+    }
+
+    private func saveReceivedFile(_ reviewed: NodeOwnerClient.Work, to url: URL) async {
+        guard let hash = reviewed.attachmentHash, work == reviewed else { return }
+        await withClient(error: "No se pudo guardar el archivo. Comprueba que el resultado siga disponible y elige un nombre nuevo.") { client, current in
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let destination = try MacDeviceFile(url: url, mode: .create)
+            let payload = try await client.receivedFile(for: reviewed)
+            guard current(), work == reviewed else { return }
+            do {
+                try destination.create(payload, sha256: hash)
+                feedback = "Archivo guardado como «\(destination.name)»."
+            } catch MacDeviceFailure.deliveryUnconfirmed {
+                feedback = "No se confirmó el guardado. Comprueba el destino antes de volver a intentarlo."
+            }
         }
     }
 

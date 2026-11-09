@@ -364,11 +364,13 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   cambio de adjunto tras aprobar y acuse incierto. A-48/A-49 conservan
   pendiente la cualificación de las acciones nuevas con un bot real.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42715228684)
-- **Siguiente**. `nodes`, punto 11. Estudiar con REA los contratos de
-  invocación y permisos de cámara, pantalla, ubicación y transferencia
-  de archivos de OpenClaw. Cruzarlos con el broker de nodos y los
-  controles del dueño ya presentes en Jarvis antes de exponer cada
-  capacidad al agente con aprobación exacta.
+- **Activo**. `nodes`, punto 11. OpenClaw `1e3ff30`, selecciones
+  estáticas OC-38O/P. Exponer cámara, pantalla, ubicación y transferencia
+  de archivos con destinos ligados al chat y a la conexión. Aceptación:
+  revisión exacta en el chat, aprobación y comprobación firmada en el
+  nodo, y resultados separados de los permisos. Validación remota con
+  perfiles sintéticos y TLS local. La prueba física conserva su alcance
+  separado en A-51/A-52/A-53.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 

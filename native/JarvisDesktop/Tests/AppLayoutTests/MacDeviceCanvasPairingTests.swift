@@ -95,4 +95,66 @@ final class MacDeviceCanvasPairingTests: XCTestCase {
             XCTAssertEqual(attempts.count, 1)
         }
     }
+
+    @MainActor func testPresenceNegotiatesChecksOnceAndNeverDowngradesAnEstablishedConnection() async throws {
+        for rejection in [nil, RPCFailure.remote(-32045, "node_params_invalid"), .disconnected] {
+            let identity = try RPCClientIdentity(raw: Data(repeating: 9, count: 32))
+            let wire = DevicePresenceWire(nodeID: identity.clientID, rejection: rejection)
+            let client = MacDeviceNodeClient(identity: identity) { try await wire.request($0, $1) }
+            if rejection == .disconnected {
+                do {
+                    _ = try await MacDeviceControls.announceReady(client, capabilities: [.camera])
+                    XCTFail("Una desconexión no autoriza repetir el anuncio.")
+                } catch { XCTAssertEqual(error as? RPCFailure, .disconnected) }
+                let offers = await wire.offers()
+                XCTAssertEqual(offers, [true])
+                continue
+            }
+            let supported = try await MacDeviceControls.announceReady(client, capabilities: [.camera])
+            XCTAssertEqual(supported, rejection == nil)
+            _ = try await MacDeviceControls.announceReady(client, capabilities: [.camera], supportsModelChecks: supported)
+            let offers = await wire.offers()
+            XCTAssertEqual(offers, supported ? [true, true] : [true, false, false])
+
+            if supported {
+                await wire.rejectNewShape()
+                do {
+                    _ = try await MacDeviceControls.announceReady(client, capabilities: [.camera], supportsModelChecks: true)
+                    XCTFail("Una conexión negociada no puede perder la comprobación firmada.")
+                } catch { XCTAssertEqual(error as? RPCFailure, .remote(-32045, "node_params_invalid")) }
+                let after = await wire.offers()
+                XCTAssertEqual(after, [true, true, true])
+            }
+        }
+    }
+}
+
+private actor DevicePresenceWire {
+    let nodeID: String
+    private var rejection: RPCFailure?
+    private var sent: [Bool] = []
+
+    init(nodeID: String, rejection: RPCFailure?) { self.nodeID = nodeID; self.rejection = rejection }
+    func offers() -> [Bool] { sent }
+    func rejectNewShape() { rejection = .remote(-32045, "node_params_invalid") }
+
+    func request(_ method: String, _ params: [String: RPCValue]) throws -> RPCValue {
+        if method == "node.challenge" {
+            let hash = String(repeating: "c", count: 64)
+            return .object(["node_id": .string(nodeID), "binding": .string(hash), "server_id": .string(hash),
+                "nonce": .string(hash), "expires_in_seconds": .number(15)])
+        }
+        guard method == "node.request", let raw = params["body"]?.string, let data = Data(base64Encoded: raw)
+        else { throw RPCFailure.invalidResponse }
+        let request = try JSONDecoder().decode(RPCValue.self, from: data)
+        let body = request["params"]
+        guard request["method"] == .string("presence"), body["status"] == .string("ready"),
+              body["capabilities"] == .array([.string("camera.snapshot")])
+        else { throw RPCFailure.invalidResponse }
+        let optedIn = body["model_effect_checks"] == .bool(true)
+        XCTAssertEqual(body.object?.keys.count, optedIn ? 3 : 2)
+        sent.append(optedIn)
+        if optedIn, let rejection { throw rejection }
+        return .object(["presence": .string("online")])
+    }
 }

@@ -38,7 +38,9 @@ from jarvis_core.device_model_tools import (
     DEVICE_MODEL_TOOL_NAMES,
     DeviceModelTools,
     device_model_tools_allowed,
+    node_effects_allowed,
 )
+from jarvis_core.device_node_effects import NODES_TOOL
 from jarvis_core.extension_hooks import ExtensionHooks
 from jarvis_core.extension_management import ExtensionManagementAPI
 from jarvis_core.host_profile import (
@@ -373,6 +375,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.mcp.app_result_handler = self.mcp_product.capture_tool_result
         self.mcp.before_effect = self._mcp_effect_guard
         self.device_management = DeviceManagement(self)
+        self.device_model_tools = DeviceModelTools(self)
         self.secure_credentials = SecureCredentialTools(self)
         self.telegram_conversations = TelegramConversationTools(self)
         self.telegram_messages = TelegramMessageTools(self)
@@ -462,7 +465,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.product_tools = ProductTools(self)
         definitions.extend(self.product_tools.definitions())
         specs.extend(self.product_tools.specs())
-        for toolset in (ScopedTools(self), ToolDiscovery(self), DeviceModelTools(self),
+        for toolset in (ScopedTools(self), ToolDiscovery(self), self.device_model_tools,
                         SessionGoalTools(self), self.continuation_tools, self.secure_credentials,
                         self.telegram_conversations, self.telegram_messages):
             definitions.extend(toolset.definitions())
@@ -665,8 +668,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             elif private_field in metadata:
                 metadata.pop(private_field)
                 preview = json.dumps(metadata, ensure_ascii=False, separators=(",", ":")).encode()
-        # The complete batch prefix and exact file identity fit in the durable log.
-        limit = 1536 if result.tool_name in BROWSER_FRESH_APPROVALS else 512
+        # Retain the exact work and attachment identities in the durable log.
+        limit = {NODES_TOOL: 768}.get(
+            result.tool_name, 1536 if result.tool_name in BROWSER_FRESH_APPROVALS else 512)
         return {
             **asdict(result),
             "output": preview[:limit].decode("utf-8", errors="ignore"),
@@ -720,6 +724,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 if spec is None:
                     continue
             if name in DEVICE_MODEL_TOOL_NAMES and not device_model_tools_allowed(self, run_id):
+                continue
+            if name == NODES_TOOL and not node_effects_allowed(self, run_id):
                 continue
             if name in DESKTOP_SEQUENCE_TOOLS and self._desktop_sequence_ref(run_id) is None:
                 continue
@@ -1284,7 +1290,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                     "arguments_json": item.arguments_json,
                     "digest": item.digest,
                     "expires_at": item.expires_at_ns / 1_000_000_000,
-                    **self._telegram_approval_destination(item),
+                    **self._approval_destination(item),
                 }
                 for item in entries
                 if self._refs.get(item.run_id) == ref
@@ -1292,11 +1298,15 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             ]
         }
 
-    def _telegram_approval_destination(self, item):
+    def _approval_destination(self, item):
+        client = authenticated_client.get()
+        if item.tool_name == NODES_TOOL:
+            destination = self.device_model_tools.approval_destination(item, client)
+            return {"node_destination": destination} if destination is not None else {}
         if item.tool_name not in _TELEGRAM_APPROVAL_TOOLS:
             return {}
         tools = self.telegram_messages if item.tool_name == MESSAGE else self.telegram_conversations
-        destination = tools.approval_destination(item, authenticated_client.get())
+        destination = tools.approval_destination(item, client)
         return {"telegram_destination": destination} if destination is not None else {}
 
     async def decide_approval(self, params: dict) -> dict:
@@ -1332,13 +1342,21 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if mode != "operation" and (context is None or (ref.temporary and mode == "always")):
             raise RpcError(-32602, "Este permiso requiere una conversación local durable.")
         reviewed = params.get("destination_digest")
-        telegram_delivery = item is not None and item.tool_name in _TELEGRAM_APPROVAL_TOOLS
-        if telegram_delivery and params["allow"]:
-            destination = self._telegram_approval_destination(item).get("telegram_destination")
+        review_field = None
+        if item is not None:
+            if item.tool_name in _TELEGRAM_APPROVAL_TOOLS:
+                review_field = "telegram_destination"
+            elif item.tool_name == NODES_TOOL:
+                review_field = "node_destination"
+        if review_field is not None and params["allow"]:
+            destination = self._approval_destination(item).get(review_field)
             if destination is None or reviewed != destination["digest"]:
-                raise RpcError(-32012, "El destino de Telegram cambió. Revisa la solicitud.")
+                message = ("El destino de Telegram cambió. Revisa la solicitud."
+                           if review_field == "telegram_destination"
+                           else "El destino del nodo cambió. Revisa la solicitud.")
+                raise RpcError(-32012, message)
         elif "destination_digest" in params and not (item is None and params["allow"]):
-            raise RpcError(-32602, "Esta decisión no admite un destino de Telegram.")
+            raise RpcError(-32602, "Esta decisión no admite una revisión de destino.")
         if item is not None:
             self.store.append_event(ref, item.run_id, "approval.decision_requested", {
                 "approval_id": item.approval_id, "digest": item.digest,
@@ -1349,7 +1367,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             })
         accepted = self.authority.decide(
             item.approval_id, params["allow"],
-            review_digest=reviewed if telegram_delivery and params["allow"] else None,
+            review_digest=reviewed if review_field is not None and params["allow"] else None,
         ) if item else False
         if item is not None:
             try:

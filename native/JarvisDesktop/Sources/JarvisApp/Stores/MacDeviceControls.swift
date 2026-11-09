@@ -251,9 +251,8 @@ import Observation
         guard let node = peer, running else { return }
         let generation = operationGeneration
         do {
-            let presence = try await node.call("presence", ["capabilities": Self.encodeCapabilities(capabilities), "status": .string("ready")])
+            let supportsModelChecks = try await Self.announceReady(node, capabilities: capabilities)
             guard generation == operationGeneration, runtime.isActive else { return }
-            guard presence["presence"].string == "online" else { throw RPCFailure.invalidResponse }
             let sessions: RPCValue = .array([.object([
                 "id": .string(Self.hostedID), "label": .string("Mesa de dispositivos")
             ])])
@@ -272,13 +271,15 @@ import Observation
                     else { throw RPCFailure.invalidResponse }
                     if let item = work.first {
                         let work = try MacDeviceNodeWork(item, nodeID: node.nodeID, session: Self.hostedID)
-                        guard capabilities.contains(work.command) else { throw RPCFailure.invalidResponse }
+                        guard capabilities.contains(work.command), !work.recheckBeforeEffect || supportsModelChecks
+                        else { throw RPCFailure.invalidResponse }
                         pending = work
                     }
                 }
                 try await Task.sleep(for: .seconds(2))
                 if ContinuousClock.now >= nextHeartbeat {
-                    _ = try await node.call("presence", ["capabilities": Self.encodeCapabilities(capabilities), "status": .string("ready")])
+                    _ = try await Self.announceReady(node, capabilities: capabilities,
+                                                     supportsModelChecks: supportsModelChecks)
                     nextHeartbeat = ContinuousClock.now.advanced(by: .seconds(8))
                 }
             }
@@ -287,6 +288,25 @@ import Observation
         } catch {
             guard generation == operationGeneration else { return }
             stop(); status = Self.message(error)
+        }
+    }
+
+    static func announceReady(_ node: MacDeviceNodeClient, capabilities: [MacDeviceCommand],
+                              supportsModelChecks: Bool? = nil) async throws -> Bool {
+        func send(advertiseChecks: Bool) async throws {
+            var params = ["capabilities": Self.encodeCapabilities(capabilities), "status": RPCValue.string("ready")]
+            if advertiseChecks { params["model_effect_checks"] = .bool(true) }
+            let reply = try await node.call("presence", params)
+            guard reply["presence"].string == "online" else { throw RPCFailure.invalidResponse }
+        }
+
+        let advertiseChecks = supportsModelChecks ?? true
+        do {
+            try await send(advertiseChecks: advertiseChecks)
+            return advertiseChecks
+        } catch RPCFailure.remote(-32045, "node_params_invalid") where supportsModelChecks == nil {
+            try await send(advertiseChecks: false)
+            return false
         }
     }
 
@@ -313,7 +333,9 @@ import Observation
         } catch { status = Self.message(error) }
     }
 
-    func pendingDetails(_ work: MacDeviceNodeWork) -> String? { try? details(work.command, work.arguments) }
+    func pendingDetails(_ work: MacDeviceNodeWork) -> String? {
+        try? details(work.command, work.arguments, stagedWriteBytes: work.stagedWriteBytes)
+    }
 
     func report(_ message: String) { status = message }
 
@@ -483,7 +505,8 @@ import Observation
         return args
     }
 
-    private func details(_ command: MacDeviceCommand, _ args: [String: RPCValue]) throws -> String {
+    private func details(_ command: MacDeviceCommand, _ args: [String: RPCValue],
+                         stagedWriteBytes: Int? = nil) throws -> String {
         let destination = remote ? "al servidor remoto elegido" : "al servicio de este perfil"
         switch command {
         case .screen:
@@ -502,7 +525,8 @@ import Observation
             return "Enviar \(destination) el archivo seleccionado «\(fileRead.name)»."
         case .write:
             guard let fileWrite, fileWrite.id == args["selection_id"]?.string else { throw MacDeviceFailure.targetChanged }
-            return "Crear «\(fileWrite.name)» con \(try MacDeviceCommand.transfer(args).count) bytes. Huella SHA-256 \(args["sha256"]?.string ?? "")."
+            let bytes = try stagedWriteBytes ?? MacDeviceCommand.transfer(args).count
+            return "Crear «\(fileWrite.name)» con \(bytes) bytes. Huella SHA-256 \(args["sha256"]?.string ?? "")."
         case .canvasPresent, .canvasNavigate, .canvasHide:
             return try canvas.review(command, arguments: args)
         }
@@ -510,12 +534,14 @@ import Observation
 
     private func prepare(_ work: MacDeviceNodeWork, node: MacDeviceNodeClient, generation: UUID) throws ->
         @MainActor () async throws -> [String: RPCValue] {
-        _ = try details(work.command, work.arguments)
+        _ = try details(work.command, work.arguments, stagedWriteBytes: work.stagedWriteBytes)
         let args = work.arguments
         return { [self] in
             // The first check captured the reviewed target. This second check
             // follows the server authorization, before any physical action.
-            _ = try details(work.command, args)
+            let checked: RPCValue? = work.recheckBeforeEffect
+                ? try await checkWork(work, node: node, generation: generation) : nil
+            _ = try details(work.command, args, stagedWriteBytes: work.stagedWriteBytes)
             switch work.command {
             case .screen:
                 guard let id = args["surface_id"]?.string else { throw RPCFailure.invalidResponse }
@@ -536,24 +562,35 @@ import Observation
                 return try MacDeviceCommand.binaryResult(fileRead.read())
             case .write:
                 guard let fileWrite, let digest = args["sha256"]?.string else { throw MacDeviceFailure.targetChanged }
-                let bytes = try MacDeviceCommand.transfer(args)
+                let bytes = try checked.map { try work.decodeStagedWritePayload($0["payload"]) }
+                    ?? MacDeviceCommand.transfer(args)
                 try fileWrite.create(bytes, sha256: digest)
                 return ["sha256": .string(digest), "bytes": .number(Double(bytes.count))]
             case .canvasPresent, .canvasNavigate, .canvasHide:
                 return try await canvas.execute(work.command, arguments: args, operationID: work.id) { [self] in
-                    try Task.checkCancellation()
-                    guard generation == operationGeneration, runtime.isActive, pending == work, work.expires > Date()
-                    else { throw CancellationError() }
-                    let reply = try await node.call("check", work.claimArguments)
-                    try Task.checkCancellation()
-                    guard generation == operationGeneration, runtime.isActive, pending == work, work.expires > Date()
-                    else { throw CancellationError() }
-                    guard reply["checked"].bool == true,
-                          reply["expires_at"].integer.map({ TimeInterval($0) }) == work.expires.timeIntervalSince1970
-                    else { throw RPCFailure.invalidResponse }
+                    _ = try await checkWork(work, node: node, generation: generation)
                 }
             }
         }
+    }
+
+    private func checkWork(_ work: MacDeviceNodeWork, node: MacDeviceNodeClient,
+                           generation: UUID) async throws -> RPCValue {
+        func assertCurrent() throws {
+            try Task.checkCancellation()
+            guard generation == operationGeneration, runtime.isActive, pending == work, work.expires > Date()
+            else { throw CancellationError() }
+        }
+        try assertCurrent()
+        let reply = try await node.call("check", work.claimArguments)
+        try assertCurrent()
+        guard reply["checked"].bool == true,
+              reply["expires_at"].integer.map({ TimeInterval($0) }) == work.expires.timeIntervalSince1970,
+              let fields = reply.object,
+              Set(fields.keys) == (work.stagedWriteBytes == nil ? ["checked", "expires_at"]
+                                                               : ["checked", "expires_at", "payload"])
+        else { throw RPCFailure.invalidResponse }
+        return reply
     }
 
     private func resultSummary(_ command: MacDeviceCommand, _ result: [String: RPCValue]) -> String {

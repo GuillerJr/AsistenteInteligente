@@ -93,6 +93,50 @@ respuestas de un ciclo anterior. La selección es estática y registra
 526 incógnitas en su grafo semántico. La comprobación física en dos Macs
 permanece abierta. [Evidencia REA](REA_COVERAGE.json)
 
+## Cámara, pantalla, ubicación y archivos desde el chat
+
+OC-38O observó en seis fuentes de OpenClaw cómo el agente resuelve un nodo,
+solicita un comando declarado y admitido, y le asigna una identidad de
+invocación. El gateway vuelve a comprobar la autoridad justo antes del
+despacho. Los comandos tipados separan los resultados de cámara, pantalla y
+ubicación. OC-38P estudió ocho fuentes del complemento de transferencia.
+Ese complemento comprueba la identidad de la ruta resuelta antes de
+operar y exige revisar el destino si cambia. Los bytes transferidos se
+acotan y se comprueban con SHA-256. Los lotes conservan 1.119 y 968
+incógnitas semánticas. Se analizó código estático del commit fijado, con
+dependencias no seleccionadas y ejecución de la referencia fuera de
+alcance. [Huellas y Evidence IDs](REA_COVERAGE.json)
+
+En Jarvis, `node_describe.device_targets` ofrece referencias opacas por
+comando para una sesión conectada que anuncia la comprobación previa al
+efecto. Las referencias pertenecen al dueño,
+al chat y a la conexión. Con ellas `nodes` puede solicitar
+`camera.snapshot`, `screen.snapshot`, `location.current`, `file.read` y
+`file.write`. La cámara, la superficie y los archivos se eligen en el
+Mac del nodo. El chat usa las referencias de esa selección. El dueño
+revisa el nodo, la sesión, el comando y los argumentos en el chat y
+después revisa el trabajo en el Mac destinatario. El trabajador
+revalida el trabajo firmado antes del efecto y respeta los permisos
+del sistema. La reconexión o revocación invalida los destinos previos.
+
+Las capturas acotadas se conservan como adjuntos del chat de origen. El
+modelo recibe su identidad y puede pedir después una inspección
+separada. La ubicación es un reporte del nodo con sus coordenadas, sin
+verificación independiente. Un archivo recibido se conserva
+temporalmente para exportación por el dueño desde el recibo firmado.
+Para enviar un archivo se selecciona un adjunto del chat por ID y SHA-256.
+El envío se limita a 96 KiB. La cola de este recorrido conserva sólo los
+metadatos de revisión del archivo saliente. El nodo recibe los bytes en
+la comprobación firmada posterior a su aprobación local, vuelve a validar
+la huella y crea sólo el archivo elegido sin sobrescribir. El resultado
+incierto conserva su estado sin reintento automático.
+
+La validación de este recorrido utiliza nodos, archivos y decisiones
+sintéticas. La verificación de permisos TCC y efectos físicos entre
+dos Macs permanece abierta en A-51/A-52/A-53. Los clips, la grabación
+continua, los controles PTZ, las transferencias de directorios y la
+invocación genérica no quedan cubiertos por este incremento.
+
 ## REA por partes
 
 La referencia fue OpenClaw `1e3ff306abaff29f03e7668d53b01c07f10294ac`, árbol

@@ -32,6 +32,11 @@ casos físicos de red, superficies y dispositivos y las variantes fuera del
 alcance inicial. La matriz registra **66 familias parciales, 12 sin
 implementar y dos cualificadas con límites**. La fase B sigue aplazada.
 
+La [ampliación de `nodes`](rebuild/PHASE_A_REMOTE_NODES.md#cámara-pantalla-ubicación-y-archivos-desde-el-chat)
+expone desde el chat la foto de cámara, el fotograma de pantalla, la ubicación
+y la transferencia de archivos en ambos sentidos. Cada operación se revisa
+en el chat y en el nodo. Queda la comprobación física y de TCC en dos Macs.
+
 El [seguimiento del motor PDF de OpenClaw](rebuild/REA_OC26_PDF_ENGINE_FOLLOWUP.md)
 completa con REA la parte del plugin extractor que faltaba en OC-26: el código
 extrae texto y renderiza páginas para un modelo con visión; no ejecuta el OCR

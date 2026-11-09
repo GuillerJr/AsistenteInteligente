@@ -22,6 +22,7 @@ from jarvis_core.device_node_contract import (
     COMMANDS,
     MAX_ATTACHMENT_BYTES,
     MAX_BODY_BYTES,
+    NODE_EFFECT_COMMANDS,
     DeviceNodeError,
     attachment,
     canvas_result_digest,
@@ -60,7 +61,7 @@ _TERMINAL = frozenset({"reported", "denied", "failed", "unknown", "expired",
 _DISPATCH = frozenset({"invoke", "queue"})
 _PAIR = frozenset({"pair", "reject"})
 _NOTIFICATION_COMMANDS = frozenset({"notification.show"})
-_MODEL_COMMANDS = CANVAS_COMMANDS | _NOTIFICATION_COMMANDS
+_MODEL_COMMANDS = CANVAS_COMMANDS | _NOTIFICATION_COMMANDS | NODE_EFFECT_COMMANDS
 _MODEL_WORK_SECONDS = 75
 
 
@@ -192,12 +193,20 @@ class DeviceNodeStore:
             if canvas:
                 hex_value(row["canvas_meta"], 64)
             if row["status"] == "queued":
-                args = command_arguments(row["command"], row["arguments"])
-                if row["command"] == "file.write" and (
-                    args["sha256"] != row["write_meta"]["sha256"]
-                    or attachment(args) != row["write_meta"]["bytes"]
-                ):
-                    raise DeviceNodeError("node_registry_invalid")
+                if model_work and row["command"] == "file.write":
+                    args = exact(row["arguments"], "selection_id", "sha256", "bytes")
+                    identifier(args["selection_id"])
+                    if (hex_value(args["sha256"], 64) != row["write_meta"]["sha256"]
+                            or integer(args["bytes"], 1, MAX_ATTACHMENT_BYTES)
+                            != row["write_meta"]["bytes"]):
+                        raise DeviceNodeError("node_registry_invalid")
+                else:
+                    args = command_arguments(row["command"], row["arguments"])
+                    if row["command"] == "file.write" and (
+                        args["sha256"] != row["write_meta"]["sha256"]
+                        or attachment(args) != row["write_meta"]["bytes"]
+                    ):
+                        raise DeviceNodeError("node_registry_invalid")
                 if canvas and row["canvas_meta"] != canvas_result_digest(args):
                     raise DeviceNodeError("node_registry_invalid")
             elif row["arguments"] is not None:
@@ -271,6 +280,8 @@ class DeviceNodeStore:
             connection_id = (row["invoke_presence"] if row["status"] == "queued"
                              else row["claim_presence"] if row["status"] == "claimed"
                              else None)
+            if row["status"] == "dispatching" and _is_model_effect(row):
+                connection_id = row["claim_presence"]
             online = self._online(row["node_id"]) if connection_id is not None else None
             connection_lost = connection_id is not None and (
                 online is None or online["connection_id"] != connection_id)
@@ -379,11 +390,65 @@ class DeviceNodeStore:
     def model_notification_targets(self, owner_id, node_id):
         return self.model_targets(owner_id, node_id, _NOTIFICATION_COMMANDS)
 
+    def _effect_target(self, owner_id, scope, node_id, presence, hosted, command):
+        return digest_json(["node-effect/1", self.binding, self.server_id, owner_id, scope,
+                            node_id, presence["effect_generation"], hosted, command])
+
+    def model_effect_targets(self, owner_id, node_id, scope):
+        self._owner(owner_id)
+        hex_value(node_id, 64)
+        hex_value(scope, 32)
+        with self._lock:
+            state, _ = self._snapshot()
+            node = self._node(state, node_id)
+            presence = self._online(node_id)
+            if presence is None or not presence["model_effect_checks"]:
+                return []
+            commands = sorted(NODE_EFFECT_COMMANDS.intersection(
+                node["capabilities"], presence["capabilities"]))
+            return [
+                {"node_session_id": hosted["id"], "command": command,
+                 "target": self._effect_target(owner_id, scope, node_id, presence, hosted, command)}
+                for hosted in presence["sessions"]
+                if hosted == self._session(node["sessions"], hosted["id"])
+                for command in commands
+            ]
+
+    def _effect_hosted(self, owner_id, scope, node_id, session_id, command, target):
+        presence = self._require_available(node_id, command=command)
+        hosted = self._session(presence["sessions"], session_id)
+        if (not presence["model_effect_checks"] or hosted is None or not hmac.compare_digest(
+                self._effect_target(owner_id, scope, node_id, presence, hosted, command), target
+        )):
+            raise DeviceNodeError("node_model_target_changed")
+        return hosted
+
+    def model_effect_review(self, owner_id, *, scope, node_id, node_session_id, command, target):
+        self._owner(owner_id)
+        hex_value(scope, 32)
+        hex_value(node_id, 64)
+        identifier(node_session_id)
+        hex_value(target, 64)
+        if command not in NODE_EFFECT_COMMANDS:
+            raise DeviceNodeError("node_command_unsupported")
+        with self._lock:
+            state, _ = self._snapshot()
+            node = self._node(state, node_id)
+            hosted = self._effect_hosted(owner_id, scope, node_id, node_session_id, command, target)
+            if (command not in node["capabilities"]
+                    or hosted != self._session(node["sessions"], node_session_id)):
+                raise DeviceNodeError("node_model_target_changed")
+            return {"node_label": node["label"], "session_label": hosted["label"]}
+
     def submit_model_work(self, owner_id, *, node_id, node_session_id, target,
-                          operation_id, command, arguments, assert_current):
+                          operation_id, command, arguments, assert_current, model_scope=None):
         """Publish only work backed by a live one-shot tool approval."""
         if not isinstance(command, str) or command not in _MODEL_COMMANDS:
             raise DeviceNodeError("node_command_unsupported")
+        if command in NODE_EFFECT_COMMANDS:
+            hex_value(model_scope, 32)
+        elif model_scope is not None:
+            raise DeviceNodeError("node_model_target_changed")
         commands = CANVAS_COMMANDS if command in CANVAS_COMMANDS else _NOTIFICATION_COMMANDS
         args = self._action_args("invoke", {
             "node_id": node_id, "session_id": node_session_id, "command": command,
@@ -395,6 +460,12 @@ class DeviceNodeStore:
         def check_destination():
             assert_current()
             self._owner(owner_id)
+            if command in NODE_EFFECT_COMMANDS:
+                self._effect_hosted(
+                    owner_id, model_scope, node_id, node_session_id, command, target)
+                if command == "file.write":
+                    return {key: args["arguments"][key] for key in ("data_base64", "sha256")}
+                return None
             presence = self._require_available(node_id, command=command)
             if not commands <= set(presence["capabilities"]):
                 raise DeviceNodeError("node_capability_unavailable")
@@ -411,7 +482,11 @@ class DeviceNodeStore:
                    for row in state["work"].values()):
                 raise DeviceNodeError("node_request_conflict")
             receipt = self._apply(state, now, owner_id, "invoke", args)
-            state["work"][receipt["work_id"]]["model_guard_required"] = True
+            row = state["work"][receipt["work_id"]]
+            row["model_guard_required"] = True
+            if command == "file.write":
+                row["arguments"] = {"selection_id": args["arguments"]["selection_id"],
+                                    **row["write_meta"]}
             return receipt
 
         with self._lock:
@@ -452,7 +527,7 @@ class DeviceNodeStore:
             guard = self._model_work_guards.get(work_id)
             if guard is None:
                 raise DeviceNodeError("node_model_authority_stale")
-            guard()
+            return guard()
 
     def _owner_query(self, state, now, owner_id, method, params):
         self._owner(owner_id)
@@ -713,12 +788,12 @@ class DeviceNodeStore:
             def recheck(_):
                 if not publication:
                     return
-                if body["method"] == "authorize":
-                    self._authorize_dispatch(publication["work_id"], publication["row"],
-                                             node_id, ingress)
+                row = publication["row"]
+                if body["method"] == "authorize" or (row["authorized"] and _is_model_effect(row)):
+                    self._authorize_dispatch(publication["work_id"], row, node_id, ingress)
                 else:
-                    self._owner(publication["row"]["owner_id"])
-                    if self._now() >= publication["row"]["expires_at"]:
+                    self._owner(row["owner_id"])
+                    if self._now() >= row["expires_at"]:
                         raise DeviceNodeError("node_claim_expired")
 
             result = self._transaction(
@@ -727,11 +802,16 @@ class DeviceNodeStore:
                 before_publish=recheck if body["method"] in ("authorize", "finish") else None,
             )
             if body["method"] == "sessions":
-                self._require_available(node_id, ingress=ingress)["sessions"] = result["sessions"]
+                presence = self._require_available(node_id, ingress=ingress)
+                if presence["sessions"] != result["sessions"]:
+                    presence["effect_generation"] = secrets.token_hex(16)
+                presence["sessions"] = result["sessions"]
                 return {"sessions": [dict(row) for row in result["sessions"]]}
             if body["method"] == "check":
-                self._authorize_dispatch(publication["work_id"], publication["row"],
-                                         node_id, ingress)
+                payload = self._authorize_dispatch(
+                    publication["work_id"], publication["row"], node_id, ingress)
+                if payload is not None:
+                    result["payload"] = payload
             return result
 
     def _challenge(self, params, ingress):
@@ -827,7 +907,10 @@ class DeviceNodeStore:
         return pending
 
     def _announce_presence(self, node_id, node, now, params, ingress):
-        exact(params, "capabilities", "status")
+        opt_in = "model_effect_checks" in params
+        exact(params, "capabilities", "status", *(("model_effect_checks",) if opt_in else ()))
+        if opt_in and (params["model_effect_checks"] is not True or params["status"] != "ready"):
+            raise DeviceNodeError("node_presence_invalid")
         available = capabilities(params["capabilities"])
         if not set(available).issubset(node["capabilities"]):
             raise DeviceNodeError("node_capability_not_approved")
@@ -841,11 +924,16 @@ class DeviceNodeStore:
             raise DeviceNodeError("node_presence_invalid")
         if old is not None and old["ingress"] != ingress:
             old = None
+        same_effects = (old is not None and old["model_effect_checks"] == opt_in
+                        and old["capabilities"] == available)
         self._presence[node_id] = {
             "capabilities": available, "seen_at": now,
             "deadline": self.monotonic_clock() + _PRESENCE_SECONDS,
             "sessions": old["sessions"] if old else [],
             "connection_id": old["connection_id"] if old else secrets.token_hex(16),
+            "effect_generation": (old["effect_generation"] if same_effects
+                                  else secrets.token_hex(16)),
+            "model_effect_checks": opt_in,
             "ingress": ingress,
         }
         return {"presence": "online", "expires_in_seconds": _PRESENCE_SECONDS}
@@ -883,6 +971,8 @@ class DeviceNodeStore:
                 key: row[key] for key in ("node_id", "session_id", "command", "arguments",
                                           "expires_at")
             } | {"work_id": work_id, "claim": claim})
+            if _is_model_effect(row):
+                work[-1]["recheck_before_effect"] = True
             row.update(status="claimed", claim_hash=digest_json(claim),
                        server_id=self.server_id, arguments=None,
                        claim_presence=live["connection_id"], claim_ingress=ingress)
@@ -897,7 +987,7 @@ class DeviceNodeStore:
                                            row["session_digest"], ingress=ingress)
         if row["claim_presence"] != presence["connection_id"]:
             raise DeviceNodeError("node_claim_invalid")
-        self._model_guard(work_id, row)
+        return self._model_guard(work_id, row)
 
     def _work_response(self, state, now, node_id, method, params, publication, ingress):
         extra = {"authorize": (), "check": (), "progress": ("percent",),
@@ -920,7 +1010,8 @@ class DeviceNodeStore:
             row.update(status="dispatching", authorized=True)
             return {"authorized": True, "expires_at": row["expires_at"]}
         if method == "check":
-            if row["status"] != "dispatching" or row["command"] not in CANVAS_COMMANDS:
+            may_check = row["command"] in CANVAS_COMMANDS or _is_model_effect(row)
+            if row["status"] != "dispatching" or not may_check:
                 raise DeviceNodeError("node_claim_invalid")
             publication["row"] = row
             publication["work_id"] = work_id
@@ -934,6 +1025,7 @@ class DeviceNodeStore:
         result = self._finish(row, now, params)
         if not result["duplicate"]:
             publication["row"] = row
+            publication["work_id"] = work_id
         return result
 
     @staticmethod
@@ -956,3 +1048,7 @@ class DeviceNodeStore:
         DeviceNodeStore._settle(row, status, now, result)
         row["receipt_digest"] = receipt_digest
         return {"accepted": True, "duplicate": False, "status": status}
+
+
+def _is_model_effect(row):
+    return row.get("model_guard_required") is True and row["command"] in NODE_EFFECT_COMMANDS

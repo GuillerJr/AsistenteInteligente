@@ -8951,6 +8951,124 @@
         }
       ],
       "semantic_unknowns": 1077
+    },
+    {
+      "id": "OC-38O",
+      "topic": "Comandos de cámara, pantalla y ubicación y autoridad de invocación",
+      "partition_sha256": "6663bec013115f1b9cafe023e54b165c04b665beb5b732a63d9036c3026704e3",
+      "parent_evidence_id": "ev_5608a44b3a4290656579cfd7c1998b25b6e9a16a8d4983519676717af137fc84",
+      "summary_evidence_id": "ev_fd2b3ac7e46d5d1690ecf6d66fc1c9b47ccdffad2a11ec6e9b4c590e79b47a12",
+      "source_paths": [
+        "src/agents/tools/nodes-tool-invoke.ts",
+        "src/agents/tools/nodes-tool-media.ts",
+        "src/agents/tools/nodes-tool.ts",
+        "src/gateway/node-command-policy.ts",
+        "src/gateway/server-methods/nodes.invoke-authority.ts",
+        "src/gateway/server-methods/nodes.permission-missing.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS inertes, 63561 bytes, 0 fallos de análisis, 6602 nodos AST y 171 hallazgos. Selección de nodo, comandos declarados y autorizados, captura y ubicación, idempotencia y revalidación de la autoridad antes del despacho. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/nodes-tool-invoke.ts",
+          "bytes": 3142,
+          "sha256": "3af406e80c80d39608a04f25ebf841a739355593b441e191c011719ae19d3c9d"
+        },
+        {
+          "path": "src/agents/tools/nodes-tool-media.ts",
+          "bytes": 15232,
+          "sha256": "1d5d203882a5ab317b4d826dc835f6dcc622187fa0ad5f5c45d507ed89178dab"
+        },
+        {
+          "path": "src/agents/tools/nodes-tool.ts",
+          "bytes": 21709,
+          "sha256": "c9c7e4ff253454c78f8f7b7679c1fc02ed6c2157b37954a5c9ea7bdeae6966b4"
+        },
+        {
+          "path": "src/gateway/node-command-policy.ts",
+          "bytes": 18515,
+          "sha256": "ec1ff2e3f9aaa417ca2e3be5148407bcd212ce0e5a1acd4dc49d942629c6b194"
+        },
+        {
+          "path": "src/gateway/server-methods/nodes.invoke-authority.ts",
+          "bytes": 1585,
+          "sha256": "d26243a1e460955504cc2760e58e14d001172c4850ee13b3c8d38067771ca2b7"
+        },
+        {
+          "path": "src/gateway/server-methods/nodes.permission-missing.ts",
+          "bytes": 3378,
+          "sha256": "add052f750ac340dae3bf0b70dce4e7947ef72cd60a741087f9fe2e51d2fe1e4"
+        }
+      ],
+      "semantic_unknowns": 1119
+    },
+    {
+      "id": "OC-38P",
+      "topic": "Transferencia de archivos, autorización y comprobación de identidad",
+      "partition_sha256": "413b4ae81be088bfc0c827a6f4526bebf0ac9bff96ad1180fd8bbc7d43075a7d",
+      "parent_evidence_id": "ev_cffe2197b0dfa1f5161f98d6664d80d31e1b9e927e99bdd4236883c37f23bb41",
+      "summary_evidence_id": "ev_6dea419edeb2cf673307eea3a8aae0e520f86bb65dd8cb49f8e8fb2251aa07f1",
+      "source_paths": [
+        "extensions/file-transfer/src/node-host/file-write.ts",
+        "extensions/file-transfer/src/shared/node-invoke-policy-approval.ts",
+        "extensions/file-transfer/src/shared/node-invoke-policy-params.ts",
+        "extensions/file-transfer/src/shared/node-invoke-policy-preflight.ts",
+        "extensions/file-transfer/src/shared/path-binding.ts",
+        "extensions/file-transfer/src/tools/fetch-payload.ts",
+        "extensions/file-transfer/src/tools/file-fetch-tool.ts",
+        "extensions/file-transfer/src/tools/file-write-tool.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
+      "execution_observed": false,
+      "coverage": "8 fuentes TS inertes, 46026 bytes, 0 fallos de análisis, 5991 nodos AST y 139 hallazgos. Autorización dedicada, comprobación previa de ruta canónica e identidad física, decodificación acotada y SHA-256 de los bytes recibidos y escritos. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "extensions/file-transfer/src/node-host/file-write.ts",
+          "bytes": 11402,
+          "sha256": "c3e5fc2f31fd8b9bbf0ed267db4b9b20de46415408328064e0c5e481d3da46b5"
+        },
+        {
+          "path": "extensions/file-transfer/src/shared/node-invoke-policy-approval.ts",
+          "bytes": 4937,
+          "sha256": "ce87c8de7c0b2b055cea6c8bc16b9696d1622d0ba8d959c9dbe796dd5e9d45d8"
+        },
+        {
+          "path": "extensions/file-transfer/src/shared/node-invoke-policy-params.ts",
+          "bytes": 2540,
+          "sha256": "9c5362e47fa6bbc4b8f00ee8302c9f0b81e066954c50fe2384a53971776023e9"
+        },
+        {
+          "path": "extensions/file-transfer/src/shared/node-invoke-policy-preflight.ts",
+          "bytes": 15993,
+          "sha256": "236d5722c8f0a33382c7bc50e16121ec234281c9ff47571e2c782f05cc4d1efb"
+        },
+        {
+          "path": "extensions/file-transfer/src/shared/path-binding.ts",
+          "bytes": 1919,
+          "sha256": "7c078339eba0be99b48e607e273569ce9b1ea2af3d7d32da012d09fe815b01ad"
+        },
+        {
+          "path": "extensions/file-transfer/src/tools/fetch-payload.ts",
+          "bytes": 1317,
+          "sha256": "23e36c483c93e838a31231c9ebaee34f63b1aa2c8cd597efca94e78e7c1cd767"
+        },
+        {
+          "path": "extensions/file-transfer/src/tools/file-fetch-tool.ts",
+          "bytes": 3661,
+          "sha256": "9c37ed0dde8c88afb956789e271794c9dbb348510942408b3a77c3fa4c714350"
+        },
+        {
+          "path": "extensions/file-transfer/src/tools/file-write-tool.ts",
+          "bytes": 4257,
+          "sha256": "c393fff8ddc1d0e6ce2a945719f5e8934eb5b9e92a48622306a57f04d230823f"
+        }
+      ],
+      "semantic_unknowns": 968
     }
   ],
   "remaining_parts": [
@@ -9068,9 +9186,11 @@
         "OC-28B",
         "OC-38G",
         "OC-38M",
-        "OC-38N"
+        "OC-38N",
+        "OC-38O",
+        "OC-38P"
       ],
-      "remaining_note": "OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38G adds selected source contracts for exact external reply matching and one-shot waiter settlement. End-to-end transport and reference runtime stay open. OC-38M/N examinan destinos explícitos, autoridad y despacho Telegram. Otros canales, las dependencias no seleccionadas y el runtime de OpenClaw siguen abiertos."
+      "remaining_note": "OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38G adds selected source contracts for exact external reply matching and one-shot waiter settlement. End-to-end transport and reference runtime stay open. OC-38M/N examinan destinos explícitos, autoridad y despacho Telegram. Otros canales, las dependencias no seleccionadas y el runtime de OpenClaw siguen abiertos. OC-38O/P examinan invocación de dispositivos y política de transferencia. Siguen abiertas las dependencias no seleccionadas y las pruebas físicas."
     },
     {
       "id": "SCOPE-10",
@@ -9102,7 +9222,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 378,
+  "rea_parsed_unique_source_files": 389,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -9185,6 +9305,14 @@
     "extensions/cua-computer/src/frame.ts",
     "extensions/cua-computer/src/recording-actions.test.ts",
     "extensions/cua-computer/src/recording-actions.ts",
+    "extensions/file-transfer/src/node-host/file-write.ts",
+    "extensions/file-transfer/src/shared/node-invoke-policy-approval.ts",
+    "extensions/file-transfer/src/shared/node-invoke-policy-params.ts",
+    "extensions/file-transfer/src/shared/node-invoke-policy-preflight.ts",
+    "extensions/file-transfer/src/shared/path-binding.ts",
+    "extensions/file-transfer/src/tools/fetch-payload.ts",
+    "extensions/file-transfer/src/tools/file-fetch-tool.ts",
+    "extensions/file-transfer/src/tools/file-write-tool.ts",
     "extensions/mcp-events/src/http.ts",
     "extensions/mcp-events/src/protocol.ts",
     "extensions/mcp-events/src/service.ts",
@@ -9309,6 +9437,7 @@
     "src/agents/tools/mobile-ui-tool.ts",
     "src/agents/tools/music-generate-tool.ts",
     "src/agents/tools/nodes-tool-invoke.ts",
+    "src/agents/tools/nodes-tool-media.ts",
     "src/agents/tools/nodes-tool.ts",
     "src/agents/tools/openclaw-delegate-tool.ts",
     "src/agents/tools/pdf-tool.ts",
@@ -9380,6 +9509,7 @@
     "src/gateway/github-publication-git-index.ts",
     "src/gateway/github-publication-git-transport.ts",
     "src/gateway/github-publication-pr-preflight.ts",
+    "src/gateway/node-command-policy.ts",
     "src/gateway/node-pending-work.ts",
     "src/gateway/node-registry-pairing.ts",
     "src/gateway/node-registry.invoke-stream.ts",
@@ -9396,6 +9526,7 @@
     "src/gateway/server-methods/health.ts",
     "src/gateway/server-methods/nodes.invoke-authority.ts",
     "src/gateway/server-methods/nodes.invoke.ts",
+    "src/gateway/server-methods/nodes.permission-missing.ts",
     "src/gateway/server-methods/presence.ts",
     "src/gateway/server-methods/projects-session-store.ts",
     "src/gateway/server-methods/projects.ts",
