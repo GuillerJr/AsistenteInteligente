@@ -5,10 +5,12 @@ import Foundation
 public enum ScheduleRuleValidation {
     public static func valid(_ value: RPCValue) -> Bool {
         guard let fields = value.object,
-              Set(fields.keys).isSubset(of: ["kind", "timezone", "at", "interval_seconds", "local_time", "cron_expression", "active_start", "active_end"]),
+              Set(fields.keys).isSubset(of: ["kind", "timezone", "at", "interval_seconds", "local_time", "cron_expression", "active_start", "active_end", "continuation"]),
               let kind = value["kind"].string,
               let zone = value["timezone"].string, zone.utf8.count <= 128,
               TimeZone(identifier: zone) != nil else { return false }
+        let continuation = value["continuation"]
+        guard continuation == .null || (kind == "once" && validContinuation(continuation)) else { return false }
         func absent(_ keys: [String]) -> Bool { keys.allSatisfy { value[$0] == .null } }
         let validAt = value["at"] == .null || ManagementValidation.timestamp(value["at"]) != nil
         switch kind {
@@ -30,6 +32,19 @@ public enum ScheduleRuleValidation {
             return absent(["at", "interval_seconds", "local_time", "cron_expression", "active_start", "active_end"])
         default: return false
         }
+    }
+
+    private static func validContinuation(_ value: RPCValue) -> Bool {
+        let maxRevision = 4_503_599_627_370_495
+        guard let fields = value.object,
+              Set(fields.keys) == ["session_id", "owner_id", "workspace_id", "security_generation", "agent_revision"],
+              let session = value["session_id"].string, ManagementValidation.identifier(session),
+              let owner = value["owner_id"].string, ManagementValidation.hash(owner),
+              let workspace = value["workspace_id"].string, ManagementValidation.identifier(workspace),
+              let generation = value["security_generation"].integer, (0...maxRevision).contains(generation),
+              let revision = value["agent_revision"].integer, (1...maxRevision).contains(revision)
+        else { return false }
+        return true
     }
 
     public static func wallTime(_ value: String) -> Bool {

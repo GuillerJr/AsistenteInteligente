@@ -133,9 +133,11 @@ public struct ScheduleDescriptor: Identifiable, Equatable, Sendable {
         nextAt = ManagementValidation.timestamp(value["next_at"]).map(Date.init(timeIntervalSince1970:))
     }
     public var revisionParams: [String: RPCValue] { ["schedule_id": .string(id), "expected_revision": .number(Double(revision))] }
+    public var continuationSessionID: String? { spec["continuation"]["session_id"].string }
+    public var allowsToggle: Bool { continuationSessionID == nil || enabled || nextAt != nil }
     public var ruleDescription: String {
         switch spec["kind"].string {
-        case "once": return "Una vez · UTC"
+        case "once": return continuationSessionID == nil ? "Una vez · UTC" : "Continuación del chat · UTC"
         case "interval": return "Cada \(spec["interval_seconds"].integer ?? 0) segundos"
         case "daily": return "Diaria · \(spec["local_time"].string ?? "") · \(spec["timezone"].string ?? "")"
         case "cron": return "Cron · \(spec["cron_expression"].string ?? "") · \(spec["timezone"].string ?? "")"

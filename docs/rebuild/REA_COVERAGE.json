@@ -8330,6 +8330,59 @@
         }
       ],
       "semantic_unknowns": 736
+    },
+    {
+      "id": "OC-38B",
+      "topic": "Continuación en la conversación de origen y rearme tras finalizar la ocurrencia",
+      "partition_sha256": "cc1b5153dbb79187e34122d207e3574a77b96a6201b12accad435e163834edf6",
+      "parent_evidence_id": "ev_18fcad39dddc973110a1a9bc5fe6795e53c92b71e8298ab2dfc066d081bcd074",
+      "summary_evidence_id": "ev_b5513e64038c55e90ac9e6b333ee407842e3b6f7bb6c0d7c562c56360a6d5c34",
+      "source_paths": [
+        "src/agents/tools/cron-tool.ts",
+        "src/agents/tools/cron-tool-automation.ts",
+        "src/agents/tools/cron-tool-description.ts",
+        "src/cron/service/one-shot-schedule.ts",
+        "src/cron/service/timer-outcomes.ts",
+        "src/cron/service/jobs-scheduling.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_AUTOMATION.md",
+      "execution_observed": false,
+      "coverage": "Seis fuentes TypeScript inertes, 110036 bytes y cero fallos de análisis. Grafo parcial, con límite de primitivas de cadena de 1048576 bytes. Sin ejecutar la referencia ni resolver dependencias externas a la selección.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/cron-tool.ts",
+          "bytes": 33032,
+          "sha256": "c9375314d133a7d8d0a40d25ea4d09460cee6b4b2d6e573dacd6a54c1ff234d0"
+        },
+        {
+          "path": "src/agents/tools/cron-tool-automation.ts",
+          "bytes": 4199,
+          "sha256": "ca2bacf7e8fec821705e45cccf005e29e60c3821cd8c71e1b2b75a09503a1aa0"
+        },
+        {
+          "path": "src/agents/tools/cron-tool-description.ts",
+          "bytes": 13027,
+          "sha256": "f93b1c825e11c634eb080177177b25ccce1ef0edf4d79a81aea7b07075ce5803"
+        },
+        {
+          "path": "src/cron/service/one-shot-schedule.ts",
+          "bytes": 3244,
+          "sha256": "ee18bca1aafc918f335e3ccb9b18304d6ff1e220626a8794089010e6f1e0805f"
+        },
+        {
+          "path": "src/cron/service/timer-outcomes.ts",
+          "bytes": 31696,
+          "sha256": "5dcac8d64336afcdedc7bbb66e1b405e81b5b3fb5bbd312af26d3a82037b2943"
+        },
+        {
+          "path": "src/cron/service/jobs-scheduling.ts",
+          "bytes": 24838,
+          "sha256": "b88f05b5ea01a005153bd774601eda9b1cb5c0cddaeac725fb1e3e738c594714"
+        }
+      ],
+      "semantic_unknowns": 1660
     }
   ],
   "remaining_parts": [
@@ -8472,7 +8525,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 323,
+  "rea_parsed_unique_source_files": 326,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -8637,6 +8690,8 @@
     "src/agents/tools/computer-tool-schema.ts",
     "src/agents/tools/computer-tool.ts",
     "src/agents/tools/conversation-tools.ts",
+    "src/agents/tools/cron-tool-automation.ts",
+    "src/agents/tools/cron-tool-description.ts",
     "src/agents/tools/cron-tool.ts",
     "src/agents/tools/dashboard-tool.ts",
     "src/agents/tools/decision-tool.ts",
@@ -8700,6 +8755,7 @@
     "src/cron/scheduled-tool-policy.ts",
     "src/cron/service/jobs-scheduling.ts",
     "src/cron/service/one-shot-schedule.ts",
+    "src/cron/service/timer-outcomes.ts",
     "src/cron/service/run-queue-wake.ts",
     "src/cron/service/startup-run-repair.ts",
     "src/cron/service/wake.ts",

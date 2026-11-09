@@ -193,7 +193,8 @@ def _check_schedule_shape(value, version=2):
         "at",
         "interval_seconds",
         "local_time",
-        *( {"cron_expression", "active_start", "active_end"} if version == 2 else set() ),
+        *({"cron_expression", "active_start", "active_end", "continuation"}
+          if version == 2 else set()),
     }:
         raise SnapshotError("snapshot_data_invalid")
     kind = value.get("kind")
@@ -241,6 +242,19 @@ def _check_schedule_shape(value, version=2):
         )
     if not valid:
         raise SnapshotError("snapshot_data_invalid")
+    continuation = value.get("continuation")
+    if continuation is not None:
+        if (kind != "once" or not isinstance(continuation, dict) or set(continuation) != {
+            "session_id", "owner_id", "workspace_id", "security_generation", "agent_revision",
+        }):
+            raise SnapshotError("snapshot_data_invalid")
+        _match(_UUID, continuation["session_id"])
+        _match(_HASH, continuation["owner_id"])
+        _match(_UUID, continuation["workspace_id"])
+        generation, revision = continuation["security_generation"], continuation["agent_revision"]
+        if (type(generation) is not int or not 0 <= generation <= _MAX_SAFE
+                or type(revision) is not int or not 1 <= revision <= _MAX_SAFE):
+            raise SnapshotError("snapshot_data_invalid")
 
 
 def _check_wake_history(connection, check_current):

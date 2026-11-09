@@ -74,6 +74,35 @@ final class ManagementModelsTests: XCTestCase {
         XCTAssertThrowsError(try ScheduleDescriptor(object(schedule, ["prompt": .string(String(repeating: "x", count: 8001))])))
     }
 
+    func testContinuationRequiresAnExactOnceDestinationAndPendingSlotToEnable() throws {
+        let once = try XCTUnwrap(schedule["spec"]?.object)
+        let session = String(repeating: "c", count: 32)
+        let target: [String: RPCValue] = ["session_id": .string(session),
+            "owner_id": .string(String(repeating: "d", count: 64)),
+            "workspace_id": .string(String(repeating: "e", count: 32)),
+            "security_generation": .number(0), "agent_revision": .number(1)]
+        let spec = object(once, ["continuation": object(target)])
+        let pending = try ScheduleDescriptor(object(schedule, ["spec": spec]))
+        XCTAssertEqual(pending.continuationSessionID, session)
+        XCTAssertTrue(pending.ruleDescription.contains("Continuación"))
+        XCTAssertTrue(pending.allowsToggle)
+        let consumed = try ScheduleDescriptor(object(schedule, ["spec": spec, "next_at": .null]))
+        XCTAssertFalse(consumed.allowsToggle)
+        let legacy = try ScheduleDescriptor(object(schedule, ["spec": object(once, ["continuation": .null])]))
+        XCTAssertNil(legacy.continuationSessionID)
+        XCTAssertTrue(legacy.allowsToggle)
+
+        let invalidTargets = [object(target, ["owner_id": .string(session)]),
+            object(target, ["workspace_id": .string("unbound")]),
+            object(target, ["security_generation": .number(4_503_599_627_370_496)]),
+            object(target, ["agent_revision": .bool(true)]), object(target, ["temporary": .bool(false)])]
+        for invalid in invalidTargets {
+            XCTAssertThrowsError(try ScheduleDescriptor(object(schedule, ["spec": object(once, ["continuation": invalid])])))
+        }
+        let event = object(once, ["kind": .string("event"), "at": .null, "continuation": object(target)])
+        XCTAssertThrowsError(try ScheduleDescriptor(object(schedule, ["spec": event])))
+    }
+
     func testOccurrenceDoesNotTurnInterruptedOrPendingWorkIntoKnownCompletion() throws {
         let fields: [String: RPCValue] = ["occurrence_id": .string(String(repeating: "c", count: 32)),
             "schedule_id": .string(String(repeating: "a", count: 32)), "scheduled_at": .number(2_000_000_000),

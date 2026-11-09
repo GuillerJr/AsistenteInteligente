@@ -28,7 +28,7 @@ import threading
 import time
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from datetime import time as wall_time
 from pathlib import Path
@@ -43,6 +43,9 @@ _SCHEMA_VERSION = 2
 _ACTIVE = {"claimed", "running"}
 _TERMINAL = {"completed", "failed", "cancelled", "interrupted"}
 _MAX_TIMESTAMP = 253402214400.0  # Leaves room for next-date arithmetic in year 9999.
+CONTINUATION_MIN_DELAY = 2
+CONTINUATION_MAX_DELAY = 7 * 24 * 60 * 60
+PRIVATE_CONTINUATION_TITLE = "Continuación privada"
 _SCHEMA_V1 = """
 CREATE TABLE schedules (
  schedule_id TEXT PRIMARY KEY, title TEXT NOT NULL, prompt TEXT NOT NULL,
@@ -127,6 +130,28 @@ def _json_object(pairs):
     return value
 
 
+def continuation_delay(value):
+    if type(value) is not int or not CONTINUATION_MIN_DELAY <= value <= CONTINUATION_MAX_DELAY:
+        raise SchedulerError("scheduler_continuation_delay_invalid")
+
+
+@dataclass(frozen=True)
+class ContinuationTarget:
+    session_id: str
+    owner_id: str
+    workspace_id: str
+    security_generation: int
+    agent_revision: int
+
+    def __post_init__(self):
+        _uuid(self.session_id), _uuid(self.workspace_id)
+        if (not isinstance(self.owner_id, str) or not re.fullmatch(r"[a-f0-9]{64}", self.owner_id)
+                or type(self.security_generation) is not int
+                or not 0 <= self.security_generation < 2**52
+                or type(self.agent_revision) is not int or not 1 <= self.agent_revision < 2**52):
+            raise SchedulerError("scheduler_continuation_target_invalid")
+
+
 @dataclass(frozen=True)
 class ScheduleSpec:
     kind: str
@@ -137,6 +162,7 @@ class ScheduleSpec:
     cron_expression: str | None = None
     active_start: str | None = None
     active_end: str | None = None
+    continuation: ContinuationTarget | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.kind, str) or self.kind not in {
@@ -150,12 +176,16 @@ class ScheduleSpec:
             or self.timezone.startswith(("/", "."))
         ):
             raise SchedulerError("scheduler_timezone_invalid")
-        try:
-            ZoneInfo(self.timezone)
-        except (ZoneInfoNotFoundError, ValueError):
-            raise SchedulerError("scheduler_timezone_invalid") from None
+        if self.kind != "once" or self.timezone != "UTC":
+            try:
+                ZoneInfo(self.timezone)
+            except (ZoneInfoNotFoundError, ValueError):
+                raise SchedulerError("scheduler_timezone_invalid") from None
         if self.at is not None:
             _timestamp(self.at)
+        if self.continuation is not None and (
+                self.kind != "once" or not isinstance(self.continuation, ContinuationTarget)):
+            raise SchedulerError("scheduler_continuation_target_invalid")
         if self.cron_expression is not None and self.kind != "cron":
             raise SchedulerError("scheduler_rule_invalid")
         if self.active_start is not None or self.active_end is not None:
@@ -206,9 +236,15 @@ class ScheduleSpec:
             "cron_expression",
             "active_start",
             "active_end",
+            "continuation",
         }:
             raise SchedulerError("scheduler_rule_invalid")
         try:
+            if value.get("continuation") is not None:
+                target = value["continuation"]
+                if not isinstance(target, dict):
+                    raise SchedulerError("scheduler_continuation_target_invalid")
+                value = {**value, "continuation": ContinuationTarget(**target)}
             return cls(**value)
         except TypeError:
             raise SchedulerError("scheduler_rule_invalid") from None
@@ -376,11 +412,16 @@ class DispatchResult:
     status: str = "completed"
     outcome: str = "known"
     error_code: str | None = None
+    rearm_after: int | None = None
 
     def __post_init__(self) -> None:
         if self.run_id is not None:
             _uuid(self.run_id)
         _result(self.status, self.outcome, self.error_code)
+        if self.rearm_after is not None:
+            continuation_delay(self.rearm_after)
+            if self.status != "completed" or self.run_id is None:
+                raise SchedulerError("scheduler_result_invalid")
 
 
 def _result(status: str, outcome: str, error_code: str | None) -> None:
@@ -640,6 +681,8 @@ class ScheduleStore:
             raise SchedulerError("scheduler_rule_invalid")
         now = _timestamp(self.clock())
         next_at = spec.first_at(now)
+        if spec.continuation is not None and next_at <= now:
+            raise SchedulerError("scheduler_continuation_time_invalid")
         with self._transaction() as db:
             if (
                 db.execute("SELECT count(*) FROM schedules").fetchone()[0]
@@ -722,6 +765,10 @@ class ScheduleStore:
             old = self._record(row)
             if old.revision != expected_revision:
                 raise SchedulerError("scheduler_revision_conflict")
+            if ((spec is not None and spec.continuation is not None)
+                    or (old.spec.continuation is not None and any(item is not None for item in (
+                        title, prompt, agent_id, workspace_id, spec)))):
+                raise SchedulerError("scheduler_continuation_definition_fixed")
             rule = spec or old.spec
             # Changing instructions/scope never inherits a stale reviewed occurrence.
             next_at = rule.first_at(now) if spec is not None else old.next_at
@@ -781,16 +828,19 @@ class ScheduleStore:
             db.execute("DELETE FROM schedules WHERE schedule_id=?", (schedule_id,))
             return True
 
-    def claim_due(self, *, now: float | None = None, limit: int = 1) -> tuple[JobOccurrence, ...]:
+    def claim_due(self, *, now: float | None = None, limit: int = 1,
+                  continuation_owner: str | None = None) -> tuple[JobOccurrence, ...]:
         self._page(limit)
         instant = _timestamp(self.clock() if now is None else now)
         with self._transaction() as db:
             due = db.execute(
                 "SELECT * FROM schedules WHERE enabled=1 AND next_at<=?"
+                " AND (? IS NULL OR json_extract(spec_json,'$.continuation.owner_id') IS NULL"
+                " OR json_extract(spec_json,'$.continuation.owner_id')=?)"
                 " AND NOT EXISTS (SELECT 1 FROM occurrences o"
                 " WHERE o.schedule_id=schedules.schedule_id AND o.status IN ('claimed','running'))"
                 " ORDER BY next_at,schedule_id LIMIT ?",
-                (instant, limit),
+                (instant, continuation_owner, continuation_owner, limit),
             ).fetchall()
             count = db.execute("SELECT count(*) FROM occurrences").fetchone()[0]
             claims = []
@@ -806,6 +856,7 @@ class ScheduleStore:
                 if count + len(claims) >= self.limits.max_occurrences:
                     raise SchedulerError("scheduler_capacity_exceeded")
                 identity = uuid4().hex
+                private = record.spec.continuation is not None
                 db.execute(
                     "INSERT INTO occurrences VALUES(?,?,?,?,?,?,?,?,?,"
                     "'claimed','pending',NULL,NULL)",
@@ -813,8 +864,8 @@ class ScheduleStore:
                         identity,
                         record.schedule_id,
                         record.revision,
-                        record.title,
-                        record.prompt,
+                        PRIVATE_CONTINUATION_TITLE if private else record.title,
+                        "Prompt del chat de origen" if private else record.prompt,
                         record.agent_id,
                         record.workspace_id,
                         scheduled_at,
@@ -856,6 +907,8 @@ class ScheduleStore:
             record = self._record(row)
             if record.revision != expected_revision:
                 raise SchedulerError("scheduler_revision_conflict")
+            if record.spec.continuation is not None:
+                raise SchedulerError("scheduler_continuation_time_fixed")
             existing = db.execute(
                 "SELECT o.*,w.schedule_revision AS event_revision FROM wake_events w"
                 " JOIN occurrences o ON o.occurrence_id=w.occurrence_id"
@@ -970,9 +1023,14 @@ class ScheduleStore:
             )
 
     def finish(
-        self, occurrence_id: str, status: str, outcome: str, *, error_code: str | None = None
+        self, occurrence_id: str, status: str, outcome: str, *, error_code: str | None = None,
+        rearm_after: int | None = None,
     ) -> JobOccurrence:
         _uuid(occurrence_id), _result(status, outcome, error_code)
+        if rearm_after is not None:
+            continuation_delay(rearm_after)
+            if status != "completed":
+                raise SchedulerError("scheduler_result_invalid")
         with self._transaction() as db:
             row = db.execute(
                 "SELECT * FROM occurrences WHERE occurrence_id=?", (occurrence_id,)
@@ -991,11 +1049,41 @@ class ScheduleStore:
                 "UPDATE occurrences SET status=?,outcome=?,error_code=? WHERE occurrence_id=?",
                 (status, outcome, error_code, occurrence_id),
             )
+            if (rearm_after is not None and row["status"] == "running"
+                    and row["run_id"] == occurrence_id):
+                self._rearm_continuation(db, row, rearm_after)
             return self._occurrence(
                 db.execute(
                     "SELECT * FROM occurrences WHERE occurrence_id=?", (occurrence_id,)
                 ).fetchone()
             )
+
+    def _rearm_continuation(self, db, occurrence, delay):
+        # Edits, removal and restore invalidate the occurrence's right to
+        # install a new slot, while its own terminal receipt still commits.
+        row = db.execute(
+            "SELECT * FROM schedules WHERE schedule_id=? AND revision=?"
+            " AND enabled=0 AND next_at IS NULL",
+            (occurrence["schedule_id"], occurrence["schedule_revision"]),
+        ).fetchone()
+        if row is None:
+            return
+        schedule = self._record(row)
+        if schedule.spec.continuation is None:
+            return
+        now = _timestamp(self.clock())
+        next_at = max(now, occurrence["scheduled_at"]) + delay
+        if next_at >= _MAX_TIMESTAMP or db.execute(
+                "SELECT 1 FROM occurrences WHERE schedule_id=? AND scheduled_at>=?",
+                (schedule.schedule_id, next_at)).fetchone() is not None:
+            return
+        rule = replace(schedule.spec, at=next_at)
+        db.execute(
+            "UPDATE schedules SET spec_json=?,enabled=1,revision=revision+1,next_at=?,updated_at=?"
+            " WHERE schedule_id=?",
+            (json.dumps(asdict(rule), sort_keys=True, allow_nan=False), next_at, now,
+             schedule.schedule_id),
+        )
 
     def history(
         self, schedule_id: str | None = None, *, limit: int = 100, offset: int = 0
@@ -1086,6 +1174,7 @@ class Scheduler:
         max_parallel: int = 1,
         dispatch_timeout: float = 1800,
         close_timeout: float = 5,
+        continuation_owner: str = "",
     ) -> None:
         for value in (poll_interval, dispatch_timeout, close_timeout):
             if type(value) not in {int, float} or not math.isfinite(value) or value <= 0:
@@ -1102,6 +1191,7 @@ class Scheduler:
         self.store, self.dispatch = store, dispatch
         self.poll_interval, self.max_parallel = poll_interval, max_parallel
         self.dispatch_timeout, self.close_timeout = dispatch_timeout, close_timeout
+        self.continuation_owner = continuation_owner
         self._pump_task: asyncio.Task | None = None
         self._tasks: set[asyncio.Task] = set()
         self._occurrence_tasks: dict[str, asyncio.Task] = {}
@@ -1218,7 +1308,8 @@ class Scheduler:
                     )[:capacity]
                     claims = pending
                     if len(pending) < capacity:
-                        claims += self.store.claim_due(limit=capacity - len(pending))
+                        claims += self.store.claim_due(limit=capacity - len(pending),
+                                                       continuation_owner=self.continuation_owner)
                     for occurrence in claims:
                         task = asyncio.create_task(self._dispatch(occurrence))
                         self._tasks.add(task)
@@ -1269,6 +1360,7 @@ class Scheduler:
                 result.status,
                 result.outcome,
                 error_code=result.error_code,
+                rearm_after=result.rearm_after,
             )
         except asyncio.CancelledError:
             self.store.finish(

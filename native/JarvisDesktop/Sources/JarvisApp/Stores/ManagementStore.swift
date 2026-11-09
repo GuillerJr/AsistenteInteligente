@@ -203,6 +203,7 @@ final class ManagementStore {
     }
     func saveSchedule(_ schedule: ScheduleDescriptor?, title: String, prompt: String,
                       agentID: String, spec: RPCValue) async -> Bool {
+        guard schedule?.continuationSessionID == nil else { return false }
         guard ManagementValidation.text(title, limit: 512), ManagementValidation.text(prompt, limit: 8000), ScheduleRuleValidation.valid(spec) else {
             errorMessage = "El título o las instrucciones de la tarea no son válidos."; return false
         }
@@ -212,6 +213,7 @@ final class ManagementStore {
                             title: schedule == nil ? "Crear tarea deshabilitada" : "Actualizar tarea", action: "Guardar tarea")
     }
     func enableSchedule(_ schedule: ScheduleDescriptor) async {
+        guard schedule.allowsToggle else { return }
         var params = schedule.revisionParams; params["enabled"] = .bool(!schedule.enabled)
         _ = await change("schedules.update", params,
                          title: schedule.enabled ? "Pausar tarea" : "Habilitar tarea", action: "Confirmar cambio",
@@ -238,6 +240,7 @@ final class ManagementStore {
                             : "Se reanudará la admisión y se agruparán las horas perdidas. Ninguna herramienta adquiere permiso.")
     }
     func wakeSchedule(_ schedule: ScheduleDescriptor) async {
+        guard schedule.continuationSessionID == nil else { return }
         var params = schedule.revisionParams
         params["event_id"] = .string(UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased())
         _ = await change("schedules.wake", params, title: "Ejecutar tarea ahora", action: "Registrar esta ocurrencia",
@@ -345,7 +348,8 @@ final class ManagementStore {
         return succeeded
     }
     private func scheduleReview(_ row: ScheduleDescriptor) -> String {
-        ManagementValidation.json(.object(["schedule_id": .string(row.id), "title": .string(row.title),
+        let summary = row.continuationSessionID.map { "Destino · chat \($0)\n\n" } ?? ""
+        return summary + ManagementValidation.json(.object(["schedule_id": .string(row.id), "title": .string(row.title),
             "prompt": .string(row.prompt), "agent_id": .string(row.agentID), "workspace_id": .string(row.workspaceID),
             "spec": row.spec, "expected_revision": .number(Double(row.revision))]))
     }

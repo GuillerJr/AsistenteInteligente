@@ -1773,6 +1773,10 @@
         {
           "progress_id": "P-AUTOMATION-EVENTS",
           "scope": "Incremento elegido cualificado con recorridos nativos, oráculos independientes y CI exacta 1481983 (40877800263). Familia amplia y paridad universal permanecen parciales; ver registro de automatización."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "OC-38B: continuaciones aprobadas en el chat privado de origen y rearme de la misma tarea desde una ocurrencia activa tras un cierre conocido. El alcance y sus límites se registran en PHASE_A_AUTOMATION.md."
         }
       ],
       "acceptance": {
@@ -16145,8 +16149,8 @@
       "reference_core_ids": 67,
       "reference_runtime_ids": 7,
       "row_status_counts": {
-        "Disponible": 42,
-        "Parcial": 24,
+        "Disponible": 43,
+        "Parcial": 23,
         "Decisión": 7,
         "Aplazada": 1
       },

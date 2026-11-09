@@ -43,7 +43,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | # | Herramienta | Pendiente concreto |
 | ---: | --- | --- |
 | 1 | `agents_wait` | Cerrada para turnos del dueño en el mismo chat privado y persistente. Permisos, plazo y cancelación verificados en CI. |
-| 2 | `automations` | Ampliar el control desde el agente para programar continuaciones y rearmar trabajos. El dueño ya administra horarios, eventos, flujos y pausas desde el panel. |
+| 2 | `automations` | Implementadas la continuación en el chat de origen y el rearme de la tarea activa con aprobación nueva. Su validación se registra en el punto de reanudación. |
 | 3 | `browser` | Ampliar acciones como cargar archivos en formularios, gestionar diálogos y ejecutar lotes de acciones. |
 | 4 | `canvas` | Mostrar, navegar y controlar un canvas remoto en un nodo. Jarvis ya tiene paneles locales. |
 | 5 | `computer` | Ampliar las acciones de escritorio con variantes como grabar y reproducir secuencias de interacción. |
@@ -174,9 +174,19 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   instalación aislada de wheel y sdist. Los casos nuevos usan perfiles
   sintéticos y un proveedor simulado.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42625307740)
-- **Punto de reanudación**. `automations`, punto 2. Contrastar con REA el
-  contrato de continuaciones y rearme, y delimitar qué operaciones puede
-  solicitar el agente y cuáles requieren aprobación.
+- **Activo**. `automations`, punto 2 (A-46). Contrato fijado de OpenClaw
+  `1e3ff30`, selección OC-38B. Ampliar el programador existente para que
+  el dueño pueda aprobar una continuación de una sola vez en el chat
+  privado de origen. Aceptación: la ocurrencia retoma ese chat y su agente
+  y carpeta. Sólo la ocurrencia activa puede proponer `next_check` con
+  una aprobación nueva. El rearme conserva la tarea y el recibo anterior,
+  y abre otro vencimiento tras un cierre limpio y conocido. La denegación,
+  la revocación, el conflicto de revisión y el cierre incierto impiden
+  publicar ese vencimiento.
+  [Alcance y referencia](PHASE_A_AUTOMATION.md#continuaciones-y-rearme-desde-el-chat)
+  · [Casos de integración](../../tests/test_model_automations.py)
+- **Validación de `automations`**. CI remota del cambio pendiente de registrar.
+- **Siguiente tras aprobar ese cambio**. `browser`, punto 3.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 

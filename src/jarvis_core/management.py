@@ -1,7 +1,7 @@
 """Host management of phase A profiles, skills, schedules and process views.
 
-Only native owner controls call mutations. These are not offered as model tools.
-Scheduled prompts enter the same Runtime and approval authority as manual chats.
+Native owner controls manage schedules. The approved continuation tool shares
+their storage limits and dispatches through the same runtime and authority.
 """
 
 from __future__ import annotations
@@ -10,9 +10,10 @@ import asyncio
 import hashlib
 import json
 from contextvars import ContextVar
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
+from jarvis_core.automation_continuations import ContinuationRun
 from jarvis_core.host_profile import profile_background
 from jarvis_core.processes import (
     ProcessError,
@@ -23,7 +24,14 @@ from jarvis_core.processes import (
 )
 from jarvis_core.protocol import RpcError, authenticated_client
 from jarvis_core.runtime import current_dispatch_operation
-from jarvis_core.scheduler import DispatchResult, Scheduler, SchedulerError, ScheduleSpec
+from jarvis_core.scheduler import (
+    PRIVATE_CONTINUATION_TITLE,
+    DispatchResult,
+    Scheduler,
+    SchedulerError,
+    ScheduleSpec,
+)
+from jarvis_core.state import SessionRef, StateError
 from jarvis_core.workspace import WorkspaceError
 
 _TERMINAL_CONTROL = ContextVar("jarvis_terminal_control", default=None)
@@ -208,11 +216,12 @@ class ManagementAPI:
         self.skills.remove(**value)
         return {"removed": True}
 
-    def _schedule_snapshot(self):
+    def _schedule_snapshot(self, *, review_owner=None):
         records = self.schedule_store.list(limit=33)
         if len(records) > 32 or any(len(row.prompt.encode()) > 8000 for row in records):
             raise RpcError(-32033, "El programador supera el límite revisable de 32 tareas.")
-        rows = [asdict(row) for row in records]
+        rows = [asdict(row) for row in records if (review_owner is None
+                or row.spec.continuation is None or row.spec.continuation.owner_id == review_owner)]
         self._schedule_wire_budget(rows)
         digest = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
         return rows, digest
@@ -230,7 +239,7 @@ class ManagementAPI:
 
     async def list_schedules(self, value):
         params(value, set())
-        rows, digest = self._schedule_snapshot()
+        rows, digest = self._schedule_snapshot(review_owner=authenticated_client.get() or "")
         return {
             "schedules": rows,
             "configuration_hash": digest,
@@ -239,6 +248,16 @@ class ManagementAPI:
             "workspace_id": self._workspace_id,
             "error": self.scheduler.error_code,
         }
+
+    def _check_schedule_owner(self, schedule_id):
+        try:
+            target = self.schedule_store.get(schedule_id).spec.continuation
+        except SchedulerError as error:
+            if error.code != "scheduler_not_found":
+                raise
+            return
+        if target is not None and target.owner_id != authenticated_client.get():
+            raise SchedulerError("scheduler_not_found")
 
     async def create_schedule(self, value):
         params(
@@ -249,21 +268,22 @@ class ManagementAPI:
         self._management_idle()
         self.agent_profiles.get(value["agent_id"])
         spec = ScheduleSpec.from_dict(value["spec"])
+        if spec.continuation is not None:
+            raise SchedulerError("scheduler_continuation_review_required")
+        row = self._create_schedule_record(value["title"], value["prompt"], value["agent_id"],
+                                           self._workspace_id, spec,
+                                           enabled=value.get("enabled", False))
+        return {"schedule": asdict(row)}
+
+    def _create_schedule_record(self, title, prompt, agent_id, workspace_id, spec, *, enabled):
         self._schedule_wire_budget([*self._schedule_snapshot()[0], {
-            "schedule_id": "0" * 32, "title": value["title"], "prompt": value["prompt"],
-            "agent_id": value["agent_id"], "workspace_id": self._workspace_id,
-            "spec": asdict(spec), "enabled": value.get("enabled", False), "revision": 1,
+            "schedule_id": "0" * 32, "title": title, "prompt": prompt,
+            "agent_id": agent_id, "workspace_id": workspace_id,
+            "spec": asdict(spec), "enabled": enabled, "revision": 1,
             "next_at": 253402214399.0, "created_at": 253402214399.0,
             "updated_at": 253402214399.0}])
-        row = self.schedule_store.create(
-            value["title"],
-            value["prompt"],
-            value["agent_id"],
-            self._workspace_id,
-            spec,
-            enabled=value.get("enabled", False),
-        )
-        return {"schedule": asdict(row)}
+        return self.schedule_store.create(title, prompt, agent_id, workspace_id, spec,
+                                          enabled=enabled)
 
     async def update_schedule(self, value):
         params(
@@ -274,6 +294,7 @@ class ManagementAPI:
         revoking = value.get("enabled") is False and set(value) <= {
             "schedule_id", "expected_revision", "enabled"}
         self._automation_control() if revoking else self._management_idle()
+        self._check_schedule_owner(value["schedule_id"])
         data = dict(value)
         if "spec" in data:
             data["spec"] = ScheduleSpec.from_dict(data["spec"])
@@ -293,6 +314,7 @@ class ManagementAPI:
     async def remove_schedule(self, value):
         params(value, {"schedule_id", "expected_revision"}, {"schedule_id", "expected_revision"})
         self._automation_control()
+        self._check_schedule_owner(value["schedule_id"])
         removed = self.schedule_store.remove(**value)
         if removed:
             self._cancel_schedule_runs(value["schedule_id"])
@@ -304,22 +326,32 @@ class ManagementAPI:
                 handle = self._handles.get(occurrence.run_id)
                 if handle is not None:
                     handle.cancel()
-        self.scheduler.wake()
+        if self.scheduler.running:
+            self.scheduler.wake()
 
     async def schedule_history(self, value):
         params(value, {"schedule_id"}, {"schedule_id"})
+        self._check_schedule_owner(value["schedule_id"])
+        owner = authenticated_client.get()
         rows = []
         for row in self.schedule_store.history(**value):
             ref = self.store.session_for_run(row.run_id) if row.run_id else None
-            rows.append(
-                {**asdict(row), "session_id": ref.session_id if ref else None, "temporary": False}
-            )
+            detail = {**asdict(row), "session_id": None, "temporary": False}
+            if ref is not None:
+                if owner is not None and self.product.enabled and self.product.can_read(owner, ref):
+                    detail["session_id"] = ref.session_id
+                elif row.title == PRIVATE_CONTINUATION_TITLE:
+                    detail["run_id"] = None
+                else:
+                    detail["session_id"] = ref.session_id
+            rows.append(detail)
         return {"occurrences": rows}
 
     async def start_scheduler(self, value):
         params(value, {"configuration_hash"}, {"configuration_hash"})
         self._management_idle()
-        if value["configuration_hash"] != self._schedule_snapshot()[1]:
+        owner = authenticated_client.get()
+        if value["configuration_hash"] != self._schedule_snapshot(review_owner=owner or "")[1]:
             raise RpcError(
                 -32033, "Las tareas cambiaron. Revísalas antes de activar el programador."
             )
@@ -327,11 +359,12 @@ class ManagementAPI:
             self._maintenance = True
             try:
                 await self.scheduler.aclose()
+                self.client_authority.lookup(owner, scope="owner")
                 self.scheduler = Scheduler(
-                    self.schedule_store, self._dispatch_schedule, close_timeout=10
+                    self.schedule_store, self._dispatch_schedule, close_timeout=10,
+                    continuation_owner=owner if self.product.enabled else "",
                 )
-                self._scheduler_owner = authenticated_client.get()
-                self.client_authority.lookup(self._scheduler_owner, scope="owner")
+                self._scheduler_owner = owner
                 self.scheduler.start()
             finally:
                 self._maintenance = False
@@ -352,6 +385,7 @@ class ManagementAPI:
         params(value, {"schedule_id", "expected_revision", "event_id"},
                {"schedule_id", "expected_revision", "event_id"})
         self._automation_control()
+        self._check_schedule_owner(value["schedule_id"])
         if not self.scheduler.running or self.scheduler.suspended:
             raise RpcError(-32033, "Activa el programador antes de ejecutar una tarea.")
         row = self.schedule_store.wake(**value)
@@ -361,6 +395,7 @@ class ManagementAPI:
     async def cancel_schedule_occurrence(self, value):
         params(value, {"occurrence_id"}, {"occurrence_id"})
         self._automation_control()
+        self._check_schedule_owner(self.schedule_store.occurrence(value["occurrence_id"]).schedule_id)
         return {"occurrence": asdict(await self.scheduler.cancel_occurrence(
             value["occurrence_id"]))}
 
@@ -376,19 +411,77 @@ class ManagementAPI:
         self.scheduler.resume()
         return {"suspended": self.scheduler.suspended}
 
+    def _assert_continuation_target(self, occurrence, target, ref):
+        if (self._closing or not self.scheduler.running or self.scheduler.suspended
+                or not self.product.enabled or ref in self._retiring_sessions
+                or target.owner_id != self._scheduler_owner):
+            raise SchedulerError("scheduled_continuation_unavailable")
+        session = self.store.get_session(ref)
+        binding = self.product.binding(target.owner_id, ref)
+        if (session.archived or session.agent_id != occurrence.agent_id
+                or self.agent_profiles.get(session.agent_id).revision != target.agent_revision
+                or binding["owner_id"] != target.owner_id or binding["members"]
+                or binding["workspace_id"] != target.workspace_id
+                or binding["security_generation"] != target.security_generation):
+            raise SchedulerError("scheduled_continuation_unavailable")
+        workspace = self.bind_product_workspace(target.owner_id, ref)
+        if workspace is None or workspace.workspace_id != occurrence.workspace_id:
+            raise SchedulerError("scheduled_continuation_unavailable")
+
     @profile_background("scheduler.dispatch")
     async def _dispatch_schedule(self, occurrence):
+        try:
+            schedule = self.schedule_store.get(occurrence.schedule_id)
+        except SchedulerError as error:
+            if error.code != "scheduler_not_found":
+                raise
+            return DispatchResult(None, "failed", "known", "scheduled_revision_revoked")
+        target = schedule.spec.continuation
+        if target is None:
+            return await self._dispatch_schedule_run(occurrence)
+        ref = SessionRef(target.session_id)
+        try:
+            self.client_authority.lookup(target.owner_id, scope="owner")
+            self._assert_continuation_target(occurrence, target, ref)
+            # Wait for any foreground run already using the chat to release
+            # its durable receipt and budget before admitting this turn.
+            for run_id, handle in tuple(self._handles.items()):
+                if (self._refs.get(run_id) == ref
+                        and not self._parallel_background(run_id, target.owner_id)):
+                    receipt = await self._await_run_receipt(ref, handle)
+                    if receipt is None or not receipt["cleanup_confirmed"]:
+                        raise SchedulerError("scheduled_continuation_unavailable")
+            self._assert_continuation_target(occurrence, target, ref)
+            self.client_authority.lookup(target.owner_id, scope="owner")
+            current = self.schedule_store.get(occurrence.schedule_id)
+            if current.revision != occurrence.schedule_revision:
+                raise SchedulerError("scheduled_revision_revoked")
+        except (RpcError, StateError, ValueError, OSError, SchedulerError):
+            return DispatchResult(None, "failed", "known", "scheduled_continuation_unavailable")
+        invocation = ContinuationRun(occurrence)
+        self._continuation_runs[occurrence.occurrence_id] = invocation
+        try:
+            return await self._dispatch_schedule_run(
+                replace(occurrence, prompt=schedule.prompt), target=target, ref=ref,
+                invocation=invocation,
+            )
+        finally:
+            self._continuation_runs.pop(occurrence.occurrence_id, None)
+
+    async def _dispatch_schedule_run(self, occurrence, *, target=None, ref=None, invocation=None):
         # Workspace identity is pinned at creation, not retargeted by a later UI
         # selection. No unattended decision grants a tool capability.
-        if occurrence.workspace_id != self._workspace_id or self._closing:
-            return DispatchResult(None, "failed", "known", "scheduled_workspace_unavailable")
-        try:
-            self._assert_workspace_current()
-        except (WorkspaceError, OSError):
-            return DispatchResult(None, "failed", "known", "scheduled_workspace_unavailable")
-        self.agent_profiles.get(occurrence.agent_id)
-        session = self.store.create_session(occurrence.title, agent_id=occurrence.agent_id)
+        if target is None:
+            if occurrence.workspace_id != self._workspace_id or self._closing:
+                return DispatchResult(None, "failed", "known", "scheduled_workspace_unavailable")
+            try:
+                self._assert_workspace_current()
+            except (WorkspaceError, OSError):
+                return DispatchResult(None, "failed", "known", "scheduled_workspace_unavailable")
+            self.agent_profiles.get(occurrence.agent_id)
+            ref = self.store.create_session(occurrence.title, agent_id=occurrence.agent_id).ref
         self._automation_origins.add(occurrence.occurrence_id)
+
         def guard():
             owner = getattr(self, "_scheduler_owner", None)
             self.client_authority.lookup(owner, scope="owner")
@@ -402,12 +495,16 @@ class ManagementAPI:
             if ((not schedule.enabled and not consumed_once)
                     or schedule.revision != occurrence.schedule_revision):
                 raise SchedulerError("scheduled_revision_revoked")
+            if target is not None:
+                self._assert_continuation_target(occurrence, target, ref)
+
         self._automation_run_guards[occurrence.occurrence_id] = guard
         owner_token = authenticated_client.set(self._scheduler_owner)
+        workspace_token = self._product_workspace_context.set(None)
         try:
             run = await self.start_run(
                 {
-                    "session_id": session.ref.session_id,
+                    "session_id": ref.session_id,
                     "message": occurrence.prompt,
                     "request_id": occurrence.occurrence_id,
                 }
@@ -442,14 +539,16 @@ class ManagementAPI:
                 )
             raise
         finally:
+            self._product_workspace_context.reset(workspace_token)
             authenticated_client.reset(owner_token)
         run_id = run["run_id"]
         handle = self._handles.get(run_id)
         if handle is None:
             return DispatchResult(run_id, "interrupted", "unknown", "scheduled_receipt_unavailable")
+        epoch = self._provider_epochs[run_id]
         try:
             self.schedule_store.attach_run(occurrence.occurrence_id, run_id)
-            result = await self._await_run_receipt(session.ref, handle)
+            result = await self._await_run_receipt(ref, handle)
         except BaseException:
             handle.cancel()
             cleanup = asyncio.create_task(handle.await_settled())
@@ -462,19 +561,35 @@ class ManagementAPI:
             raise
         if result is None:
             return DispatchResult(run_id, "interrupted", "unknown", "scheduled_receipt_unavailable")
+        rearm_after = None
         if result["status"] == "completed":
-            try:
-                self._emit_automation_event("scheduler.completed", occurrence.occurrence_id,
-                    {"schedule_id": occurrence.schedule_id, "run_id": run_id,
-                     "session_id": session.ref.session_id})
-                self.automation_runner.wake()
-            except Exception:
-                self.automation_runner.error_code = "automation_event_not_enqueued"
+            approval_version = self.authority.session_revocation_version(ref.session_id)
+            if (invocation is not None and invocation.rearm_after is not None
+                    and result["cleanup_confirmed"] and result["error"] is None
+                    and invocation.approval_version == approval_version
+                    and all(item["effect_status"] == "known"
+                            for item in result["action_receipts"])):
+                try:
+                    guard()
+                    self.provider_choice.assert_current(epoch)
+                except (RpcError, StateError, ValueError, OSError, SchedulerError):
+                    pass
+                else:
+                    rearm_after = invocation.rearm_after
+            if invocation is None:
+                try:
+                    self._emit_automation_event("scheduler.completed", occurrence.occurrence_id,
+                        {"schedule_id": occurrence.schedule_id, "run_id": run_id,
+                         "session_id": ref.session_id})
+                    self.automation_runner.wake()
+                except Exception:
+                    self.automation_runner.error_code = "automation_event_not_enqueued"
         return DispatchResult(
             run_id,
             result["status"],
             result["outcome"],
             result["error"],
+            rearm_after=rearm_after,
         )
 
     async def list_processes(self, value):

@@ -21,6 +21,7 @@ from dataclasses import asdict
 from pathlib import Path
 from uuid import uuid4
 
+from jarvis_core.automation_continuations import AUTOMATIONS_TOOL, AutomationContinuationTools
 from jarvis_core.automation_events import AutomationEventsAPI
 from jarvis_core.automation_flows import AutomationFlowError
 from jarvis_core.automation_management import AutomationAPI
@@ -331,6 +332,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             limits=SchedulerLimits(max_schedules=32, max_prompt_bytes=8000),
         )
         self.scheduler = Scheduler(self.schedule_store, self._dispatch_schedule, close_timeout=10)
+        self._continuation_runs = {}
+        self.continuation_tools = AutomationContinuationTools(self)
         self.authority = ApprovalAuthority()
         self.native_broker = NativeAutomationBroker(
             assert_owner=lambda owner: self.client_authority.lookup(owner, scope="owner"))
@@ -403,7 +406,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
 
     @staticmethod
     def _fresh_approval_required(name):
-        return (name in {"telegram_send_attachment", TELEGRAM_SEND_TOOL}
+        return (name in {"telegram_send_attachment", TELEGRAM_SEND_TOOL, AUTOMATIONS_TOOL}
                 or name in SCOPED_FRESH_APPROVALS
                 or name in DEVICE_FRESH_APPROVAL_TOOLS or name in TERMINAL_FRESH_APPROVALS
                 or name in SESSION_GOAL_FRESH_APPROVALS)
@@ -446,7 +449,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         definitions.extend(self.product_tools.definitions())
         specs.extend(self.product_tools.specs())
         for toolset in (ScopedTools(self), ToolDiscovery(self), DeviceModelTools(self),
-                        SessionGoalTools(self),
+                        SessionGoalTools(self), self.continuation_tools,
                         self.secure_credentials, self.telegram_conversations):
             definitions.extend(toolset.definitions())
             specs.extend(toolset.specs())
@@ -683,6 +686,10 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             if name == "agents_delegate" and (
                     not wait_allowed or run_id in self.product.reservations):
                 spec["inputSchema"]["properties"].pop("background")
+            if name == AUTOMATIONS_TOOL:
+                spec = self.continuation_tools.for_run(run_id, spec)
+                if spec is None:
+                    continue
             if name in DEVICE_MODEL_TOOL_NAMES and not device_model_tools_allowed(self, run_id):
                 continue
             if name in TERMINAL_MODEL_TOOLS and not terminal_model_tools_allowed(self, run_id):

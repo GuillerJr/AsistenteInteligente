@@ -1,9 +1,13 @@
 import hashlib
+import json
 import sqlite3
+import threading
+import time
 
 import pytest
 
 from jarvis_core import memory, scheduler, state
+from jarvis_core.recovery import RecoveryContext, RecoveryLimits, _transform_sqlite
 from jarvis_core.recovery_sqlite import (
     SnapshotError,
     SnapshotLimits,
@@ -264,6 +268,66 @@ def test_terminal_occurrence_retired_agent_is_preserved_as_history():
     )
     assert inspection.agent_ids == ()
     assert inspection.counts["occurrences"] == 1
+
+
+_CONTINUATION = {
+    "session_id": "a" * 32,
+    "owner_id": "b" * 64,
+    "workspace_id": "c" * 32,
+    "security_generation": 0,
+    "agent_revision": 1,
+}
+
+
+def _schedule_image(spec):
+    return image("schedules", change=lambda c: c.execute(
+        "INSERT INTO schedules VALUES(?,?,?,?,?,?,1,1,?,?,?)",
+        ("d" * 32, "fixture", "fixture", "jarvis", "workspace", json.dumps(spec), 60, 1, 1),
+    ))
+
+
+@pytest.mark.parametrize("spec", [
+    {"kind": "once", "at": 60},
+    {"kind": "interval", "interval_seconds": 60, "continuation": None},
+])
+def test_snapshot_keeps_schedules_without_a_continuation_readable(spec):
+    result = inspect_sqlite_snapshot("schedules", _schedule_image(spec), check_current=lambda: None)
+    assert result.counts["schedules"] == 1
+
+
+@pytest.mark.parametrize("changes,kind", [
+    ({"owner_id": "b" * 32}, "once"),
+    ({"workspace_id": "not-a-workspace-id"}, "once"),
+    ({"agent_revision": 0}, "once"),
+    ({"security_generation": True}, "once"),
+    ({"security_generation": 2**52}, "once"),
+    ({"extra": 1}, "once"),
+    ({}, "interval"),
+])
+def test_snapshot_rejects_malformed_continuation_scope(changes, kind):
+    timing = {"at": 60} if kind == "once" else {"interval_seconds": 60}
+    spec = {"kind": kind, **timing, "continuation": {**_CONTINUATION, **changes}}
+    with pytest.raises(SnapshotError, match="snapshot_data_invalid"):
+        inspect_sqlite_snapshot("schedules", _schedule_image(spec), check_current=lambda: None)
+
+
+def test_restored_continuation_keeps_metadata_and_is_disarmed():
+    spec = {"kind": "once", "at": 60, "continuation": _CONTINUATION}
+    original = _schedule_image(spec)
+    context = RecoveryContext("e" * 32, "fixture", 0, lambda *_: None,
+                              threading.Event(), time.monotonic() + 10)
+    restored = _transform_sqlite("schedules", original, context, RecoveryLimits(), restoring=True)
+    connection = sqlite3.connect(":memory:")
+    try:
+        for data, expected in ((original, (1, 60)), (restored, (0, None))):
+            connection.deserialize(data)
+            enabled, next_at, definition = connection.execute(
+                "SELECT enabled,next_at,spec_json FROM schedules"
+            ).fetchone()
+            assert (enabled, next_at) == expected
+            assert json.loads(definition) == spec
+    finally:
+        connection.close()
 
 
 def test_own_real_fts_memory_image_and_corrupt_chunk(tmp_path):

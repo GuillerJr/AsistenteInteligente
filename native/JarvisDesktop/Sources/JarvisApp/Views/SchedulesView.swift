@@ -13,7 +13,7 @@ struct SchedulesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Programador").font(.title2.weight(.semibold))
-                Text("Las tareas se crean deshabilitadas. Habilitarlas y activar el programador son decisiones separadas; ninguna aprueba herramientas.")
+                Text("Las tareas creadas aquí empiezan deshabilitadas. Activar el programador y aprobar herramientas son decisiones separadas.")
                     .foregroundStyle(.secondary)
                 HStack {
                     Button("Nueva tarea…") { editing = nil; showEditor = true }.disabled(!store.canChangeSession)
@@ -45,8 +45,16 @@ struct SchedulesView: View {
                             } else { Text("Sin otra ocurrencia pendiente.").font(.caption).foregroundStyle(.secondary) }
                             Text("Agente: \(store.management.agents.first(where: { $0.id == schedule.agentID })?.name ?? schedule.agentID)")
                                 .font(.caption)
+                            if let sessionID = schedule.continuationSessionID {
+                                let title = store.sessions.first(where: { $0.id == sessionID })?.title ?? sessionID
+                                Text("Chat de destino · \(title)").font(.caption).textSelection(.enabled)
+                            }
                             DisclosureGroup("Prompt y carpeta vinculada") {
                                 Text(schedule.prompt).textSelection(.enabled)
+                                if let sessionID = schedule.continuationSessionID {
+                                    Text("Identidad del chat · \(sessionID)")
+                                        .font(.system(.caption2, design: .monospaced)).textSelection(.enabled)
+                                }
                                 Text("Identidad de carpeta: \(schedule.workspaceID)")
                                     .font(.system(.caption2, design: .monospaced)).textSelection(.enabled)
                                 if schedule.workspaceID != snapshot.workspaceID {
@@ -55,11 +63,15 @@ struct SchedulesView: View {
                                 }
                             }
                             HStack {
-                                Button(schedule.enabled ? "Pausar…" : "Habilitar…") { Task { await store.management.enableSchedule(schedule) } }
-                                    .disabled(!controls.canSetEnabled(currentlyEnabled: schedule.enabled))
-                                Button("Ejecutar ahora…") { Task { await store.management.wakeSchedule(schedule) } }
-                                    .disabled(!controls.canAdmit || !schedule.enabled || !snapshot.running || snapshot.suspended || schedule.workspaceID != snapshot.workspaceID)
-                                Button("Editar…") { editing = schedule; showEditor = true }.disabled(!controls.canAdmit)
+                                if schedule.allowsToggle {
+                                    Button(schedule.enabled ? "Pausar…" : "Habilitar…") { Task { await store.management.enableSchedule(schedule) } }
+                                        .disabled(!controls.canSetEnabled(currentlyEnabled: schedule.enabled))
+                                }
+                                if schedule.continuationSessionID == nil {
+                                    Button("Ejecutar ahora…") { Task { await store.management.wakeSchedule(schedule) } }
+                                        .disabled(!controls.canAdmit || !schedule.enabled || !snapshot.running || snapshot.suspended || schedule.workspaceID != snapshot.workspaceID)
+                                    Button("Editar…") { editing = schedule; showEditor = true }.disabled(!controls.canAdmit)
+                                }
                                 Button("Quitar…", role: .destructive) { Task { await store.management.removeSchedule(schedule) } }.disabled(!controls.canRevoke)
                             }
                             Button("Ver ejecuciones") { showingHistory = schedule; Task { await store.management.loadHistory(schedule) } }

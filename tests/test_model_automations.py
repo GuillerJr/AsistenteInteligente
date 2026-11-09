@@ -1,0 +1,359 @@
+"""Signed owner decisions and real scheduler custody with synthetic inference."""
+
+import asyncio
+import json
+import time
+
+import pytest
+from test_product_service import (
+    coordinate,
+    initialize,
+    model_tool_output,
+    new_session,
+    pending_approval,
+    settle,
+)
+from test_product_service import product_connection as product_connection
+from test_service_management import start_scheduler, synthetic_decision
+
+from jarvis_core.client_identity import ClientIdentity
+from jarvis_core.codex import CodexError
+from jarvis_core.protocol import LocalRpcClient, RpcError
+
+_TOOL = "automations"
+_ORIGIN = "Programa un seguimiento sintético"
+_PROMPT = "Continúa aquí con el marcador sintético"
+_CREATE = {"action": "schedule_continuation", "title": "Seguimiento sintético",
+           "prompt": _PROMPT, "delay_seconds": 5}
+
+
+class Clock:
+    def __init__(self, service):
+        self.service = service
+        self.now = time.time()
+        service.schedule_store._resource.clock = lambda: self.now
+
+    def advance(self):
+        self.now += 6
+        self.service.scheduler.wake()
+
+
+async def _propose(client, peer, ref, message, arguments):
+    peer.scoped_calls[message] = [(_TOOL, arguments)]
+    run_id = (await client.call("runs.start", {**ref, "message": message}))["run_id"]
+    decision = await pending_approval(client, ref, run_id)
+    assert decision["tool_name"] == _TOOL and decision["arguments"] == arguments
+    return run_id, decision
+
+
+async def _create(client, peer, ref):
+    run_id, decision = await _propose(client, peer, ref, _ORIGIN, _CREATE)
+    assert not (await client.call("schedules.list"))["schedules"]
+    assert (await synthetic_decision(client, ref, decision))["accepted"]
+    receipt = await settle(client, ref, run_id)
+    assert receipt["status"] == "completed", receipt
+    schedule = model_tool_output(peer.scoped_outputs[_ORIGIN][0])["schedule"]
+    assert schedule["enabled"] and schedule["spec"]["kind"] == "once"
+    return schedule
+
+
+async def _history(client, schedule, count, *, final=True):
+    async with asyncio.timeout(5):
+        while True:
+            rows = (await client.call("schedules.history", {
+                "schedule_id": schedule["schedule_id"],
+            }))["occurrences"]
+            if len(rows) == count and (not final or rows[0]["outcome"] != "pending"):
+                return rows
+            await asyncio.sleep(0.005)
+
+
+def _next_check(peer, schedule):
+    arguments = {"action": "next_check", "schedule_id": schedule["schedule_id"],
+                 "expected_revision": schedule["revision"], "delay_seconds": 5}
+    peer.scoped_calls[_PROMPT] = [(_TOOL, arguments)]
+    return arguments
+
+
+async def _scheduled_approval(service, client, ref, run_id):
+    async with asyncio.timeout(5):
+        while run_id not in service._handles:
+            await asyncio.sleep(0.005)
+    return await pending_approval(client, ref, run_id)
+
+
+async def _admit_owner(service, owner, clients):
+    key = ClientIdentity.generate()
+    review = await owner.call("clients.review", {"public_key": key.public_key,
+                                                 "scope": "owner", "expected_revision": 1})
+    await owner.call("clients.admit", {field: review[field]
+                                      for field in ("review_id", "review_digest")})
+    second = LocalRpcClient(service.directory, identity=key, max_frame_bytes=1024 * 1024)
+    clients.append(second)
+    await second.connect()
+    return key.client_id, second
+
+
+async def _share(service, owner, ref, clients):
+    identity, collaborator = await _admit_owner(service, owner, clients)
+    await coordinate(owner, ref, "session.member", {
+        "member_id": identity, "role": "collaborate", "expected_revision": 1,
+    })
+    return collaborator
+
+
+async def test_approved_continuation_rearms_same_job_and_chat_once(product_connection):
+    service, client, peer, *_ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    clock = Clock(service)
+    await start_scheduler(client)
+    schedule = await _create(client, peer, ref)
+    assert [call["message"] for call in peer.calls] == [_ORIGIN]
+
+    arguments = _next_check(peer, schedule)
+    original_chat = peer.chat
+
+    async def inspect_before_settlement(message, **options):
+        result = await original_chat(message, **options)
+        if message == _PROMPT:
+            assert model_tool_output(peer.scoped_outputs[message][0]) == {
+                "schedule_id": schedule["schedule_id"], "status": "proposed", "delay_seconds": 5,
+            }
+            current = service.schedule_store.get(schedule["schedule_id"])
+            assert not current.enabled and current.next_at is None
+            assert current.revision == schedule["revision"]
+        return result
+
+    peer.chat = inspect_before_settlement
+    clock.advance()
+    [first] = await _history(client, schedule, 1, final=False)
+    decision = await _scheduled_approval(service, client, ref, first["occurrence_id"])
+    assert decision["tool_name"] == _TOOL and decision["arguments"] == arguments
+    row = service.schedule_store.get(schedule["schedule_id"])
+    assert not row.enabled and row.next_at is None and row.revision == schedule["revision"]
+    assert (await synthetic_decision(client, ref, decision))["accepted"]
+    [first] = await _history(client, schedule, 1)
+    assert first["session_id"] == ref["session_id"]
+    assert (first["status"], first["outcome"]) == ("completed", "known")
+
+    [rearmed] = (await client.call("schedules.list"))["schedules"]
+    assert rearmed["schedule_id"] == schedule["schedule_id"]
+    assert rearmed["enabled"] and rearmed["revision"] == schedule["revision"] + 1
+    assert rearmed["prompt"] == _PROMPT and rearmed["next_at"] > first["scheduled_at"]
+    del peer.scoped_calls[_PROMPT]
+    peer.chat = original_chat
+    await client.call("scheduler.stop")
+    await start_scheduler(client)
+    clock.advance()
+    second, original = await _history(client, schedule, 2)
+    assert original == first and second["occurrence_id"] != first["occurrence_id"]
+    assert second["session_id"] == first["session_id"]
+    assert (second["status"], second["outcome"]) == ("completed", "known")
+    assert [call["message"] for call in peer.calls] == [_ORIGIN, _PROMPT, _PROMPT]
+    origin, continuation, rearm = peer.calls
+    # The dynamic catalog can require a new provider thread. The persisted chat
+    # still supplies the exact prior context through the bounded recovery path.
+    assert continuation["thread_id"] == origin["bound_thread_id"] or _ORIGIN in json.dumps(
+        continuation["history"], ensure_ascii=False,
+    )
+    assert rearm["thread_id"] == continuation["bound_thread_id"] or _PROMPT in json.dumps(
+        rearm["history"], ensure_ascii=False,
+    )
+
+    await client.call("scheduler.stop")
+    await start_scheduler(client)
+    clock.advance()
+    assert not service.schedule_store.get(schedule["schedule_id"]).enabled
+    assert service.schedule_store.claim_due() == ()
+    assert len(service.schedule_store.history(schedule["schedule_id"])) == 2
+
+
+async def test_denied_continuation_does_not_create_a_job(product_connection):
+    _, client, peer, *_ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    await start_scheduler(client)
+    run_id, decision = await _propose(client, peer, ref, _ORIGIN, _CREATE)
+    review = {**ref, "approval_id": decision["approval_id"], "digest": decision["digest"],
+              "allow": True}
+    with pytest.raises(RpcError) as error:
+        await client.call("approvals.decide", {**review, "remember": "always"})
+    assert error.value.code == -32602
+    assert not (await client.call("approvals.decide", {**review, "digest": "0" * 64}))["accepted"]
+    assert (await synthetic_decision(client, ref, decision, allow=False))["accepted"]
+    receipt = await settle(client, ref, run_id)
+    assert (receipt["status"], receipt["outcome"], receipt["error"]) == (
+        "failed", "known", "approval_denied",
+    )
+    assert not receipt["action_receipts"] and _ORIGIN not in peer.scoped_outputs
+    assert not (await client.call("schedules.list"))["schedules"]
+    assert [call["message"] for call in peer.calls] == [_ORIGIN]
+
+
+async def test_continuation_cannot_use_its_approval_to_write(product_connection):
+    service, client, peer, *_ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    clock = Clock(service)
+    await start_scheduler(client)
+    schedule = await _create(client, peer, ref)
+    arguments = {"path": "continuation.txt", "text": "MARCADOR SINTÉTICO"}
+    peer.scoped_calls[_PROMPT] = [("workspace_write", arguments)]
+    clock.advance()
+    [first] = await _history(client, schedule, 1, final=False)
+    decision = await _scheduled_approval(service, client, ref, first["occurrence_id"])
+    assert decision["tool_name"] == "workspace_write" and decision["arguments"] == arguments
+    assert not (service._workspace_path / arguments["path"]).exists()
+    assert (await synthetic_decision(client, ref, decision, allow=False))["accepted"]
+    [first] = await _history(client, schedule, 1)
+    assert (first["status"], first["outcome"], first["error_code"]) == (
+        "failed", "known", "approval_denied",
+    )
+    assert not (service._workspace_path / arguments["path"]).exists()
+    assert _PROMPT not in peer.scoped_outputs
+
+
+async def test_sharing_the_chat_invalidates_the_pending_continuation(product_connection):
+    service, owner, peer, _, _, clients = product_connection
+    await initialize(owner)
+    ref = await new_session(owner)
+    clock = Clock(service)
+    await start_scheduler(owner)
+    schedule = await _create(owner, peer, ref)
+    await _share(service, owner, ref, clients)
+    clock.advance()
+    [first] = await _history(owner, schedule, 1)
+    assert (first["status"], first["outcome"]) == ("failed", "known")
+    assert first["run_id"] is None
+    assert [call["message"] for call in peer.calls] == [_ORIGIN]
+
+
+async def test_other_signed_owner_cannot_view_or_consume_continuation(
+    product_connection, monkeypatch,
+):
+    service, owner, peer, _, _, clients = product_connection
+    await initialize(owner)
+    ref = await new_session(owner)
+    clock = Clock(service)
+    await start_scheduler(owner)
+    schedule = await _create(owner, peer, ref)
+    _, second = await _admit_owner(service, owner, clients)
+    assert not (await second.call("schedules.list"))["schedules"]
+    target = {"schedule_id": schedule["schedule_id"]}
+    revision = {**target, "expected_revision": schedule["revision"]}
+    for method, params in (
+        ("schedules.history", target),
+        ("schedules.update", {**revision, "enabled": False}),
+        ("schedules.remove", revision),
+        ("schedules.wake", {**revision, "event_id": "foreign-wake"}),
+    ):
+        with pytest.raises(RpcError) as error:
+            await second.call(method, params)
+        assert error.value.code == -32035 and str(error.value) == "scheduler_not_found"
+
+    await owner.call("scheduler.stop")
+    assert (await start_scheduler(second))["running"]
+    raw_store = service.schedule_store._resource
+    claim = raw_store.claim_due
+    polled_due = asyncio.Event()
+
+    def observe_poll(*args, **kwargs):
+        rows = claim(*args, **kwargs)
+        if clock.now > schedule["next_at"]:
+            polled_due.set()
+        return rows
+
+    monkeypatch.setattr(raw_store, "claim_due", observe_poll)
+    clock.advance()
+    await asyncio.wait_for(polled_due.wait(), timeout=5)
+    assert not (await owner.call("schedules.history", target))["occurrences"]
+    [unconsumed] = (await owner.call("schedules.list"))["schedules"]
+    assert {key: unconsumed[key] for key in ("schedule_id", "revision", "enabled", "next_at")} == {
+        key: schedule[key] for key in ("schedule_id", "revision", "enabled", "next_at")
+    }
+    assert unconsumed["spec"]["continuation"]["session_id"] == ref["session_id"]
+    assert [call["message"] for call in peer.calls] == [_ORIGIN]
+
+    await second.call("scheduler.stop")
+    assert (await start_scheduler(owner))["running"]
+    [first] = await _history(owner, schedule, 1)
+    assert first["session_id"] == ref["session_id"] and first["status"] == "completed"
+    assert [call["message"] for call in peer.calls] == [_ORIGIN, _PROMPT]
+    with pytest.raises(RpcError) as error:
+        await second.call("schedules.history", target)
+    assert error.value.code == -32035 and str(error.value) == "scheduler_not_found"
+
+
+@pytest.mark.parametrize("mode", ["deny", "uncertain", "revoked"])
+async def test_rearm_requires_approval_and_known_settlement(product_connection, mode):
+    service, client, peer, *_ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    clock = Clock(service)
+    await start_scheduler(client)
+    schedule = await _create(client, peer, ref)
+    _next_check(peer, schedule)
+    staged, release = asyncio.Event(), asyncio.Event()
+    if mode != "deny":
+        original = peer.chat
+
+        async def intercept_proposal(message, **options):
+            result = await original(message, **options)
+            if message == _PROMPT:
+                assert peer.scoped_outputs[message][0]["success"]
+                if mode == "uncertain":
+                    raise CodexError("codex_turn_failed")
+                staged.set()
+                await release.wait()
+            return result
+
+        peer.chat = intercept_proposal
+    clock.advance()
+    [first] = await _history(client, schedule, 1, final=False)
+    decision = await _scheduled_approval(service, client, ref, first["occurrence_id"])
+    assert (await synthetic_decision(client, ref, decision, allow=mode != "deny"))["accepted"]
+    if mode == "revoked":
+        try:
+            await asyncio.wait_for(staged.wait(), timeout=5)
+            assert (await client.call("approvals.revoke", ref))["revoked"]
+        finally:
+            release.set()
+    [first] = await _history(client, schedule, 1)
+    expected = {"deny": ("failed", "known"), "uncertain": ("failed", "unknown"),
+                "revoked": ("completed", "known")}
+    assert (first["status"], first["outcome"]) == expected[mode]
+    row = service.schedule_store.get(schedule["schedule_id"])
+    assert not row.enabled and row.next_at is None and row.revision == schedule["revision"]
+    clock.advance()
+    assert service.schedule_store.claim_due() == ()
+    assert len(service.schedule_store.history(schedule["schedule_id"])) == 1
+
+
+async def test_automation_tool_excludes_shared_and_temporary_turns(product_connection):
+    service, owner, peer, _, _, clients = product_connection
+    await initialize(owner)
+    shared = await new_session(owner)
+    temporary = await new_session(owner, temporary=True)
+    await start_scheduler(owner)
+    collaborator = await _share(service, owner, shared, clients)
+    original = peer.chat
+    offered = {}
+
+    async def inspect(message, **options):
+        offered[message] = {row["name"] for row in options["tool_specs"]}
+        return await original(message, **options)
+
+    peer.chat = inspect
+    for actor, ref, message in (
+        (owner, shared, "Dueño en chat compartido"),
+        (collaborator, shared, "Colaborador en chat compartido"),
+        (owner, temporary, "Dueño en chat temporal"),
+    ):
+        peer.scoped_calls[message] = [(_TOOL, _CREATE)]
+        run_id = (await actor.call("runs.start", {**ref, "message": message}))["run_id"]
+        receipt = await settle(actor, ref, run_id)
+        assert receipt["status"] == "failed" and receipt["error"] == "tool_not_offered"
+        assert _TOOL not in offered[message] and message not in peer.scoped_outputs
+        assert not receipt["action_receipts"]
+    assert not (await owner.call("schedules.list"))["schedules"]

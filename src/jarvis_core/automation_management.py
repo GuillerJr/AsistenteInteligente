@@ -49,7 +49,8 @@ class AutomationAPI:
         }
 
     def _decide_remembered(self, operation, view):
-        if self._fresh_approval_required(operation.tool_name):
+        if (self._fresh_approval_required(operation.tool_name)
+                or operation.run_id in self._continuation_runs):
             # Live destinations and persistent settings require a fresh review.
             return
         context = self._permission_context(operation)

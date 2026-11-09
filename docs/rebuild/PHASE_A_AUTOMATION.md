@@ -56,6 +56,41 @@ despertar el motor de trabajo que ya está abierto.
 ASCII imprimibles, no se devuelve por RPC, no aparece en listados ni se conserva
 en respaldo. La entrada local no sustituye un relay HTTPS autenticado remoto.
 
+## Continuaciones y rearme desde el chat
+
+REA OC-38B analizó seis fuentes TypeScript del commit fijado
+`1e3ff306abaff29f03e7668d53b01c07f10294ac`. Las fuentes distinguen un
+turno único en la conversación de origen y una propuesta de `next_check`
+ligada a la ocurrencia activa. La propuesta se aplica tras un resultado
+satisfactorio si esa ocurrencia conserva la revisión. El grafo estático
+conserva dependencias sin resolver y el runtime de la referencia queda
+fuera de la prueba. [Fuentes y huellas REA](REA_COVERAGE.json)
+
+Jarvis ofrece `automations` en un turno del dueño firmado, dentro de su chat
+privado persistente y con el programador activo bajo su identidad. El dueño
+revisa el título, el prompt y la demora de `schedule_continuation`, entre
+dos segundos y siete días. La tarea conserva el chat, agente y carpeta
+de origen. El planificador espera el cierre de un turno que ya ocupa ese
+chat y vuelve a comprobar el destino antes de inferir. Otro cliente no
+puede ver la definición, modificarla ni consumir su vencimiento. Los
+recibos de ocurrencia conservan el resultado y usan etiquetas genéricas
+para evitar duplicar el prompt privado fuera de la definición y el chat.
+
+Durante una ocurrencia, `next_check` puede proponer otra demora para la
+misma tarea y su revisión exacta. Requiere una aprobación nueva. Tras un
+cierre satisfactorio con limpieza confirmada, SQLite registra el recibo
+y el siguiente vencimiento en la misma transacción. El historial anterior
+se conserva y el nuevo turno recibe otra identidad. Denegar, cancelar,
+revocar, interrumpir o cambiar la revisión impide el rearme. Los permisos
+recordados del chat quedan fuera de las decisiones del turno automático.
+
+El panel permite administrar estas continuaciones. Un reinicio mantiene
+pendientes los vencimientos durables hasta reactivar el programador. Una
+restauración conserva el destino y deja la tarea desactivada y sin un
+vencimiento pendiente. El rearme desde el agente cubre la continuación
+única activa. Las reglas periódicas y la edición de otras tareas se
+administran desde el panel.
+
 ## Verificación
 
 Las pruebas Python/Swift cubren calendario/DST, coalescencia, migración, wake,
