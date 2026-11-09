@@ -30,6 +30,14 @@ def test_tool_envelope_sheds_the_recording_pair_together():
     assert fit_model_tool_specs((*base, *desktop, *recording)) == (*base, *desktop)
 
 
+def test_tool_envelope_keeps_the_dashboard_read_and_write_contracts_together():
+    base = tuple({"name": f"established_{index}"} for index in range(MAX_DYNAMIC_TOOLS - 2))
+    publish = {"name": "publish_panel"}
+    dashboard = ({"name": "dashboard_read"}, {"name": "dashboard"})
+    assert fit_model_tool_specs((*base, *dashboard)) == (*base, *dashboard)
+    assert fit_model_tool_specs((*base, publish, *dashboard)) == (*base, publish)
+
+
 def test_tool_envelope_sheds_telegram_delivery_before_route_discovery():
     base = tuple({"name": f"established_{index}"} for index in range(MAX_DYNAMIC_TOOLS - 2))
     listing = {"name": "conversations_list"}

@@ -88,7 +88,7 @@ from jarvis_core.product_interactions import ProductInteractionError
 from jarvis_core.product_management import ProductManagementAPI
 from jarvis_core.product_projects import ProjectError
 from jarvis_core.product_runtime import SessionWorkspaceMixin
-from jarvis_core.product_tools import ProductTools
+from jarvis_core.product_tools import DASHBOARD_TOOL, ProductTools
 from jarvis_core.profiles import ProfileError, ProfilesStore
 from jarvis_core.protocol import (
     LocalRpcServer,
@@ -407,7 +407,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
 
     @staticmethod
     def _fresh_approval_required(name):
-        return (name in {"telegram_send_attachment", AUTOMATIONS_TOOL}
+        return (name in {"telegram_send_attachment", AUTOMATIONS_TOOL, DASHBOARD_TOOL}
                 or name in TELEGRAM_DELIVERY_TOOLS
                 or name in SCOPED_FRESH_APPROVALS
                 or name in DEVICE_FRESH_APPROVAL_TOOLS or name in TERMINAL_FRESH_APPROVALS

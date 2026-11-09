@@ -247,6 +247,49 @@ programa explícito, identidad física, límite de salida/plazo y cierre confirm
 La lectura de un repositorio requiere seleccionarlo. No se recorren repositorios,
 historiales ni credenciales personales para descubrir proyectos.
 
+## Pestañas y distribución del panel
+
+La selección estática OC-38H estudió seis fuentes de OpenClaw fijadas a
+`1e3ff306abaff29f03e7668d53b01c07f10294ac`. La herramienta separa las
+mutaciones de `board.update` del foco, que emite por `board.command`
+al cliente de la sesión. El layout conserva los IDs de los widgets, exige
+una permutación completa al reordenar pestañas y calcula la posición del
+widget después de retirarlo de su ubicación anterior. Las huellas y los
+identificadores de evidencia están en [REA_COVERAGE.json](REA_COVERAGE.json).
+El análisis registró 1.708 incógnitas semánticas y se limitó a fuentes
+estáticas. La ejecución de OpenClaw queda sin comprobar.
+
+Jarvis conserva la separación entre el contenido declarativo publicado
+por `publish_panel` y la estructura que muestra el cliente nativo.
+`dashboard_read` consulta la estructura y revisión, sin devolver el
+contenido de los widgets ni resolver sus fuentes. `dashboard` admite
+`tab_create`, `tabs_reorder`, `focus_tab`, `widget_move` y
+`widget_resize`. Los controles nativos del dueño usan el mismo contrato
+de distribución por IPC firmado. El modelo necesita aprobación nueva
+para cada mutación, ligada al turno, destino, identidad, revisión y
+argumentos exactos. El destino es el panel del run actual por omisión,
+o el panel del dueño o de un run exacto de la misma conversación.
+
+Cada panel admite hasta ocho pestañas con ID estable y orden explícito. El
+movimiento usa una posición base cero en el tab de destino después de
+retirar el widget. Las dimensiones válidas son 1 a 12 columnas y 1 a 20
+filas. Los paneles previos se proyectan en «Principal» con dimensiones
+de 12 por 1. La republicación conserva ubicación y tamaño por ID para
+widgets que siguen presentes. Al crear el primer tab en un panel vacío,
+se enfoca ese tab. Jarvis registra el foco en la revisión del panel para
+que el cliente nativo lo recupere junto con su estructura.
+
+Las pruebas de contrato cubren el orden, el foco, los cambios de tamaño,
+la compatibilidad con paneles anteriores y el rechazo de ámbitos ajenos
+o revisiones vencidas.
+[Dominio](../../tests/test_product_interactions.py) ·
+[IPC y herramientas](../../tests/test_dashboard_tools.py)
+
+La cualificación de este incremento corresponde
+a la CI remota del commit exacto. A-61 sigue parcial. La edición
+arbitraria de widgets de plugins y las variantes amplias de dashboards
+remotos quedan fuera de este recorrido.
+
 ## Criterios de cierre
 
 La CI completa debe aprobar Ubuntu/macOS, Swift, paquetes, bundle autocontenido y

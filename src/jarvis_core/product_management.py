@@ -709,6 +709,12 @@ class ProductManagementAPI:
         elif kind == "panel.set":
             params(selected, {"panel"}, {"panel"})
             result = api.set_panel(scope, actor, expected_revision=revision, **selected)
+        elif kind == "panel.dashboard":
+            params(selected, {"action", "tab_id", "title", "tab_ids", "widget_id", "position",
+                              "width", "height"}, {"action"})
+            result = api.update_dashboard(
+                scope, actor, identity=identity, expected_revision=revision, **selected
+            )
         elif kind == "panel.toggle":
             params(
                 selected,

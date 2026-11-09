@@ -224,13 +224,17 @@ public struct ProductCanvasDefinition: Equatable, Sendable {
     public var appearance: String
     public var accent: String
     public var widgets: [ProductCanvasWidget]
+    public private(set) var dashboard: ProductDashboard?
+    public var effectiveDashboard: ProductDashboard {
+        dashboard ?? ProductDashboard(legacyWidgets: widgets.map(\.id))
+    }
     public init(title: String = "Mi panel", layout: String = "stack", appearance: String = "system",
                 accent: String = "accent", widgets: [ProductCanvasWidget] = []) {
         self.title = title; self.layout = layout; self.appearance = appearance
-        self.accent = accent; self.widgets = widgets
+        self.accent = accent; self.widgets = widgets; dashboard = nil
     }
     public init(_ value: RPCValue) throws {
-        guard let object = value.object, Set(object.keys).isSubset(of: ["title", "layout", "theme", "widgets", "rendering"]),
+        guard let object = value.object, Set(object.keys).isSubset(of: ["title", "layout", "theme", "widgets", "rendering", "dashboard"]),
               value["rendering"].string == nil || value["rendering"].string == "native_declarative" else {
             throw RPCFailure.invalidResponse
         }
@@ -243,8 +247,11 @@ public struct ProductCanvasDefinition: Equatable, Sendable {
               ProductCanvasWidget.colors.contains(accent),
               value["theme"].object?.count == 2 else { throw RPCFailure.invalidResponse }
         widgets = try ManagementValidation.rows(value["widgets"], limit: 24, parse: ProductCanvasWidget.init)
-        guard Set(widgets.map(\.id)).count == widgets.count else { throw RPCFailure.invalidResponse }
+        let widgetIDs = Set(widgets.map(\.id))
+        guard widgetIDs.count == widgets.count else { throw RPCFailure.invalidResponse }
+        dashboard = try object["dashboard"].map { try ProductDashboard($0, widgetIDs: widgetIDs) }
     }
+    // Content edits leave dashboard metadata in server custody.
     public var submission: RPCValue {
         .object(["title": .string(title), "layout": .string(layout),
                  "theme": .object(["appearance": .string(appearance), "accent": .string(accent)]),

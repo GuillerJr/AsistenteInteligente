@@ -4,20 +4,32 @@ import SwiftUI
 struct ProductInteractionWidgets: View {
     @Bindable var store: ProductInteractionStore
     let interaction: ProductInteractionRecord
+    var offersDashboardControls = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if let panel = interaction.panel {
+            let dashboard = panel.effectiveDashboard
+            let widgetsByID = Dictionary(uniqueKeysWithValues: panel.widgets.map { ($0.id, $0) })
+            let visibleWidgets = dashboard.focusedTab.widgetIDs.compactMap { widgetsByID[$0] }
             VStack(alignment: .leading, spacing: 14) {
                 Text(verbatim: panel.title).font(.headline)
-                LazyVGrid(columns: panel.layout == "stack" ? [GridItem(.flexible())]
-                    : [GridItem(.adaptive(minimum: 220), spacing: 18)], alignment: .leading, spacing: 18) {
-                    ForEach(panel.widgets) { widget in
-                        ProductWidgetView(store: store, interaction: interaction, widget: widget)
+                if panel.dashboard != nil {
+                    ProductDashboardWidgetLayout(allowsColumns: panel.layout != "stack") {
+                        ForEach(visibleWidgets) { widget in
+                            widgetContent(widget, dashboard: dashboard)
+                                .layoutValue(key: ProductDashboardWidgetSizeKey.self, value: dashboard.size(for: widget.id))
+                        }
+                    }
+                } else {
+                    LazyVGrid(columns: panel.layout == "stack" ? [GridItem(.flexible())]
+                        : [GridItem(.adaptive(minimum: 220), spacing: 18)], alignment: .leading, spacing: 18) {
+                        ForEach(visibleWidgets) { widget in widgetContent(widget, dashboard: dashboard) }
                     }
                 }
-                if panel.widgets.isEmpty {
-                    Text("Personaliza el panel para añadir texto, listas o progreso.")
+                if visibleWidgets.isEmpty {
+                    Text(panel.widgets.isEmpty ? "Personaliza el panel para añadir texto, listas o progreso."
+                         : "Esta pestaña está vacía. Puedes mover widgets desde otra pestaña.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }
@@ -27,6 +39,18 @@ struct ProductInteractionWidgets: View {
                 : panel.appearance == "dark" ? .dark : scheme)
             .tint(ProductWidgetStyle.color(panel.accent))
             .contrast(panel.appearance == "high_contrast" ? 1.18 : 1)
+        }
+    }
+
+    @ViewBuilder private func widgetContent(_ widget: ProductCanvasWidget, dashboard: ProductDashboard) -> some View {
+        if offersDashboardControls {
+            VStack(alignment: .leading, spacing: 6) {
+                ProductWidgetView(store: store, interaction: interaction, widget: widget)
+                ProductDashboardWidgetControls(store: store, interaction: interaction, widget: widget, dashboard: dashboard)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        } else {
+            ProductWidgetView(store: store, interaction: interaction, widget: widget)
         }
     }
 }

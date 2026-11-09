@@ -8622,6 +8622,59 @@
         }
       ],
       "semantic_unknowns": 1370
+    },
+    {
+      "id": "OC-38H",
+      "topic": "Pestañas y distribución de widgets de dashboard",
+      "partition_sha256": "3d176259f20665631b438568f1ec01b0d650e60a1f1615d6ad674fe5cc4e3cd7",
+      "parent_evidence_id": "ev_1949ff83d888e9c56731e7311a29a485738c201802dc178ce61bc69232af69d8",
+      "summary_evidence_id": "ev_d18e7698b3a1b5dba8ce1fd24384b7a69bfe5a6ec3f0ce6876eb0b121fa728d1",
+      "source_paths": [
+        "packages/gateway-protocol/src/schema/board.ts",
+        "src/agents/tools/dashboard-tool.ts",
+        "src/boards/board-layout.ts",
+        "src/boards/sqlite-board-operations.ts",
+        "src/gateway/server-methods/board.ts",
+        "ui/src/components/board/board-tabs.tsx"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_PRODUCT_COORDINATION.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS/TSX inertes, 69046 bytes, 0 fallos de análisis, 8264 nodos AST y 240 hallazgos sin truncamiento. La selección abarca la herramienta, protocolo, operaciones de layout, almacenamiento y pestañas del cliente. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "packages/gateway-protocol/src/schema/board.ts",
+          "bytes": 13959,
+          "sha256": "d5471ec2c628f492016e3069fd30034a438594871d2032c2d934ee2394f4ad8b"
+        },
+        {
+          "path": "src/agents/tools/dashboard-tool.ts",
+          "bytes": 15437,
+          "sha256": "1acc187ca8f43ac286af1917c140d59712e4b5d0a3ab562f6aaa417a6585080d"
+        },
+        {
+          "path": "src/boards/board-layout.ts",
+          "bytes": 8990,
+          "sha256": "38ce3e75a66298a1891244f36f9f16b45d247096b4e3a7c7096d408812e52089"
+        },
+        {
+          "path": "src/boards/sqlite-board-operations.ts",
+          "bytes": 1317,
+          "sha256": "85ed3d51573cc245d068fe2b01fdd307093d7e48a57312e1c1578be0ddc093a4"
+        },
+        {
+          "path": "src/gateway/server-methods/board.ts",
+          "bytes": 25237,
+          "sha256": "056d78afe47204fcb37272316246c1e8d52f0378230e47cb9c2e2267d0ed03dd"
+        },
+        {
+          "path": "ui/src/components/board/board-tabs.tsx",
+          "bytes": 4106,
+          "sha256": "24f23df48662f87e53b9c0bf23e38517a21ebf1396bbf78a29cbb5b9abb86aeb"
+        }
+      ],
+      "semantic_unknowns": 1708
     }
   ],
   "remaining_parts": [
@@ -8721,9 +8774,10 @@
         "OC-22B1",
         "OC-22B2",
         "OC-22C",
-        "OC-28A"
+        "OC-28A",
+        "OC-38H"
       ],
-      "remaining_note": "Selected requesting-client presentation and observation identity sources are static evidence. They do not qualify the complete UI, client runtime or platform event/state behavior. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open."
+      "remaining_note": "Selected requesting-client presentation and observation identity sources are static evidence. They do not qualify the complete UI, client runtime or platform event/state behavior. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38H añade el contrato seleccionado de operaciones de layout y foco de pestañas; los efectos del cliente y el runtime de la referencia quedan sin ejecutar."
     },
     {
       "id": "SCOPE-09",
@@ -8766,7 +8820,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 346,
+  "rea_parsed_unique_source_files": 351,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -8886,6 +8940,7 @@
     "extensions/telegram/src/update-offset-store.ts",
     "extensions/telegram/update-offset-runtime-api.ts",
     "gateway-shutdown-budget.mjs",
+    "packages/gateway-protocol/src/schema/board.ts",
     "packages/gateway-protocol/src/schema/desktop.ts",
     "packages/memory-host-sdk/src/host/memory-schema-base.ts",
     "packages/memory-host-sdk/src/host/memory-schema-provenance.ts",
@@ -8998,6 +9053,8 @@
     "src/agents/worktrees/snapshot-exact-state-contract.ts",
     "src/auto-reply/heartbeat.ts",
     "src/auto-reply/reply/conversation-turn-capture.ts",
+    "src/boards/board-layout.ts",
+    "src/boards/sqlite-board-operations.ts",
     "src/channels/plugins/catalog.ts",
     "src/channels/plugins/outbound.types.ts",
     "src/channels/plugins/registry.ts",
@@ -9026,6 +9083,7 @@
     "src/gateway/origin-check.ts",
     "src/gateway/server-close.ts",
     "src/gateway/server-discovery-runtime.ts",
+    "src/gateway/server-methods/board.ts",
     "src/gateway/server-methods/canvas.ts",
     "src/gateway/server-methods/channels.ts",
     "src/gateway/server-methods/chat.ts",
@@ -9114,7 +9172,8 @@
     "src/web-fetch/content-extractors.runtime.ts",
     "src/web-fetch/runtime.ts",
     "ui/src/app/canvas-surface-lease.runtime.ts",
-    "ui/src/app/gateway-canvas-surface.ts"
+    "ui/src/app/gateway-canvas-surface.ts",
+    "ui/src/components/board/board-tabs.tsx"
   ],
   "unique_source_count_method": "Union of parsed TypeScript/JavaScript paths in the completed static batches, excluding manifests and deduplicating overlapping selections.",
   "jarvis_implementation_checkpoint": {

@@ -36,8 +36,17 @@ struct ProductInteractionPanel: View {
                 }
                 activity
                 suggestionSection
-                ForEach(store.panels) { row in ProductInteractionWidgets(store: store, interaction: row) }
+                ForEach(store.panels) { row in
+                    VStack(alignment: .leading, spacing: 8) {
+                        ProductDashboardControls(store: store, interaction: row)
+                        ProductInteractionWidgets(store: store, interaction: row, offersDashboardControls: true)
+                    }
+                    .id("\(store.viewIdentity):\(row.id)")
+                }
                 if store.snapshot != nil {
+                    if store.panels.isEmpty {
+                        ProductDashboardControls(store: store, interaction: nil).id(store.viewIdentity)
+                    }
                     Divider()
                     DisclosureGroup("Personalizar panel") {
                         ProductCanvasEditor(store: store, interaction: store.panels.first)

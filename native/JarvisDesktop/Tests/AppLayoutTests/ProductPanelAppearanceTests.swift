@@ -18,6 +18,66 @@ final class ProductPanelAppearanceTests: XCTestCase {
         try assertRenderedPanel(appearance: "system", appScheme: .dark, darkPanel: true)
     }
 
+    @MainActor func testDashboardRendersOnlyFocusedWidgetsAndHonorsTheirHeightAtInspectorWidths() throws {
+        _ = NSApplication.shared
+        let store = ProductInteractionStore()
+        defer { store.close() }
+        let focused = try dashboardRecord(focus: "notas", height: 12)
+        let empty = try dashboardRecord(focus: "principal", height: 12)
+        for width: CGFloat in [320, 560] {
+            let shown = try bitmap(ProductInteractionWidgets(store: store, interaction: focused).frame(width: width))
+            let hidden = try bitmap(ProductInteractionWidgets(store: store, interaction: empty).frame(width: width))
+            XCTAssertEqual(shown.pixelsWide, Int(width))
+            XCTAssertEqual(hidden.pixelsWide, Int(width))
+            XCTAssertGreaterThan(shown.pixelsHigh, hidden.pixelsHigh + 200)
+        }
+    }
+
+    @MainActor func testDashboardWidgetWidthAndTallestItemSurviveHorizontalPacking() throws {
+        _ = NSApplication.shared
+        let record = try dashboardRecord(focus: "notas", height: 4)
+        let dashboard = try XCTUnwrap(record.panel?.dashboard)
+        let rendered = try bitmap(ProductDashboardWidgetLayout(allowsColumns: true) {
+            Rectangle().fill(.red).layoutValue(key: ProductDashboardWidgetSizeKey.self, value: dashboard.size(for: "nota"))
+            Rectangle().fill(.blue).layoutValue(key: ProductDashboardWidgetSizeKey.self, value: dashboard.size(for: "estado"))
+        }.frame(width: 400))
+        XCTAssertEqual(rendered.pixelsWide, 400)
+        XCTAssertEqual(rendered.pixelsHigh, 96)
+        XCTAssertGreaterThan(try pixel(rendered, x: 20, y: 48).redComponent, 0.9)
+        XCTAssertLessThan(try pixel(rendered, x: 360, y: 48).alphaComponent, 0.05)
+    }
+
+    @MainActor func testDashboardEditsRequireFreshApproval() {
+        XCTAssertTrue(AccessStore.requiresFreshApproval("dashboard"))
+        XCTAssertFalse(AccessStore.requiresFreshApproval("dashboard_read"))
+    }
+
+    private func dashboardRecord(focus: String, height: Int) throws -> ProductInteractionRecord {
+        let scope = SessionScope(sessionID: String(repeating: "a", count: 32), temporary: true)
+        let binding = try ProductInteractionBinding(.object([
+            "session_id": .string(scope.sessionID), "temporary": .bool(true),
+            "run_id": .string("host"), "agent_id": .string("jarvis"),
+            "workspace_id": .string("synthetic_workspace"), "generation": .number(0)
+        ]), expectedScope: scope)
+        let panel = ProductCanvasDefinition(title: "Panel de prueba", layout: "grid", widgets: [
+            ProductCanvasWidget(id: "nota", type: "text", title: "Nota", text: "Contenido sintético."),
+            ProductCanvasWidget(id: "estado", type: "text", title: "Estado")
+        ])
+        var payload = try XCTUnwrap(panel.submission.object)
+        payload["dashboard"] = .object(["focused_tab_id": .string(focus), "tabs": .array([
+            .object(["id": .string("principal"), "title": .string("Principal"), "widgets": .array([])]),
+            .object(["id": .string("notas"), "title": .string("Notas"), "widgets": .array([.string("nota"), .string("estado")])])
+        ]), "sizes": .object([
+            "nota": .object(["width": .number(6), "height": .number(Double(height))]),
+            "estado": .object(["width": .number(6), "height": .number(1)])
+        ])])
+        return try ProductInteractionRecord(.object([
+            "id": .string("dashboard_panel"), "kind": .string("panel"), "revision": .number(1),
+            "status": .string("active"), "scope_run_id": .string("host"), "expires_ns": .number(0),
+            "payload": .object(payload)
+        ]), binding: binding)
+    }
+
     @MainActor private func assertRenderedPanel(appearance: String, appScheme: ColorScheme,
                                               darkPanel: Bool,
                                               file: StaticString = #filePath, line: UInt = #line) throws {

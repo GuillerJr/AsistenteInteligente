@@ -42,6 +42,9 @@ VALID = {
             {"id": "notice", "type": "notice", "title": "Aviso", "text": "Sin efectos"},
         ],
     }},
+    "dashboard_read": {"panel_run_id": "host"},
+    "dashboard": {"action": "tab_create", "expected_revision": 0,
+                  "panel_run_id": "host", "tab_id": "resumen", "title": "Resumen"},
 }
 
 
@@ -65,6 +68,19 @@ def test_advertised_schema_accepts_complete_domain_shapes(advertised, name):
     Draft202012Validator.check_schema(schemas[name])
     Draft202012Validator(schemas[name]).validate(VALID[name])
     tools.validate(name, VALID[name])
+
+
+@pytest.mark.parametrize("changes", [
+    {"action": "focus_tab"},
+    {"width": 12},
+    {"tab_id": "Mayúsculas"},
+    {"expected_revision": 1},
+    {"title": None},
+])
+def test_dashboard_validates_action_shape_before_approval(advertised, changes):
+    tools, _, _ = advertised
+    with pytest.raises(ToolError, match="invalid_product_arguments"):
+        tools.validate("dashboard", {**VALID["dashboard"], **changes})
 
 
 @pytest.mark.parametrize("name,path,key", [

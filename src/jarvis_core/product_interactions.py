@@ -119,6 +119,95 @@ _SYMBOLS = frozenset({
 })
 _COLORS = frozenset({"primary", "secondary", "accent", "success", "warning", "error"})
 _TERMINAL_PROGRESS = frozenset({"completed", "failed", "cancelled"})
+_DASHBOARD_ACTION_FIELDS = {
+    "tab_create": {"tab_id", "title"},
+    "tabs_reorder": {"tab_ids"},
+    "focus_tab": {"tab_id"},
+    "widget_move": {"widget_id", "tab_id", "position"},
+    "widget_resize": {"widget_id", "width", "height"},
+}
+_DASHBOARD_TAB_LIMIT = 8
+_DASHBOARD_DEFAULT_TAB = "principal"
+
+
+def _dashboard_tab_id(value):
+    if type(value) is not str or re.fullmatch(r"[a-z0-9-]{1,40}", value) is None:
+        _fail("dashboard_tab_invalid")
+    return value
+
+
+def _panel_dashboard(payload):
+    if "dashboard" in payload:
+        return payload["dashboard"]
+    return {
+        "tabs": [{"id": _DASHBOARD_DEFAULT_TAB, "title": "Principal",
+                  "widgets": [widget["id"] for widget in payload["widgets"]]}],
+        "sizes": {},
+        "focused_tab_id": _DASHBOARD_DEFAULT_TAB,
+    }
+
+
+def _preserve_dashboard(previous, payload):
+    if "dashboard" not in previous:
+        return
+    dashboard = previous["dashboard"]
+    widgets = {widget["id"] for widget in payload["widgets"]}
+    placed = set()
+    for tab in dashboard["tabs"]:
+        tab["widgets"] = [identity for identity in tab["widgets"] if identity in widgets]
+        placed.update(tab["widgets"])
+    default_tab = next((tab for tab in dashboard["tabs"] if tab["id"] == _DASHBOARD_DEFAULT_TAB),
+                       dashboard["tabs"][0])
+    default_tab["widgets"].extend(widget["id"] for widget in payload["widgets"]
+                                  if widget["id"] not in placed)
+    dashboard["sizes"] = {identity: size for identity, size in dashboard["sizes"].items()
+                          if identity in widgets}
+    payload["dashboard"] = dashboard
+
+
+def _change_dashboard(dashboard, action, change):
+    tabs = {tab["id"]: tab for tab in dashboard["tabs"]}
+    if "tab_id" in change:
+        tab_id = _dashboard_tab_id(change["tab_id"])
+    if action == "tab_create":
+        if tab_id in tabs:
+            _fail("dashboard_tab_exists")
+        if len(tabs) >= _DASHBOARD_TAB_LIMIT:
+            _fail("dashboard_tab_limit")
+        dashboard["tabs"].append({"id": tab_id, "title": _text(change["title"], 80), "widgets": []})
+        if not tabs:
+            dashboard["focused_tab_id"] = tab_id
+    elif action == "tabs_reorder":
+        order = change["tab_ids"]
+        if (type(order) is not list or len(order) != len(tabs)
+                or {_dashboard_tab_id(value) for value in order} != tabs.keys()):
+            _fail("dashboard_order_invalid")
+        dashboard["tabs"] = [tabs[value] for value in order]
+    elif action == "focus_tab":
+        if tab_id not in tabs:
+            _fail("dashboard_tab_missing")
+        dashboard["focused_tab_id"] = tab_id
+    else:
+        widget_id = _identity(change["widget_id"])
+        origin = next((tab["widgets"] for tab in tabs.values() if widget_id in tab["widgets"]),
+                      None)
+        if origin is None:
+            _fail("dashboard_widget_missing")
+        if action == "widget_move":
+            if tab_id not in tabs:
+                _fail("dashboard_tab_missing")
+            target = tabs[tab_id]["widgets"]
+            position = change["position"]
+            origin.remove(widget_id)
+            if type(position) is not int or not 0 <= position <= len(target):
+                _fail("dashboard_position_invalid")
+            target.insert(position, widget_id)
+        else:
+            width, height = change["width"], change["height"]
+            if (type(width) is not int or not 1 <= width <= 12
+                    or type(height) is not int or not 1 <= height <= 20):
+                _fail("dashboard_size_invalid")
+            dashboard["sizes"][widget_id] = {"width": width, "height": height}
 
 
 class ProductInteractions(ProductNotifications):
@@ -465,6 +554,8 @@ class ProductInteractions(ProductNotifications):
                 self._cas(row, expected_revision)
                 if kind == "progress" and row["status"] in _TERMINAL_PROGRESS:
                     _fail("progress_closed")
+                if kind == "panel":
+                    _preserve_dashboard(json.loads(row["payload_json"]), payload)
                 row = self._change(connection, row, payload=payload, status=status,
                                    expires_ns=expires_ns)
             return self._view(row, scope, actor)
@@ -604,6 +695,53 @@ class ProductInteractions(ProductNotifications):
         self._guard(scope, actor, True)
         payload = self._panel(scope, actor, panel)
         return self._publish(scope, actor, "panel", payload, expected_revision)
+
+    def dashboard_snapshot(self, scope, actor):
+        """Read layout metadata without resolving widget content or selected sources."""
+        with self._tx(scope, actor) as connection:
+            row = self._singleton(connection, scope, actor, "panel")
+            if row is None:
+                return {"id": None, "revision": 0, "dashboard": None}
+            if row["status"] != "active":
+                _fail("panel_closed")
+            return {"id": row["id"], "revision": row["revision"],
+                    "dashboard": _panel_dashboard(json.loads(row["payload_json"]))}
+
+    def update_dashboard(self, scope, actor, *, identity, expected_revision, action,
+                         guard=None, **change):
+        """Apply one exact layout action without altering the typed widgets or their sources."""
+        _revision(expected_revision)
+        if type(action) is not str or _DASHBOARD_ACTION_FIELDS.get(action) != change.keys():
+            _fail("dashboard_action_invalid")
+        with self._tx(scope, actor, write=True) as connection:
+            if identity is None:
+                if expected_revision != 0 or self._singleton(connection, scope, actor, "panel"):
+                    _fail("revision_changed")
+                if action != "tab_create":
+                    _fail("dashboard_missing")
+                row = None
+                dashboard = {"tabs": [], "sizes": {}, "focused_tab_id": None}
+                payload = {"title": "Panel", "layout": "grid", "widgets": [],
+                           "theme": {"appearance": "system", "accent": "accent"},
+                           "rendering": "native_declarative"}
+            else:
+                row = self._row(connection, scope, actor, identity, "panel")
+                self._cas(row, expected_revision)
+                if row["status"] != "active":
+                    _fail("panel_closed")
+                payload = json.loads(row["payload_json"])
+                dashboard = _panel_dashboard(payload)
+            _change_dashboard(dashboard, action, change)
+            payload["dashboard"] = dashboard
+            if guard is not None:
+                guard()
+            if row is None:
+                row = self._put(connection, scope, actor, "panel", payload)
+            else:
+                row = self._change(connection, row, payload=payload)
+            if guard is not None:
+                guard()
+            return {"id": row["id"], "revision": row["revision"], "dashboard": dashboard}
 
     def toggle_widget_item(self, scope, actor, identity, expected_revision, *, widget_id,
                            item_index, checked):

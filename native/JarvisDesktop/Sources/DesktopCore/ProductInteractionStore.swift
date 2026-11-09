@@ -189,6 +189,27 @@ import Observation
             }
         return result != nil
     }
+    public func editDashboard(_ action: ProductDashboardAction, interaction row: ProductInteractionRecord?,
+                              expectedIdentity: String) async -> Bool {
+        guard expectedIdentity == viewIdentity, snapshot != nil else { return false }
+        if let row {
+            guard owns(row), row.kind == "panel", row.status == "active", row.isCurrent else { return false }
+        } else {
+            guard case .createTab = action, !panels.contains(where: { $0.scopeRunID == "host" }) else { return false }
+        }
+        guard var arguments = action.arguments(for: row?.panel?.effectiveDashboard) else { return false }
+        let revision = row?.revision ?? 0
+        arguments["revision"] = .number(Double(revision))
+        if let row { arguments["id"] = .string(row.id) }
+        return await perform("panel.dashboard", arguments: arguments, runID: row?.scopeRunID ?? "host",
+                             id: row?.id ?? "panel", revision: revision) { value in
+            let id = try ProductInteractionValidation.identity(value["id"])
+            guard row == nil || row?.id == id, value["revision"].integer == revision + 1 else {
+                throw RPCFailure.invalidResponse
+            }
+            _ = try ProductDashboard(value["dashboard"], widgetIDs: Set(row?.panel?.widgets.map(\.id) ?? []))
+        } != nil
+    }
     public func toggle(_ row: ProductInteractionRecord, widgetID: String, itemIndex: Int, checked: Bool) async {
         guard owns(row), row.status == "active", let widget = row.panel?.widgets.first(where: { $0.id == widgetID }),
               widget.type == "checklist", widget.items.contains(where: { $0.index == itemIndex }) else { return }

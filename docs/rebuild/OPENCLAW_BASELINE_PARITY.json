@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 83 lotes REA con 346 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 84 lotes REA con 351 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -2318,6 +2318,10 @@
         {
           "progress_id": "P-PRODUCT-COORDINATION",
           "scope": "Panel/editor/checklist, fuente interna y aislamiento A/B observados. Tras el fallo de tema oscuro y su corrección en 6cef5d7, CI exacta 4686f25 aprobada y panel oscuro legible observado en QA estable; B nuevo vacío sin panel. No canvas HTML/JS ni dashboards remotos universales."
+        },
+        {
+          "progress_id": "P-PRODUCT-COORDINATION",
+          "scope": "OC-38H. dashboard_read devuelve la estructura del panel nativo del chat; dashboard crea, ordena y enfoca pestañas y mueve o redimensiona widgets con revisión exacta. Las mutaciones del modelo requieren aprobación nueva y el dueño dispone de controles nativos firmados. La cualificación productiva de A-61 queda abierta."
         }
       ],
       "acceptance": {
@@ -2332,7 +2336,16 @@
         "E093",
         "E094"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_analysis": [
+        {
+          "batch_id": "OC-38H",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_1949ff83d888e9c56731e7311a29a485738c201802dc178ce61bc69232af69d8",
+          "summary_evidence_id": "ev_d18e7698b3a1b5dba8ce1fd24384b7a69bfe5a6ec3f0ce6876eb0b121fa728d1",
+          "scope": "Selección estática de las operaciones de layout, guardas de revisión y foco del cliente. El runtime de OpenClaw y la cobertura de todos los tipos de widgets quedan abiertos."
+        }
+      ]
     },
     {
       "id": "A-62",
@@ -16007,8 +16020,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 83,
-      "unique_typescript_paths_in_completed_batches": 344,
+      "static_batches": 84,
+      "unique_typescript_paths_in_completed_batches": 349,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16095,10 +16108,11 @@
         "OC-38D",
         "OC-38E",
         "OC-38F",
-        "OC-38G"
+        "OC-38G",
+        "OC-38H"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 346,
+      "unique_ts_js_paths_in_completed_batches": 351,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -16191,8 +16205,8 @@
       "reference_core_ids": 67,
       "reference_runtime_ids": 7,
       "row_status_counts": {
-        "Disponible": 47,
-        "Parcial": 19,
+        "Disponible": 48,
+        "Parcial": 18,
         "Decisión": 7,
         "Aplazada": 1
       },

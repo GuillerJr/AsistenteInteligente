@@ -8,12 +8,17 @@ from collections.abc import Mapping
 
 from jsonschema import Draft202012Validator, ValidationError
 
-from jarvis_core.product_interactions import _COLORS, _SYMBOLS, ProductInteractionError
+from jarvis_core.product_interactions import (
+    _COLORS,
+    _DASHBOARD_ACTION_FIELDS,
+    _SYMBOLS,
+    ProductInteractionError,
+)
 from jarvis_core.product_management import admit_workspace
 from jarvis_core.product_projects import ProjectError
 from jarvis_core.runtime import ToolDefinition, ToolResult, current_dispatch_operation
 from jarvis_core.session_coordination_types import CoordinationError
-from jarvis_core.state import SessionRef
+from jarvis_core.state import SessionRef, StateError
 from jarvis_core.tools import (
     ToolError,
     ToolSpec,
@@ -48,6 +53,12 @@ INTERACTION_ID = {
     "minLength": 1, "maxLength": 128,
     "description": "Identificador propio único en esta lista: letras ASCII, cifras, _ o -.",
 }
+DASHBOARD_TOOL = "dashboard"
+DASHBOARD_READ_TOOL = "dashboard_read"
+_TAB_ID = {"type": "string", "pattern": r"^[a-z0-9-]{1,40}(?![\s\S])",
+           "description": "Identificador estable de pestaña con minúsculas, cifras o guiones."}
+_PANEL_RUN = {**INTERACTION_ID, "description": "Run del panel en este chat; usa host para el "
+              "panel del dueño. Si se omite, se usa el run actual."}
 QUESTION_OPTION = _interaction_object({
     "id": {**INTERACTION_ID, "not": {"const": "freeform"},
            "description": "Identificador de la opción; no usar el reservado freeform."},
@@ -171,6 +182,27 @@ CONTRACTS = {
         ["panel", "expected_revision"],
         True,
     ),
+    DASHBOARD_READ_TOOL: ({"panel_run_id": _PANEL_RUN}, [], False),
+    DASHBOARD_TOOL: (
+        {
+            "action": {"enum": list(_DASHBOARD_ACTION_FIELDS)},
+            "panel_run_id": _PANEL_RUN,
+            "id": {**INTERACTION_ID, "description": "ID exacto devuelto por dashboard_read. "
+                   "Omite sólo al crear un panel vacío."},
+            "expected_revision": REV,
+            "tab_id": _TAB_ID,
+            "title": _interaction_text(80, "Título visible de la pestaña."),
+            "tab_ids": {"type": "array", "items": _TAB_ID, "minItems": 1, "maxItems": 8,
+                        "uniqueItems": True, "description": "Lista completa en el orden final."},
+            "widget_id": INTERACTION_ID,
+            "position": {"type": "integer", "minimum": 0, "maximum": 23,
+                         "description": "Posición base cero después de retirar el widget."},
+            "width": {"type": "integer", "minimum": 1, "maximum": 12},
+            "height": {"type": "integer", "minimum": 1, "maximum": 20},
+        },
+        ["action", "expected_revision"],
+        True,
+    ),
     "agent_directory": ({}, [], False),
     "agent_inbox": ({}, [], False),
     "agent_message_send": (
@@ -290,6 +322,19 @@ DESCRIPTIONS = {
         "numérico 0..100. Usa sólo las fuentes internas source_id del esquema, sin HTML/JS "
         "ni URLs. expected_revision=0 inicialmente, o la revisión actual para actualizar."
     ),
+    DASHBOARD_READ_TOOL: (
+        "Consultar ID, revisión, pestañas, posiciones y tamaños del panel de este chat. "
+        "Usa panel_run_id=host para el panel del dueño o el run exacto del panel. "
+        "Si se omite, consulta el run actual. No devuelve contenido de widgets."
+    ),
+    DASHBOARD_TOOL: (
+        "Cambiar la distribución de un panel nativo de este chat con aprobación nueva. "
+        "Obtén id, panel_run_id y expected_revision de dashboard_read (campo revision). "
+        "Cada action lleva sólo sus campos: tab_create(tab_id,title), tabs_reorder(tab_ids), "
+        "focus_tab(tab_id), widget_move(widget_id,tab_id,position), "
+        "widget_resize(widget_id,width,height). Para el primer tab de un panel vacío usa "
+        "tab_create, revisión 0 y omite id. Mantiene el contenido de los widgets."
+    ),
     "agent_directory": (
         "Consultar sólo sesiones/agentes compartidos con este cliente y sus destinos exactos."
     ),
@@ -380,6 +425,12 @@ class ProductTools:
             Draft202012Validator(self.schemas[name]).validate(thaw(arguments))
         except (ValidationError, ValueError, TypeError, RecursionError):
             raise ToolError("invalid_product_arguments") from None
+        if name == DASHBOARD_TOOL:
+            fields = arguments.keys() - {"action", "id", "expected_revision", "panel_run_id"}
+            if (fields != _DASHBOARD_ACTION_FIELDS[arguments["action"]]
+                    or ("id" not in arguments and (arguments["action"] != "tab_create"
+                        or arguments["expected_revision"] != 0))):
+                raise ToolError("invalid_product_arguments")
 
     async def execute(self, name, arguments, cancellation):
         operation = current_dispatch_operation()
@@ -459,6 +510,23 @@ class ProductTools:
                 result = product.interactions.publish_suggestions(scope, actor, **value)
             elif name == "publish_panel":
                 result = product.interactions.set_panel(scope, actor, **value)
+                # Keep the existing content response within its original size envelope.
+                result["payload"].pop("dashboard", None)
+            elif name in {DASHBOARD_TOOL, DASHBOARD_READ_TOOL}:
+                panel_run_id = value.pop("panel_run_id", scope.run_id)
+                if panel_run_id != scope.run_id:
+                    try:
+                        _, scope, actor = product.context({"session_id": ref.session_id,
+                            "temporary": ref.temporary, "run_id": panel_run_id}, identity=identity)
+                    except StateError:
+                        raise ProductInteractionError("product_dashboard_scope_invalid") from None
+                if name == DASHBOARD_READ_TOOL:
+                    result = product.interactions.dashboard_snapshot(scope, actor)
+                else:
+                    result = product.interactions.update_dashboard(
+                        scope, actor, identity=value.pop("id", None), guard=guard, **value
+                    )
+                result["panel_run_id"] = scope.run_id
             elif name == "agent_directory":
                 result = {
                     "sessions": [

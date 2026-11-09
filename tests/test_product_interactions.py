@@ -279,6 +279,174 @@ def test_panel_rejects_executable_markup_remote_sources_and_styles(product, muta
         store.set_panel(host.scope, host.actor, expected_revision=0, panel=definition)
 
 
+def dashboard_action(host, store, state, action, **change):
+    return store.update_dashboard(host.scope, host.actor, identity=state["id"],
+                                  expected_revision=state["revision"], action=action, **change)
+
+
+def test_dashboard_is_additive_and_preserves_placement_when_panel_is_republished(product):
+    host, store = product
+    definition = panel()
+    definition["widgets"].append({"id": "notice", "type": "notice", "title": "Aviso"})
+    original = store.set_panel(host.scope, host.actor, expected_revision=0, panel=definition)
+    state = store.dashboard_snapshot(host.scope, host.actor)
+    assert state == {"id": original["id"], "revision": 1, "dashboard": {
+        "tabs": [{"id": "principal", "title": "Principal", "widgets": ["tasks", "notice"]}],
+        "sizes": {}, "focused_tab_id": "principal",
+    }}
+    assert "dashboard" not in store.get(host.scope, host.actor, original["id"])["payload"]
+    state = dashboard_action(host, store, state, "tab_create", tab_id="detalle", title="Detalle")
+    state = dashboard_action(host, store, state, "widget_move", widget_id="tasks",
+                             tab_id="detalle", position=0)
+    state = dashboard_action(host, store, state, "widget_resize", widget_id="tasks",
+                             width=6, height=3)
+    state = dashboard_action(host, store, state, "widget_resize", widget_id="notice",
+                             width=3, height=2)
+    state = dashboard_action(host, store, state, "tabs_reorder", tab_ids=["detalle", "principal"])
+    state = dashboard_action(host, store, state, "focus_tab", tab_id="detalle")
+    assert state["revision"] == 7
+
+    definition = panel()
+    definition["widgets"].insert(0, {"id": "new", "type": "text", "title": "Nuevo"})
+    republished = store.set_panel(host.scope, host.actor, expected_revision=state["revision"],
+                                  panel=definition)
+    assert republished["id"] == original["id"] and republished["revision"] == 8
+    assert republished["payload"]["dashboard"] == {
+        "tabs": [{"id": "detalle", "title": "Detalle", "widgets": ["tasks"]},
+                 {"id": "principal", "title": "Principal", "widgets": ["new"]}],
+        "sizes": {"tasks": {"width": 6, "height": 3}}, "focused_tab_id": "detalle",
+    }
+    toggled = store.toggle_widget_item(host.scope, host.actor, republished["id"], 8,
+                                       widget_id="tasks", item_index=0, checked=True)
+    assert toggled["payload"]["widgets"][1]["items"][0]["checked"] is True
+    assert toggled["payload"]["dashboard"] == republished["payload"]["dashboard"]
+
+
+def test_dashboard_can_start_without_panel_and_persists_in_exact_scope(tmp_path):
+    host = Host()
+    path = tmp_path / "interactions.sqlite3"
+    store = host.store(path)
+    try:
+        empty = {"id": None, "revision": 0, "dashboard": None}
+        assert store.dashboard_snapshot(host.scope, host.actor) == empty
+        with pytest.raises(ProductInteractionError, match="dashboard_missing"):
+            dashboard_action(host, store, empty, "focus_tab", tab_id="principal")
+        started = dashboard_action(host, store, empty, "tab_create", tab_id="tab-1", title="Uno")
+        assert started["revision"] == 1 and started["dashboard"] == {
+            "tabs": [{"id": "tab-1", "title": "Uno", "widgets": []}],
+            "sizes": {}, "focused_tab_id": "tab-1",
+        }
+        with pytest.raises(ProductInteractionError, match="revision_changed"):
+            dashboard_action(host, store, empty, "tab_create", tab_id="otro", title="Otro")
+        published = store.set_panel(host.scope, host.actor, expected_revision=1, panel=panel())
+        assert published["payload"]["dashboard"]["tabs"][0]["widgets"] == ["tasks"]
+        expected = store.dashboard_snapshot(host.scope, host.actor)
+    finally:
+        store.close()
+    store = host.store(path)
+    try:
+        assert store.dashboard_snapshot(host.scope, host.actor) == expected
+        for scope, actor in ((replace(host.scope, run_id="run_b"), host.actor),
+                             (replace(host.scope, session_id="session_b"), host.actor),
+                             (replace(host.scope, temporary=True), host.actor),
+                             (host.scope, InteractionActor("client_b"))):
+            assert store.dashboard_snapshot(scope, actor) == empty
+            with pytest.raises(ProductInteractionError, match="not_found"):
+                store.update_dashboard(scope, actor, identity=expected["id"], expected_revision=2,
+                                       action="focus_tab", tab_id="tab-1")
+    finally:
+        store.close()
+
+
+def test_dashboard_keeps_layout_only_and_rolls_back_when_authority_changes(product):
+    host, store = product
+    definition = panel()
+    definition["widgets"][0]["source_id"] = "selected_run"
+    store.set_panel(host.scope, host.actor, expected_revision=0, panel=definition)
+    before = store.dashboard_snapshot(host.scope, host.actor)
+    reader = InteractionActor(host.actor.client_id, "read")
+    assert store.dashboard_snapshot(host.scope, reader) == before
+    with pytest.raises(ProductInteractionError, match="owner_required"):
+        store.update_dashboard(host.scope, reader, identity=before["id"], expected_revision=1,
+                               action="tab_create", tab_id="detalle", title="Detalle")
+
+    calls = []
+
+    def guard():
+        calls.append(True)
+        if len(calls) == 2:
+            raise ProductInteractionError("product_authority_revoked")
+
+    with pytest.raises(ProductInteractionError, match="authority_revoked"):
+        dashboard_action(host, store, before, "tab_create", tab_id="detalle", title="Detalle",
+                         guard=guard)
+    assert len(calls) == 2
+    assert store.dashboard_snapshot(host.scope, host.actor) == before
+
+    host.sources.clear()
+    state = dashboard_action(host, store, before, "tab_create", tab_id="detalle", title="Detalle")
+    assert state == store.dashboard_snapshot(host.scope, host.actor)
+    assert "source_id" not in repr(state) and "Revisar" not in repr(state)
+    with pytest.raises(ProductInteractionError, match="source_not_selected"):
+        store.get(host.scope, host.actor, state["id"])
+    with pytest.raises(ProductInteractionError, match="revision_changed"):
+        dashboard_action(host, store, before, "focus_tab", tab_id="principal")
+    store.revoke_scope(host.scope, host.actor)
+    with pytest.raises(ProductInteractionError, match="scope_revoked"):
+        dashboard_action(host, store, state, "focus_tab", tab_id="principal")
+    with pytest.raises(ProductInteractionError, match="panel_closed"):
+        store.dashboard_snapshot(host.scope, host.actor)
+
+
+@pytest.mark.parametrize(("action", "change", "code"), [
+    ("tab_create", {"tab_id": "Detalle", "title": "Detalle"}, "dashboard_tab_invalid"),
+    ("tab_create", {"tab_id": "detalle\n", "title": "Detalle"}, "dashboard_tab_invalid"),
+    ("tab_create", {"tab_id": "largos", "title": "á" * 41}, "text_invalid"),
+    ("tab_create", {"tab_id": "principal", "title": "Otra"}, "dashboard_tab_exists"),
+    ("tabs_reorder", {"tab_ids": ["principal", "principal"]}, "dashboard_order_invalid"),
+    ("tabs_reorder", {"tab_ids": []}, "dashboard_order_invalid"),
+    ("tabs_reorder", {"tab_ids": ["principal", "otra"]}, "dashboard_order_invalid"),
+    ("focus_tab", {"tab_id": "otra"}, "dashboard_tab_missing"),
+    ("focus_tab", {"tab_id": "detalle", "title": "Inesperado"}, "dashboard_action_invalid"),
+    ("widget_move", {"widget_id": "other", "tab_id": "detalle", "position": 0},
+     "dashboard_widget_missing"),
+    ("widget_move", {"widget_id": "tasks", "tab_id": "detalle", "position": 1},
+     "dashboard_position_invalid"),
+    ("widget_move", {"widget_id": "tasks", "tab_id": "principal", "position": 1},
+     "dashboard_position_invalid"),
+    ("widget_move", {"widget_id": "tasks", "tab_id": "detalle", "position": True},
+     "dashboard_position_invalid"),
+    ("widget_resize", {"widget_id": "tasks", "width": 13, "height": 1}, "dashboard_size_invalid"),
+    ("widget_resize", {"widget_id": "tasks", "width": 1, "height": 21}, "dashboard_size_invalid"),
+    ("widget_resize", {"widget_id": "tasks", "width": True, "height": 1}, "dashboard_size_invalid"),
+])
+def test_dashboard_rejects_invalid_actions_without_changing_revision(product, action, change, code):
+    host, store = product
+    store.set_panel(host.scope, host.actor, expected_revision=0, panel=panel())
+    state = dashboard_action(host, store, store.dashboard_snapshot(host.scope, host.actor),
+                             "tab_create", tab_id="detalle", title="Detalle")
+    with pytest.raises(ProductInteractionError, match=code):
+        dashboard_action(host, store, state, action, **change)
+    assert store.dashboard_snapshot(host.scope, host.actor) == state
+
+
+def test_dashboard_caps_tabs_and_reorders_widgets_after_removal(product):
+    host, store = product
+    definition = panel()
+    definition["widgets"].append({"id": "notice", "type": "notice", "title": "Aviso"})
+    store.set_panel(host.scope, host.actor, expected_revision=0, panel=definition)
+    state = store.dashboard_snapshot(host.scope, host.actor)
+    state = dashboard_action(host, store, state, "widget_move", widget_id="tasks",
+                             tab_id="principal", position=1)
+    assert state["dashboard"]["tabs"][0]["widgets"] == ["notice", "tasks"]
+    for index in range(7):
+        state = dashboard_action(host, store, state, "tab_create", tab_id=f"tab-{index}",
+                                 title=f"Pestaña {index}")
+    with pytest.raises(ProductInteractionError, match="dashboard_tab_limit"):
+        dashboard_action(host, store, state, "tab_create", tab_id="otra", title="Otra")
+    assert store.dashboard_snapshot(host.scope, host.actor) == state
+
+
 def test_scope_revocation_clears_answers_and_cannot_reopen_scope(product):
     host, store = product
     question = create(host, store)

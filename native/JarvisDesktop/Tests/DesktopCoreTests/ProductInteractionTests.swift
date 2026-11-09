@@ -38,6 +38,24 @@ private enum ProductInteractionFixture {
             "interactions": .array(records ?? [question()]),
             "notification_preferences": .object(["revision": .number(0), "enabled": .bool(false), "silenced": .bool(false)])])
     }
+
+    static func dashboard(focus: String = "notas", width: Int = 6, widgetInOtherTab: Bool = false,
+                          otherID: String = "principal") -> RPCValue {
+        .object(["focused_tab_id": .string(focus), "sizes": .object([
+            "nota": .object(["width": .number(Double(width)), "height": .number(4)])
+        ]), "tabs": .array([
+            .object(["id": .string(otherID), "title": .string("Principal"),
+                "widgets": .array(widgetInOtherTab ? [.string("nota")] : [])]),
+            .object(["id": .string("notas"), "title": .string("Notas"), "widgets": .array([.string("nota")])])
+        ])])
+    }
+
+    static func panelPayload(_ dashboard: RPCValue? = nil) -> RPCValue {
+        let panel = ProductCanvasDefinition(widgets: [ProductCanvasWidget(id: "nota", type: "text", title: "Nota")])
+        var payload = panel.submission.object!
+        if let dashboard { payload["dashboard"] = dashboard }
+        return .object(payload)
+    }
 }
 
 private actor ProductInteractionWire {
@@ -94,6 +112,29 @@ private actor ProductInteractionWire {
     }
 }
 
+private actor ProductDashboardWire {
+    private(set) var actions: [[String: RPCValue]] = []
+    private var revision = 1
+
+    func request(_ method: String, _ params: [String: RPCValue]) throws -> RPCValue {
+        let dashboard = ProductInteractionFixture.dashboard(focus: revision == 1 ? "principal" : "notas")
+        if method == "product.snapshot" {
+            let rows: [RPCValue] = params["session_id"] == .string(ProductInteractionFixture.session) ? [
+                .object(["id": .string("panel_fixture"), "kind": .string("panel"), "status": .string("active"),
+                    "scope_run_id": .string("host"), "revision": .number(Double(revision)), "expires_ns": .number(0),
+                    "payload": ProductInteractionFixture.panelPayload(dashboard)])
+            ] : []
+            return ProductInteractionFixture.snapshot(session: params["session_id"]?.string ?? "", records: rows)
+        }
+        guard method == "product.interaction", params["kind"] == .string("panel.dashboard"),
+              let args = params["arguments"]?.object else { throw RPCFailure.invalidResponse }
+        actions.append(params)
+        revision += 1
+        return .object(["result": .object(["id": args["id"] ?? .null, "revision": .number(Double(revision)),
+            "dashboard": ProductInteractionFixture.dashboard()])])
+    }
+}
+
 final class ProductInteractionTests: XCTestCase {
     func testBoundedParserBindsScopeRunAndQuestionDataWithoutAuthority() throws {
         let value = try ProductInteractionSnapshot(ProductInteractionFixture.snapshot(), expectedScope: ProductInteractionFixture.scope)
@@ -140,6 +181,60 @@ final class ProductInteractionTests: XCTestCase {
         widget.removeValue(forKey: "source_id"); widget["symbol"] = .string("arbitrary.symbol")
         object["widgets"] = .array([.object(widget)])
         XCTAssertThrowsError(try ProductCanvasDefinition(.object(object)))
+    }
+
+    func testDashboardParserKeepsLegacyPanelsAndRejectsInvalidTabAndWidgetAssignments() throws {
+        let legacy = try ProductCanvasDefinition(ProductInteractionFixture.panelPayload())
+        XCTAssertNil(legacy.dashboard)
+        XCTAssertEqual(legacy.effectiveDashboard.focusedTab.id, "principal")
+        XCTAssertEqual(legacy.effectiveDashboard.focusedTab.widgetIDs, ["nota"])
+        XCTAssertEqual(legacy.effectiveDashboard.size(for: "nota"), .standard)
+
+        let configured = try ProductCanvasDefinition(ProductInteractionFixture.panelPayload(ProductInteractionFixture.dashboard()))
+        let dashboard = try XCTUnwrap(configured.dashboard)
+        XCTAssertEqual(dashboard.tabs.map(\.id), ["principal", "notas"])
+        XCTAssertEqual(dashboard.focusedTab.id, "notas")
+        XCTAssertEqual(dashboard.size(for: "nota").width, 6)
+        XCTAssertEqual(dashboard.size(for: "nota").height, 4)
+        XCTAssertNil(configured.submission.object?["dashboard"])
+
+        for invalid in [ProductInteractionFixture.dashboard(focus: "ausente"),
+                        ProductInteractionFixture.dashboard(width: 13),
+                        ProductInteractionFixture.dashboard(widgetInOtherTab: true),
+                        ProductInteractionFixture.dashboard(otherID: "Principal_1")] {
+            XCTAssertThrowsError(try ProductCanvasDefinition(ProductInteractionFixture.panelPayload(invalid)))
+        }
+    }
+
+    @MainActor func testDashboardStoreBindsActionsToObservedPanelRevisionAndScope() async throws {
+        let wire = ProductDashboardWire()
+        let store = ProductInteractionStore()
+        store.configure { try await wire.request($0, $1) }
+        store.setScope(ProductInteractionFixture.scope)
+        await store.refresh()
+        let row = try XCTUnwrap(store.panels.first)
+        let identity = store.viewIdentity
+        let accepted = await store.editDashboard(.focusTab("notas"), interaction: row, expectedIdentity: identity)
+        XCTAssertTrue(accepted)
+        XCTAssertEqual(store.panels.first?.panel?.dashboard?.focusedTab.id, "notas")
+        XCTAssertEqual(store.panels.first?.revision, 2)
+        let stale = await store.editDashboard(.focusTab("principal"), interaction: row, expectedIdentity: identity)
+        XCTAssertFalse(stale)
+        let current = try XCTUnwrap(store.panels.first)
+        let invalidSize = await store.editDashboard(.resizeWidget(id: "nota", width: 6, height: 21),
+                                                   interaction: current, expectedIdentity: identity)
+        XCTAssertFalse(invalidSize)
+
+        store.setScope(SessionScope(sessionID: ProductInteractionFixture.otherSession, temporary: false))
+        await store.refresh()
+        let foreign = await store.editDashboard(.focusTab("principal"), interaction: current, expectedIdentity: identity)
+        XCTAssertFalse(foreign)
+        let actions = await wire.actions
+        XCTAssertEqual(actions.count, 1)
+        XCTAssertEqual(actions.first?["session_id"], .string(ProductInteractionFixture.session))
+        XCTAssertEqual(actions.first?["run_id"], .string("host"))
+        XCTAssertEqual(actions.first?["arguments"], .object(["action": .string("focus_tab"),
+            "id": .string("panel_fixture"), "revision": .number(1), "tab_id": .string("notas")]))
     }
 
     func testDecoderHasNodeDepthAndByteBounds() {

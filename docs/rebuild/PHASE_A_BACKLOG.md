@@ -278,10 +278,12 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   relanzamiento creó sólo el trabajo de macOS, que aprobó. Una ejecución
   manual del mismo SHA validó los dos sistemas con el workflow existente.
   [Ejecución anterior](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42672096491)
-- **Punto de reanudación**. `dashboard`, punto 7. Contrastar con REA
-  la creación, el orden y el foco de pestañas, y el movimiento o ajuste
-  de tamaño de widgets. Delimitar el recorrido sobre los paneles
-  declarativos existentes de Jarvis.
+- **Activo**. `dashboard`, punto 7 (A-61). OpenClaw `1e3ff30`, selección
+  estática REA OC-38H. Añadir a los paneles declarativos de Jarvis la
+  creación, el orden y el foco de pestañas, y el movimiento y tamaño de
+  widgets. Aceptación: conservar contenido e identidad, rechazar cambios
+  ajenos o con revisión vencida y mantener el recorrido nativo del panel.
+  La evidencia de OpenClaw cubre seis fuentes fijadas y deja fuera el runtime.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
