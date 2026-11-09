@@ -16,6 +16,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from test_product_github_pr import Peer as GitHubPRPeer
 
 from jarvis_core.client_identity import ClientIdentity
 from jarvis_core.codex import CodexError
@@ -711,7 +712,8 @@ async def test_github_repository_review_uses_exact_approved_destination_and_neve
     _, client, provider, _, _, _ = product_connection
     http = GitHubProductPeer()
 
-    async def transport(_self, method, path, headers, body):
+    async def transport(_self, method, path, headers, body, *, before_dispatch):
+        before_dispatch()
         return await http.request(method, path, headers, body)
 
     monkeypatch.setattr(GitHubHTTPS, "request", transport)
@@ -793,7 +795,8 @@ async def test_github_destination_change_invalidates_captured_operation_and_old_
     _, client, provider, _, _, _ = product_connection
     http = GitHubProductPeer()
 
-    async def transport(_self, method, path, headers, body):
+    async def transport(_self, method, path, headers, body, *, before_dispatch):
+        before_dispatch()
         return await http.request(method, path, headers, body)
 
     monkeypatch.setattr(GitHubHTTPS, "request", transport)
@@ -836,6 +839,59 @@ async def test_github_destination_change_invalidates_captured_operation_and_old_
         "arguments": arguments, "request_id": current["run_id"]})
     assert [path for method, path, _ in http.calls if method == "POST"] == posts
     assert provider.calls == []  # Host exact-operation Runtime never calls a model.
+
+
+async def test_github_publish_uses_pr_revision_and_fresh_signed_approval(
+        product_connection, monkeypatch):
+    _, client, _, _, _, _ = product_connection
+    http = GitHubPRPeer("close")
+
+    async def transport(_self, method, path, headers, body, *, before_dispatch):
+        before_dispatch()
+        if path.endswith("/check-runs?per_page=100"):
+            return GitHubResponse(200, b'{"total_count":0,"check_runs":[]}')
+        if path.endswith("/pulls/7/files?per_page=100"):
+            return GitHubResponse(200, b"[]")
+        return await http.request(method, path, headers, body)
+
+    monkeypatch.setattr(GitHubHTTPS, "request", transport)
+    await initialize(client)
+    ref = await new_session(client)
+    await client.call("product.projects", {**ref, "kind": "github.connect", "arguments": {
+        "token": "jarvis-synthetic-only", "owner": "jarvis", "repository": "prueba",
+    }})
+
+    async def propose(tool, arguments):
+        run = (await client.call("product.tool.start", {**ref, "tool": tool,
+            "request_id": uuid4().hex, "arguments": arguments}))[
+                "run_id"]
+        return run, await pending_approval(client, ref, run)
+
+    read, approval = await propose("github_pull_request", {"number": 7})
+    assert (await decide(client, ref, approval))["accepted"]
+    await settle(client, ref, read)
+    data = (await client.call("product.tool.result", {**ref, "run_id": read}))["payload"]
+    assert data["head_ref"] == "feature/notes" and data["base_ref"] == "main"
+    args = {"action": "close", "number": 7, "repository_id": data["repository_id"],
+            "expected_head_sha": data["head_sha"], "expected_pr_revision": data["pr_revision"]}
+    denied, approval = await propose("github_publish", args)
+    assert approval["arguments"]["repository"] == "prueba"
+    assert approval["arguments"]["expected_pr_revision"] == data["pr_revision"]
+    assert not http.writes and "jarvis-synthetic-only" not in approval["arguments_json"]
+    choice = {**ref, "approval_id": approval["approval_id"], "digest": approval["digest"]}
+    with pytest.raises(RpcError, match="exige una aprobación nueva"):
+        await client.call("approvals.decide", {**choice, "allow": True, "remember": "always"})
+    assert (await client.call("approvals.decide", {**choice, "allow": False}))["accepted"]
+    await settle(client, ref, denied)
+    assert not http.writes and http.pull["state"] == "open"
+
+    run, approval = await propose("github_publish", args)
+    assert (await decide(client, ref, approval))["accepted"]
+    [receipt] = (await settle(client, ref, run))["action_receipts"]
+    assert receipt["succeeded"]
+    result = (await client.call("product.tool.result", {**ref, "run_id": run}))["payload"]
+    assert (result["action"], result["state"], result["number"]) == ("close", "closed", 7)
+    assert http.writes == [("PATCH", "/repos/jarvis/prueba/pulls/7", {"state": "closed"})]
 
 
 def model_tool_output(value):

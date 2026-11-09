@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 from decimal import ROUND_DOWN, Decimal, localcontext
@@ -64,6 +65,7 @@ class ProductService:
         self.envelopes = {}
         self.observed = {}
         self.github = {}
+        self.github_mutation_lock = asyncio.Lock()
 
     def actor_id(self):
         identity = authenticated_client.get()
@@ -633,7 +635,8 @@ class ProductManagementAPI:
             credentials = GitHubCredentialService()
             credentials.install(arguments["token"])
             registry = ensure_private_directory(self.directory / "projects" / identity)
-            backend = GitHubProjects(credentials, GitHubPublicationsStore(registry))
+            backend = GitHubProjects(credentials, GitHubPublicationsStore(registry),
+                                     mutation_lock=self.product.github_mutation_lock)
             try:
                 account = await backend.identity()
                 self.client_authority.lookup(identity, scope="owner")

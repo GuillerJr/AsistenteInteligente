@@ -465,6 +465,50 @@ publicación se ejecutó una sola vez. Jarvis cerró por la interfaz y la cuota
 se desmontó sin fuerza. Este recorrido verifica la publicación de prueba y
 la familia A-64 sigue parcial.
 
+### Publicación local y PR existentes
+
+OC-38K y OC-38L estudiaron 11 fuentes fijadas de OpenClaw. La referencia
+separa la preparación del workspace, el envío de cambios a una rama y la
+mutación de la PR. Fija la revisión remota y la identidad del solicitante,
+protege los cambios locales al detectar conflictos y distingue un efecto
+despachado de uno observado. Los lotes conservan 1.834 y 1.888 incógnitas
+semánticas. Son selecciones estáticas con dependencias y runtime pendientes.
+[Evidencia REA](REA_COVERAGE.json)
+
+Jarvis conserva la apertura de PR desde referencias exactas y añade creación
+de rama y publicación de archivos explícitos del proyecto admitido. La
+aprobación fija el repositorio conectado, la revisión local y el destino
+remoto. El recorrido de publicación trabaja con un conjunto acotado de
+archivos regulares para añadir, cambiar o eliminar. El índice, el HEAD y
+los archivos del proyecto local conservan su estado.
+`github_publication_files` devuelve el manifiesto de hasta 12 rutas y 32.000
+bytes. `publish_branch` usa el HEAD local esperado y el `expectedHeadOid`
+de GitHub. Para continuar una PR, se fijan también su número y revisión
+y se exige que el checkout local coincida con el head remoto antes de publicar.
+[Contrato de commits de GitHub](https://docs.github.com/en/graphql/reference/commits#createcommitonbranch)
+
+Las acciones sobre una PR existente del mismo repositorio incluyen editar
+título o cuerpo, cambiar su rama base, solicitar la actualización de su
+rama desde la base, pedir revisión a destinatarios explícitos, enlazar
+evidencia del repositorio en un commit exacto, marcarla lista, cerrarla y
+fusionarla. Cada efecto exige una aprobación nueva y una revisión vigente.
+GitHub puede aceptar una actualización de rama con HTTP 202. El recibo de
+aceptación queda separado de la observación posterior de la nueva revisión.
+Una segunda actualización para el mismo head se bloquea mientras sólo conste
+la aceptación. La fusión usa el SHA esperado. Para editar metadatos y otras
+acciones sin condición atómica en la API, Jarvis verifica el estado antes y
+después del efecto. Los efectos inciertos conservan su identidad y bloquean
+nuevas escrituras sobre el mismo destino desde esa conexión.
+[API de pull requests](https://docs.github.com/en/rest/pulls/pulls) ·
+[Solicitudes de revisión](https://docs.github.com/en/rest/pulls/review-requests) ·
+[Mutación para marcar una PR lista](https://docs.github.com/en/graphql/reference/pulls)
+
+La evidencia queda enlazada a bytes del repositorio en un commit concreto.
+La adopción automática de workspaces de PR, la preparación de ramas de forks
+y el upload de adjuntos nativos de GitHub quedan fuera de este recorrido.
+La prueba real Z5 acredita la apertura. Las operaciones nuevas tienen
+cobertura sintética y quedan pendientes de cualificación real propia.
+
 Los respaldos nuevos conservarán metadatos durables y blobs de snapshots en un
 sidecar histórico validado. Al restaurarlos no se admiten rutas, clientes,
 membresías, colas, reservas ni efectos de forma automática; el registro histórico

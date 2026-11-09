@@ -18,6 +18,8 @@ from urllib.parse import quote
 from uuid import uuid4
 
 from .private_json import PrivateJsonDocument
+from .product_github_branch import GitHubBranchPublication
+from .product_github_pr import GitHubPullRequestManagement, pr_management_view
 from .product_projects import ProjectError, _hash, _id, _json, _text
 from .web import tls_context
 
@@ -72,14 +74,18 @@ class GitHubResponse:
     body: bytes
 
 
+class _GitHubWriteRejected(ProjectError):
+    """A terminal rejection returned by the official API for the exact write."""
+
+
 class GitHubHTTPS:
     """Minimal finite HTTP/1.1 client for the single official API origin."""
 
     def __init__(self, *, before_dispatch=None):
         self.before_dispatch = before_dispatch
 
-    async def request(self, method, path, headers, body):
-        if (method not in {"GET", "POST"} or not path.startswith("/")
+    async def request(self, method, path, headers, body, *, before_dispatch=None):
+        if (method not in {"GET", "POST", "PATCH", "PUT"} or not path.startswith("/")
                 or "\r" in path or "\n" in path):
             raise ProjectError("github_request_invalid")
         writer = None
@@ -97,6 +103,8 @@ class GitHubHTTPS:
                     wire.append(f"{key}: {value}\r\n")
                 if self.before_dispatch is not None:
                     self.before_dispatch()
+                if before_dispatch is not None:
+                    before_dispatch()
                 writer.write("".join(wire).encode("ascii") + b"\r\n" + body)
                 await writer.drain()
                 status_line = await reader.readline()
@@ -145,8 +153,11 @@ class GitHubHTTPS:
                     raise ProjectError("github_response_invalid")
                 return GitHubResponse(int(match[1]), bytes(payload))
         except asyncio.CancelledError:
-            if writer is not None and self.before_dispatch is not None:
+            if writer is not None and (self.before_dispatch is not None
+                                       or before_dispatch is not None):
                 writer.transport.abort()
+            raise
+        except ProjectError:
             raise
         except (OSError, TimeoutError, asyncio.IncompleteReadError, ValueError):
             raise ProjectError("github_transport_failed") from None
@@ -197,6 +208,17 @@ class GitHubPublicationsStore:
         return tuple({"operation_id": identity, **json.loads(_json(row))}
                      for identity, row in value["operations"].items()
                      if row["phase"] != "completed")
+
+    def update_pending(self, state):
+        value = self.document.read() if self.document else self._memory
+        for row in value["operations"].values():
+            receipt = row["receipt"]
+            if (row["phase"] == "completed" and receipt.get("action") == "update_branch"
+                    and receipt.get("status") == "accepted"
+                    and all(receipt.get(key) == state[key]
+                            for key in ("repository_id", "number", "head_sha"))):
+                return True
+        return False
 
     def record(self, operation_id, digest, phase, receipt, *, first=False):
         def change(value):
@@ -265,20 +287,19 @@ def _reference_head(value, reference):
     return item["sha"]
 
 
-class GitHubProjects:
-    """Identity, PR/check/diff inspection and one exact reviewed PR creation.
+class GitHubProjects(GitHubBranchPublication, GitHubPullRequestManagement):
+    """Repository inspection and exact reviewed mutations for one connected account.
 
-    Publication uses an existing remote head; it never pushes, creates commits,
-    merges or retries a request. A transport failure after dispatch is unknown.
+    Mutations use the pinned API origin. A transport failure after dispatch is unknown.
     ``authorize`` is the same central host-authority callback as local projects.
     """
 
     def __init__(self, credentials: GitHubCredentialService, publications=None, *,
-                 transport=None, clock=time.monotonic):
+                 transport=None, clock=time.monotonic, mutation_lock=None):
         self.credentials = credentials
         self.publications = publications or GitHubPublicationsStore()
         self.transport, self.clock = transport or GitHubHTTPS(), clock
-        self._reviews, self._lock = {}, asyncio.Lock()
+        self._reviews, self._lock = {}, mutation_lock or asyncio.Lock()
         self._active_requests = 0
 
     @property
@@ -291,7 +312,8 @@ class GitHubProjects:
     async def aclose(self):
         self.credentials.revoke()
 
-    async def _request(self, method, path, credential, body=None, authorize=None):
+    async def _request(self, method, path, credential, body=None, authorize=None, *,
+                       statuses=(200, 201), on_dispatch=None):
         self.credentials.assert_current(credential)
         payload = b"" if body is None else _json(body).encode()
         if len(payload) > 65536:
@@ -302,17 +324,35 @@ class GitHubProjects:
         if authorize is not None:
             authorize()
             self.credentials.assert_current(credential)
+
+        def dispatch_guard():
+            if authorize is not None:
+                authorize()
+            self.credentials.assert_current(credential)
+            if on_dispatch is not None:
+                on_dispatch()
+
         self._active_requests += 1
         try:
             async with asyncio.timeout(18):
-                result = await self.transport.request(method, path, headers, payload)
+                if isinstance(self.transport, GitHubHTTPS):
+                    result = await self.transport.request(
+                        method, path, headers, payload, before_dispatch=dispatch_guard,
+                    )
+                else:
+                    dispatch_guard()
+                    result = await self.transport.request(method, path, headers, payload)
         finally:
             self._active_requests -= 1
         self.credentials.assert_current(credential)
         if result.status == 401:
             self.credentials.revoke()
+            if on_dispatch is not None:
+                raise _GitHubWriteRejected("github_credential_revoked")
             raise ProjectError("github_credential_revoked")
-        if result.status not in {200, 201}:
+        if result.status not in statuses:
+            if on_dispatch is not None and result.status in {400, 403, 404, 405, 409, 422}:
+                raise _GitHubWriteRejected("github_request_rejected")
             raise ProjectError("github_request_rejected")
         if not isinstance(result.body, bytes) or len(result.body) > 262144:
             raise ProjectError("github_response_limit")
@@ -320,6 +360,79 @@ class GitHubProjects:
             return json.loads(result.body)
         except (ValueError, UnicodeError, RecursionError):
             raise ProjectError("github_response_invalid") from None
+
+    async def _mutation_identity(self, arguments, credential):
+        owner, repository = arguments["owner"], arguments["repository"]
+        prefix = _repository(owner, repository)
+        repo = await self._request("GET", prefix, credential)
+        repository_id, _, _ = _repository_identity(repo, owner, repository)
+        account = await self._request("GET", "/user", credential)
+        if (type(arguments["repository_id"]) is not int
+                or repository_id != arguments["repository_id"]
+                or not isinstance(account, dict) or type(account.get("id")) is not int
+                or account["id"] != arguments["account_id"]
+                or account.get("login") != arguments["login"]):
+            raise ProjectError("github_review_changed")
+        return prefix, repo
+
+    def _check_unconfirmed_target(self, state):
+        for row in self.publications.unconfirmed():
+            prior = row["receipt"]
+            if prior.get("repository_id") != state["repository_id"]:
+                continue
+            if any(state.get(key) is not None and state[key] == prior.get(key)
+                   for key in ("number", "branch", "head_sha")):
+                raise ProjectError("github_previous_publication_unconfirmed")
+
+    async def _commit_mutation(self, *, credential, action, state, arguments, session_id, run_id,
+                               authorize, cancellation, request, confirm):
+        """Dispatch once under the caller's locked, exact state and runtime approval."""
+        if not callable(authorize):
+            raise ProjectError("github_authority_required")
+        self._check_unconfirmed_target(state)
+        if action == "update_branch" and self.publications.update_pending(state):
+            raise ProjectError("github_branch_update_pending")
+        operation_id, deadline = uuid4().hex, self.clock() + 120
+        recovery = {"operation_id": operation_id, "session_id": session_id, "action": action,
+                    "effect_status": "unknown"}
+        target_keys = ("repository_id", "head_sha", "branch", "number")
+        recovery.update({key: state[key] for key in target_keys if key in state})
+        digest = _hash({"operation": recovery, "run_id": run_id, "state": state,
+                        "arguments": arguments})
+        dispatched = False
+
+        def guard():
+            if self.clock() >= deadline or (cancellation is not None and cancellation.is_set()):
+                raise ProjectError("github_publication_cancelled")
+            authorize()
+            self.credentials.assert_current(credential)
+
+        def commit_dispatch():
+            nonlocal dispatched
+            self._check_unconfirmed_target(state)
+            self.publications.record(operation_id, digest, "dispatched", recovery, first=True)
+            dispatched = True
+
+        method, path, body, statuses = request
+        try:
+            try:
+                response = await self._request(method, path, credential, body, authorize=guard,
+                                               statuses=statuses, on_dispatch=commit_dispatch)
+            except _GitHubWriteRejected as error:
+                receipt = {**recovery, "effect_status": "known", "succeeded": False,
+                           "verified": False, "error": error.code}
+            else:
+                details = await confirm(response)
+                guard()
+                receipt = {**recovery, **details, "effect_status": "known", "succeeded": True,
+                           "verified": details.get("status") != "accepted"}
+            self.publications.record(operation_id, digest, "completed", receipt)
+            return receipt
+        except (Exception, asyncio.CancelledError):
+            if not dispatched:
+                raise
+            return {**recovery, "succeeded": False, "verified": False,
+                    "error": "github_publication_unconfirmed"}
 
     async def identity(self):
         value = await self._request("GET", "/user", self.credentials.current())
@@ -349,6 +462,9 @@ class GitHubProjects:
         if (not isinstance(after, dict) or after.get("head", {}).get("sha") != sha
                 or not isinstance(files, list) or len(files) > 100
                 or not isinstance(checks, dict) or not isinstance(checks.get("check_runs"), list)):
+            raise ProjectError("github_review_changed")
+        management = pr_management_view(row, owner, repository, number)
+        if management and management != pr_management_view(after, owner, repository, number):
             raise ProjectError("github_review_changed")
         # All GitHub bodies, patches and check names remain untrusted peer data.
         return {"owner": owner, "repository": repository, "number": number, "head_sha": sha,
@@ -548,10 +664,7 @@ class GitHubProjects:
         state = await self._publication_state(args, self.credentials.current())
         if state["head_sha"] != args["expected_head_sha"]:
             raise ProjectError("github_review_changed")
-        if any(row["receipt"].get("repository_id") == state["repository_id"]
-               and row["receipt"].get("head_sha") == state["head_sha"]
-               for row in self.publications.unconfirmed()):
-            raise ProjectError("github_previous_publication_unconfirmed")
+        self._check_unconfirmed_target({**state, "branch": args["head"]})
         self._reviews = {key: row for key, row in self._reviews.items()
                          if row["expires"] > self.clock()}
         if len(self._reviews) >= 32:
@@ -575,10 +688,7 @@ class GitHubProjects:
             state = await self._publication_state(args, credential)
             if state != row["state"]:
                 raise ProjectError("github_review_changed")
-            if any(operation["receipt"].get("repository_id") == state["repository_id"]
-                   and operation["receipt"].get("head_sha") == state["head_sha"]
-                   for operation in self.publications.unconfirmed()):
-                raise ProjectError("github_previous_publication_unconfirmed")
+            self._check_unconfirmed_target({**state, "branch": args["head"]})
 
             def guard():
                 if (self.clock() >= row["expires"]

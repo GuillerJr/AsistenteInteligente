@@ -24,6 +24,9 @@ private struct ApprovalCard: View {
 
     var body: some View {
         let sequence = DesktopSequenceReview(operation)
+        let github = operation.toolName == "github_publish"
+            ? GitHubPublicationReview(argumentsJSON: operation.argumentsJSON) : nil
+        let reviewTitle = sequence?.title ?? github?.title ?? gatewayReview?.title ?? operation.toolName
         let canApprove = DesktopSequenceReview.supports(operation.toolName)
             ? sequence != nil : access.mayApprove(operation)
         let waitsForTelegram = operation.telegramDestination?.timeoutSeconds != nil
@@ -34,8 +37,9 @@ private struct ApprovalCard: View {
             VStack(alignment: .leading, spacing: 10) {
                 Label("Tu aprobación es necesaria", systemImage: "hand.raised")
                     .font(.headline)
-                Text(waitsForTelegram ? "Intercambio en Telegram" : (sequence?.title ?? gatewayReview?.title ?? operation.toolName))
+                Text(waitsForTelegram ? "Intercambio en Telegram" : reviewTitle)
                     .font(.callout.weight(.semibold))
+                if let github { Text(verbatim: github.target).font(.caption).foregroundStyle(.secondary) }
                 if let gatewayReview {
                     Text(gatewayReview.detail).font(.caption).foregroundStyle(.secondary)
                 }
@@ -125,5 +129,36 @@ private struct ApprovalCard: View {
                 .font(.system(.caption, design: .monospaced))
                 .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
         }.frame(maxHeight: 130)
+    }
+}
+
+struct GitHubPublicationReview {
+    let title: String
+    let target: String
+
+    init?(argumentsJSON: String) {
+        guard let fields = try? JSONDecoder().decode(RPCValue.self, from: Data(argumentsJSON.utf8)),
+              let owner = fields["owner"].string, let repository = fields["repository"].string,
+              !owner.isEmpty, !repository.isEmpty else { return nil }
+        let action = fields["action"].string ?? "create_pr"
+        let titles = [
+            "create_pr": "Abrir una PR", "create_branch": "Crear una rama remota",
+            "publish_branch": "Publicar archivos seleccionados", "update_branch": "Actualizar la rama de la PR",
+            "change_base": "Cambiar la base de la PR", "edit": "Editar la PR",
+            "request_review": "Pedir revisión de la PR", "attach_evidence": "Enlazar evidencia en la PR",
+            "ready": "Marcar la PR como lista", "close": "Cerrar la PR", "merge": "Fusionar la PR",
+        ]
+        guard let title = titles[action] else { return nil }
+        self.title = title
+        let repo = "\(owner)/\(repository)"
+        if let branch = fields["head"].string, let number = fields["number"].integer {
+            target = "\(repo) · \(branch) · PR #\(number)"
+        } else if let branch = fields["head"].string {
+            target = "\(repo) · \(branch)"
+        } else if let number = fields["number"].integer {
+            target = "\(repo) · PR #\(number)"
+        } else {
+            return nil
+        }
     }
 }

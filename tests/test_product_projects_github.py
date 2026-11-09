@@ -8,10 +8,49 @@ import pytest
 from jarvis_core.product_projects import ProjectError
 from jarvis_core.product_projects_github import (
     GitHubCredentialService,
+    GitHubHTTPS,
     GitHubProjects,
     GitHubPublicationsStore,
     GitHubResponse,
 )
+
+
+async def test_github_mutation_checks_credentials_after_tls_and_before_any_bytes(monkeypatch):
+    credentials = GitHubCredentialService()
+    credentials.install("jarvis-synthetic-only")
+    adapter = GitHubProjects(credentials, transport=GitHubHTTPS())
+    calls = []
+
+    class Writer:
+        def write(self, data):
+            pytest.fail("revoked credentials must never be written")
+
+        def close(self):
+            calls.append("closed")
+
+        async def wait_closed(self):
+            pass
+
+    async def connect(host, port, **options):
+        assert (host, port, options["server_hostname"]) == ("api.github.com", 443, host)
+        calls.append("connected")
+        credentials.revoke()
+        return asyncio.StreamReader(), Writer()
+
+    async def confirm(_response):
+        pytest.fail("a rejected dispatch has no response")
+
+    monkeypatch.setattr(asyncio, "open_connection", connect)
+    with pytest.raises(ProjectError, match="github_credential_required"):
+        await adapter._commit_mutation(
+            credential=credentials.current(), action="close",
+            state={"repository_id": 42, "head_sha": "a" * 40, "number": 7}, arguments={},
+            session_id="session", run_id="run", authorize=lambda: None, cancellation=None,
+            request=("PATCH", "/repos/jarvis/prueba/pulls/7", {"state": "closed"}, (200,)),
+            confirm=confirm,
+        )
+    assert calls == ["connected", "closed"]
+    assert not adapter.publications.unconfirmed()
 
 
 class GitHubPeer:

@@ -8,6 +8,13 @@ from collections.abc import Mapping
 
 from jsonschema import Draft202012Validator, ValidationError
 
+from jarvis_core.product_github_branch import (
+    MAX_BRANCH_BYTES,
+    MAX_BRANCH_FILES,
+    MAX_BRANCH_PATH_BYTES,
+    publication_file_manifest,
+)
+from jarvis_core.product_github_pr import pr_management_view
 from jarvis_core.product_interactions import (
     _COLORS,
     _DASHBOARD_ACTION_FIELDS,
@@ -31,6 +38,34 @@ S = {"type": "string", "minLength": 1, "maxLength": 4096}
 ID = {"type": "string", "minLength": 1, "maxLength": 128}
 OBJECT = {"type": "object"}
 REV = {"type": "integer", "minimum": 0}
+GITHUB_PUBLISH_TOOL = "github_publish"
+_GITHUB_SHA = {"type": "string", "pattern": r"^[a-f0-9]{40}(?![\s\S])"}
+_GITHUB_DIGEST = {"type": "string", "pattern": r"^[a-f0-9]{64}(?![\s\S])"}
+_GITHUB_NUMBER = {"type": "integer", "minimum": 1, "maximum": 2_147_483_647}
+_GITHUB_PATH = {"type": "string", "minLength": 1, "maxLength": MAX_BRANCH_PATH_BYTES}
+_GITHUB_DESTINATION = {"owner": S, "repository": S, "login": S, "connection_id": ID,
+                       "account_id": {"type": "integer", "minimum": 1}}
+_GITHUB_PR_TARGET = {"repository_id", "number", "expected_head_sha", "expected_pr_revision"}
+_GITHUB_PUBLICATION_FIELDS = {
+    "create_pr": {"title", "body", "head", "base", "expected_head_sha"},
+    "create_branch": {"repository_id", "base", "head", "expected_base_sha"},
+    "publish_branch": {
+        "repository_id", "head", "expected_head_sha", "project_id", "title", "files",
+    },
+    "update_branch": _GITHUB_PR_TARGET,
+    "change_base": _GITHUB_PR_TARGET | {"base", "expected_base_sha"},
+    "edit": _GITHUB_PR_TARGET,
+    "request_review": _GITHUB_PR_TARGET | {"reviewers"},
+    "attach_evidence": _GITHUB_PR_TARGET | {"evidence_path", "evidence_sha"},
+    "ready": _GITHUB_PR_TARGET,
+    "close": _GITHUB_PR_TARGET,
+    "merge": _GITHUB_PR_TARGET | {"merge_method"},
+}
+_GITHUB_FILE = {
+    "type": "object", "additionalProperties": False, "required": ["path", "sha256", "bytes"],
+    "properties": {"path": _GITHUB_PATH, "sha256": {"anyOf": [_GITHUB_DIGEST, {"type": "null"}]},
+                   "bytes": {"type": "integer", "minimum": 0, "maximum": MAX_BRANCH_BYTES}},
+}
 
 
 # Wire guidance is structural. The domain still enforces UTF-8 byte limits,
@@ -263,31 +298,37 @@ CONTRACTS = {
         ["number", "owner", "repository", "login", "connection_id", "account_id"],
         True,
     ),
-    "github_publish": (
+    "github_publication_files": (
+        {"project_id": ID, "paths": {"type": "array", "minItems": 1,
+                                     "maxItems": MAX_BRANCH_FILES, "uniqueItems": True,
+                                     "items": _GITHUB_PATH}},
+        ["project_id", "paths"],
+        False,
+    ),
+    GITHUB_PUBLISH_TOOL: (
         {
+            **_GITHUB_DESTINATION,
+            "action": {"enum": list(_GITHUB_PUBLICATION_FIELDS)},
             "title": S,
             "body": {"type": "string", "maxLength": 16384},
             "head": S,
             "base": S,
-            "owner": S,
-            "repository": S,
-            "login": S,
-            "connection_id": ID,
-            "account_id": {"type": "integer", "minimum": 1},
-            "expected_head_sha": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+            "repository_id": {"type": "integer", "minimum": 1},
+            "expected_head_sha": _GITHUB_SHA,
+            "expected_base_sha": _GITHUB_SHA,
+            "expected_pr_revision": _GITHUB_DIGEST,
+            "number": _GITHUB_NUMBER,
+            "project_id": ID,
+            "files": {"type": "array", "minItems": 1, "maxItems": MAX_BRANCH_FILES,
+                      "items": _GITHUB_FILE},
+            "reviewers": {"type": "array", "minItems": 1, "maxItems": 10,
+                          "uniqueItems": True, "items": {"type": "string", "maxLength": 39}},
+            "merge_method": {"enum": ["merge", "squash", "rebase"]},
+            "evidence_path": _GITHUB_PATH,
+            "evidence_sha": _GITHUB_SHA,
+            "note": {"type": "string", "maxLength": 1024},
         },
-        [
-            "title",
-            "body",
-            "head",
-            "base",
-            "expected_head_sha",
-            "owner",
-            "repository",
-            "login",
-            "connection_id",
-            "account_id",
-        ],
+        list(_GITHUB_DESTINATION),
         True,
     ),
 }
@@ -371,9 +412,23 @@ DESCRIPTIONS = {
         "Consultar identidad pública y repositorio de la conexión GitHub elegida, sin "
         "exponer credenciales. Usa esos valores exactos en cualquier operación GitHub."
     ),
-    "github_publish": (
-        "Crear una PR desde una rama remota existente y SHA exacto del repositorio GitHub "
-        "elegido. Exige una aprobación nueva; nunca hace push, merge ni retry incierto."
+    "github_publication_files": (
+        "Consultar el HEAD local y hash SHA-256 y bytes de cada ruta exacta del proyecto "
+        "admitido. Una eliminación verificada tiene sha256 null y bytes 0. Devuelve sólo "
+        "el manifiesto para aprobar publish_branch."
+    ),
+    GITHUB_PUBLISH_TOOL: (
+        "Cada acción exige nueva aprobación en el repositorio conectado. create_pr (o sin action) "
+        "abre una PR con head, base, title, body y expected_head_sha. Otras acciones llevan "
+        "repository_id obtenido en github_repository_review o github_pull_request. create_branch "
+        "usa head, base y expected_base_sha. publish_branch usa head, expected_head_sha, "
+        "project_id, title y files de github_publication_files; para continuar una PR indica "
+        "también number y expected_pr_revision. Las acciones sobre PR usan number, "
+        "expected_head_sha y expected_pr_revision de github_pull_request (campo pr_revision). "
+        "update_branch trae la base actual al head; change_base usa base y expected_base_sha; "
+        "edit usa title o body; request_review usa reviewers; attach_evidence usa evidence_path "
+        "y evidence_sha del archivo del commit, y note opcional; ready, close y merge completan "
+        "el conjunto. merge exige merge_method. Un efecto incierto queda registrado sin reenvío."
     ),
 }
 
@@ -430,6 +485,16 @@ class ProductTools:
             if (fields != _DASHBOARD_ACTION_FIELDS[arguments["action"]]
                     or ("id" not in arguments and (arguments["action"] != "tab_create"
                         or arguments["expected_revision"] != 0))):
+                raise ToolError("invalid_product_arguments")
+        if name == GITHUB_PUBLISH_TOOL:
+            action = arguments.get("action", "create_pr")
+            fields = arguments.keys() - _GITHUB_DESTINATION.keys() - {"action"}
+            required = _GITHUB_PUBLICATION_FIELDS[action]
+            optional = {"edit": {"title", "body"}, "attach_evidence": {"note"},
+                        "publish_branch": {"number", "expected_pr_revision"}}.get(action, set())
+            if (not required <= fields <= required | optional
+                    or (action == "edit" and not fields & optional)
+                    or (action == "publish_branch" and len(fields & optional) == 1)):
                 raise ToolError("invalid_product_arguments")
 
     async def execute(self, name, arguments, cancellation):
@@ -569,7 +634,15 @@ class ProductTools:
                     raise ProjectError("github_credential_required")
                 result = {key: entry[key] for key in ("owner", "repository", "login", "account_id")}
                 result["connection_id"] = entry["backend"].credentials.current().credential_id
-            elif name in {"github_pull_request", "github_publish", "github_repository_review"}:
+            elif name == "github_publication_files":
+                if value["project_id"] not in {
+                    row["project_id"]
+                    for row in service.product_visible_projects(identity, temporary=ref.temporary)
+                }:
+                    raise ProjectError("project_not_admitted")
+                result = await publication_file_manifest(product.projects, **value)
+                guard()
+            elif name in {"github_pull_request", GITHUB_PUBLISH_TOOL, "github_repository_review"}:
                 entry = product.github.get(identity)
                 if entry is None:
                     raise ProjectError("github_credential_required")
@@ -582,6 +655,12 @@ class ProductTools:
                     or value["connection_id"] != backend.credentials.current().credential_id
                 ):
                     raise ProjectError("github_connection_changed")
+
+                def github_guard():
+                    guard()
+                    if product.github.get(identity) is not entry:
+                        raise ProjectError("github_connection_changed")
+
                 if name == "github_repository_review":
                     raw = await backend.repository_review(
                         entry["owner"], entry["repository"], value.get("ref")
@@ -652,6 +731,8 @@ class ProductTools:
                             "content_trust",
                         )
                     } | {
+                        **pr_management_view(row, entry["owner"], entry["repository"],
+                                             value["number"]),
                         "title": row.get("title", "")[:1024],
                         "body": (row.get("body") or "")[:4000],
                         "checks": [
@@ -662,12 +743,14 @@ class ProductTools:
                             {
                                 "filename": item.get("filename", "")[:1024],
                                 "patch": (item.get("patch") or "")[:1024],
+                                "sha": (item["sha"] if isinstance(item.get("sha"), str)
+                                        and len(item["sha"]) == 40 else None),
                             }
                             for item in result["files"][:10]
                         ],
                         "view_truncated": True,
                     }
-                else:
+                elif value.get("action", "create_pr") == "create_pr":
                     review = await backend.review_publication(
                         {
                             key: value[key]
@@ -689,9 +772,24 @@ class ProductTools:
                         review["digest"],
                         session_id=ref.session_id,
                         run_id=operation.run_id,
-                        authorize=guard,
+                        authorize=github_guard,
                         cancellation=cancellation,
                     )
+                else:
+                    args = {key: item for key, item in value.items() if key != "connection_id"}
+                    context = {"session_id": ref.session_id, "run_id": operation.run_id,
+                               "authorize": github_guard, "cancellation": cancellation}
+                    if args["action"] in {"create_branch", "publish_branch"}:
+                        if args["action"] == "publish_branch" and args["project_id"] not in {
+                            row["project_id"] for row in service.product_visible_projects(
+                                identity, temporary=ref.temporary)
+                        }:
+                            raise ProjectError("project_not_admitted")
+                        result = await backend.publish_branch_action(
+                            args, projects=product.projects, **context,
+                        )
+                    else:
+                        result = await backend.manage_pull_request(args, **context)
             else:
                 if value["project_id"] not in {
                     row["project_id"]

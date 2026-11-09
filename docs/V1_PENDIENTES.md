@@ -20,6 +20,12 @@ usa mantenimiento firmado del dueño. La actualización iniciada por el
 modelo o desde una fuente remota y la retirada de copias de rollback
 siguen pendientes.
 
+El [incremento de publicación GitHub](rebuild/PHASE_A_PRODUCT_COORDINATION.md#publicación-local-y-pr-existentes)
+añade publicación revisada de archivos seleccionados y operaciones sobre PR
+existentes del repositorio conectado. La adopción automática de un workspace,
+el upload de adjuntos nativos y la cualificación real de las operaciones
+nuevas de A-64 siguen abiertos.
+
 El [incremento de acceso remoto y nodos](rebuild/PHASE_A_REMOTE_NODES.md)
 añade las seis capacidades de base antes ausentes. Queda cualificar los
 casos físicos de red, superficies y dispositivos y las variantes fuera del

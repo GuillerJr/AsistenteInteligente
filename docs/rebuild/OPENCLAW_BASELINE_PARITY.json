@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 86 lotes REA con 357 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 88 lotes REA con 368 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -2477,6 +2477,10 @@
         {
           "progress_id": "P-PRODUCT-COORDINATION",
           "scope": "Z5 verificó una PR real aprobada por el dueño en Jarvis, vinculada a la conexión y al HEAD fijados en un repositorio privado de prueba. La consulta independiente a GitHub coincidió con un recibo durable completado. Ver registro de cualificación."
+        },
+        {
+          "progress_id": "P-PRODUCT-COORDINATION",
+          "scope": "OC-38K/L fundamentan la publicación de archivos seleccionados en ramas explícitas y las acciones revisadas sobre PR existentes del mismo repositorio. El recorrido ampliado tiene cualificación sintética pendiente de CI; Z5 sigue siendo la prueba real de apertura."
         }
       ],
       "acceptance": {
@@ -2491,7 +2495,23 @@
         "E097",
         "E098"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_analysis": [
+        {
+          "batch_id": "OC-38K",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_2db23bd19b55131f6eaf841fab4b67a88f6f347e9ff874a6514d8dc771ea6dbb",
+          "summary_evidence_id": "ev_88086b077379e6fcd394e817e5ae740ad254a273f037404f49be108e9d1299b6",
+          "scope": "Contrato estático de publicación, preparación del estado Git y transporte."
+        },
+        {
+          "batch_id": "OC-38L",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_bffa6d85937a47f548ca562c923c3467d043a1ab9c8b5fa40f9ab1108d34eee5",
+          "summary_evidence_id": "ev_82a07f7fd6f9f9f34fe91c66d1a6b8fdf7cd10dd1c253239fc241ef331902240",
+          "scope": "Contrato estático de preparación y gestión de una PR, revisión del destino y custodia de evidencia."
+        }
+      ]
     },
     {
       "id": "A-65",
@@ -16059,8 +16079,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 86,
-      "unique_typescript_paths_in_completed_batches": 355,
+      "static_batches": 88,
+      "unique_typescript_paths_in_completed_batches": 366,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16150,10 +16170,12 @@
         "OC-38G",
         "OC-38H",
         "OC-38I",
-        "OC-38J"
+        "OC-38J",
+        "OC-38K",
+        "OC-38L"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 357,
+      "unique_ts_js_paths_in_completed_batches": 368,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

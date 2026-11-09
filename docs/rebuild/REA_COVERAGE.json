@@ -8751,6 +8751,106 @@
         }
       ],
       "semantic_unknowns": 803
+    },
+    {
+      "id": "OC-38K",
+      "topic": "Contrato de publicación GitHub, estado de Git y transporte",
+      "partition_sha256": "84ce706731846b29bef21cb2975c9a4547a1c34bba55e1b2435849eaf7b7bf5f",
+      "parent_evidence_id": "ev_2db23bd19b55131f6eaf841fab4b67a88f6f347e9ff874a6514d8dc771ea6dbb",
+      "summary_evidence_id": "ev_88086b077379e6fcd394e817e5ae740ad254a273f037404f49be108e9d1299b6",
+      "source_paths": [
+        "packages/gateway-protocol/src/schema/session-github-publication.ts",
+        "src/agents/tools/github-publish-tool.ts",
+        "src/gateway/github-publication-execution-effects.ts",
+        "src/gateway/github-publication-git-index.ts",
+        "src/gateway/github-publication-git-transport.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_PRODUCT_COORDINATION.md",
+      "execution_observed": false,
+      "coverage": "5 fuentes TS inertes, 79721 bytes, 0 fallos de análisis, 8669 nodos AST y 202 hallazgos sin truncamiento. La selección abarca la herramienta, el esquema, el índice, el transporte Git y los hechos de ejecución. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "packages/gateway-protocol/src/schema/session-github-publication.ts",
+          "bytes": 14988,
+          "sha256": "01486a7d4fb30b4afa8bd6c500376c7d0760a3ed835f1003f740d92cd935a3b3"
+        },
+        {
+          "path": "src/agents/tools/github-publish-tool.ts",
+          "bytes": 26319,
+          "sha256": "f8ce0bdd35b21b9a6767cdc87fa5092f113f0cbb94b3e4a57d84a5dc13c0b1f3"
+        },
+        {
+          "path": "src/gateway/github-publication-execution-effects.ts",
+          "bytes": 2249,
+          "sha256": "acda7e6e55e2d20a61e7b1af8435724021d3cd7ab8553c99669c2ece77a9a470"
+        },
+        {
+          "path": "src/gateway/github-publication-git-index.ts",
+          "bytes": 12300,
+          "sha256": "19f37e389a5557082d7fd9451cb0924adde818d91a6665bbdae90f61e22adabb"
+        },
+        {
+          "path": "src/gateway/github-publication-git-transport.ts",
+          "bytes": 23865,
+          "sha256": "98140be488cf3cdcccf5b09b8d24ef7f11cb58704c47842fb434055d20a82700"
+        }
+      ],
+      "semantic_unknowns": 1834
+    },
+    {
+      "id": "OC-38L",
+      "topic": "Preparación y operaciones revisadas de pull requests",
+      "partition_sha256": "290b06c473197821880987aeca0eb886a63d33b00b5d8cb3082b57527cdf210d",
+      "parent_evidence_id": "ev_bffa6d85937a47f548ca562c923c3467d043a1ab9c8b5fa40f9ab1108d34eee5",
+      "summary_evidence_id": "ev_82a07f7fd6f9f9f34fe91c66d1a6b8fdf7cd10dd1c253239fc241ef331902240",
+      "source_paths": [
+        "src/gateway/github-pr-workspace-preparation.ts",
+        "src/gateway/github-publication-action-target.ts",
+        "src/gateway/github-publication-actions.ts",
+        "src/gateway/github-publication-base-refresh.ts",
+        "src/gateway/github-publication-evidence.ts",
+        "src/gateway/github-publication-pr-preflight.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_PRODUCT_COORDINATION.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS inertes, 84375 bytes, 0 fallos de análisis, 9368 nodos AST y 182 hallazgos sin truncamiento. La selección abarca la fijación del destino, la revisión de PR, la preparación de la carpeta, la base y la evidencia. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/gateway/github-pr-workspace-preparation.ts",
+          "bytes": 17397,
+          "sha256": "34636e454fc4c22593c6b5fffd9234f26e0a3f83296a77cea14d03b0de05f35a"
+        },
+        {
+          "path": "src/gateway/github-publication-action-target.ts",
+          "bytes": 5163,
+          "sha256": "9a75e95db97bbfeaaa3a6141d246a81edf4921c7f4a0438e9ed13aa61240e3a7"
+        },
+        {
+          "path": "src/gateway/github-publication-actions.ts",
+          "bytes": 19820,
+          "sha256": "607b268fd5951e4b2a86a86de3d06d7c052bb8804294de73781594fdb2488dd7"
+        },
+        {
+          "path": "src/gateway/github-publication-base-refresh.ts",
+          "bytes": 28644,
+          "sha256": "d032b01fe0a398660cd701cf14ef2706e48d977d2620cb0bb7a60c4cf7df66aa"
+        },
+        {
+          "path": "src/gateway/github-publication-evidence.ts",
+          "bytes": 8126,
+          "sha256": "b0558dc690e46ab454db799ab07f3366607cec988d4eac12e936dfdb763dd8c2"
+        },
+        {
+          "path": "src/gateway/github-publication-pr-preflight.ts",
+          "bytes": 5225,
+          "sha256": "23cf218f24d3bee6f4e18da99f4144d73dd95cf0696c798a043b6256b8037e0e"
+        }
+      ],
+      "semantic_unknowns": 1888
     }
   ],
   "remaining_parts": [
@@ -8779,9 +8879,11 @@
         "OC-28A",
         "OC-28B",
         "OC-38I",
-        "OC-38J"
+        "OC-38J",
+        "OC-38K",
+        "OC-38L"
       ],
-      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos."
+      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta."
     },
     {
       "id": "SCOPE-03",
@@ -8898,7 +9000,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 357,
+  "rea_parsed_unique_source_files": 368,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -9020,6 +9122,7 @@
     "gateway-shutdown-budget.mjs",
     "packages/gateway-protocol/src/schema/board.ts",
     "packages/gateway-protocol/src/schema/desktop.ts",
+    "packages/gateway-protocol/src/schema/session-github-publication.ts",
     "packages/memory-host-sdk/src/host/memory-schema-base.ts",
     "packages/memory-host-sdk/src/host/memory-schema-provenance.ts",
     "packages/memory-host-sdk/src/host/memory-schema-storage-migration.ts",
@@ -9084,6 +9187,7 @@
     "src/agents/tools/decision-tool.ts",
     "src/agents/tools/gateway-caller-context.ts",
     "src/agents/tools/gateway-tool.ts",
+    "src/agents/tools/github-publish-tool.ts",
     "src/agents/tools/goal-tools.ts",
     "src/agents/tools/image-generate-tool.ts",
     "src/agents/tools/image-tool.ts",
@@ -9155,6 +9259,15 @@
     "src/gateway/call-device-auth.ts",
     "src/gateway/conversation-turn.test.ts",
     "src/gateway/conversation-turn.ts",
+    "src/gateway/github-pr-workspace-preparation.ts",
+    "src/gateway/github-publication-action-target.ts",
+    "src/gateway/github-publication-actions.ts",
+    "src/gateway/github-publication-base-refresh.ts",
+    "src/gateway/github-publication-evidence.ts",
+    "src/gateway/github-publication-execution-effects.ts",
+    "src/gateway/github-publication-git-index.ts",
+    "src/gateway/github-publication-git-transport.ts",
+    "src/gateway/github-publication-pr-preflight.ts",
     "src/gateway/node-pending-work.ts",
     "src/gateway/node-registry-pairing.ts",
     "src/gateway/node-registry.invoke-stream.ts",

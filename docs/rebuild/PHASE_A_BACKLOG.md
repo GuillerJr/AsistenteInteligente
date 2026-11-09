@@ -322,10 +322,12 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   la limpieza. Ambas correcciones pasaron en la CI final.
   [Primer intento](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42684971657) ·
   [Diagnóstico Swift](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42686196353/job/129393751973)
-- **Punto de reanudación**. `github_publish`, punto 9. Contrastar con REA
-  la publicación de cambios locales y la continuidad de una PR existente.
-  Partir de la apertura ya verificada y delimitar las acciones por
-  repositorio, rama, revisión y aprobación exactos.
+- **Activo**. `github_publish`, punto 9. OpenClaw `1e3ff30`, selecciones
+  estáticas REA OC-38K y OC-38L. Publicar cambios de rutas locales
+  seleccionadas en una rama exacta y continuar una PR del repositorio
+  admitido. Aceptación: fijar identidad, revisiones y contenido antes de
+  escribir, aprobar cada operación y conservar el resultado observado
+  o su incertidumbre sin repetir una escritura.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
