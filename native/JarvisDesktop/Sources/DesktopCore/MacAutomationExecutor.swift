@@ -346,15 +346,15 @@ import Foundation
     }
 }
 
-private extension MacAutomationExecutor {
-    func recordingContext(_ arguments: [String: RPCValue]) throws -> (scope: String, run: String) {
+extension MacAutomationExecutor {
+    private func recordingContext(_ arguments: [String: RPCValue]) throws -> (scope: String, run: String) {
         guard let scope = arguments["recording_scope"]?.string, MacAutomationTarget.isDigest(scope),
               let run = arguments["recording_run"]?.string, ManagementValidation.identifier(run)
         else { throw MacAutomationFailure("invalid_arguments") }
         return (scope, run)
     }
 
-    func findRecording(_ arguments: [String: RPCValue], target: MacAutomationTarget, window: String) throws -> Recording {
+    private func findRecording(_ arguments: [String: RPCValue], target: MacAutomationTarget, window: String) throws -> Recording {
         let context = try recordingContext(arguments)
         guard let id = arguments["recording_id"]?.string, ManagementValidation.identifier(id),
               let recording = recordings[id], recording.scope == context.scope,
@@ -364,7 +364,7 @@ private extension MacAutomationExecutor {
         return recording
     }
 
-    func activeRecording(_ arguments: [String: RPCValue], target: MacAutomationTarget, window: String) throws -> Recording? {
+    private func activeRecording(_ arguments: [String: RPCValue], target: MacAutomationTarget, window: String) throws -> Recording? {
         if arguments["recording_id"] == nil {
             guard arguments["recording_scope"] == nil, arguments["recording_run"] == nil
             else { throw MacAutomationFailure("invalid_arguments") }
@@ -376,23 +376,23 @@ private extension MacAutomationExecutor {
         return recording
     }
 
-    func requireRecording(_ recording: Recording) throws {
+    private func requireRecording(_ recording: Recording) throws {
         try requireRecordingTime(recording)
         guard recordings[recording.id] != nil else { throw MacAutomationFailure("recording_unavailable") }
     }
 
-    func requireRecordingTime(_ recording: Recording) throws {
+    private func requireRecordingTime(_ recording: Recording) throws {
         let time = now()
         guard recording.started <= time, time - recording.started < Self.recordingLifetime
         else { throw MacAutomationFailure("recording_unavailable") }
     }
 
-    func requireTreeDigest(_ expected: String, target: MacAutomationTarget, window: String) throws {
+    private func requireTreeDigest(_ expected: String, target: MacAutomationTarget, window: String) throws {
         let tree = try checkedTree(driver.read(target, windowID: window))
         guard !tree.truncated, tree.digest == expected else { throw MacAutomationFailure("recording_state_changed") }
     }
 
-    func recordingPreview(_ recording: Recording, node: MacAutomationNode, tree: MacAutomationTree,
+    private func recordingPreview(_ recording: Recording, node: MacAutomationNode, tree: MacAutomationTree,
                           action: String, value: String?, verificationNode: String?,
                           expectedResult: String?) throws -> RPCValue {
         let explicitVerification = Self.verifiedAXActions.contains(action)
@@ -417,16 +417,16 @@ private extension MacAutomationExecutor {
         return .object(preview)
     }
 
-    func confirmsRecordedValue(_ expected: String?, verificationNode: String?, tree: MacAutomationTree) -> Bool {
+    private func confirmsRecordedValue(_ expected: String?, verificationNode: String?, tree: MacAutomationTree) -> Bool {
         guard let expected, let verificationNode else { return expected == nil && verificationNode == nil }
         guard let control = tree.nodes.first(where: { $0.id == verificationNode }),
               !control.secure, !control.valueTruncated, let actual = control.value else { return false }
         return actual.utf8.elementsEqual(expected.utf8)
     }
 
-    static func validRecordingText(_ value: String) -> Bool { value.utf8.count <= 1024 && !value.contains("\0") }
+    private static func validRecordingText(_ value: String) -> Bool { value.utf8.count <= 1024 && !value.contains("\0") }
 
-    static func recordingLabel(_ node: MacAutomationNode) -> String {
+    private static func recordingLabel(_ node: MacAutomationNode) -> String {
         let label = node.label.isEmpty ? node.role : node.label
         let scalars = label.unicodeScalars.filter { scalar in
             scalar.properties.generalCategory != .control && scalar.properties.generalCategory != .format
@@ -436,7 +436,7 @@ private extension MacAutomationExecutor {
         return clean.isEmpty ? "Control AX" : clean
     }
 
-    func sequence(_ arguments: [String: RPCValue], operationID: String, epoch: Int) async throws -> RPCValue {
+    private func sequence(_ arguments: [String: RPCValue], operationID: String, epoch: Int) async throws -> RPCValue {
         let action = try text(arguments, "action", maximum: 6)
         guard ["start", "status", "stop", "replay"].contains(action) else { throw MacAutomationFailure("invalid_arguments") }
         var fields: Set<String> = ["operation_id", "action", "target", "window_ref", "recording_scope", "recording_run"]
@@ -490,13 +490,13 @@ private extension MacAutomationExecutor {
         }
     }
 
-    func exactRecordingJSON(_ value: RPCValue) throws -> Data {
+    private func exactRecordingJSON(_ value: RPCValue) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         return try encoder.encode(value)
     }
 
-    func recordingState(_ recording: Recording, status: String) -> RPCValue {
+    private func recordingState(_ recording: Recording, status: String) -> RPCValue {
         var payload: [String: RPCValue] = ["recording_id": .string(recording.id), "status": .string(status),
             "completed_steps": .number(Double(recording.steps.count))]
         if let digest = recording.digest {
@@ -506,7 +506,7 @@ private extension MacAutomationExecutor {
         return success(payload)
     }
 
-    func reproduce(_ recording: Recording, digest: String, operationID: String, epoch: Int) async -> RPCValue {
+    private func reproduce(_ recording: Recording, digest: String, operationID: String, epoch: Int) async -> RPCValue {
         let target = recording.target, window = recording.window
         var completed = 0
         var dispatched = false
@@ -566,7 +566,7 @@ private extension MacAutomationExecutor {
         return .object(receipt)
     }
 
-    func recordedAction(_ step: RecordedStep, tree: MacAutomationTree) throws -> MacAutomationAction {
+    private func recordedAction(_ step: RecordedStep, tree: MacAutomationTree) throws -> MacAutomationAction {
         guard !tree.truncated, tree.digest == step.before,
               let node = tree.nodes.first(where: { $0.id == step.nodeID }), !node.secure, node.enabled,
               let action = step.preview["action"].string, node.actions.contains(action)
