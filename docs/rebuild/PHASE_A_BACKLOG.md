@@ -47,7 +47,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | 3 | `browser` | Cerrado el recorrido de cargas en formularios y lotes en WebKit y CDP, y de diálogos ligados al clic en WebKit. Permisos, destino y resultados parciales comprobados en CI. |
 | 4 | `canvas` | Cerrado el recorrido de mostrar, navegar y ocultar una página HTTPS pública en un nodo Mac admitido. Se conserva pendiente la prueba en dos Macs físicos. |
 | 5 | `computer` | Cerrado el recorrido de grabación y reproducción de acciones AX verificadas en una ventana de macOS. Queda abierta la comprobación física con una app externa. |
-| 6 | `conversations_turn` | Iniciar un intercambio externo y vincular la respuesta del destinatario al turno que lo solicitó. El envío directo por Telegram ya existe. |
+| 6 | `conversations_turn` | Cerrado el recorrido de enviar una consulta de texto a una ruta Telegram admitida y devolver una respuesta directa al turno que la solicitó. Queda abierta la comprobación con un bot real. |
 | 7 | `dashboard` | Crear, ordenar y enfocar pestañas, y mover o redimensionar widgets individuales. Jarvis ya publica paneles declarativos. |
 | 8 | `gateway` | Ampliar la consulta de configuración y esquema, y ofrecer operaciones revisadas de reinicio, actualización y limpieza. El dueño ya tiene controles locales. |
 | 9 | `github_publish` | Publicar cambios locales en una rama, continuar una PR existente, actualizar su base, editarla, pedir revisión, adjuntar evidencia, marcarla lista, cerrarla o fusionarla. Jarvis ya verificó la apertura de una PR real desde referencias exactas. |
@@ -255,18 +255,33 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   en métodos Swift que reciben o devuelven tipos privados. `4b28955`
   declaró esos métodos privados y pasó la compilación y las pruebas.
   [Diagnóstico anterior](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42663278779/job/129320155493)
-- **Punto activo**. `conversations_turn`, punto 6 (A-50). Iniciar un
-  intercambio de texto desde un turno local del dueño hacia una ruta
-  Telegram ya admitida. Revisar el destino, el mensaje literal y el plazo.
-- **Referencia**. OpenClaw `1e3ff30`, selección estática REA OC-38G. La
-  referencia registra un destinatario exacto y un identificador de envío,
-  arma una espera en memoria y separa la respuesta correlacionada del
-  despacho entrante normal. La selección deja fuera el runtime.
-- **Aceptación**. Jarvis envía una vez y usa el identificador confirmado
-  por Telegram. Sólo una respuesta directa de un remitente admitido, en
-  el mismo chat y tema, vuelve al turno original. Una respuesta ajena o
-  tardía conserva el recorrido normal. Una espera cancelada, revocada o
-  vencida se retira y el recibo distingue el envío confirmado del incierto.
+- **Cerrado**. `conversations_turn`, punto 6 (A-50). OpenClaw `1e3ff30`,
+  selección estática REA OC-38G. Jarvis revisa destino, texto y plazo en
+  una ruta Telegram admitida y correlaciona una respuesta directa con
+  el identificador confirmado por Telegram, el mismo chat y el tema.
+  El texto vuelve al turno de origen como contenido externo. Las
+  respuestas ajenas o tardías conservan el recorrido normal del canal.
+  El recibo distingue el envío confirmado del incierto.
+  [Alcance y evidencia REA](PHASE_A_TELEGRAM_VOICE_MEDIA.md#intercambios-correlacionados)
+- **Validación de `conversations_turn`**. CI de `16e63dc07a1706d926f8d5fb43cf976f3773c45a`
+  aprobada en Ubuntu y macOS.
+  Ubuntu registró 4.437 aprobados y 48 omitidos. macOS registró 4.484
+  aprobados y uno omitido en Python, y 770 casos Swift con una omisión
+  y cero fallos. Pasaron el bundle autocontenido y la instalación aislada
+  de wheel y sdist. Las pruebas usan transporte sintético y un cliente
+  local firmado. Verifican la respuesta antes del acuse, el aislamiento,
+  la deduplicación, la caducidad y la cancelación o revocación tras el envío.
+  A-50 conserva pendiente la equivalencia entre gateways y la comprobación
+  de este recorrido con un bot real.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42675597188)
+- **Intento anterior**. La primera ejecución terminó sin trabajos y su
+  relanzamiento creó sólo el trabajo de macOS, que aprobó. Una ejecución
+  manual del mismo SHA validó los dos sistemas con el workflow existente.
+  [Ejecución anterior](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42672096491)
+- **Punto de reanudación**. `dashboard`, punto 7. Contrastar con REA
+  la creación, el orden y el foco de pestañas, y el movimiento o ajuste
+  de tamaño de widgets. Delimitar el recorrido sobre los paneles
+  declarativos existentes de Jarvis.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
