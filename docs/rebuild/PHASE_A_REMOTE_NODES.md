@@ -35,7 +35,8 @@ otra vez. Si la conexión se pierde tras autorizar, su efecto queda sin
 confirmar hasta un recibo admisible y nunca se reintenta automáticamente.
 
 El navegador, el historial, los modelos y las aprobaciones locales no son
-métodos del gateway. Un candidato Bonjour anuncia versión y huella, sin nombre
+métodos del gateway. El canvas tiene su propio contrato de órdenes de nodo.
+Un candidato Bonjour anuncia versión y huella, sin nombre
 personal, tokens ni acceso. La huella anunciada es una pista, nunca la
 credencial que autoriza conectarse. Se puede consultar desde el CLI:
 
@@ -55,6 +56,36 @@ No se configura VPN, reenvío de puertos ni DNS de área amplia. Un despliegue
 que ya tenga una red privada compatible puede elegir explícitamente su IPv4.
 La aprobación del nodo no concede permisos de macOS. La app del iPhone y
 los demás clientes móviles mantienen su decisión de alcance.
+
+## Canvas remoto
+
+En un chat del dueño, Jarvis obtiene de `node_describe` un destino vigente
+para una sesión de un nodo conectado. Los nodos nuevos revisan las capacidades
+de canvas al emparejarse. Un nodo ya emparejado conserva sus capacidades
+previas y puede solicitar una ampliación para que el dueño del anfitrión la
+revise. En el nodo, **Comprobar capacidades** actualiza el anuncio del vínculo.
+Deja abierto **Dispositivo Mac** para recibir las revisiones.
+
+La herramienta `canvas` permite mostrar una URL HTTPS pública, navegar a
+otra URL aprobada y ocultar la ventana. Cada operación requiere una
+aprobación nueva en el chat y en el Mac destinatario. La navegación y el
+cierre requieren la referencia que entrega Jarvis y la última revisión
+informada por el nodo. La referencia queda vinculada al dueño, al chat y a
+la conexión del nodo. Tras una reconexión se abre un canvas nuevo.
+
+La ventana usa WebKit aislado. La página principal se limita a la URL aprobada,
+sin redirecciones y con JavaScript desactivado. Los recursos pasivos pasan
+por el mismo filtro de red pública. Antes de cargar y antes de mostrar la
+página, el nodo vuelve a comprobar el trabajo firmado. El recibo
+registra la revisión, la visibilidad y la URL confirmadas por ese nodo.
+Una conexión perdida después de la autorización puede dejar un efecto
+incierto. Jarvis conserva ese estado y evita repetir la orden.
+
+OC-38E observó en seis fuentes TypeScript la selección del nodo elegible,
+el envío de las tres órdenes y la protección de la superficie ante
+respuestas de un ciclo anterior. La selección es estática y registra
+526 incógnitas en su grafo semántico. La comprobación física en dos Macs
+permanece abierta. [Evidencia REA](REA_COVERAGE.json)
 
 ## REA por partes
 

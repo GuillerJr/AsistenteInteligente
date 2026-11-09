@@ -7,8 +7,13 @@ public enum MacDeviceCommand: String, CaseIterable, Identifiable, Sendable {
     case notification = "notification.show"
     case read = "file.read"
     case write = "file.write"
+    case canvasPresent = "canvas.present"
+    case canvasNavigate = "canvas.navigate"
+    case canvasHide = "canvas.hide"
 
     public var id: String { rawValue }
+    public var isCanvas: Bool { self == .canvasPresent || self == .canvasNavigate || self == .canvasHide }
+
     public var title: String {
         switch self {
         case .screen: return "Observar pantalla o ventana"
@@ -17,10 +22,17 @@ public enum MacDeviceCommand: String, CaseIterable, Identifiable, Sendable {
         case .notification: return "Mostrar un aviso"
         case .read: return "Enviar un archivo"
         case .write: return "Recibir un archivo"
+        case .canvasPresent: return "Mostrar un canvas remoto"
+        case .canvasNavigate: return "Cambiar la página del canvas remoto"
+        case .canvasHide: return "Cerrar el canvas remoto"
         }
     }
 
     public func validate(_ args: [String: RPCValue]) throws {
+        try validate(args, canvasPolicy: BrowserAutomationPolicy())
+    }
+
+    func validate(_ args: [String: RPCValue], canvasPolicy: BrowserAutomationPolicy) throws {
         func ticket(_ key: String) -> Bool {
             guard let value = args[key]?.string else { return false }
             return value.range(of: "^[a-f0-9]{32,64}$", options: .regularExpression) != nil
@@ -38,8 +50,46 @@ public enum MacDeviceCommand: String, CaseIterable, Identifiable, Sendable {
         case .write:
             accepted = keys == ["selection_id", "sha256", "data_base64"]
                 && ticket("selection_id") && (try? Self.transfer(args)) != nil
+        case .canvasPresent, .canvasNavigate, .canvasHide:
+            var expected: Set<String> = ["canvas_id"]
+            if self != .canvasPresent { expected.insert("expected_revision") }
+            if self != .canvasHide { expected.insert("url") }
+            guard keys == expected, let id = args["canvas_id"]?.string, ManagementValidation.identifier(id) else {
+                throw RPCFailure.invalidResponse
+            }
+            if self != .canvasPresent {
+                guard let revision = args["expected_revision"]?.integer, (1..<Int(Int32.max)).contains(revision) else {
+                    throw RPCFailure.invalidResponse
+                }
+            }
+            if self != .canvasHide {
+                guard let url = args["url"]?.string, Self.acceptsCanvasURL(url, policy: canvasPolicy) else {
+                    throw RPCFailure.invalidResponse
+                }
+            }
+            accepted = true
         }
         guard accepted else { throw RPCFailure.invalidResponse }
+    }
+
+    private static func acceptsCanvasURL(_ raw: String, policy: BrowserAutomationPolicy) -> Bool {
+        guard !raw.isEmpty, raw.utf8.count <= 2048, !raw.contains("\\"), !raw.contains("#"),
+              !raw.unicodeScalars.contains(where: {
+                  CharacterSet.whitespacesAndNewlines.contains($0) || CharacterSet.controlCharacters.contains($0)
+                    || $0.properties.generalCategory == .format
+              }), raw.range(of: "%(?![0-9a-fA-F]{2})", options: .regularExpression) == nil,
+              let url = try? policy.validate(raw), url.absoluteString.utf8.count <= 2048 else { return false }
+        if policy.testOrigins.contains(BrowserAutomationPolicy.origin(url)) { return true }
+        guard raw.hasPrefix("https://"), let host = url.host?.lowercased(), host.utf8.count <= 253 else { return false }
+        let authority = raw.dropFirst("https://".count).prefix { $0 != "/" && $0 != "?" }
+        guard authority.utf8.allSatisfy({ $0 < 128 }),
+              authority.lowercased() == host || authority.lowercased() == host + ":443",
+              host.contains("."), host.range(of: "^[0-9.]+$", options: .regularExpression) == nil,
+              host.split(separator: ".", omittingEmptySubsequences: false).allSatisfy({
+                  $0.range(of: "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$", options: .regularExpression) != nil
+              }) else { return false }
+        return ![".localhost", ".local", ".internal", ".lan", ".home", ".home.arpa", ".onion", ".invalid", ".test",
+                 ".example"].contains(where: { host.hasSuffix($0) })
     }
 
     private static func text(_ value: RPCValue?, maximum: Int) -> Bool {

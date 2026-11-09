@@ -13,6 +13,7 @@ import pytest
 from zeroconf import ServiceInfo
 
 from jarvis_core.client_identity import ClientIdentity
+from jarvis_core.device_node_contract import CANVAS_COMMANDS
 from jarvis_core.node_client import DeviceClient
 from jarvis_core.node_gateway import (
     PROTOCOL,
@@ -208,16 +209,40 @@ async def test_signed_owner_start_pair_and_revoke_over_tls_while_local_chat_stay
                 device = DeviceClient(remote, node)
                 with pytest.raises(RpcError):
                     await device.request("presence", {"capabilities": [], "status": "ready"})
+                commands = sorted({"notification.show"} | CANVAS_COMMANDS)
                 paired = await device.request("pair", {
                     "label": "Nodo sintético", "platform": "macos",
-                    "capabilities": ["notification.show"],
+                    "capabilities": commands,
                 })
                 assert paired["node_id"] == node.client_id
                 assert paired["status"] == "pending"
                 await decision(rpc, "nodes", "pair", {"node_id": node.client_id})
                 assert (await device.request("presence", {
-                    "capabilities": ["notification.show"], "status": "ready",
+                    "capabilities": commands, "status": "ready",
                 }))["presence"] == "online"
+                await device.request("sessions", {
+                    "sessions": [{"id": "desk", "label": "Prueba TLS"}],
+                })
+                url = "https://example.com/canvas"
+                canvas_id = "a" * 32
+                request = {
+                    "node_id": node.client_id, "session_id": "desk", "command": "canvas.present",
+                    "arguments": {"canvas_id": canvas_id, "url": url},
+                    "request_id": "canvas-tls", "ttl_seconds": 75,
+                }
+                work, _ = await decision(rpc, "nodes", "invoke", request)
+                [claim] = (await device.request("poll", {"limit": 1}))["work"]
+                assert claim["work_id"] == work["work_id"]
+                assert claim["arguments"] == request["arguments"]
+                claim_args = {key: claim[key] for key in ("work_id", "claim")}
+                assert (await device.request("authorize", claim_args))["authorized"]
+                assert (await device.request("check", claim_args))["checked"]
+                receipt = {"canvas_id": canvas_id, "revision": 1, "visible": True, "url": url}
+                assert (await device.request("finish", {
+                    **claim_args, "status": "reported", "result": receipt,
+                }))["accepted"]
+                stored = await rpc.call("nodes.work.get", {"work_id": work["work_id"]})
+                assert stored["result"] == receipt and stored["effect"] == "reported_unverified"
                 stopped, _ = await decision(rpc, "gateway", "stop", {})
                 assert not stopped["running"]
                 assert (await rpc.call("nodes.describe", {

@@ -70,6 +70,49 @@ final class MacDeviceNodeTests: XCTestCase {
         XCTAssertThrowsError(try MacDeviceNodeWork(.object(work), nodeID: nodeID, session: "mac-desktop"))
     }
 
+    func testCanvasWorkBindsExactCommandURLAndRevisionToItsNodeAndSession() throws {
+        let nodeID = String(repeating: "a", count: 64)
+        let canvasID = String(repeating: "c", count: 32)
+        let workID = String(repeating: "b", count: 32)
+        let claim = String(repeating: "d", count: 64)
+        func envelope(_ command: MacDeviceCommand, _ arguments: [String: RPCValue]) -> RPCValue {
+            .object(["node_id": .string(nodeID), "session_id": .string("mac-desktop"), "work_id": .string(workID),
+                "claim": .string(claim), "command": .string(command.rawValue), "arguments": .object(arguments),
+                "expires_at": .number(1_800_000_000)])
+        }
+        let id: [String: RPCValue] = ["canvas_id": .string(canvasID)]
+        let url: RPCValue = .string("https://example.com/prueba?q=42")
+        let present = id.merging(["url": url]) { _, last in last }
+        let hide = id.merging(["expected_revision": .number(1)]) { _, last in last }
+        let navigate = hide.merging(["url": url]) { _, last in last }
+        for (command, arguments) in [(MacDeviceCommand.canvasPresent, present), (.canvasNavigate, navigate), (.canvasHide, hide)] {
+            let work = envelope(command, arguments)
+            let admitted = try MacDeviceNodeWork(work, nodeID: nodeID, session: "mac-desktop")
+            XCTAssertEqual(admitted.command, command)
+            XCTAssertEqual(admitted.arguments, arguments)
+            XCTAssertEqual(admitted.claimArguments, ["work_id": .string(workID), "claim": .string(claim)])
+            XCTAssertThrowsError(try MacDeviceNodeWork(work, nodeID: nodeID, session: "foreign"))
+            XCTAssertThrowsError(try MacDeviceNodeWork(work, nodeID: String(repeating: "e", count: 64), session: "mac-desktop"))
+        }
+        var invalid = navigate
+        for revision in [RPCValue.bool(true), .number(0), .number(1.5), .number(Double(Int32.max))] {
+            invalid["expected_revision"] = revision
+            XCTAssertThrowsError(try MacDeviceNodeWork(envelope(.canvasNavigate, invalid), nodeID: nodeID, session: "mac-desktop"))
+        }
+        for url in ["http://example.com/", "https://localhost/", "https://user:pass@example.com/", "file:///private/tmp/item"] {
+            invalid = present
+            invalid["url"] = .string(url)
+            XCTAssertThrowsError(try MacDeviceNodeWork(envelope(.canvasPresent, invalid), nodeID: nodeID, session: "mac-desktop"))
+        }
+        invalid = navigate
+        invalid["script"] = .string("window.location='/otro'")
+        XCTAssertThrowsError(try MacDeviceNodeWork(envelope(.canvasNavigate, invalid), nodeID: nodeID, session: "mac-desktop"))
+        XCTAssertThrowsError(try MacDeviceNodeWork(envelope(.canvasHide, navigate), nodeID: nodeID, session: "mac-desktop"))
+        invalid = present
+        invalid["canvas_id"] = .string(canvasID.uppercased())
+        XCTAssertThrowsError(try MacDeviceNodeWork(envelope(.canvasPresent, invalid), nodeID: nodeID, session: "mac-desktop"))
+    }
+
     func testTransferVerifiesBoundsAndDigest() throws {
         let bytes = Data(repeating: 0x55, count: MacDeviceFile.maximumBytes)
         var envelope = try MacDeviceCommand.binaryResult(bytes)

@@ -11,11 +11,13 @@ public final class BrowserAutomationExecutor {
     public var beforeEffect: (@MainActor (String) async throws -> Void)?
     private let policy: BrowserAutomationPolicy
     private let showWindows: Bool
+    private let canvasOnly: Bool
     private var tabs: [String: BrowserAutomationTab] = [:]
     private var submitted: Set<String> = []
     private var cancelled: Set<String> = []
     private var activeOperation: String?
     private var activeTab: String?
+    private var idleWaiters: [CheckedContinuation<Void, Never>] = []
     private var epoch = 0
     private var proxy: BrowserAutomationProxy?
     private var proxyConfiguration: ProxyConfiguration?
@@ -26,13 +28,18 @@ public final class BrowserAutomationExecutor {
     private lazy var contentWorld: WKContentWorld = .world(name: worldName)
     private var downloadSession: URLSession?
 
-    public init(testOrigins: Set<String> = [], showWindows: Bool = true) {
+    public convenience init(testOrigins: Set<String> = [], showWindows: Bool = true) {
+        self.init(testOrigins: testOrigins, showWindows: showWindows, canvasOnly: false)
+    }
+
+    init(testOrigins: Set<String>, showWindows: Bool, canvasOnly: Bool) {
         policy = BrowserAutomationPolicy(testOrigins: testOrigins)
         self.showWindows = showWindows
+        self.canvasOnly = canvasOnly
     }
 
     public func execute(_ command: String, arguments: [String: RPCValue]) async throws -> RPCValue {
-        if command == "browser_status" {
+        if command == "browser_status", !canvasOnly {
             guard arguments.isEmpty || Set(arguments.keys) == ["operation_id"] else {
                 throw BrowserAutomationError.invalidArguments
             }
@@ -48,9 +55,16 @@ public final class BrowserAutomationExecutor {
         guard activeOperation == nil else { throw BrowserAutomationError.busy }
         submitted.insert(operation); activeOperation = operation
         let currentEpoch = epoch
-        defer { activeOperation = nil; activeTab = nil; cancelled.remove(operation) }
+        defer {
+            activeOperation = nil; activeTab = nil; cancelled.remove(operation)
+            let waiters = idleWaiters
+            idleWaiters.removeAll()
+            for waiter in waiters { waiter.resume() }
+        }
         do {
-            let result = try await perform(command, arguments: arguments)
+            let result: RPCValue
+            if canvasOnly { result = try await performCanvas(command, arguments: arguments) }
+            else { result = try await perform(command, arguments: arguments) }
             guard !cancelled.contains(operation), currentEpoch == epoch, !Task.isCancelled else {
                 if command == "browser_action_batch", var receipt = result.object {
                     receipt["succeeded"] = .bool(false)
@@ -111,6 +125,24 @@ public final class BrowserAutomationExecutor {
     }
 
     func networkStatistics() async -> Int { await proxy?.authorizedCount() ?? 0 }
+
+    func containsCanvas(_ id: String) -> Bool {
+        canvasOnly && tabs[id]?.page?.isClosed == false
+    }
+
+    func dismissCanvas() {
+        guard canvasOnly else { return }
+        epoch += 1
+        if let activeOperation { cancelled.insert(activeOperation) }
+        for tab in Array(tabs.values) { tab.page?.close() }
+        tabs.removeAll()
+    }
+
+    func disposeCanvas() async {
+        guard canvasOnly else { return }
+        if activeOperation != nil { await withCheckedContinuation { idleWaiters.append($0) } }
+        await reset()
+    }
 
     private func check(_ args: [String: RPCValue], _ allowed: Set<String>, required: Set<String>) throws {
         guard Set(args.keys).isSubset(of: allowed.union(["operation_id"])),
@@ -314,6 +346,44 @@ public final class BrowserAutomationExecutor {
             return try await download(url)
         default: throw BrowserAutomationError.unsupported
         }
+    }
+
+    private func performCanvas(_ name: String, arguments args: [String: RPCValue]) async throws -> RPCValue {
+        guard let command = MacDeviceCommand(rawValue: name), command.isCanvas,
+              let id = args["canvas_id"]?.string else { throw BrowserAutomationError.invalidArguments }
+        try command.validate(args.filter { $0.key != "operation_id" }, canvasPolicy: policy)
+        switch command {
+        case .canvasPresent:
+            guard tabs.isEmpty, let raw = args["url"]?.string else { throw BrowserAutomationError.busy }
+            let url = try policy.validate(raw)
+            let config = try await networkConfiguration()
+            let rules = try await networkRules()
+            try await checkEffect()
+            let tab = BrowserAutomationTab(id: id)
+            let page = BrowserManagedPage(policy: policy, proxy: config, rules: rules, world: contentWorld,
+                windowID: id, showWindow: false, canvasOnly: true, onNavigation: {},
+                onClosed: { [weak self] in self?.tabs.removeValue(forKey: id) })
+            tab.page = page
+            tabs[id] = tab; activeTab = id
+            try await page.navigate(url)
+            try await checkEffect()
+            if showWindows { page.show() }
+        case .canvasNavigate, .canvasHide:
+            guard let page = tabs[id]?.page, !page.isClosed else { throw BrowserAutomationError.unknownTab }
+            activeTab = id
+            try await checkEffect()
+            if command == .canvasHide {
+                page.close()
+                tabs.removeValue(forKey: id)
+            } else if let raw = args["url"]?.string {
+                page.conceal()
+                try await page.navigate(policy.validate(raw))
+                try await checkEffect()
+                if showWindows { page.show(takeFocus: false) }
+            }
+        default: throw BrowserAutomationError.unsupported
+        }
+        return .null
     }
 
     private func validateAction(_ args: [String: RPCValue], exact: Bool = false) throws {
@@ -711,6 +781,9 @@ private final class BrowserManagedPage: NSObject, WKNavigationDelegate, WKUIDele
     let onClosed: () -> Void
     private(set) var isClosed = false
     private let window: NSWindow
+    private let canvasOnly: Bool
+    private var approvedCanvasURL: URL?
+    private var canvasRequestAdmitted = false
     private var pendingNavigation: (UUID, WKNavigation?, CheckedContinuation<Void, Error>)?
     private var pendingEvaluation: [UUID: CheckedContinuation<Any?, Error>] = [:]
     private var interruptedEvaluations: Set<UUID> = []
@@ -720,9 +793,10 @@ private final class BrowserManagedPage: NSObject, WKNavigationDelegate, WKUIDele
     private(set) var dialogCount = 0
 
     init(policy: BrowserAutomationPolicy, proxy: ProxyConfiguration, rules: WKContentRuleList, world: WKContentWorld,
-         windowID: String, showWindow: Bool,
+         windowID: String, showWindow: Bool, canvasOnly: Bool = false,
          onNavigation: @escaping () -> Void, onClosed: @escaping () -> Void) {
         self.policy = policy; self.onNavigation = onNavigation; self.onClosed = onClosed
+        self.canvasOnly = canvasOnly
         _ = NSApplication.shared
         let configuration = WKWebViewConfiguration()
         let store = WKWebsiteDataStore.nonPersistent()
@@ -730,25 +804,43 @@ private final class BrowserManagedPage: NSObject, WKNavigationDelegate, WKUIDele
         configuration.websiteDataStore = store
         configuration.userContentController.add(rules)
         let signal = BrowserDialogSignal()
-        configuration.userContentController.add(signal, contentWorld: world, name: "jarvisDialog")
+        if canvasOnly { configuration.defaultWebpagePreferences.allowsContentJavaScript = false }
+        else { configuration.userContentController.add(signal, contentWorld: world, name: "jarvisDialog") }
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
         webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 1000, height: 720), configuration: configuration)
         window = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 1000, height: 720),
             styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         super.init()
         signal.page = self
-        window.title = "Navegador privado de Jarvis"
-        window.identifier = NSUserInterfaceItemIdentifier("jarvis.browser." + windowID)
+        window.title = canvasOnly ? "Canvas remoto de Jarvis" : "Navegador privado de Jarvis"
+        window.identifier = NSUserInterfaceItemIdentifier((canvasOnly ? "jarvis.node.canvas." : "jarvis.browser.") + windowID)
         window.delegate = self
         window.isReleasedWhenClosed = false
         window.contentView = webView
         webView.navigationDelegate = self; webView.uiDelegate = self
-        if showWindow { window.makeKeyAndOrderFront(nil) }
+        if showWindow { show() }
     }
+
+    func show(takeFocus: Bool = true) {
+        if takeFocus { window.makeKeyAndOrderFront(nil) }
+        else { window.orderFront(nil) }
+    }
+
+    func conceal() { window.orderOut(nil) }
 
     func navigate(_ url: URL) async throws {
         _ = try policy.validate(url.absoluteString)
+        if canvasOnly {
+            approvedCanvasURL = url
+            canvasRequestAdmitted = false
+        }
+        defer { approvedCanvasURL = nil }
         try await navigation { webView.load(URLRequest(url: url)) }
+        if canvasOnly {
+            guard !isClosed, let current = webView.url, Self.matchesCanvasURL(current, approved: url) else {
+                throw BrowserAutomationError.forbiddenURL
+            }
+        }
     }
 
     func history(_ direction: String) async throws {
@@ -840,6 +932,14 @@ private final class BrowserManagedPage: NSObject, WKNavigationDelegate, WKUIDele
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
         decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url else { decisionHandler(.cancel); return }
+        if canvasOnly {
+            guard let approvedCanvasURL, !canvasRequestAdmitted, action.targetFrame?.isMainFrame == true,
+                  action.navigationType == .other, action.request.httpMethod == "GET",
+                  Self.matchesCanvasURL(url, approved: approvedCanvasURL) else {
+                decisionHandler(.cancel); return
+            }
+            canvasRequestAdmitted = true
+        }
         if url.absoluteString == "about:blank", action.targetFrame?.isMainFrame == false {
             decisionHandler(.allow); return
         }
@@ -849,6 +949,14 @@ private final class BrowserManagedPage: NSObject, WKNavigationDelegate, WKUIDele
 
     func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
         decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        if canvasOnly {
+            guard response.isForMainFrame else { decisionHandler(.cancel); return }
+            guard let approvedCanvasURL, canvasRequestAdmitted,
+                  let http = response.response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+                  let url = http.url, Self.matchesCanvasURL(url, approved: approvedCanvasURL, includeFragment: false) else {
+                decisionHandler(.cancel); finishNavigation(BrowserAutomationError.forbiddenURL); return
+            }
+        }
         let attachment = (response.response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Disposition")?
             .lowercased().contains("attachment") == true
         guard response.canShowMIMEType, !attachment else {
@@ -857,7 +965,23 @@ private final class BrowserManagedPage: NSObject, WKNavigationDelegate, WKUIDele
         decisionHandler(.allow)
     }
 
+    private static func matchesCanvasURL(_ actual: URL, approved: URL, includeFragment: Bool = true) -> Bool {
+        guard BrowserAutomationPolicy.origin(actual) == BrowserAutomationPolicy.origin(approved),
+              let actual = URLComponents(url: actual, resolvingAgainstBaseURL: false),
+              let approved = URLComponents(url: approved, resolvingAgainstBaseURL: false),
+              actual.user == nil, actual.password == nil else { return false }
+        let actualPath = actual.percentEncodedPath.isEmpty ? "/" : actual.percentEncodedPath
+        let approvedPath = approved.percentEncodedPath.isEmpty ? "/" : approved.percentEncodedPath
+        return actualPath == approvedPath && (actual.percentEncodedQuery ?? "") == (approved.percentEncodedQuery ?? "") &&
+            (!includeFragment || actual.percentEncodedFragment == approved.percentEncodedFragment)
+    }
+
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { onNavigation() }
+    func webView(_ webView: WKWebView, didReceiveServerRedirectForProvisionalNavigation navigation: WKNavigation!) {
+        if canvasOnly, pendingNavigation?.1 === navigation {
+            webView.stopLoading(); finishNavigation(BrowserAutomationError.forbiddenURL)
+        }
+    }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         if pendingNavigation?.1 === navigation { finishNavigation() }
     }
@@ -874,6 +998,7 @@ private final class BrowserManagedPage: NSObject, WKNavigationDelegate, WKUIDele
         interruptedEvaluations.removeAll()
         for continuation in pending { continuation.resume(throwing: BrowserAutomationError.uncertainEffect) }
         evaluationDidSettle()
+        if canvasOnly { close() }
     }
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,

@@ -29,7 +29,7 @@ _SHEDDABLE = (
     "gateway_status", "session_status", "sessions_search", "nodes_status", "skills_search",
     "agents_wait", "automations", "browser_action_batch", "browser_dialog", "browser_upload",
     "terminal_resize", "gateway_config", "goals_status", "sessions_list", "skill_workshop",
-    "dismiss_task", "node_notify", "node_describe", "terminal_input", "terminal_close",
+    "dismiss_task", "node_notify", "node_describe", "canvas", "terminal_input", "terminal_close",
     "terminal_read", "terminal_list", "conversations_send", "conversations_list",
     "request_github_credential",
     "sessions_history", "sessions_create", "personal_instructions", "skills_read",

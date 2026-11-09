@@ -3,11 +3,22 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
 from contextvars import copy_context
 
 from jarvis_core.client_identity import ClientIdentityError
-from jarvis_core.device_node_contract import DeviceNodeError, exact, hex_value, identifier, label
+from jarvis_core.device_node_contract import (
+    CANVAS_COMMANDS,
+    CANVAS_MAX_REVISION,
+    DeviceNodeError,
+    canvas_url,
+    exact,
+    hex_value,
+    identifier,
+    integer,
+    label,
+)
 from jarvis_core.host_profile import HostProfileError
 from jarvis_core.node_gateway import LIMIT, PROTOCOL
 from jarvis_core.private_json import PrivateJsonError
@@ -23,6 +34,17 @@ from jarvis_core.tools import (
 )
 
 _HASH = {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+_DESTINATION = {
+    "node_id": _HASH,
+    "node_session_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$"},
+    "target": _HASH,
+}
+_CANVAS_ACTION_FIELDS = {
+    "present": ("url",),
+    "navigate": ("canvas_ref", "expected_revision", "url"),
+    "hide": ("canvas_ref", "expected_revision"),
+}
+_CANVAS_REQUIRED = ("action", *_DESTINATION)
 _GATEWAY_FIELDS = {
     "listener": "Listener privado IPv4, sin devolver su dirección o puerto.",
     "discovery": "Si el gateway está anunciando el servicio localmente.",
@@ -31,16 +53,25 @@ _GATEWAY_FIELDS = {
 _CONTRACTS = {
     "nodes_status": ("Consulta el estado y las capacidades de los nodos vinculados.", {}),
     "node_describe": (
-        "Consulta capacidades y referencias temporales para avisar a este nodo exacto.",
+        "Consulta capacidades y referencias temporales para avisos y canvas de este nodo exacto.",
         {"node_id": _HASH},
     ),
     "node_notify": (
         "Solicita mostrar un aviso en una sesión del Mac elegido. Usa el destino vigente de "
         "node_describe. El dueño debe aprobar en este chat y en el Mac destinatario.",
-        {"node_id": _HASH,
-         "node_session_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$"},
-         "target": _HASH, "title": {"type": "string", "minLength": 1, "maxLength": 80},
+        {**_DESTINATION, "title": {"type": "string", "minLength": 1, "maxLength": 80},
          "body": {"type": "string", "minLength": 1, "maxLength": 500}},
+    ),
+    "canvas": (
+        "Muestra, navega u oculta un canvas en el Mac elegido. Usa canvas_targets de "
+        "node_describe y una URL HTTPS pública para present. Para navigate usa además "
+        "canvas_ref y expected_revision de la última operación; para hide omite url. "
+        "Cada orden requiere aprobación nueva en este chat y en el nodo destinatario.",
+        {"action": {"type": "string", "enum": list(_CANVAS_ACTION_FIELDS)}, **_DESTINATION,
+         "canvas_ref": {"type": "string", "pattern": "^[0-9a-f]{96}$"},
+         "expected_revision": {"type": "integer", "minimum": 1,
+                               "maximum": CANVAS_MAX_REVISION - 1},
+         "url": {"type": "string", "maxLength": 2048}},
     ),
     "gateway_status": ("Consulta si el gateway de nodos del perfil está activo.", {}),
     "gateway_config": (
@@ -50,7 +81,7 @@ _CONTRACTS = {
     ),
 }
 DEVICE_MODEL_TOOL_NAMES = frozenset(_CONTRACTS)
-DEVICE_FRESH_APPROVAL_TOOLS = frozenset({"node_notify"})
+DEVICE_FRESH_APPROVAL_TOOLS = frozenset({"node_notify", "canvas"})
 _UNAVAILABLE = (ClientIdentityError, HostProfileError, PrivateJsonError, StateError, ToolError)
 _ACTIVE = {"queued", "claimed", "dispatching"}
 
@@ -75,12 +106,24 @@ def _node_view(row):
 
 def _validate(name, data):
     try:
-        exact(data, *_CONTRACTS[name][1])
-        if name in {"node_describe", "node_notify"}:
+        if name == "canvas":
+            action = data.get("action") if type(data) is dict else None
+            if type(action) is not str or action not in _CANVAS_ACTION_FIELDS:
+                raise DeviceNodeError("canvas_action_invalid")
+            exact(data, *_CANVAS_REQUIRED, *_CANVAS_ACTION_FIELDS[action])
+            if action != "hide":
+                canvas_url(data["url"])
+            if action != "present":
+                hex_value(data["canvas_ref"], 96)
+                integer(data["expected_revision"], 1, CANVAS_MAX_REVISION - 1)
+        else:
+            exact(data, *_CONTRACTS[name][1])
+        if name in {"node_describe", "node_notify", "canvas"}:
             hex_value(data["node_id"], 64)
-        if name == "node_notify":
+        if name in {"node_notify", "canvas"}:
             identifier(data["node_session_id"])
             hex_value(data["target"], 64)
+        if name == "node_notify":
             label(data["title"], 80)
             label(data["body"], 500)
         if name == "gateway_config" and (
@@ -90,18 +133,26 @@ def _validate(name, data):
         raise ToolError("device_model_arguments_invalid") from None
 
 
-def _work_receipt(row):
-    delivered = row["status"] == "reported" and row["result"] == {"delivered": True}
+def _work_receipt(name, row, canvas_ref=None):
+    reported = row["status"] == "reported" and row["result"] is not None
+    if name == "node_notify":
+        reported = reported and row["result"] == {"delivered": True}
     uncertain = row["effect"] == "unknown" or (
-        row["effect"] == "reported_unverified" and not delivered
+        row["effect"] == "reported_unverified" and not reported
     )
-    output = json.dumps({
+    payload = {
         "work_id": row["work_id"], "node_id": row["node_id"],
         "node_session_id": row["session_id"], "status": row["status"],
-        "effect": row["effect"], "node_reported_delivery": delivered,
-    })
-    return ToolResult("node_notify", delivered, False, output=output,
-                      error=None if delivered else "node_notification_not_confirmed",
+        "effect": row["effect"],
+    }
+    if name == "node_notify":
+        payload["node_reported_delivery"] = reported
+    elif reported:
+        payload.update(canvas_ref=canvas_ref, revision=row["result"]["revision"],
+                       visible=row["result"]["visible"], url=row["result"]["url"])
+    error = "node_notification_not_confirmed" if name == "node_notify" else "canvas_not_confirmed"
+    return ToolResult(name, reported, False, output=json.dumps(payload),
+                      error=None if reported else error,
                       effect_status="unknown" if uncertain else "known")
 
 
@@ -131,7 +182,8 @@ class DeviceModelTools:
 
     def specs(self):
         return tuple(ToolSpec(name, description, {
-            "type": "object", "properties": properties, "required": list(properties),
+            "type": "object", "properties": properties,
+            "required": list(_CANVAS_REQUIRED if name == "canvas" else properties),
             "additionalProperties": False,
         }) for name, (description, properties) in _CONTRACTS.items())
 
@@ -152,8 +204,8 @@ class DeviceModelTools:
             service._native_guard(operation.run_id)
             if cancelled.is_set():
                 raise asyncio.CancelledError()
-            if name == "node_notify":
-                return await self._notify(operation, owner, arguments, data, cancelled)
+            if name in {"node_notify", "canvas"}:
+                return await self._dispatch_work(operation, owner, arguments, data, cancelled)
             if name == "gateway_status":
                 result = {"running": device.gateway.status()["running"], "transport": "tls"}
             elif name == "gateway_config":
@@ -168,13 +220,32 @@ class DeviceModelTools:
                 result = _node_view(device.store.owner_rpc(owner, "nodes.describe", params))
                 result["notification_targets"] = device.store.model_notification_targets(
                     owner, data["node_id"])
+                result["canvas_targets"] = device.store.model_targets(
+                    owner, data["node_id"], CANVAS_COMMANDS)
             return ToolResult(name, True, True, output=json.dumps(result))
         except DeviceNodeError as error:
             return ToolResult(name, False, False, error=error.code)
         except (StateError, ValueError):
             return ToolResult(name, False, False, error="device_model_unavailable")
 
-    async def _notify(self, operation, owner, arguments, data, cancelled):
+    def _canvas_work(self, operation, owner, data):
+        action = data["action"]
+        canvas_id = (operation.operation_id if action == "present" else data["canvas_ref"][:32])
+        device = self.service.device_management
+        scope = [owner, operation.session_id, data["node_id"], data["node_session_id"],
+                 data["target"], canvas_id]
+        signature = hmac.digest(device._canvas_key, json.dumps(scope).encode(), "sha256").hex()
+        reference = canvas_id + signature
+        if action != "present" and not hmac.compare_digest(data["canvas_ref"], reference):
+            raise DeviceNodeError("canvas_reference_changed")
+        payload = {key: data[key] for key in ("expected_revision", "url") if key in data}
+        return reference, {
+            **{key: data[key] for key in _DESTINATION},
+            "command": f"canvas.{action}",
+            "arguments": {"canvas_id": canvas_id, **payload},
+        }
+
+    async def _dispatch_work(self, operation, owner, arguments, data, cancelled):
         name = operation.tool_name
         service = self.service
         store = service.device_management.store
@@ -198,8 +269,15 @@ class DeviceModelTools:
         def peer_guard():
             authority_context.run(check_current)
 
-        row = store.submit_model_notification(
-            owner, operation_id=operation.operation_id, assert_current=peer_guard, **data)
+        reference = None
+        if name == "canvas":
+            reference, work = self._canvas_work(operation, owner, data)
+        else:
+            work = {**{key: data[key] for key in _DESTINATION},
+                    "command": "notification.show",
+                    "arguments": {key: data[key] for key in ("title", "body")}}
+        row = store.submit_model_work(
+            owner, operation_id=operation.operation_id, assert_current=peer_guard, **work)
         work_id = row["work_id"]
         error = None
         try:
@@ -216,13 +294,14 @@ class DeviceModelTools:
             error = failure
         finally:
             try:
-                row = store.close_model_notification(work_id)
+                row = store.close_model_work(work_id)
             except (DeviceNodeError, *_UNAVAILABLE):
                 row = dict(row, status="unknown", effect="unknown", result=None)
-        receipt = _work_receipt(row)
+        receipt = _work_receipt(name, row, reference)
         if isinstance(error, asyncio.CancelledError):
             cancelled_receipt = ToolResult(name, False, False, output=receipt.output,
-                                           error="node_notification_cancelled",
+                                           error=("canvas_cancelled" if name == "canvas"
+                                                  else "node_notification_cancelled"),
                                            effect_status=receipt.effect_status)
             raise ToolCancelled(cancelled_receipt) from None
         if error is not None and receipt.succeeded:

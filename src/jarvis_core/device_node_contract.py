@@ -7,14 +7,19 @@ import hashlib
 import json
 import math
 import re
+from urllib.parse import urlsplit
+
+from jarvis_core.web import parse_url
 
 MAX_ATTACHMENT_BYTES = 96 * 1024
 MAX_BODY_BYTES = 144 * 1024
 
+CANVAS_COMMANDS = frozenset({"canvas.present", "canvas.navigate", "canvas.hide"})
+CANVAS_MAX_REVISION = 2**31 - 1
 COMMANDS = frozenset({
     "camera.snapshot", "screen.snapshot", "location.current", "notification.show",
     "file.read", "file.write",
-})
+}) | CANVAS_COMMANDS
 BINARY_COMMANDS = frozenset({"camera.snapshot", "screen.snapshot", "file.read", "file.write"})
 _ID = re.compile(r"[a-zA-Z0-9_-]{1,80}\Z")
 _HEX = re.compile(r"[0-9a-f]+\Z")
@@ -109,6 +114,22 @@ def attachment(value):
     return len(_attachment_bytes(value))
 
 
+def canvas_url(value):
+    """Check the approved URL without fetching it or replacing its exact spelling."""
+    try:
+        if not isinstance(value, str) or not value.startswith("https://"):
+            raise ValueError
+        parse_url(value)
+        parts = urlsplit(value)
+        host = parts.hostname
+        if (":" in host or re.fullmatch(r"[0-9.]+", host)
+                or parts.netloc.lower() not in {host, f"{host}:443"}):
+            raise ValueError
+    except ValueError:
+        raise DeviceNodeError("node_canvas_url_invalid") from None
+    return value
+
+
 def command_arguments(command, value):
     if not isinstance(command, str) or command not in COMMANDS:
         raise DeviceNodeError("node_command_unsupported")
@@ -122,6 +143,18 @@ def command_arguments(command, value):
         exact(value, "selection_id", "data_base64", "sha256")
         identifier(value["selection_id"])
         attachment(value)
+    elif command in CANVAS_COMMANDS:
+        keys = {
+            "canvas.present": ("url",),
+            "canvas.navigate": ("url", "expected_revision"),
+            "canvas.hide": ("expected_revision",),
+        }[command]
+        exact(value, "canvas_id", *keys)
+        hex_value(value["canvas_id"], 32)
+        if "url" in keys:
+            canvas_url(value["url"])
+        if "expected_revision" in keys:
+            integer(value["expected_revision"], 1, CANVAS_MAX_REVISION - 1)
     else:
         key = {"camera.snapshot": "camera_id", "screen.snapshot": "surface_id",
                "file.read": "selection_id"}[command]
@@ -137,7 +170,16 @@ def _coordinate(value, minimum, maximum):
         raise DeviceNodeError("node_result_invalid")
 
 
-def command_result(command, value, write_meta):
+def canvas_result_digest(arguments):
+    return digest_json({
+        "canvas_id": arguments["canvas_id"],
+        "revision": arguments.get("expected_revision", 0) + 1,
+        "visible": "url" in arguments,
+        "url": arguments.get("url"),
+    })
+
+
+def command_result(command, value, write_meta, *, canvas_meta=None):
     if command in {"camera.snapshot", "screen.snapshot"}:
         exact(value, "data_base64", "sha256", "mime_type")
         data = _attachment_bytes(value)
@@ -162,6 +204,17 @@ def command_result(command, value, write_meta):
         _coordinate(value["latitude"], -90, 90)
         _coordinate(value["longitude"], -180, 180)
         _coordinate(value["accuracy_m"], 0, 100_000)
+    elif command in CANVAS_COMMANDS:
+        exact(value, "canvas_id", "revision", "visible", "url")
+        hex_value(value["canvas_id"], 32)
+        integer(value["revision"], 1, CANVAS_MAX_REVISION)
+        visible = command != "canvas.hide"
+        if value["visible"] is not visible or (not visible and value["url"] is not None):
+            raise DeviceNodeError("node_result_invalid")
+        if visible:
+            canvas_url(value["url"])
+        if digest_json(value) != canvas_meta:
+            raise DeviceNodeError("node_result_invalid")
     else:
         exact(value, "delivered")
         if value["delivered"] is not True:

@@ -198,6 +198,91 @@ final class BrowserAutomationTests: XCTestCase {
         await executor.reset()
     }
 
+    func testCanvasDisplaysReviewedPagesAndHidesOnlyTheCurrentRevision() async throws {
+        let fixture = try BrowserAutomationFixture()
+        let canvas = MacDeviceCanvas(testOrigins: [fixture.origin])
+        let id = String(repeating: "c", count: 32)
+        let first = fixture.origin + "/canvas-first"
+        let second = fixture.origin + "/canvas-second"
+        let present: [String: RPCValue] = ["canvas_id": .string(id), "url": .string(first)]
+        let navigate: [String: RPCValue] = ["canvas_id": .string(id), "expected_revision": .number(1), "url": .string(second)]
+        let hide: [String: RPCValue] = ["canvas_id": .string(id), "expected_revision": .number(2)]
+        do {
+            XCTAssertTrue(try canvas.review(.canvasPresent, arguments: present).contains(first))
+            var checks = 0
+            let shown = try await canvas.execute(.canvasPresent, arguments: present, operationID: canvasOperationID()) {
+                checks += 1
+            }
+            XCTAssertEqual(shown, ["canvas_id": .string(id), "revision": .number(1), "visible": .bool(true), "url": .string(first)])
+            XCTAssertEqual(checks, 2)
+            let window = try XCTUnwrap(NSApp.windows.first { $0.identifier?.rawValue == "jarvis.node.canvas." + id })
+            let webView = try XCTUnwrap(window.contentView as? WKWebView)
+            XCTAssertTrue(window.isVisible)
+            XCTAssertEqual(webView.url?.absoluteString, first)
+            XCTAssertFalse(webView.configuration.websiteDataStore.isPersistent)
+            XCTAssertFalse(webView.configuration.defaultWebpagePreferences.allowsContentJavaScript)
+
+            var wrong = navigate
+            wrong["canvas_id"] = .string(String(repeating: "d", count: 32))
+            XCTAssertThrowsError(try canvas.review(.canvasNavigate, arguments: wrong))
+            let navigated = try await canvas.execute(.canvasNavigate, arguments: navigate, operationID: canvasOperationID()) {
+                checks += 1
+            }
+            XCTAssertEqual(navigated, ["canvas_id": .string(id), "revision": .number(2), "visible": .bool(true), "url": .string(second)])
+            XCTAssertEqual(checks, 4)
+            XCTAssertTrue(window.isVisible)
+            XCTAssertEqual(webView.url?.absoluteString, second)
+            XCTAssertThrowsError(try canvas.review(.canvasNavigate, arguments: navigate))
+            let hidden = try await canvas.execute(.canvasHide, arguments: hide, operationID: canvasOperationID()) {
+                checks += 1
+            }
+            XCTAssertEqual(hidden, ["canvas_id": .string(id), "revision": .number(3), "visible": .bool(false), "url": .null])
+            XCTAssertEqual(checks, 5)
+            XCTAssertFalse(window.isVisible)
+            XCTAssertThrowsError(try canvas.review(.canvasHide, arguments: hide))
+            XCTAssertThrowsError(try canvas.review(.canvasPresent, arguments: present))
+            XCTAssertEqual(fixture.requests().filter { $0.hasPrefix("/canvas-") }, ["/canvas-first", "/canvas-second"])
+            await canvas.reset()
+            let stopped = await fixture.stop(); XCTAssertEqual(stopped, .stopped)
+        } catch { await canvas.reset(); _ = await fixture.stop(); throw error }
+    }
+
+    func testCanvasRevocationBeforeRequestAndBeforeDisplayCannotReuseAuthority() async throws {
+        let fixture = try BrowserAutomationFixture()
+        let canvas = MacDeviceCanvas(testOrigins: [fixture.origin], showWindows: false)
+        let id = String(repeating: "e", count: 32)
+        let present: [String: RPCValue] = ["canvas_id": .string(id), "url": .string(fixture.origin + "/canvas-first")]
+        do {
+            do {
+                _ = try await canvas.execute(.canvasPresent, arguments: present, operationID: canvasOperationID()) {
+                    throw RPCFailure.remote(-32045, "node_claim_expired")
+                }
+                XCTFail("An expired claim must not dispatch the request.")
+            } catch { XCTAssertEqual(error as? RPCFailure, .remote(-32045, "node_claim_expired")) }
+            XCTAssertFalse(fixture.requests().contains("/canvas-first"))
+
+            var checks = 0
+            do {
+                _ = try await canvas.execute(.canvasPresent, arguments: present, operationID: canvasOperationID()) {
+                    checks += 1
+                    if checks == 2 { canvas.close() }
+                }
+                XCTFail("Disconnect after loading must prevent presentation.")
+            } catch { XCTAssertEqual(error as? MacDeviceFailure, .deliveryUnconfirmed) }
+            XCTAssertEqual(checks, 2)
+            XCTAssertEqual(fixture.requests().filter { $0 == "/canvas-first" }.count, 1)
+            XCTAssertFalse(NSApp.windows.contains { $0.identifier?.rawValue == "jarvis.node.canvas." + id && $0.isVisible })
+            XCTAssertThrowsError(try canvas.review(.canvasPresent, arguments: present))
+            XCTAssertThrowsError(try canvas.review(.canvasHide, arguments: ["canvas_id": .string(id), "expected_revision": .number(1)]))
+            await canvas.reset()
+            let stopped = await fixture.stop(); XCTAssertEqual(stopped, .stopped)
+        } catch { await canvas.reset(); _ = await fixture.stop(); throw error }
+    }
+
+    private func canvasOperationID() -> String {
+        UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+    }
+
     func testCommittedLeaseIsRecheckedAfterObservationBeforeEffect() async throws {
         let fixture = try BrowserAutomationFixture()
         let executor = BrowserAutomationExecutor(testOrigins: [fixture.origin], showWindows: false)
@@ -595,6 +680,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
   if path.path=='/download':payload=b'DESCARGA JARVIS SINTETICA 42';kind='application/octet-stream'
   elif path.path=='/oversized':payload=b'x'*70000;kind='application/octet-stream'
   elif path.path=='/other':payload=b'<html><body>OTRA PAGINA</body></html>';kind='text/html'
+  elif path.path in ('/canvas-first','/canvas-second'):payload=b"<html><body>CANVAS JARVIS<script>fetch('/canvas-injection')</script></body></html>";kind='text/html'
   elif path.path=='/search':payload=('<html><body>BUSQUEDA '+urllib.parse.parse_qs(path.query).get('q',[''])[0]+'</body></html>').encode();kind='text/html'
   elif path.path in ('/forms','/forms-replace'):
    replace=b"const input=form.elements.fixture;const original=input.files[0];const substitute=new DataTransfer();substitute.items.add(new File([new Uint8Array(original.size)],original.name));input.files=substitute.files;document.querySelector('#marker').textContent='ARCHIVO SUSTITUIDO';return;" if path.path=='/forms-replace' else b''

@@ -213,9 +213,18 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   `6eaa2d6` ajustó el orden de admisión y la comparación Unicode. La prueba
   corregida acredita confirmación, mensaje diferente y revocación.
   [Diagnóstico anterior](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42643151242/job/129249463703)
-- **Punto de reanudación**. `canvas`, punto 4. Contrastar con REA cómo
-  mostrar, navegar y controlar un canvas remoto en un nodo. Delimitar el
-  primer recorrido verificable sobre los paneles y nodos de Jarvis.
+- **Punto activo**. `canvas`, punto 4 (A-52 y A-62). Añadir al protocolo
+  firmado de nodos las órdenes de mostrar, navegar y ocultar una ventana
+  WebKit aislada para una URL HTTPS pública.
+- **Referencia**. OpenClaw `1e3ff30`, selección estática REA OC-38E.
+  El flujo observado selecciona un nodo elegible y envía la orden de canvas.
+  La revisión de superficies vincula las respuestas al ciclo vigente.
+  La ejecución de OpenClaw y la prueba física en dos Macs quedan abiertas.
+- **Aceptación**. Un turno del dueño elige un nodo y una sesión admitidos.
+  Cada orden muestra el destino exacto y exige aprobación nueva. El nodo
+  muestra la página, cambia de revisión al navegar y cierra al ocultar.
+  Un chat ajeno, una revisión obsoleta, una revocación o una desconexión
+  impiden reutilizar la autorización. Un resultado incierto se conserva.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 

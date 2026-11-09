@@ -18,11 +18,13 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from jarvis_core.client_identity import ClientIdentityError, key_id, profile_binding
 from jarvis_core.device_node_contract import (
     BINARY_COMMANDS,
+    CANVAS_COMMANDS,
     COMMANDS,
     MAX_ATTACHMENT_BYTES,
     MAX_BODY_BYTES,
     DeviceNodeError,
     attachment,
+    canvas_result_digest,
     capabilities,
     command_arguments,
     command_result,
@@ -57,7 +59,9 @@ _TERMINAL = frozenset({"reported", "denied", "failed", "unknown", "expired",
                        "cancelled", "revoked"})
 _DISPATCH = frozenset({"invoke", "queue"})
 _PAIR = frozenset({"pair", "reject"})
-_MODEL_NOTIFY_SECONDS = 75
+_NOTIFICATION_COMMANDS = frozenset({"notification.show"})
+_MODEL_COMMANDS = CANVAS_COMMANDS | _NOTIFICATION_COMMANDS
+_MODEL_WORK_SECONDS = 75
 
 
 class DeviceNodeStore:
@@ -150,18 +154,21 @@ class DeviceNodeStore:
             hex_value(work_id, 32)
             model_work = (("model_guard_required",) if isinstance(row, dict)
                           and "model_guard_required" in row else ())
+            canvas = (("canvas_meta",) if isinstance(row, dict)
+                      and isinstance(row.get("command"), str)
+                      and row["command"] in CANVAS_COMMANDS else ())
             exact(row, "node_id", "owner_id", "request_id", "request_digest", "session_id",
                   "session_digest", "command", "arguments", "write_meta", "created_at",
                   "expires_at", "status", "percent", "result", "claim_hash", "server_id",
                   "settled_at", "authorized", "receipt_digest", "invoke_presence",
-                  "claim_presence", "claim_ingress", *model_work)
+                  "claim_presence", "claim_ingress", *model_work, *canvas)
             if (hex_value(row["node_id"], 64) not in value["nodes"]
                     or not isinstance(row["command"], str) or row["command"] not in COMMANDS
                     or not isinstance(row["status"], str)
                     or row["status"] not in _ACTIVE | _TERMINAL
                     or type(row["authorized"]) is not bool
                     or (model_work and (row["model_guard_required"] is not True
-                                        or row["command"] != "notification.show"
+                                        or row["command"] not in _MODEL_COMMANDS
                                         or row["invoke_presence"] is None))):
                 raise DeviceNodeError("node_registry_invalid")
             hex_value(row["owner_id"], 64)
@@ -182,12 +189,16 @@ class DeviceNodeStore:
                 integer(row["write_meta"]["bytes"], 1, MAX_ATTACHMENT_BYTES)
             elif row["write_meta"] is not None:
                 raise DeviceNodeError("node_registry_invalid")
+            if canvas:
+                hex_value(row["canvas_meta"], 64)
             if row["status"] == "queued":
                 args = command_arguments(row["command"], row["arguments"])
                 if row["command"] == "file.write" and (
                     args["sha256"] != row["write_meta"]["sha256"]
                     or attachment(args) != row["write_meta"]["bytes"]
                 ):
+                    raise DeviceNodeError("node_registry_invalid")
+                if canvas and row["canvas_meta"] != canvas_result_digest(args):
                     raise DeviceNodeError("node_registry_invalid")
             elif row["arguments"] is not None:
                 raise DeviceNodeError("node_registry_invalid")
@@ -202,7 +213,8 @@ class DeviceNodeStore:
                   or row["status"] in {"claimed", "dispatching"}):
                 raise DeviceNodeError("node_registry_invalid")
             if row["status"] == "reported" and row["result"] is not None:
-                command_result(row["command"], row["result"], row["write_meta"])
+                command_result(row["command"], row["result"], row["write_meta"],
+                               canvas_meta=row.get("canvas_meta"))
             elif row["result"] is not None:
                 raise DeviceNodeError("node_registry_invalid")
             if row["status"] in _TERMINAL:
@@ -337,44 +349,58 @@ class DeviceNodeStore:
             state, now = self._snapshot()
             return self._owner_query(state, now, owner_id, method, params)
 
-    def _model_destination(self, node_id, presence, hosted):
-        return digest_json([self.binding, self.server_id, node_id,
-                            presence["connection_id"], hosted])
+    def _model_destination(self, node_id, presence, hosted, commands):
+        target = [self.binding, self.server_id, node_id, presence["connection_id"], hosted]
+        if commands == CANVAS_COMMANDS:
+            target.append("canvas")
+        return digest_json(target)
 
-    def model_notification_targets(self, owner_id, node_id):
+    def model_targets(self, owner_id, node_id, commands):
         """Return opaque live destination references, without node session labels."""
         self._owner(owner_id)
         hex_value(node_id, 64)
+        commands = frozenset(commands)
+        if commands not in (CANVAS_COMMANDS, _NOTIFICATION_COMMANDS):
+            raise DeviceNodeError("node_command_unsupported")
         with self._lock:
             state, _ = self._snapshot()
             node = self._node(state, node_id)
             presence = self._online(node_id)
-            if presence is None or "notification.show" not in presence["capabilities"]:
+            if (presence is None or not commands <= set(node["capabilities"])
+                    or not commands <= set(presence["capabilities"])):
                 return []
             return [
                 {"node_session_id": row["id"],
-                 "target": self._model_destination(node_id, presence, row)}
+                 "target": self._model_destination(node_id, presence, row, commands)}
                 for row in presence["sessions"]
                 if row == self._session(node["sessions"], row["id"])
             ]
 
-    def submit_model_notification(self, owner_id, *, node_id, node_session_id, target,
-                                  operation_id, title, body, assert_current):
+    def model_notification_targets(self, owner_id, node_id):
+        return self.model_targets(owner_id, node_id, _NOTIFICATION_COMMANDS)
+
+    def submit_model_work(self, owner_id, *, node_id, node_session_id, target,
+                          operation_id, command, arguments, assert_current):
         """Publish only work backed by a live one-shot tool approval."""
+        if not isinstance(command, str) or command not in _MODEL_COMMANDS:
+            raise DeviceNodeError("node_command_unsupported")
+        commands = CANVAS_COMMANDS if command in CANVAS_COMMANDS else _NOTIFICATION_COMMANDS
         args = self._action_args("invoke", {
-            "node_id": node_id, "session_id": node_session_id, "command": "notification.show",
-            "arguments": {"title": title, "body": body}, "request_id": hex_value(operation_id, 32),
-            "ttl_seconds": _MODEL_NOTIFY_SECONDS,
+            "node_id": node_id, "session_id": node_session_id, "command": command,
+            "arguments": arguments, "request_id": hex_value(operation_id, 32),
+            "ttl_seconds": _MODEL_WORK_SECONDS,
         })
         hex_value(target, 64)
 
         def check_destination():
             assert_current()
             self._owner(owner_id)
-            presence = self._require_available(node_id, command="notification.show")
+            presence = self._require_available(node_id, command=command)
+            if not commands <= set(presence["capabilities"]):
+                raise DeviceNodeError("node_capability_unavailable")
             hosted = self._session(presence["sessions"], node_session_id)
             if hosted is None or not hmac.compare_digest(
-                self._model_destination(node_id, presence, hosted), target
+                self._model_destination(node_id, presence, hosted, commands), target
             ):
                 raise DeviceNodeError("node_model_target_changed")
 
@@ -393,7 +419,15 @@ class DeviceNodeStore:
             self._model_work_guards[receipt["work_id"]] = check_destination
             return receipt
 
-    def close_model_notification(self, work_id):
+    def submit_model_notification(self, owner_id, *, node_id, node_session_id, target,
+                                  operation_id, title, body, assert_current):
+        return self.submit_model_work(
+            owner_id, node_id=node_id, node_session_id=node_session_id, target=target,
+            operation_id=operation_id, command="notification.show",
+            arguments={"title": title, "body": body}, assert_current=assert_current,
+        )
+
+    def close_model_work(self, work_id):
         """Withdraw the live tool guard, settling only its own pending work."""
         with self._lock:
             if self._model_work_guards.pop(work_id, None) is None:
@@ -409,6 +443,9 @@ class DeviceNodeStore:
                 return self._work_view(work_id, row)
 
             return self._transaction(settle)
+
+    def close_model_notification(self, work_id):
+        return self.close_model_work(work_id)
 
     def _model_guard(self, work_id, row):
         if row.get("model_guard_required"):
@@ -454,11 +491,14 @@ class DeviceNodeStore:
         if action in _DISPATCH:
             exact(args, "node_id", "session_id", "command", "arguments", "request_id",
                   "ttl_seconds")
+            arguments = command_arguments(args["command"], args["arguments"])
+            if action == "queue" and args["command"] in CANVAS_COMMANDS:
+                raise DeviceNodeError("node_canvas_requires_online_invoke")
             return {
                 "node_id": hex_value(args["node_id"], 64),
                 "session_id": identifier(args["session_id"]),
                 "command": args["command"],
-                "arguments": command_arguments(args["command"], args["arguments"]),
+                "arguments": arguments,
                 "request_id": identifier(args["request_id"]),
                 "ttl_seconds": integer(args["ttl_seconds"], 1, 600),
             }
@@ -496,9 +536,19 @@ class DeviceNodeStore:
         if action in _PAIR:
             node_id = args["node_id"]
             pending = self._pairings.get(node_id)
-            if pending is None or node_id in state["nodes"]:
+            if pending is None:
                 raise DeviceNodeError("node_pairing_unavailable")
-            return self._pair_view(node_id, pending) | {"pairing_id": pending["pairing_id"]}
+            current = state["nodes"].get(node_id)
+            previous = pending.get("previous_capabilities")
+            if previous is None:
+                if current is not None:
+                    raise DeviceNodeError("node_pairing_unavailable")
+            elif current is None or current["revoked"] or current["capabilities"] != previous:
+                raise DeviceNodeError("node_pairing_unavailable")
+            details = self._pair_view(node_id, pending) | {"pairing_id": pending["pairing_id"]}
+            if previous is not None:
+                details["previous_capabilities"] = list(previous)
+            return details
         if action == "cancel":
             row = state["work"].get(args["work_id"])
             if row is None or row["owner_id"] != owner_id or row["status"] not in _ACTIVE:
@@ -556,6 +606,7 @@ class DeviceNodeStore:
             self._pairings.pop(args["node_id"], None)
         if action == "revoke":
             self._presence.pop(args["node_id"], None)
+            self._pairings.pop(args["node_id"], None)
         return {"approved": True, **result}
 
     def _apply(self, state, now, owner_id, action, args):
@@ -567,12 +618,15 @@ class DeviceNodeStore:
 
         node_id = args["node_id"]
         if action == "pair":
-            if len(state["nodes"]) >= _NODE_LIMIT:
-                raise DeviceNodeError("node_registry_full")
             pending = self._pairings[node_id]
-            state["nodes"][node_id] = {
-                key: pending[key] for key in ("public_key", "label", "platform", "capabilities")
-            } | {"sessions": [], "revoked": False}
+            if "previous_capabilities" in pending:
+                state["nodes"][node_id]["capabilities"] = list(pending["capabilities"])
+            else:
+                if len(state["nodes"]) >= _NODE_LIMIT:
+                    raise DeviceNodeError("node_registry_full")
+                state["nodes"][node_id] = {
+                    key: pending[key] for key in ("public_key", "label", "platform", "capabilities")
+                } | {"sessions": [], "revoked": False}
             return {"node_id": node_id, "status": "paired"}
         if action == "reject":
             return {"node_id": node_id, "status": "rejected"}
@@ -620,6 +674,8 @@ class DeviceNodeStore:
                                 if action == "invoke" else None),
             "claim_presence": None, "claim_ingress": None,
         }
+        if row["command"] in CANVAS_COMMANDS:
+            row["canvas_meta"] = canvas_result_digest(row["arguments"])
         state["work"][work_id] = row
         return self._work_view(work_id, row)
 
@@ -673,6 +729,9 @@ class DeviceNodeStore:
             if body["method"] == "sessions":
                 self._require_available(node_id, ingress=ingress)["sessions"] = result["sessions"]
                 return {"sessions": [dict(row) for row in result["sessions"]]}
+            if body["method"] == "check":
+                self._authorize_dispatch(publication["work_id"], publication["row"],
+                                         node_id, ingress)
             return result
 
     def _challenge(self, params, ingress):
@@ -726,7 +785,7 @@ class DeviceNodeStore:
             return {"sessions": node["sessions"]}
         if method == "poll":
             return self._poll(state, now, node_id, params, ingress)
-        if method in ("authorize", "progress", "finish"):
+        if method in ("authorize", "check", "progress", "finish"):
             return self._work_response(state, now, node_id, method, params, publication, ingress)
         raise DeviceNodeError("node_method_unsupported")
 
@@ -738,11 +797,25 @@ class DeviceNodeStore:
         if proposal["platform"] != "macos":
             raise DeviceNodeError("node_platform_unsupported")
         if node_id in state["nodes"]:
-            self._node(state, node_id)
-            return {"node_id": node_id, "status": "paired", "expires_at": None}
+            current = self._node(state, node_id)
+            approved = set(current["capabilities"])
+            additions = (set(proposal["capabilities"]) & CANVAS_COMMANDS) - approved
+            if additions:
+                self._pending_pair(node_id, now, {
+                    "public_key": current["public_key"], "label": current["label"],
+                    "platform": current["platform"], "capabilities": sorted(approved | additions),
+                    "previous_capabilities": current["capabilities"],
+                })
+            return {"node_id": node_id, "status": "paired", "expires_at": None,
+                    "capabilities": sorted(approved), "upgrade_pending": node_id in self._pairings}
+        pending = self._pending_pair(node_id, now, proposal)
+        return {"node_id": node_id, "status": "pending", "expires_at": pending["expires_at"],
+                "capabilities": list(pending["capabilities"]), "upgrade_pending": False}
+
+    def _pending_pair(self, node_id, now, proposal):
         pending = self._pairings.get(node_id)
         if pending:
-            if any(pending[key] != value for key, value in proposal.items()):
+            if any(pending.get(key) != value for key, value in proposal.items()):
                 raise DeviceNodeError("node_pairing_changed")
         else:
             if len(self._pairings) >= _PENDING_LIMIT:
@@ -751,7 +824,7 @@ class DeviceNodeStore:
                                   "expires_at": now + _PAIR_SECONDS,
                                   "deadline": self.monotonic_clock() + _PAIR_SECONDS}
             self._pairings[node_id] = pending
-        return {"node_id": node_id, "status": "pending", "expires_at": pending["expires_at"]}
+        return pending
 
     def _announce_presence(self, node_id, node, now, params, ingress):
         exact(params, "capabilities", "status")
@@ -827,7 +900,7 @@ class DeviceNodeStore:
         self._model_guard(work_id, row)
 
     def _work_response(self, state, now, node_id, method, params, publication, ingress):
-        extra = {"authorize": (), "progress": ("percent",),
+        extra = {"authorize": (), "check": (), "progress": ("percent",),
                  "finish": ("status", "result")}[method]
         exact(params, "work_id", "claim", *extra)
         work_id = hex_value(params["work_id"], 32)
@@ -846,6 +919,12 @@ class DeviceNodeStore:
             publication["work_id"] = work_id
             row.update(status="dispatching", authorized=True)
             return {"authorized": True, "expires_at": row["expires_at"]}
+        if method == "check":
+            if row["status"] != "dispatching" or row["command"] not in CANVAS_COMMANDS:
+                raise DeviceNodeError("node_claim_invalid")
+            publication["row"] = row
+            publication["work_id"] = work_id
+            return {"checked": True, "expires_at": row["expires_at"]}
         if method == "progress":
             percent = integer(params["percent"], 1, 99)
             if row["status"] != "dispatching" or percent < row["percent"]:
@@ -864,7 +943,8 @@ class DeviceNodeStore:
             raise DeviceNodeError("node_result_invalid")
         result = None
         if status == "reported":
-            result = command_result(row["command"], params["result"], row["write_meta"])
+            result = command_result(row["command"], params["result"], row["write_meta"],
+                                    canvas_meta=row.get("canvas_meta"))
         else:
             exact(params["result"])
         receipt_digest = digest_json([status, result])

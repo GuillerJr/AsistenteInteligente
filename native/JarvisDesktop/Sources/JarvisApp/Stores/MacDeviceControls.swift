@@ -13,7 +13,10 @@ import Observation
     private let client: LocalRPCClient
     @ObservationIgnored let surfaces = MacDeviceSurfaces()
     @ObservationIgnored let sensors = MacDeviceSensors()
+    @ObservationIgnored private let canvas = MacDeviceCanvas()
     private var peer: MacDeviceNodeClient?
+    private static let legacyCommands: [MacDeviceCommand] = [.screen, .camera, .location, .notification, .read, .write]
+    private var capabilities: [MacDeviceCommand] = []
     @ObservationIgnored private var viewers = 0
     @ObservationIgnored private var polling: Task<Void, Never>?
     @ObservationIgnored private var decision: Task<Void, Never>?
@@ -40,6 +43,7 @@ import Observation
     private(set) var remote = false
     private(set) var available = false
     private(set) var busy = false
+    private(set) var canvasUpgradePending = false
 
     init(statePath: String, runtime: ProfileRuntimeGuard) {
         self.runtime = runtime
@@ -62,6 +66,7 @@ import Observation
         case .notification: return !notificationTitle.isEmpty && !notificationBody.isEmpty
         case .read: return fileRead != nil
         case .write: return fileWrite != nil && writePayload != nil
+        case .canvasPresent, .canvasNavigate, .canvasHide: return false
         }
     }
 
@@ -144,16 +149,28 @@ import Observation
             }
             let node = MacDeviceNodeClient(identity: try RPCClientIdentity.forMacNode(statePath),
                 request: request)
-            let response = try await node.call("pair", ["label": .string("Mac de Jarvis"),
-                "platform": .string("macos"), "capabilities": Self.capabilities])
-            guard generation == operationGeneration, runtime.isActive, response["node_id"].string == node.nodeID,
-                  let state = response["status"].string, ["pending", "paired"].contains(state)
-            else { throw RPCFailure.invalidResponse }
-            peer = node; nodeID = node.nodeID; paired = state == "paired"; remote = remoteLink
+            let link = try await Self.pair(node)
+            guard generation == operationGeneration, runtime.isActive else { return }
+            peer = node; nodeID = node.nodeID; paired = link.paired; remote = remoteLink
+            capabilities = link.capabilities; canvasUpgradePending = link.upgradePending
             if paired { beginPolling() }
             if paired { status = remoteLink ? "Nodo conectado al servidor remoto." : "Nodo local conectado." }
             else { status = remoteLink ? "Espera la aprobación en el servidor remoto." : "Revisa la solicitud de vínculo." }
-        } catch { status = Self.message(error) }
+        } catch { if generation == operationGeneration { status = Self.message(error) } }
+    }
+
+    func refreshCanvasCapabilities() async {
+        guard let node = peer, running, paired, canvasUpgradePending, !busy, pending == nil else { return }
+        let generation = operationGeneration
+        busy = true
+        defer { busy = false }
+        do {
+            let link = try await Self.pair(node)
+            guard generation == operationGeneration, runtime.isActive else { return }
+            guard link.paired else { throw RPCFailure.invalidResponse }
+            capabilities = link.capabilities; canvasUpgradePending = link.upgradePending
+            status = canvasUpgradePending ? "La ampliación del vínculo sigue pendiente." : "Capacidades del nodo actualizadas."
+        } catch { if generation == operationGeneration { status = Self.message(error) } }
     }
 
     func authorizePairing() async {
@@ -163,8 +180,8 @@ import Observation
         defer { busy = false }
         do {
             let response = try await ownerDecision("pair", args: ["node_id": .string(node.nodeID)],
-                detail: "Vincular el Mac \(node.nodeID). Sus capacidades quedan limitadas a las que se muestran aquí. Cada uso requiere una autorización local.",
-                generation: generation)
+                detail: "Vincular el Mac \(node.nodeID).\n\nCapacidades: \(capabilities.map(\.title).joined(separator: ", ")).\nCada uso requiere una autorización local.",
+                generation: generation, expectedPairing: Self.encodeCapabilities(capabilities))
             guard response["approved"].bool == true, response["node_id"].string == node.nodeID,
                   response["status"].string == "paired", generation == operationGeneration
             else { return }
@@ -192,6 +209,8 @@ import Observation
         polling?.cancel(); polling = nil
         decision?.cancel()
         operationGeneration = UUID(); running = false; paired = false; remote = false; available = false; peer = nil
+        capabilities = []; canvasUpgradePending = false
+        canvas.close()
         nodeID = nil; pending = nil; preview = nil
         fileRead = nil; fileWrite = nil; writePayload = nil
         loadDisplays()
@@ -232,7 +251,7 @@ import Observation
         guard let node = peer, running else { return }
         let generation = operationGeneration
         do {
-            let presence = try await node.call("presence", ["capabilities": Self.capabilities, "status": .string("ready")])
+            let presence = try await node.call("presence", ["capabilities": Self.encodeCapabilities(capabilities), "status": .string("ready")])
             guard generation == operationGeneration, runtime.isActive else { return }
             guard presence["presence"].string == "online" else { throw RPCFailure.invalidResponse }
             let sessions: RPCValue = .array([.object([
@@ -252,12 +271,14 @@ import Observation
                     guard generation == operationGeneration, let work = rows["work"].array, work.count <= 1
                     else { throw RPCFailure.invalidResponse }
                     if let item = work.first {
-                        pending = try MacDeviceNodeWork(item, nodeID: node.nodeID, session: Self.hostedID)
+                        let work = try MacDeviceNodeWork(item, nodeID: node.nodeID, session: Self.hostedID)
+                        guard capabilities.contains(work.command) else { throw RPCFailure.invalidResponse }
+                        pending = work
                     }
                 }
                 try await Task.sleep(for: .seconds(2))
                 if ContinuousClock.now >= nextHeartbeat {
-                    _ = try await node.call("presence", ["capabilities": Self.capabilities, "status": .string("ready")])
+                    _ = try await node.call("presence", ["capabilities": Self.encodeCapabilities(capabilities), "status": .string("ready")])
                     nextHeartbeat = ContinuousClock.now.advanced(by: .seconds(8))
                 }
             }
@@ -315,7 +336,7 @@ import Observation
             var disposition = "denied"
             var result: [String: RPCValue] = [:]
             var localSummary = "Operación rechazada en el Mac."
-            if approve, let effect = try? prepare(work) {
+            if approve, let effect = try? prepare(work, node: node, generation: generation) {
                 let authorized = try await node.call("authorize", work.claimArguments)
                 guard authorized["authorized"].bool == true,
                       authorized["expires_at"].integer.map({ Date(timeIntervalSince1970: TimeInterval($0)) > Date() }) == true,
@@ -338,6 +359,7 @@ import Observation
             arguments["status"] = .string(disposition)
             arguments["result"] = .object(result)
             let reply = try await node.call("finish", arguments)
+            guard generation == operationGeneration, runtime.isActive else { return }
             guard reply["accepted"].bool == true, reply["status"].string == disposition else {
                 throw RPCFailure.invalidResponse
             }
@@ -379,16 +401,61 @@ import Observation
         }
     }
 
-    private static var capabilities: RPCValue { .array(MacDeviceCommand.allCases.map { .string($0.rawValue) }) }
+    private static func encodeCapabilities(_ commands: [MacDeviceCommand]) -> RPCValue {
+        .array(commands.map(\.rawValue).sorted().map(RPCValue.string))
+    }
+
+    static func pair(_ node: MacDeviceNodeClient) async throws ->
+        (paired: Bool, capabilities: [MacDeviceCommand], upgradePending: Bool) {
+        func offer(_ commands: [MacDeviceCommand]) async throws -> RPCValue {
+            try await node.call("pair", ["label": .string("Mac de Jarvis"), "platform": .string("macos"),
+                "capabilities": encodeCapabilities(commands)])
+        }
+        let response: RPCValue
+        let offered: [MacDeviceCommand]
+        do {
+            response = try await offer(MacDeviceCommand.allCases)
+            offered = MacDeviceCommand.allCases
+        } catch RPCFailure.remote(-32045, "node_capabilities_invalid") {
+            // Legacy servers reject the capability list before recording a pairing.
+            response = try await offer(legacyCommands)
+            offered = legacyCommands
+        }
+        guard response["node_id"].string == node.nodeID,
+              let status = response["status"].string, ["pending", "paired"].contains(status)
+        else { throw RPCFailure.invalidResponse }
+        let (commands, upgradePending) = try negotiatedCapabilities(response, offered: offered)
+        return (status == "paired", commands, upgradePending)
+    }
+
+    private static func negotiatedCapabilities(_ response: RPCValue, offered: [MacDeviceCommand]) throws ->
+        ([MacDeviceCommand], Bool) {
+        guard let body = response.object else { throw RPCFailure.invalidResponse }
+        if body["capabilities"] == nil, body["upgrade_pending"] == nil { return (legacyCommands, false) }
+        guard let names = body["capabilities"]?.array, names.count <= offered.count,
+              let upgradePending = body["upgrade_pending"]?.bool,
+              !upgradePending || response["status"].string == "paired"
+        else { throw RPCFailure.invalidResponse }
+        let commands = try names.map { name in
+            guard let raw = name.string, let command = MacDeviceCommand(rawValue: raw), offered.contains(command)
+            else { throw RPCFailure.invalidResponse }
+            return command
+        }
+        guard Set(commands).count == commands.count else { throw RPCFailure.invalidResponse }
+        return (commands, upgradePending)
+    }
 
     private func ownerDecision(_ action: String, args: [String: RPCValue], detail: String,
-                               generation: UUID) async throws -> RPCValue {
+                               generation: UUID, expectedPairing: RPCValue? = nil) async throws -> RPCValue {
         let review = try await client.call("nodes.review", params: ["action": .string(action), "arguments": .object(args)])
         guard review["action"].string == action, review["arguments"] == .object(args),
               let reviewID = review["review_id"].string, ManagementValidation.identifier(reviewID),
               let digest = review["review_digest"].string, ManagementValidation.hash(digest),
               let expiry = review["expires_at"].integer
         else { throw RPCFailure.invalidResponse }
+        if let expectedPairing, review["details"]["capabilities"] != expectedPairing {
+            throw RPCFailure.invalidResponse
+        }
         let accepted = OwnerManagementReview.confirm(title: "Revisar operación del nodo",
             action: "Autorizar esta operación", detail: detail, isCurrent: {
                 self.runtime.isActive && self.operationGeneration == generation
@@ -410,6 +477,7 @@ import Observation
         case .write:
             guard let writePayload, let fileWrite else { throw MacDeviceFailure.unavailable }
             args = try MacDeviceCommand.binaryResult(writePayload).merging(["selection_id": .string(fileWrite.id)]) { first, _ in first }
+        case .canvasPresent, .canvasNavigate, .canvasHide: throw MacDeviceFailure.unavailable
         }
         try command.validate(args)
         return args
@@ -435,10 +503,13 @@ import Observation
         case .write:
             guard let fileWrite, fileWrite.id == args["selection_id"]?.string else { throw MacDeviceFailure.targetChanged }
             return "Crear «\(fileWrite.name)» con \(try MacDeviceCommand.transfer(args).count) bytes. Huella SHA-256 \(args["sha256"]?.string ?? "")."
+        case .canvasPresent, .canvasNavigate, .canvasHide:
+            return try canvas.review(command, arguments: args)
         }
     }
 
-    private func prepare(_ work: MacDeviceNodeWork) throws -> @MainActor () async throws -> [String: RPCValue] {
+    private func prepare(_ work: MacDeviceNodeWork, node: MacDeviceNodeClient, generation: UUID) throws ->
+        @MainActor () async throws -> [String: RPCValue] {
         _ = try details(work.command, work.arguments)
         let args = work.arguments
         return { [self] in
@@ -468,6 +539,19 @@ import Observation
                 let bytes = try MacDeviceCommand.transfer(args)
                 try fileWrite.create(bytes, sha256: digest)
                 return ["sha256": .string(digest), "bytes": .number(Double(bytes.count))]
+            case .canvasPresent, .canvasNavigate, .canvasHide:
+                return try await canvas.execute(work.command, arguments: args, operationID: work.id) { [self] in
+                    try Task.checkCancellation()
+                    guard generation == operationGeneration, runtime.isActive, pending == work, work.expires > Date()
+                    else { throw CancellationError() }
+                    let reply = try await node.call("check", work.claimArguments)
+                    try Task.checkCancellation()
+                    guard generation == operationGeneration, runtime.isActive, pending == work, work.expires > Date()
+                    else { throw CancellationError() }
+                    guard reply["checked"].bool == true,
+                          reply["expires_at"].integer.map({ TimeInterval($0) }) == work.expires.timeIntervalSince1970
+                    else { throw RPCFailure.invalidResponse }
+                }
             }
         }
     }
@@ -482,6 +566,9 @@ import Observation
         case .write: return "Archivo creado. SHA-256 \(result["sha256"]?.string ?? "")."
         case .read: return "Archivo enviado. SHA-256 \(result["sha256"]?.string ?? "")."
         case .screen, .camera: return "Imagen recibida por el servicio."
+        case .canvasPresent, .canvasNavigate:
+            return "Canvas visible. Revisión \(result["revision"]?.integer ?? 0)."
+        case .canvasHide: return "Canvas cerrado."
         }
     }
 }

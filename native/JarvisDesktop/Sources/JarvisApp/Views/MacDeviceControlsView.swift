@@ -115,7 +115,7 @@ import SwiftUI
         @Bindable var model = controls
         return VStack(alignment: .leading, spacing: 8) {
             Label("Dispositivo Mac", systemImage: "desktopcomputer").font(.subheadline.bold())
-            Text("Vincula este Mac a Jarvis para usar cámara, pantalla, ubicación, avisos y archivos. Cada solicitud se revisa aquí antes de actuar.")
+            Text("Vincula este Mac a Jarvis para usar cámara, pantalla, ubicación, avisos, archivos y canvas. Cada solicitud se revisa aquí antes de actuar.")
                 .font(.caption).foregroundStyle(.secondary)
             if !controls.running {
                 Toggle("Vincular a otro servidor Jarvis", isOn: $remoteLink)
@@ -151,6 +151,12 @@ import SwiftUI
                             .disabled(controls.busy)
                     }
                 }
+                if controls.canvasUpgradePending {
+                    Text("Revisa la ampliación para canvas en «Administrar dispositivos» del servidor Jarvis.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Button("Comprobar capacidades") { Task { await controls.refreshCanvasCapabilities() } }
+                        .disabled(changingSelection)
+                }
                 if let work = controls.pending {
                     pendingReview(work)
                 } else {
@@ -164,7 +170,7 @@ import SwiftUI
         @Bindable var model = controls
         return VStack(alignment: .leading, spacing: 8) {
             Picker("Operación", selection: $model.command) {
-                ForEach(MacDeviceCommand.allCases) { Text($0.title).tag($0) }
+                ForEach(MacDeviceCommand.allCases.filter { !$0.isCanvas }) { Text($0.title).tag($0) }
             }
             switch controls.command {
             case .screen:
@@ -199,6 +205,8 @@ import SwiftUI
                     Button("Elegir contenido de prueba…") { selectFile(mode: .read, payload: true) }
                     if let bytes = controls.writePayloadSize { Text("\(bytes) bytes seleccionados").font(.caption) }
                 }
+            case .canvasPresent, .canvasNavigate, .canvasHide:
+                EmptyView()
             }
             if controls.remote {
                 Text("El dueño del servidor remoto envía las operaciones a la sesión Mesa de dispositivos.")

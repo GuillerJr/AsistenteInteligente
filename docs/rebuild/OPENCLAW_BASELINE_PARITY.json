@@ -1973,6 +1973,10 @@
         {
           "progress_id": "P-REMOTE-NODES",
           "scope": "Adaptadores Mac de cámara, pantalla, ubicación, avisos y archivos limitados. Las pruebas sintéticas no acreditan TCC ni efectos del dispositivo."
+        },
+        {
+          "progress_id": "P-REMOTE-NODES",
+          "scope": "Canvas remoto OC-38E. Órdenes firmadas de presentación, navegación y cierre con aprobación de chat y nodo. La comprobación en dos Macs físicos permanece abierta."
         }
       ],
       "acceptance": {
@@ -2321,6 +2325,10 @@
         {
           "progress_id": "P-MCP-EXTENSIONS",
           "scope": "El incremento elegido MCP/extensiones está cualificado con CI remota y recorridos nativos trazables; Ver PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json. Mantiene implementación parcial y cierre amplio pendiente."
+        },
+        {
+          "progress_id": "P-REMOTE-NODES",
+          "scope": "Ventana WebKit aislada para canvas HTTPS público, con control por revisión desde el dueño. La cualificación de la familia amplia sigue abierta."
         }
       ],
       "acceptance": {
@@ -16157,8 +16165,8 @@
       "reference_core_ids": 67,
       "reference_runtime_ids": 7,
       "row_status_counts": {
-        "Disponible": 44,
-        "Parcial": 22,
+        "Disponible": 45,
+        "Parcial": 21,
         "Decisión": 7,
         "Aplazada": 1
       },

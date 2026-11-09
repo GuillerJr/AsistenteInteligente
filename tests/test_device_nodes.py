@@ -6,8 +6,10 @@ import pytest
 
 from jarvis_core.client_identity import ClientIdentity, ClientIdentityError
 from jarvis_core.device_node_contract import (
+    CANVAS_COMMANDS,
     COMMANDS,
     MAX_ATTACHMENT_BYTES,
+    canvas_url,
     signing_bytes,
 )
 from jarvis_core.device_nodes import DeviceNodeError, DeviceNodeStore
@@ -173,6 +175,159 @@ def test_pair_review_requires_exact_current_owner_decision(app):
     ]
     with pytest.raises(DeviceNodeError, match="node_capability_not_approved"):
         app.online()
+
+
+def test_existing_pair_retains_live_work_until_explicit_canvas_upgrade(app):
+    old = {"notification.show"}
+    node_id = app.node.client_id
+    app.admit(commands=old)
+    app.online(commands=old)
+    assert app.proposal(commands=COMMANDS) == {
+        "node_id": node_id, "status": "paired", "expires_at": None,
+        "capabilities": sorted(old), "upgrade_pending": True,
+    }
+    pending = app.control("pairings")["pairings"]
+    assert len(pending) == 1
+    assert pending[0]["capabilities"] == sorted(old | CANVAS_COMMANDS)
+    assert app.store.model_targets(app.owner, node_id, CANVAS_COMMANDS) == []
+    with pytest.raises(DeviceNodeError, match="node_capability_not_approved"):
+        app.online()
+    notice = app.commit("invoke", app.work_args())
+    assert app.poll()[0]["work_id"] == notice["work_id"]
+
+    app.commit("reject", {"node_id": node_id})
+    assert app.control("pairings") == {"pairings": []}
+    assert app.control("describe", {"node_id": node_id})["capabilities"] == sorted(old)
+    assert app.proposal(commands=COMMANDS)["upgrade_pending"] is True
+    review = app.review("pair", {"node_id": node_id})
+    assert review["details"]["previous_capabilities"] == sorted(old)
+    assert app.decide(review)["status"] == "paired"
+    assert app.proposal(commands=COMMANDS)["upgrade_pending"] is False
+    assert app.store.model_targets(app.owner, node_id, CANVAS_COMMANDS) == []
+    app.online(commands=old | CANVAS_COMMANDS)
+    [target] = app.store.model_targets(app.owner, node_id, CANVAS_COMMANDS)
+    assert target["node_session_id"] == "desktop"
+
+
+@pytest.mark.parametrize("value", [
+    "http://example.com/", "HTTPS://example.com/", "https://user@example.com/",
+    "https://example.com:444/", "https://1.1.1.1/", "https://[2606:4700:4700::1111]/",
+    "https://example.com:/", "https://example.com/#", "https://example.com/\n",
+    "https://example.com/\\", "https://127.0.0.1/", "https://localhost/",
+    "https://router.local/", "https://169.254.169.254/", "https://[::1]/",
+    "https://[2606:4700:4700::1111]suffix/", "https://example.com/%ZZ",
+    "https://example.com/" + "é" * 1024,
+])
+def test_canvas_url_disallows_ambiguous_and_nonpublic_targets(value):
+    with pytest.raises(DeviceNodeError, match="node_canvas_url_invalid"):
+        canvas_url(value)
+
+
+def test_canvas_signed_checks_and_exact_receipts_for_all_actions(app):
+    app.admit()
+    app.admit(app.other)
+    app.online()
+    app.online(app.other)
+    canvas_id = "a" * 32
+    first_url = "https://example.com:443/start?x=%20"
+    assert canvas_url(first_url) == first_url
+    second_url = "https://example.com/other"
+    present = app.work_args(command="canvas.present", args={"canvas_id": canvas_id,
+                                                           "url": first_url})
+    with pytest.raises(DeviceNodeError, match="node_canvas_requires_online_invoke"):
+        app.review("queue", present)
+    with pytest.raises(DeviceNodeError, match="node_params_invalid"):
+        app.review("invoke", present | {"arguments": present["arguments"] | {"script": "a"}})
+    with pytest.raises(DeviceNodeError, match="node_number_invalid"):
+        app.review("invoke", app.work_args(command="canvas.hide", args={
+            "canvas_id": canvas_id, "expected_revision": True,
+        }))
+
+    for revision, command, url in ((1, "canvas.present", first_url),
+                                   (2, "canvas.navigate", second_url),
+                                   (3, "canvas.hide", None)):
+        args = {"canvas_id": canvas_id}
+        if revision > 1:
+            args["expected_revision"] = revision - 1
+        if url is not None:
+            args["url"] = url
+        queued = app.commit("invoke", app.work_args(f"canvas-{revision}", command=command,
+                                                    args=args))
+        assert app.poll(app.other) == []
+        [claimed] = app.poll()
+        assert claimed["work_id"] == queued["work_id"]
+        assert claimed["arguments"] == args
+        with pytest.raises(DeviceNodeError, match="node_claim_invalid"):
+            app.claim_request("check", claimed)
+        assert app.claim_request("authorize", claimed)["authorized"] is True
+        with pytest.raises(DeviceNodeError, match="node_claim_invalid"):
+            app.claim_request("check", claimed, identity=app.other)
+        assert app.claim_request("check", claimed) == {
+            "checked": True, "expires_at": queued["expires_at"],
+        }
+        result = {"canvas_id": canvas_id, "revision": revision,
+                  "visible": url is not None, "url": url}
+        if url is not None:
+            with pytest.raises(DeviceNodeError, match="node_result_invalid"):
+                app.claim_request("finish", claimed, status="reported",
+                                  result=result | {"url": url + "different"})
+        with pytest.raises(DeviceNodeError, match="node_result_invalid"):
+            app.claim_request("finish", claimed, status="reported",
+                              result=result | {"revision": revision + 1})
+        assert app.claim_request("finish", claimed, status="reported", result=result) == {
+            "accepted": True, "duplicate": False, "status": "reported",
+        }
+        assert app.claim_request("finish", claimed, status="reported", result=result)["duplicate"]
+        assert app.status(queued)["effect"] == "reported_unverified"
+        assert app.status(queued)["result"] == result
+        with pytest.raises(DeviceNodeError, match="node_claim_invalid"):
+            app.claim_request("check", claimed)
+        assert app.poll() == []
+
+
+@pytest.mark.parametrize("change", ["authority", "capabilities", "deadline"])
+def test_canvas_signed_effect_check_revalidates_model_guard_and_deadline(app, change):
+    app.admit()
+    app.online()
+    node_id = app.node.client_id
+    [target] = app.store.model_targets(app.owner, node_id, CANVAS_COMMANDS)
+    [notification] = app.store.model_notification_targets(app.owner, node_id)
+    live = True
+
+    def assert_current():
+        if not live:
+            raise DeviceNodeError("qa_approval_revoked")
+
+    submission = dict(
+        node_id=node_id, operation_id="b" * 32, command="canvas.present",
+        arguments={"canvas_id": "c" * 32, "url": "https://example.com/"},
+        assert_current=assert_current,
+    )
+    with pytest.raises(DeviceNodeError, match="node_model_target_changed"):
+        app.store.submit_model_work(app.owner, **notification, **submission)
+    queued = app.store.submit_model_work(app.owner, **target, **submission)
+    [claimed] = app.poll()
+    assert app.claim_request("authorize", claimed)["authorized"] is True
+    assert app.claim_request("check", claimed)["checked"] is True
+    if change == "authority":
+        live = False
+        error = "qa_approval_revoked"
+    elif change == "capabilities":
+        app.online(commands=COMMANDS - {"canvas.hide"})
+        assert app.store.model_targets(app.owner, node_id, CANVAS_COMMANDS) == []
+        error = "node_capability_unavailable"
+    else:
+        app.now += 35
+        app.online()
+        app.now = queued["expires_at"] - 1
+        app.online()
+        assert app.claim_request("check", claimed)["checked"] is True
+        app.now = queued["expires_at"]
+        error = "node_claim_invalid"
+    with pytest.raises(DeviceNodeError, match=error):
+        app.claim_request("check", claimed)
+    assert app.store.close_model_work(queued["work_id"])["status"] == "unknown"
+    assert app.poll() == []
 
 
 def test_offline_queue_reconnects_to_exact_host_and_keeps_one_receipt(app):

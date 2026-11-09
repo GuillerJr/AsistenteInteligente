@@ -26,6 +26,7 @@ class DeviceManagement:
         self.service = service
         self.directory = client_directory(service.directory)
         self._store = None
+        self._canvas_key = secrets.token_bytes(32)
         self._gateway_owner = None
         self._reviews = {}
         self._revocation_task = None

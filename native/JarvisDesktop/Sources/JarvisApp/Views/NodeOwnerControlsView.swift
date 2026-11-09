@@ -80,7 +80,7 @@ struct NodeOwnerControlsView: View {
     }
 
     @ViewBuilder private var pairingControls: some View {
-        Text("Solicitudes de vínculo").font(.callout.bold())
+        Text("Solicitudes de vínculo y ampliación").font(.callout.bold())
         if pairings.isEmpty {
             Text("Cuando otro Mac solicite el vínculo, aparecerá aquí al actualizar.")
                 .font(.caption).foregroundStyle(.secondary)
@@ -96,7 +96,7 @@ struct NodeOwnerControlsView: View {
                     .font(.caption).foregroundStyle(.secondary)
                 TextField("Identificador del otro Mac", text: $peerProof)
                     .textFieldStyle(.roundedBorder)
-                Button("Revisar vínculo…") { Task { await changeLink(pairing, action: "pair") } }
+                Button("Revisar capacidades del vínculo…") { Task { await changeLink(pairing, action: "pair") } }
                     .disabled(busy || comparedID != pairing.id || pairing.expiresAt.map { $0 <= Date() } != false)
             }
         }
@@ -128,8 +128,13 @@ struct NodeOwnerControlsView: View {
                             ForEach(sessions) { Text($0.name).tag($0.id) }
                         }
                     }
-                    if node.presence == "online", let session, !node.available.isEmpty {
-                        operationControls(node, session: session)
+                    if node.presence == "online", let session {
+                        let manual = node.available.filter { !$0.isCanvas }
+                        if !manual.isEmpty { operationControls(node, session: session, commands: manual) }
+                        if node.available.contains(where: \.isCanvas) {
+                            Text("El chat puede solicitar un canvas en esta sesión. Cada orden se confirma en el Mac del nodo.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
@@ -137,10 +142,10 @@ struct NodeOwnerControlsView: View {
     }
 
     private func operationControls(_ node: NodeOwnerClient.Node,
-                                   session: NodeOwnerClient.Session) -> some View {
+                                   session: NodeOwnerClient.Session, commands: [MacDeviceCommand]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Picker("Operación", selection: $command) {
-                ForEach(node.available) { Text($0.title).tag($0) }
+                ForEach(commands) { Text($0.title).tag($0) }
             }
             switch command {
             case .notification:
@@ -156,9 +161,11 @@ struct NodeOwnerControlsView: View {
             case .location:
                 Text("El otro Mac revisará una consulta de ubicación.")
                     .font(.caption).foregroundStyle(.secondary)
+            case .canvasPresent, .canvasNavigate, .canvasHide:
+                EmptyView()
             }
             Button("Revisar solicitud…") { Task { await invoke(node, session: session) } }
-                .disabled(!node.available.contains(command) || !canReview)
+                .disabled(!commands.contains(command) || !canReview)
         }.disabled(busy)
     }
 
@@ -208,7 +215,8 @@ struct NodeOwnerControlsView: View {
             guard current(), node == selected else { return }
             sessions = rows
             if !rows.contains(where: { $0.id == sessionID }) { sessionID = "" }
-            if !selected.available.contains(command), let first = selected.available.first { command = first }
+            let manual = selected.available.filter { !$0.isCanvas }
+            if !manual.contains(command), let first = manual.first { command = first }
             if rows.isEmpty { feedback = "El nodo todavía no publicó una sesión disponible." }
         }
     }
@@ -225,8 +233,8 @@ struct NodeOwnerControlsView: View {
             let detail = "Mac: \(selected.name)\nIdentificador: \(selected.id)"
                 + "\nCapacidades: \(selected.commands.map(\.title).joined(separator: ", "))"
             let approved = OwnerManagementReview.confirm(
-                title: pairingAction ? "Vincular este Mac" : "Revocar el vínculo",
-                action: pairingAction ? "Vincular este nodo" : "Revocar este nodo",
+                title: pairingAction ? "Revisar capacidades de este Mac" : "Revocar el vínculo",
+                action: pairingAction ? "Autorizar este vínculo" : "Revocar este nodo",
                 detail: detail, isCurrent: { isCurrent() && review.expiresAt > Date() })
             guard isCurrent(), review.expiresAt > Date() else { return }
             let response = try await client.decide(review, approve: approved)
@@ -240,7 +248,7 @@ struct NodeOwnerControlsView: View {
             pairings = pending; nodes = registered
             clearTarget()
             if pairingAction { pairingID = ""; peerProof = ""; nodeID = selected.id }
-            feedback = pairingAction ? "Nodo vinculado. Comprueba el vínculo en el otro Mac." : "Vínculo revocado."
+            feedback = pairingAction ? "Vínculo autorizado. Comprueba las capacidades en el Mac del nodo." : "Vínculo revocado."
         }
     }
 
@@ -293,6 +301,7 @@ struct NodeOwnerControlsView: View {
             var payload = try MacDeviceCommand.binaryResult(source.bytes)
             payload["selection_id"] = .string(selectedTicket)
             arguments = payload
+        case .canvasPresent, .canvasNavigate, .canvasHide: throw RPCFailure.configuration
         }
         try command.validate(arguments)
         return arguments
@@ -313,6 +322,7 @@ struct NodeOwnerControlsView: View {
             details = "Enviar «\(source?.name ?? "")», \(source?.bytes.count ?? 0) bytes."
                 + "\nDestino seleccionado: \(arguments["selection_id"]?.string ?? "")"
                 + "\nSHA-256: \(arguments["sha256"]?.string ?? "")"
+        case .canvasPresent, .canvasNavigate, .canvasHide: details = command.title
         }
         return target + "\n\n" + details + "\n\nLa solicitud caduca a los dos minutos."
     }

@@ -8463,6 +8463,59 @@
           "sha256": "d5398b04e09dbdd6a4d27295533d358aabf38fdbf322f62d5b4b942310481788"
         }
       ]
+    },
+    {
+      "id": "OC-38E",
+      "topic": "Selección del nodo, órdenes de canvas y vigencia de la superficie",
+      "partition_sha256": "d8ee7c44e81240a354f67ce69a65586cceea8d072a8bdff31ae7ff28477e6555",
+      "parent_evidence_id": "ev_d853a4df278b5e5ba73a418df995ebf185da848f470f1423b6acad1e2201f4d3",
+      "summary_evidence_id": "ev_5ae204d6e0772dbdd223952045324bdef48268b94308a6c48d32ddced9aa8a9e",
+      "source_paths": [
+        "extensions/canvas/src/node-eligibility.ts",
+        "extensions/canvas/src/tool-schema.ts",
+        "extensions/canvas/src/tool.ts",
+        "src/gateway/server-methods/canvas.ts",
+        "ui/src/app/canvas-surface-lease.runtime.ts",
+        "ui/src/app/gateway-canvas-surface.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TypeScript inertes, 26083 bytes y cero fallos de análisis. Las relaciones externas y el comportamiento dinámico siguen sin confirmar.",
+      "source_files": [
+        {
+          "path": "extensions/canvas/src/node-eligibility.ts",
+          "bytes": 1672,
+          "sha256": "917e34cb343b9c2f80274125d924d6e6a3d0db5be73574daf91360643f3cb6bc"
+        },
+        {
+          "path": "extensions/canvas/src/tool-schema.ts",
+          "bytes": 1004,
+          "sha256": "3084464a9cf89b3843a2d9763e778c713cb1142e9eb34838d2d1578a6e2bcf3c"
+        },
+        {
+          "path": "extensions/canvas/src/tool.ts",
+          "bytes": 3948,
+          "sha256": "e0ab11c05ef8214c6a6596cd72363eeb2a0b58bfc7648a0bd40ddef011bf1151"
+        },
+        {
+          "path": "src/gateway/server-methods/canvas.ts",
+          "bytes": 10710,
+          "sha256": "a5713633566217e613a6af027eedb27607d239726dd74776ac83e17409a954e2"
+        },
+        {
+          "path": "ui/src/app/canvas-surface-lease.runtime.ts",
+          "bytes": 5023,
+          "sha256": "7db1a39acecb69205a2f7ea695466eafdd3b09f5ab39646a350aca2ce24c33bd"
+        },
+        {
+          "path": "ui/src/app/gateway-canvas-surface.ts",
+          "bytes": 3726,
+          "sha256": "2e9f4c8eca49e068b6b4708aac2d7bf9255c162dd6daa9ea18bd012d88b6d904"
+        }
+      ],
+      "semantic_unknowns": 526
     }
   ],
   "remaining_parts": [
@@ -8605,7 +8658,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 334,
+  "rea_parsed_unique_source_files": 337,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
