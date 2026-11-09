@@ -18,7 +18,7 @@ from jarvis_core.product_client import ProductClientError, decode_json
 from jarvis_core.protocol import LocalRpcClient, RpcError, TransportSecurityError, _encode
 from jarvis_core.recovery_fs import Directory
 
-_PEER_METHODS = ("pair", "presence", "sessions", "poll", "authorize", "progress", "finish")
+_PEER_METHODS = ("pair", "presence", "sessions", "poll", "authorize", "check", "progress", "finish")
 _OWNER_GETTERS = ("nodes.list", "nodes.describe", "nodes.pairings", "nodes.work.get",
                   "nodes.sessions", "gateway.status")
 
