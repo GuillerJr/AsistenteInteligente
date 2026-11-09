@@ -8,6 +8,8 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
+from test_product_service import new_session, pending_approval, settle
+from test_product_service import product_connection as product_connection
 
 from jarvis_core.automation_permissions import AutomationPermissions
 from jarvis_core.native_automation import NativeAutomationBroker
@@ -20,6 +22,15 @@ OWNER = "a" * 64
 OTHER = "b" * 64
 HOST = "c" * 32
 BROWSER = {"url": "https://example.com/fixture"}
+_BROWSER_TARGET = {"tab_id": "1" * 32, "expected_origin": "https://example.com",
+                   "snapshot_id": "2" * 32}
+_UPLOAD_PAYLOAD = b"SYNTHETIC ATTACHMENT 7392\x00\xff"
+_BATCH_ARGS = {**_BROWSER_TARGET, "actions": [
+    {"ref": "r1", "action": "fill", "text": "Marcador de prueba"},
+    {"ref": "r2", "action": "click"},
+]}
+_DIALOG_ARGS = {**_BROWSER_TARGET, "ref": "r3", "dialog_type": "confirm",
+                "expected_message": "¿Confirmar prueba?", "accept": False}
 
 
 @contextmanager
@@ -70,7 +81,8 @@ async def native(tmp_path):
         await broker.aclose()
 
 
-async def begin(native, name="browser_open", args=None, *, allow=True, session="native-chat"):
+async def begin(native, name="browser_open", args=None, *, allow=True, session="native-chat",
+                before_decision=None):
     cancellation = asyncio.Event()
     task = asyncio.create_task(native.catalog.execute(name, args or BROWSER,
         session_id=session, run_id=uuid4().hex, cancellation=cancellation))
@@ -80,6 +92,8 @@ async def begin(native, name="browser_open", args=None, *, allow=True, session="
             await asyncio.sleep(0)
         if native.authority.list_pending():
             view = native.authority.list_pending()[0]
+            if before_decision is not None:
+                before_decision(view)
             native.authority.decide(view.approval_id, allow)
         if allow:
             while not task.done() and not any(not row.future.done()
@@ -411,6 +425,218 @@ async def test_download_corruption_never_publishes_a_file(native, corruption):
     await finish(native, work, result)
     reply = await task
     assert not reply.succeeded and not (native.root / "never.bin").exists()
+
+
+def _upload_args(payload=_UPLOAD_PAYLOAD):
+    return {**_BROWSER_TARGET, "ref": "r1", "expected_form_url": "https://example.com/form",
+            "path": "fixture/upload.bin", "sha256": hashlib.sha256(payload).hexdigest()}
+
+
+def _write_upload(native, payload=_UPLOAD_PAYLOAD):
+    source = native.root / _upload_args()["path"]
+    source.parent.mkdir(mode=0o700)
+    source.write_bytes(payload)
+    source.chmod(0o600)
+    return source
+
+
+def _upload_receipt(args, payload=_UPLOAD_PAYLOAD):
+    return {"succeeded": True, "verified": True, "effect_status": "known",
+            "upload_dispatched": True, "file_selected": True, "filename": "upload.bin",
+            "sha256": args["sha256"], "bytes": len(payload)}
+
+
+@pytest.mark.parametrize("payload", [_UPLOAD_PAYLOAD, b""], ids=["file", "empty"])
+async def test_upload_discloses_reviewed_bytes_once_to_the_exact_worker(native, payload):
+    source = _write_upload(native, payload)
+    args = _upload_args(payload)
+    encoded = base64.b64encode(payload).decode()
+    with client():
+        task, _, work = await begin(native, "browser_upload", args)
+    assert work["command"] == "browser_upload"
+    assert args["path"] not in work["payload_json"]
+    assert "bytes_base64" not in work["payload_json"]
+    assert not encoded or encoded not in work["payload_json"]
+    assert work["arguments"] == {**{k: v for k, v in args.items() if k != "path"},
+                                 "operation_id": work["operation_id"], "filename": source.name,
+                                 "bytes": len(payload)}
+    native.owners.add(OTHER)
+    with client(OTHER), pytest.raises(RpcError):
+        await native.broker.claim(request(work))
+    permit = await claim(native, work)
+    assert permit["claimed"] and permit["permits_replay"] is False
+    assert base64.b64decode(permit["upload_base64"], validate=True) == payload
+    with client(), pytest.raises(RpcError):
+        await native.broker.claim(request(work))
+    retained = repr(vars(native.broker.work[work["operation_id"]]))
+    assert not encoded or encoded not in retained
+    assert repr(payload) not in retained
+
+    await finish(native, work, _upload_receipt(args, payload))
+    reply = await task
+    assert reply.succeeded and reply.verified and reply.effect_status == "known"
+    output = json.loads(reply.output)
+    assert output["file_selected"] and output["sha256"] == args["sha256"]
+    assert output["bytes"] == len(payload) and output["filename"] == source.name
+    assert args["path"] not in reply.output and (not encoded or encoded not in reply.output)
+    assert source.read_bytes() == payload and not native.broker.blockers
+
+
+async def test_upload_revocation_before_claim_keeps_payload_out_of_worker(native):
+    _write_upload(native)
+    with client():
+        task, _, work = await begin(native, "browser_upload", _upload_args())
+    native.authority.revoke("native-chat")
+    with pytest.raises(RpcError):
+        await claim(native, work)
+    reply = await task
+    assert not reply.succeeded and reply.effect_status == "known"
+    retained = repr(vars(native.broker.work[work["operation_id"]]))
+    assert base64.b64encode(_UPLOAD_PAYLOAD).decode() not in retained
+    assert repr(_UPLOAD_PAYLOAD) not in retained and not native.broker.blockers
+
+
+async def test_upload_rejects_file_changed_while_approval_is_pending(native):
+    source = _write_upload(native)
+    args = _upload_args()
+
+    def replace_after_review(approval):
+        assert json.loads(approval.arguments_json) == args
+        source.write_bytes(b"UNREVIEWED REPLACEMENT")
+
+    with client():
+        task, _, work = await begin(native, "browser_upload", args,
+                                    before_decision=replace_after_review)
+    reply = await task
+    assert not reply.succeeded and reply.effect_status == "known"
+    assert work is None and not native.broker.work
+
+
+@pytest.mark.parametrize("case", ["symlink", "hardlink", "oversized", "cross_origin", "foreign"])
+async def test_upload_denies_unsafe_source_or_destination_before_queue(native, case):
+    payload = b"x" * 8193 if case == "oversized" else _UPLOAD_PAYLOAD
+    source = _write_upload(native, payload)
+    args = _upload_args(payload)
+    if case in {"symlink", "hardlink"}:
+        moved = source.with_name("original.bin")
+        source.rename(moved)
+        if case == "symlink":
+            source.symlink_to(moved)
+        else:
+            source.hardlink_to(moved)
+    if case == "cross_origin":
+        args["expected_form_url"] = "https://example.com.unrelated.test/form"
+    actor = OTHER if case == "foreign" else OWNER
+    native.owners.add(actor)
+    with client(actor):
+        task, _, work = await begin(native, "browser_upload", args)
+    reply = await task
+    assert not reply.succeeded and work is None and not native.broker.work
+    if case == "foreign":
+        assert reply.error == "native_worker_owner_required"
+
+
+async def test_upload_rejects_unconfirmed_selection_without_echoing_worker_data(native):
+    _write_upload(native)
+    args = _upload_args()
+    with client():
+        task, _, work = await begin(native, "browser_upload", args)
+    encoded = (await claim(native, work))["upload_base64"]
+    invalid = {**_upload_receipt(args), "sha256": "0" * 64, "upload_base64": encoded}
+    await finish(native, work, invalid)
+    reply = await task
+    assert not reply.succeeded and not reply.verified and reply.effect_status == "unknown"
+    assert encoded not in reply.output
+
+
+@pytest.mark.parametrize("revoked", [False, True])
+async def test_batch_preserves_only_confirmed_prefix_and_never_repeats(native, revoked):
+    arguments = {**_BATCH_ARGS, "actions": [
+        {"ref": "r1", "action": "fill", "text": "FORM FIXTURE"},
+        {"ref": "r2", "action": "click"},
+    ]}
+    with client():
+        task, _, work = await begin(native, "browser_action_batch", arguments)
+    await claim(native, work)
+    if revoked:
+        native.authority.revoke("native-chat")
+        with client(), pytest.raises(RpcError):
+            await native.broker.check(request(work))
+    step = {"index": 0, "ref": "r1", "action": "fill", "action_dispatched": True,
+            "verified": True}
+    await finish(native, work, {
+        "succeeded": False, "verified": False, "effect_status": "known",
+        "error": "browser_batch_step_rejected", "completed_steps": 1, "failed_index": 1,
+        "steps": [{**step, "unreviewed_page_data": "DO NOT COPY"}],
+    })
+    reply = await task
+    assert not reply.succeeded and reply.effect_status == ("unknown" if revoked else "known")
+    value = json.loads(reply.output)
+    assert value["steps"] == [step] and value["failed_index"] == 1
+    assert value["completed_steps"] == 1 and value["permits_replay"] is False
+    assert "DO NOT COPY" not in reply.output and not native.broker.blockers
+    with client(), pytest.raises(RpcError):
+        await native.broker.claim(request(work))
+
+
+@pytest.mark.parametrize(("name", "arguments"), [
+    ("browser_upload", _upload_args()),
+    ("browser_action_batch", _BATCH_ARGS),
+    ("browser_dialog", _DIALOG_ARGS),
+])
+async def test_browser_form_tools_require_approval_before_queue(native, name, arguments):
+    with client():
+        task, _, work = await begin(native, name, arguments, allow=False)
+    assert (await task).error == "approval_denied" and work is None and not native.broker.work
+
+
+@pytest.mark.parametrize(("name", "arguments"), [
+    ("browser_action_batch", {**_BATCH_ARGS, "actions": []}),
+    ("browser_action_batch", {**_BATCH_ARGS, "actions": [{"ref": "r1", "action": "click"}] * 9}),
+    ("browser_action_batch", {**_BATCH_ARGS, "actions": [{"ref": "r1", "action": "batch"}]}),
+    ("browser_action_batch", {**_BATCH_ARGS, "actions": [{"ref": "r1", "action": "fill"}]}),
+    ("browser_action_batch", {**_BATCH_ARGS, "actions": [{"ref": "r1", "action": "click",
+                                                         "expected_origin": "https://other.test"}]}),
+    ("browser_dialog", {**_DIALOG_ARGS, "dialog_type": "alert"}),
+    ("browser_dialog", {**_DIALOG_ARGS, "prompt_text": "sólo para prompt"}),
+    ("browser_dialog", {**_DIALOG_ARGS, "dialog_type": "prompt", "accept": True}),
+    ("browser_dialog", {**_DIALOG_ARGS, "dialog_type": "prompt", "prompt_text": "rechazado"}),
+])
+async def test_browser_form_tools_reject_invalid_structures_before_approval(
+    native, name, arguments,
+):
+    with client():
+        task, _, work = await begin(native, name, arguments, allow=False)
+    reply = await task
+    assert reply.error == "invalid_tool_arguments"
+    assert work is None and not native.authority.list_pending() and not native.broker.work
+
+
+async def test_signed_browser_form_approvals_cannot_be_remembered(product_connection):
+    _, owner, peer, *_ = product_connection
+    await owner.call("automation.attach", {"host_id": HOST, "capabilities": ["browser"]})
+    ref = await new_session(owner)
+    try:
+        for name, arguments in (("browser_upload", _upload_args()),
+                                ("browser_action_batch", _BATCH_ARGS),
+                                ("browser_dialog", _DIALOG_ARGS)):
+            peer.scoped_calls[name] = [(name, arguments)]
+            run = (await owner.call("runs.start", {**ref, "message": name}))["run_id"]
+            approval = await pending_approval(owner, ref, run)
+            assert approval["tool_name"] == name and approval["arguments"] == arguments
+            decision = {**ref, "approval_id": approval["approval_id"],
+                        "digest": approval["digest"]}
+            for scope in ("session", "always"):
+                with pytest.raises(RpcError, match="exige una aprobación nueva"):
+                    await owner.call("approvals.decide", {**decision, "allow": True,
+                                                           "remember": scope})
+            assert await owner.call("approvals.decide", {**decision, "allow": False}) == {
+                "accepted": True,
+            }
+            assert (await settle(owner, ref, run))["status"] == "failed"
+            assert not (await owner.call("automation.poll", {"host_id": HOST}))["tasks"]
+    finally:
+        await owner.call("automation.detach", {"host_id": HOST, "cleanup_confirmed": True})
 
 
 async def test_signed_unix_worker_reconnects_after_lost_acks_without_repeating_effects():

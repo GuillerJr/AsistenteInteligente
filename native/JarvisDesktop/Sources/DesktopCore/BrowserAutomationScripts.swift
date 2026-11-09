@@ -4,7 +4,9 @@ import Foundation
 /// caller supplies JSON data, never an expression or selector to execute.
 enum BrowserAutomationScripts {
     static func expression(_ body: String, payload: [String: RPCValue]) throws -> String {
-        let data = try JSONEncoder().encode(RPCValue.object(payload))
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.withoutEscapingSlashes]
+        let data = try encoder.encode(RPCValue.object(payload))
         guard data.count <= 20_000, let json = String(data: data, encoding: .utf8) else {
             throw BrowserAutomationError.oversized
         }
@@ -14,7 +16,7 @@ enum BrowserAutomationScripts {
     static let observe = #"""
     if(location.origin!==payload.expected_origin)return JSON.stringify({error:'stale'});
     if (globalThis.__jarvisBrowserState?.observer) globalThis.__jarvisBrowserState.observer.disconnect();
-    const state={snapshot:payload.snapshot,generation:0,elements:new Map(),fingerprints:new Map()};
+    const state={snapshot:payload.snapshot,url:location.href,generation:0,elements:new Map(),fingerprints:new Map()};
     const clean=v=>String(v??'').replace(/\s+/g,' ').slice(0,512);
     const secret=e=>e.matches('input[type=password],input[type=hidden]') ||
       /password|one-time-code|cc-/.test(e.getAttribute('autocomplete')||'');
@@ -22,8 +24,9 @@ enum BrowserAutomationScripts {
       return r.width>0&&r.height>0&&c.display!=='none'&&c.visibility!=='hidden'&&!e.closest('[inert],[aria-hidden=true]');};
     const describe=e=>({tag:e.tagName.toLowerCase(),role:clean(e.getAttribute('role')||e.tagName.toLowerCase()),
       label:clean(e.getAttribute('aria-label')||e.getAttribute('placeholder')||e.textContent||e.getAttribute('name')),
-      value:secret(e)?null:typeof e.value==='string'?e.value.slice(0,2048):null,
+      value:secret(e)||e.matches('input[type=file]')?null:typeof e.value==='string'?e.value.slice(0,2048):null,
       type:clean(e.getAttribute('type')),href:e.tagName==='A'?String(e.href).slice(0,4096):null,
+      form_action:e.matches('input[type=file]')&&e.form?String(e.form.action).slice(0,4096):null,
       disabled:!!e.disabled||e.getAttribute('aria-disabled')==='true'});
     state.describe=describe;state.visible=visible;state.secret=secret;
     const rows=[];let count=0;let rowBytes=0;const all=document.querySelectorAll('a,button,input,textarea,select,[role=button],[role=link],[contenteditable=true]');
@@ -33,6 +36,7 @@ enum BrowserAutomationScripts {
       state.fingerprints.set(ref,JSON.stringify(row));rows.push({ref,...row});}
     state.observer=new MutationObserver(()=>{state.generation++});
     state.observer.observe(document,{subtree:true,childList:true,attributes:true,characterData:true});
+    state.isCurrent=()=>{if(state.observer.takeRecords().length)state.generation++;return state.url===location.href&&state.generation===0;};
     globalThis.__jarvisBrowserState=state;
     return JSON.stringify({snapshot_id:state.snapshot,url:location.href,origin:location.origin,title:document.title.slice(0,512),
       text:(document.body?.innerText||'').slice(0,8000),elements:rows,truncated:all.length>rows.length,
@@ -41,7 +45,7 @@ enum BrowserAutomationScripts {
 
     static let inspect = #"""
     const state=globalThis.__jarvisBrowserState;
-    if(location.origin!==payload.expected_origin||!state||state.snapshot!==payload.snapshot_id||state.generation!==0)return JSON.stringify({error:'stale'});
+    if(location.origin!==payload.expected_origin||!state||state.snapshot!==payload.snapshot_id||!state.isCurrent())return JSON.stringify({error:'stale'});
     const e=state.elements.get(payload.ref);
     if(!e||!e.isConnected||!state.visible(e)||state.secret(e)||
       JSON.stringify(state.describe(e))!==state.fingerprints.get(payload.ref))return JSON.stringify({error:'stale'});
@@ -51,12 +55,18 @@ enum BrowserAutomationScripts {
 
     static let action = #"""
     const state=globalThis.__jarvisBrowserState;
-    if(location.origin!==payload.expected_origin||!state||state.snapshot!==payload.snapshot_id||state.generation!==0)return JSON.stringify({error:'stale'});
+    if(location.origin!==payload.expected_origin||!state||state.snapshot!==payload.snapshot_id||!state.isCurrent())return JSON.stringify({error:'stale'});
     const e=state.elements.get(payload.ref);
     if(!e||!e.isConnected||!state.visible(e)||state.secret(e)||e.disabled||
       JSON.stringify(state.describe(e))!==state.fingerprints.get(payload.ref))return JSON.stringify({error:'stale'});
-    state.generation++;
-    if(payload.action==='click'){e.click();return JSON.stringify({dispatched:true,verified:false});}
+    if(!payload.keep_snapshot)state.generation++;
+    if(payload.action==='click'){
+      if(payload.dialog_marker){
+        const signal=window.webkit.messageHandlers.jarvisDialog;
+        signal.postMessage({marker:payload.dialog_marker,phase:'begin'});
+        try{e.click();}finally{signal.postMessage({marker:payload.dialog_marker,phase:'end'});}
+      }else e.click();
+      return JSON.stringify({dispatched:true,verified:false});}
     if(payload.action==='fill'){
       if(!(e instanceof HTMLInputElement||e instanceof HTMLTextAreaElement)||e.type==='file')return JSON.stringify({error:'unsupported'});
       const setter=Object.getOwnPropertyDescriptor(e instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set;
@@ -73,5 +83,22 @@ enum BrowserAutomationScripts {
       if(payload.key==='Enter'&&e.form)e.form.requestSubmit();
       return JSON.stringify({dispatched:true,verified:false,synthetic_keyboard_events:true});}
     return JSON.stringify({error:'unsupported'});
+    """#
+
+    static let upload = #"""
+    const state=globalThis.__jarvisBrowserState;
+    if(location.origin!==payload.expected_origin||!state||state.snapshot!==payload.snapshot_id||!state.isCurrent())return JSON.stringify({error:'stale'});
+    const e=state.elements.get(payload.ref);
+    if(!(e instanceof HTMLInputElement)||e.type!=='file'||!e.isConnected||!state.visible(e)||e.disabled||
+      JSON.stringify(state.describe(e))!==state.fingerprints.get(payload.ref)||!e.form||
+      e.form.action!==payload.expected_form_url||new URL(e.form.action).origin!==location.origin)
+      return JSON.stringify({error:'stale'});
+    const bytes=Uint8Array.from(atob(payload.bytes_base64),character=>character.charCodeAt(0));
+    const file=new File([bytes],payload.filename,{type:'application/octet-stream'});
+    const transfer=new DataTransfer();transfer.items.add(file);
+    state.generation++;e.files=transfer.files;
+    e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));
+    const selected=e.files.length===1&&e.files[0].name===file.name&&e.files[0].size===file.size;
+    return JSON.stringify({dispatched:true,verified:selected});
     """#
 }

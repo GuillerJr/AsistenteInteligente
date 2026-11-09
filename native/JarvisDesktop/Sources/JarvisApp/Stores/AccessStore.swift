@@ -172,6 +172,7 @@ final class AccessStore {
     static func requiresFreshApproval(_ name: String) -> Bool {
         ["telegram_send_attachment", "conversations_send", "node_notify", "sessions_create",
          "personal_instructions", "skill_workshop", "create_goal", "update_goal", "automations",
+         "browser_upload", "browser_dialog", "browser_action_batch",
          "terminal_open", "terminal_input", "terminal_resize", "terminal_close"].contains(name)
     }
 

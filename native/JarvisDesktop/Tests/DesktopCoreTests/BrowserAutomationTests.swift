@@ -1,4 +1,5 @@
 import AppKit
+import CryptoKit
 import Foundation
 import XCTest
 @testable import DesktopCore
@@ -218,6 +219,232 @@ final class BrowserAutomationTests: XCTestCase {
         } catch { await executor.reset(); _ = await fixture.stop(); throw error }
     }
 
+    func testManagedUploadChecksBytesAndExactFormBeforeSeparateSubmission() async throws {
+        let fixture = try BrowserAutomationFixture()
+        let executor = BrowserAutomationExecutor(testOrigins: [fixture.origin], showWindows: false)
+        var bytes = Data("JARVIS ARCHIVO SINTÉTICO 3719\n".utf8)
+        bytes.append(Data(repeating: 0xff, count: 8192 - bytes.count))
+        let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+        do {
+            let opened = try await open(executor, fixture, "/forms")
+            let input = try find(opened, label: "Archivo de prueba")
+            var args = target(opened, fixture).merging([
+                "ref": input["ref"], "expected_form_url": .string(fixture.origin + "/upload-result"),
+                "filename": .string("prueba-jarvis.txt"), "sha256": .string(digest),
+                "bytes_base64": .string(bytes.base64EncodedString()),
+            ]) { _, new in new }
+            do {
+                var wrong = args; wrong["sha256"] = .string(String(repeating: "0", count: 64))
+                _ = try await executor.execute("browser_upload", arguments: operation(wrong))
+                XCTFail("unreviewed bytes must not enter the input")
+            } catch { XCTAssertEqual(error as? BrowserAutomationError, .invalidArguments) }
+            do {
+                var wrong = args; wrong["expected_form_url"] = .string(fixture.origin + "/other")
+                _ = try await executor.execute("browser_upload", arguments: operation(wrong))
+                XCTFail("an unrelated form destination must not receive the file")
+            } catch { XCTAssertEqual(error as? BrowserAutomationError, .staleSnapshot) }
+            executor.beforeEffect = { _ in throw BrowserAutomationError.cancelled }
+            do {
+                _ = try await executor.execute("browser_upload", arguments: operation(args))
+                XCTFail("the committed lease must still be valid at file selection")
+            } catch { XCTAssertEqual(error as? BrowserAutomationError, .cancelled) }
+            executor.beforeEffect = nil
+            let untouched = try await observe(executor, opened, fixture)
+            XCTAssertEqual(try find(untouched, label: "Archivo de prueba")["type"].string, "file")
+            XCTAssertFalse(untouched["text"].string?.contains("ARCHIVO SELECCIONADO") == true)
+            XCTAssertNil(fixture.uploadBody())
+
+            args["snapshot_id"] = untouched["snapshot_id"]
+            args["ref"] = try find(untouched, label: "Archivo de prueba")["ref"]
+            let uploaded = try await executor.execute("browser_upload", arguments: operation(args))
+            XCTAssertEqual(uploaded["upload_dispatched"].bool, true)
+            XCTAssertEqual(uploaded["file_selected"].bool, true)
+            XCTAssertEqual(uploaded["sha256"].string, digest)
+            XCTAssertEqual(uploaded["bytes"].integer, bytes.count)
+            XCTAssertNil(fixture.uploadBody(), "selecting a file must not submit the form")
+
+            let filled = try await observe(executor, opened, fixture)
+            let submit = try find(filled, label: "Enviar formulario de prueba")
+            _ = try await executor.execute("browser_action", arguments: operation(target(filled, fixture).merging([
+                "ref": submit["ref"], "action": .string("click"),
+            ]) { _, new in new }))
+            let deadline = ProcessInfo.processInfo.systemUptime + 3
+            while fixture.uploadBody() == nil, ProcessInfo.processInfo.systemUptime < deadline {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            let body = try XCTUnwrap(fixture.uploadBody())
+            XCTAssertTrue(body.containsSubsequence(Data("filename=\"prueba-jarvis.txt\"".utf8)))
+            XCTAssertTrue(body.containsSubsequence(bytes))
+            await executor.reset()
+            let stopped = await fixture.stop(); XCTAssertEqual(stopped, .stopped)
+        } catch { await executor.reset(); _ = await fixture.stop(); throw error }
+    }
+
+    func testManagedDialogMatchesTypeAndMessageBeforeResolving() async throws {
+        let fixture = try BrowserAutomationFixture()
+        let executor = BrowserAutomationExecutor(testOrigins: [fixture.origin], showWindows: false)
+        do {
+            let opened = try await open(executor, fixture, "/dialogs")
+            let confirm = try find(opened, label: "Abrir confirmación")
+            let mismatched = try await executor.execute("browser_dialog", arguments: operation(target(opened, fixture).merging([
+                "ref": confirm["ref"], "dialog_type": .string("confirm"),
+                "expected_message": .string("OTRO AVISO"), "accept": .bool(true),
+            ]) { _, new in new }))
+            XCTAssertEqual(mismatched["succeeded"].bool, false)
+            XCTAssertEqual(mismatched["dialog_resolved"].bool, false)
+            XCTAssertEqual(mismatched["error"].string, "browser_dialog_mismatch")
+            let denied = try await observe(executor, opened, fixture)
+            XCTAssertTrue(denied["text"].string?.contains("CONFIRMACIÓN RECHAZADA") == true)
+            XCTAssertFalse(denied["text"].string?.contains("CONFIRMACIÓN ACEPTADA") == true)
+
+            let confirmAgain = try find(denied, label: "Abrir confirmación")
+            var admissions = 0
+            executor.beforeEffect = { _ in
+                admissions += 1
+                if admissions == 2 { throw BrowserAutomationError.cancelled }
+            }
+            let revoked = try await executor.execute("browser_dialog", arguments: operation(target(denied, fixture).merging([
+                "ref": confirmAgain["ref"], "dialog_type": .string("confirm"),
+                "expected_message": .string("CONFIRMACIÓN JARVIS 6721"), "accept": .bool(true),
+            ]) { _, new in new }))
+            executor.beforeEffect = nil
+            XCTAssertEqual(admissions, 2)
+            XCTAssertEqual(revoked["dialog_resolved"].bool, false)
+            XCTAssertEqual(revoked["error"].string, "browser_dialog_authority_unavailable")
+            let stillDenied = try await observe(executor, opened, fixture)
+            XCTAssertTrue(stillDenied["text"].string?.contains("CONFIRMACIÓN RECHAZADA") == true)
+
+            let currentConfirm = try find(stillDenied, label: "Abrir confirmación")
+            let accepted = try await executor.execute("browser_dialog", arguments: operation(target(stillDenied, fixture).merging([
+                "ref": currentConfirm["ref"], "dialog_type": .string("confirm"),
+                "expected_message": .string("CONFIRMACIÓN JARVIS 6721"), "accept": .bool(true),
+            ]) { _, new in new }))
+            XCTAssertEqual(accepted["dialog_resolved"].bool, true)
+            XCTAssertEqual(accepted["dialog_type"].string, "confirm")
+            XCTAssertEqual(accepted["accepted"].bool, true)
+            let afterConfirm = try await observe(executor, opened, fixture)
+            XCTAssertTrue(afterConfirm["text"].string?.contains("CONFIRMACIÓN ACEPTADA") == true)
+
+            let prompt = try find(afterConfirm, label: "Abrir entrada de texto")
+            let literal = "MARCADOR \"); globalThis.injected=true; //"
+            let entered = try await executor.execute("browser_dialog", arguments: operation(target(afterConfirm, fixture).merging([
+                "ref": prompt["ref"], "dialog_type": .string("prompt"),
+                "expected_message": .string("ENTRADA JARVIS 7318"), "accept": .bool(true), "prompt_text": .string(literal),
+            ]) { _, new in new }))
+            XCTAssertEqual(entered["dialog_resolved"].bool, true)
+            XCTAssertEqual(entered["dialog_type"].string, "prompt")
+            let afterPrompt = try await observe(executor, opened, fixture)
+            XCTAssertTrue(afterPrompt["text"].string?.contains("ENTRADA " + literal) == true)
+            XCTAssertFalse(afterPrompt["text"].string?.contains("INJECTION EXECUTED") == true)
+
+            let alert = try find(afterPrompt, label: "Abrir aviso")
+            let acknowledged = try await executor.execute("browser_dialog", arguments: operation(target(afterPrompt, fixture).merging([
+                "ref": alert["ref"], "dialog_type": .string("alert"),
+                "expected_message": .string("AVISO JARVIS 1184"), "accept": .bool(true),
+            ]) { _, new in new }))
+            XCTAssertEqual(acknowledged["dialog_resolved"].bool, true)
+            let afterAlert = try await observe(executor, opened, fixture)
+            XCTAssertTrue(afterAlert["text"].string?.contains("AVISO CERRADO") == true)
+            await executor.reset()
+            let stopped = await fixture.stop(); XCTAssertEqual(stopped, .stopped)
+        } catch { await executor.reset(); _ = await fixture.stop(); throw error }
+    }
+
+    func testManagedBatchUsesOriginalReferencesAndStopsAfterDOMReplacement() async throws {
+        let fixture = try BrowserAutomationFixture()
+        let executor = BrowserAutomationExecutor(testOrigins: [fixture.origin], showWindows: false)
+        do {
+            let opened = try await open(executor, fixture, "/batch")
+            let first = try find(opened, label: "Primer campo del lote")["ref"]
+            let second = try find(opened, label: "Segundo campo del lote")["ref"]
+            let completed = try await executor.execute("browser_action_batch", arguments: operation(target(opened, fixture).merging([
+                "actions": .array([
+                    .object(["ref": first, "action": .string("fill"), "text": .string("PRIMERO")]),
+                    .object(["ref": second, "action": .string("fill"), "text": .string("SEGUNDO")]),
+                ]),
+            ]) { _, new in new }))
+            XCTAssertEqual(completed["succeeded"].bool, true)
+            XCTAssertEqual(completed["completed_steps"].integer, 2)
+            XCTAssertEqual(completed["steps"].array?.compactMap { $0["index"].integer } ?? [], [0, 1])
+            let filled = try await observe(executor, opened, fixture)
+            XCTAssertEqual(try find(filled, label: "Primer campo del lote")["value"].string, "PRIMERO")
+            XCTAssertEqual(try find(filled, label: "Segundo campo del lote")["value"].string, "SEGUNDO")
+
+            let replace = try find(filled, label: "Sustituir segundo campo")["ref"]
+            let priorSecond = try find(filled, label: "Segundo campo del lote")["ref"]
+            let priorFirst = try find(filled, label: "Primer campo del lote")["ref"]
+            let batchArgs = operation(target(filled, fixture).merging([
+                "actions": .array([
+                    .object(["ref": replace, "action": .string("click")]),
+                    .object(["ref": priorSecond, "action": .string("fill"), "text": .string("NO SEGUNDO")]),
+                    .object(["ref": priorFirst, "action": .string("fill"), "text": .string("NO TERCERO")]),
+                ]),
+            ]) { _, new in new })
+            let partial = try await executor.execute("browser_action_batch", arguments: batchArgs)
+            XCTAssertEqual(partial["succeeded"].bool, false)
+            XCTAssertEqual(partial["completed_steps"].integer, 1)
+            XCTAssertEqual(partial["failed_index"].integer, 1)
+            XCTAssertEqual(partial["effect_status"].string, "known")
+            XCTAssertEqual(partial["error"].string, "browser_batch_step_rejected")
+            let afterPartial = try await observe(executor, opened, fixture)
+            XCTAssertTrue(afterPartial["text"].string?.contains("CAMPO SUSTITUIDO") == true)
+            XCTAssertEqual(try find(afterPartial, label: "Primer campo del lote")["value"].string, "PRIMERO")
+            XCTAssertEqual(try find(afterPartial, label: "Segundo campo del lote")["value"].string, "")
+            do { _ = try await executor.execute("browser_action_batch", arguments: batchArgs); XCTFail("partial batches cannot replay") }
+            catch { XCTAssertEqual(error as? BrowserAutomationError, .alreadySubmitted) }
+            await executor.reset()
+            let stopped = await fixture.stop(); XCTAssertEqual(stopped, .stopped)
+        } catch { await executor.reset(); _ = await fixture.stop(); throw error }
+    }
+
+    func testManagedBatchRechecksLeaseBeforeEveryStep() async throws {
+        let fixture = try BrowserAutomationFixture()
+        let executor = BrowserAutomationExecutor(testOrigins: [fixture.origin], showWindows: false)
+        do {
+            let opened = try await open(executor, fixture, "/batch")
+            let first = try find(opened, label: "Primer campo del lote")["ref"]
+            let second = try find(opened, label: "Segundo campo del lote")["ref"]
+            var checks: [String] = []
+            executor.beforeEffect = { id in
+                checks.append(id)
+                if checks.count == 2 { throw BrowserAutomationError.cancelled }
+            }
+            let args = operation(target(opened, fixture).merging([
+                "actions": .array([
+                    .object(["ref": first, "action": .string("fill"), "text": .string("AUTORIZADO")]),
+                    .object(["ref": second, "action": .string("fill"), "text": .string("REVOCADO")]),
+                ]),
+            ]) { _, new in new })
+            let partial = try await executor.execute("browser_action_batch", arguments: args)
+            XCTAssertEqual(partial["succeeded"].bool, false)
+            XCTAssertEqual(partial["completed_steps"].integer, 1)
+            XCTAssertEqual(partial["failed_index"].integer, 1)
+            XCTAssertEqual(partial["effect_status"].string, "known")
+            executor.beforeEffect = nil
+            let id = try XCTUnwrap(args["operation_id"]?.string)
+            XCTAssertEqual(checks, [id, id])
+            let fresh = try await observe(executor, opened, fixture)
+            XCTAssertEqual(try find(fresh, label: "Primer campo del lote")["value"].string, "AUTORIZADO")
+            XCTAssertEqual(try find(fresh, label: "Segundo campo del lote")["value"].string, "")
+            await executor.reset()
+            let stopped = await fixture.stop(); XCTAssertEqual(stopped, .stopped)
+        } catch { await executor.reset(); _ = await fixture.stop(); throw error }
+    }
+
+    private func open(_ executor: BrowserAutomationExecutor, _ fixture: BrowserAutomationFixture, _ path: String) async throws -> RPCValue {
+        try await executor.execute("browser_open", arguments: operation(["url": .string(fixture.origin + path)]))
+    }
+
+    private func observe(_ executor: BrowserAutomationExecutor, _ opened: RPCValue, _ fixture: BrowserAutomationFixture) async throws -> RPCValue {
+        try await executor.execute("browser_observe", arguments: operation([
+            "tab_id": opened["tab_id"], "expected_origin": .string(fixture.origin),
+        ]))
+    }
+
+    private func target(_ snapshot: RPCValue, _ fixture: BrowserAutomationFixture) -> [String: RPCValue] {
+        ["tab_id": snapshot["tab_id"], "expected_origin": .string(fixture.origin), "snapshot_id": snapshot["snapshot_id"]]
+    }
+
     private func find(_ snapshot: RPCValue, label: String) throws -> RPCValue {
         try XCTUnwrap(snapshot["elements"].array?.first { $0["label"].string == label })
     }
@@ -261,7 +488,13 @@ private final class BrowserAutomationFixture {
             .split(separator: "\n").compactMap { try? JSONDecoder().decode(String.self, from: Data($0.utf8)) } ?? []
     }
 
-    func stop() async -> FixtureProcess.StopResult { await fixture.stop() }
+    func uploadBody() -> Data? { try? Data(contentsOf: directory.appendingPathComponent("upload.bin")) }
+
+    func stop() async -> FixtureProcess.StopResult {
+        let result = await fixture.stop()
+        if result == .stopped { try? FileManager.default.removeItem(at: directory) }
+        return result
+    }
 
     static let script = #"""
 import http.server,json,pathlib,sys,time,urllib.parse,threading
@@ -275,6 +508,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
   elif path.path=='/oversized':payload=b'x'*70000;kind='application/octet-stream'
   elif path.path=='/other':payload=b'<html><body>OTRA PAGINA</body></html>';kind='text/html'
   elif path.path=='/search':payload=('<html><body>BUSQUEDA '+urllib.parse.parse_qs(path.query).get('q',[''])[0]+'</body></html>').encode();kind='text/html'
+  elif path.path=='/forms':
+   payload=b'''<html><body><form method="POST" action="/upload-result" enctype="multipart/form-data"><input type="file" name="fixture" aria-label="Archivo de prueba" required><button type="submit">Enviar formulario de prueba</button></form><p id="marker"></p><script>const form=document.querySelector('form');form.elements.fixture.addEventListener('change',()=>{document.querySelector('#marker').textContent='ARCHIVO SELECCIONADO';});form.addEventListener('submit',event=>{event.preventDefault();fetch(form.action,{method:'POST',body:new FormData(form)});});</script></body></html>''';kind='text/html'
+  elif path.path=='/dialogs':
+   payload='''<html><body><button onclick="document.querySelector('#out').textContent=confirm('CONFIRMACIÓN JARVIS 6721')?'CONFIRMACIÓN ACEPTADA':'CONFIRMACIÓN RECHAZADA'">Abrir confirmación</button><button onclick="const answer=prompt('ENTRADA JARVIS 7318');document.querySelector('#out').textContent='ENTRADA '+answer+(globalThis.injected?' INJECTION EXECUTED':'')">Abrir entrada de texto</button><button onclick="alert('AVISO JARVIS 1184');document.querySelector('#out').textContent='AVISO CERRADO'">Abrir aviso</button><p id="out"></p></body></html>'''.encode();kind='text/html'
+  elif path.path=='/batch':
+   payload=b'''<html><body><input aria-label="Primer campo del lote"><input id="second" aria-label="Segundo campo del lote"><button onclick="const old=document.querySelector('#second');const replacement=old.cloneNode();replacement.value='';old.replaceWith(replacement);document.querySelector('#out').textContent='CAMPO SUSTITUIDO'">Sustituir segundo campo</button><p id="out"></p></body></html>''';kind='text/html'
   else:
    payload=b'''<html><body><h1>BASE NAVEGADOR</h1><input aria-label="Nombre de prueba"><select aria-label="Color de prueba"><option value="rojo">Rojo</option><option value="azul">Azul</option></select><input type="password" value="SENSITIVE-TEST-SECRET"><input autocomplete="one-time-code" value="SENSITIVE-TEST-SECRET"><button onclick="document.getElementById('result').textContent='RESULTADO '+document.querySelector('input').value+' '+document.querySelector('select').value+(globalThis.injected?' INJECTION EXECUTED':'')">Aplicar prueba</button><p id="result"></p><a href="/other">Otra pagina</a><img src="http://127.0.0.1:DECOYPORT/forbidden"></body></html>'''.replace(b'DECOYPORT',str(decoy.server_port).encode());kind='text/html'
   self.send_response(200);self.send_header('Content-Type',kind+';charset=utf-8');self.send_header('Content-Length',str(len(payload)))
@@ -282,6 +521,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
   self.end_headers()
   try:self.wfile.write(payload)
   except (BrokenPipeError,ConnectionResetError):pass
+ def do_POST(self):
+  size=int(self.headers.get('Content-Length','0'))
+  if self.path!='/upload-result' or not 0<size<=16384 or not self.headers.get('Content-Type','').startswith('multipart/form-data;'):
+   self.send_error(400);return
+  payload=self.rfile.read(size)
+  (root/'upload.tmp').write_bytes(payload);(root/'upload.tmp').replace(root/'upload.bin')
+  self.send_response(204);self.end_headers()
  def log_message(self,*args):pass
 decoy=LoopbackHTTPServer(('127.0.0.1',0),Handler)
 decoy.daemon_threads=True

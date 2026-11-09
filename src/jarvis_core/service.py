@@ -69,7 +69,7 @@ from jarvis_core.memory_policy import MemoryPolicyError
 from jarvis_core.memory_tools import MemoryTools
 from jarvis_core.model_artifacts import ArtifactError
 from jarvis_core.native_automation import NativeAutomationBroker
-from jarvis_core.native_tools import NativeAutomationTools
+from jarvis_core.native_tools import BROWSER_FRESH_APPROVALS, NativeAutomationTools
 from jarvis_core.parent_lifetime import ParentLifetime, ParentLifetimeError
 from jarvis_core.plugin_packages import PluginError
 from jarvis_core.plugins import PluginsStore
@@ -409,7 +409,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         return (name in {"telegram_send_attachment", TELEGRAM_SEND_TOOL, AUTOMATIONS_TOOL}
                 or name in SCOPED_FRESH_APPROVALS
                 or name in DEVICE_FRESH_APPROVAL_TOOLS or name in TERMINAL_FRESH_APPROVALS
-                or name in SESSION_GOAL_FRESH_APPROVALS)
+                or name in SESSION_GOAL_FRESH_APPROVALS or name in BROWSER_FRESH_APPROVALS)
 
     def _configure_default_tools(self) -> None:
         self.workspace_tools = None
@@ -638,12 +638,15 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     @staticmethod
     def _receipt(result: ToolResult) -> dict:
         raw = result.output.encode()
+        # These three results are rebuilt from bounded effect metadata, so the
+        # complete batch prefix and exact file identity fit in the durable log.
+        limit = 1536 if result.tool_name in BROWSER_FRESH_APPROVALS else 512
         return {
             **asdict(result),
-            "output": raw[:512].decode("utf-8", errors="ignore"),
+            "output": raw[:limit].decode("utf-8", errors="ignore"),
             "output_sha256": hashlib.sha256(raw).hexdigest(),
             "output_bytes": len(raw),
-            "output_truncated": len(raw) > 512,
+            "output_truncated": len(raw) > limit,
         }
 
     def _tool_result(self, context: RunContext, result: ToolResult) -> None:

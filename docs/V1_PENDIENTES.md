@@ -5,7 +5,7 @@ los pendientes por herramienta, las decisiones de alcance y el punto de
 reanudación para continuar con evidencia verificable.
 
 El [cruce REA de herramientas](rebuild/OPENCLAW_TOOL_CROSSWALK.md) cubre los 67
-IDs base y los siete de runtime. Registra 43 recorridos disponibles, 23 parciales,
+IDs base y los siete de runtime. Registra 44 recorridos disponibles, 22 parciales,
 siete sujetos a decisión y uno aplazado. Cada fila indica qué hace Jarvis y qué
 falta para cubrir las variantes de la referencia.
 

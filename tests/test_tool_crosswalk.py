@@ -30,7 +30,7 @@ def test_tool_crosswalk_covers_every_pinned_id_with_traceable_evidence():
 
     batches = {batch["id"]: batch for batch in coverage["completed_static_batches"]}
     referenced = {name for row in rows for name in re.findall(r"OC-(?:36|37|38)[A-I]", row[1])}
-    assert len(referenced) == 19
+    assert len(referenced) == 21
     for name in referenced:
         batch = batches[name]
         assert batch["reference_commit"] == coverage["reference"]["revision"]

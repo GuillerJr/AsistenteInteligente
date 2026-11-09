@@ -31,7 +31,8 @@ public struct NativeAutomationWork: Sendable {
     }
     public static let commands: Set<String> = ["desktop.resolve", "desktop.windows", "desktop.observe", "desktop.action",
         "browser_open", "browser_attach", "browser_observe", "browser_action", "browser_navigate",
-        "browser_history", "browser_close", "browser_search", "browser_download", "media.inspect"]
+        "browser_history", "browser_close", "browser_search", "browser_download", "browser_upload",
+        "browser_dialog", "browser_action_batch", "media.inspect"]
     public static func maximumSeconds(_ command: String) -> Double { command == "media.inspect" ? 180 : 24 }
     public func params(hostID: String) -> [String: RPCValue] {
         ["host_id": .string(hostID), "operation_id": .string(id), "nonce": .string(nonce), "digest": .string(digest)]
@@ -198,11 +199,24 @@ private extension RPCValue {
             } else if item.command.hasPrefix("desktop.") {
                 result = try await desktop.execute(item.command, arguments: item.arguments)
             } else {
-                let raw = try await browser.execute(item.command, arguments: item.arguments)
+                var arguments = item.arguments
+                if item.command == "browser_upload" {
+                    // Polling never contains the reviewed bytes. They are
+                    // delivered once by the claim bound to this native work.
+                    guard arguments["bytes_base64"] == nil, let count = arguments["bytes"]?.integer,
+                          (0...8192).contains(count), let payload = permit["upload_base64"].string,
+                          payload.utf8.count <= 10_924 else {
+                        throw BrowserAutomationError.invalidArguments
+                    }
+                    arguments["bytes_base64"] = .string(payload)
+                }
+                let raw = try await browser.execute(item.command, arguments: arguments)
                 guard var object = raw.object else { throw RPCFailure.invalidResponse }
                 object["schema"] = .string("jarvis.browser.v1")
-                object["succeeded"] = .bool(true)
-                object["effect_status"] = .string("known")
+                if !Self.reviewedBrowserCommands.contains(item.command) {
+                    object["succeeded"] = .bool(true)
+                    object["effect_status"] = .string("known")
+                }
                 if object["verified"] == nil { object["verified"] = .bool(false) }
                 result = .object(object)
             }
@@ -212,6 +226,11 @@ private extension RPCValue {
                 // execute() has joined its decoder/transcriber before throwing.
                 // A typed read-only failure is distinct from a lost claim ACK.
                 result = failure.result; errorMessage = failure.message
+            } else if admitted[item.id]?.digest == item.digest,
+                      let code = Self.settledBrowserFailure(error, command: item.command) {
+                result = .object(["schema": .string("jarvis.browser.v1"), "succeeded": .bool(false),
+                    "verified": .bool(false), "effect_status": .string("known"), "error": .string(code)])
+                errorMessage = error.localizedDescription
             } else {
                 // Even a lost claim ACK can have committed in the service. The
                 // client did not repeat it and reports only an uncertain receipt.
@@ -233,6 +252,21 @@ private extension RPCValue {
                   receipt["permits_replay"].bool == false else { throw RPCFailure.invalidResponse }
         } catch { errorMessage = "El recibo nativo quedó sin confirmar. No se repetirá la acción." }
         await refreshLocalStatus()
+    }
+
+    private static let reviewedBrowserCommands: Set<String> = ["browser_upload", "browser_dialog", "browser_action_batch"]
+
+    private static func settledBrowserFailure(_ error: Error, command: String) -> String? {
+        guard reviewedBrowserCommands.contains(command), let issue = error as? BrowserAutomationError else { return nil }
+        switch issue {
+        case .invalidArguments: return "browser_arguments_invalid"
+        case .forbiddenURL, .deniedAddress: return "browser_destination_denied"
+        case .unknownTab: return "browser_tab_unavailable"
+        case .staleSnapshot: return "browser_snapshot_stale"
+        case .unsupported: return "browser_control_unsupported"
+        case .oversized: return "browser_payload_oversized"
+        default: return nil
+        }
     }
 
     static func settledMediaFailure(_ error: Error, command: String, claimed: Bool) -> (result: RPCValue, message: String)? {

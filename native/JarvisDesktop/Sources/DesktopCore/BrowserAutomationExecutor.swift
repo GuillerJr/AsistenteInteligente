@@ -52,6 +52,13 @@ public final class BrowserAutomationExecutor {
         do {
             let result = try await perform(command, arguments: arguments)
             guard !cancelled.contains(operation), currentEpoch == epoch, !Task.isCancelled else {
+                if command == "browser_action_batch", var receipt = result.object {
+                    receipt["succeeded"] = .bool(false)
+                    receipt["verified"] = .bool(false)
+                    receipt["effect_status"] = .string("unknown")
+                    receipt["error"] = .string("browser_batch_unconfirmed")
+                    return .object(receipt)
+                }
                 throw BrowserAutomationError.uncertainEffect
             }
             return result
@@ -191,7 +198,8 @@ public final class BrowserAutomationExecutor {
             try await checkEffect()
             let id = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
             let tab = BrowserAutomationTab(id: id)
-            tab.page = BrowserManagedPage(policy: policy, proxy: config, rules: rules, windowID: id, showWindow: showWindows,
+            tab.page = BrowserManagedPage(policy: policy, proxy: config, rules: rules, world: contentWorld,
+                windowID: id, showWindow: showWindows,
                 onNavigation: { [weak tab] in tab?.snapshotID = nil },
                 onClosed: { [weak self] in self?.tabs.removeValue(forKey: id) })
             tabs[id] = tab; activeTab = id
@@ -252,40 +260,15 @@ public final class BrowserAutomationExecutor {
         case "browser_action":
             try check(args, ["tab_id", "snapshot_id", "ref", "action", "text", "value", "key", "expected_origin"],
                 required: ["tab_id", "snapshot_id", "ref", "action", "expected_origin"])
-            let tab = try selected(args), action = try string(args, "action", max: 16)
-            guard ["click", "fill", "select", "scroll", "press"].contains(action),
-                  tab.snapshotID == (try string(args, "snapshot_id", max: 32)) else {
-                throw BrowserAutomationError.staleSnapshot
-            }
-            _ = try string(args, "ref", max: 16)
-            if action == "fill" { guard let text = args["text"]?.string, text.utf8.count <= 8000 else { throw BrowserAutomationError.invalidArguments } }
-            if action == "select" { _ = try string(args, "value", max: 2048) }
-            if action == "press" {
-                guard let key = args["key"]?.string,
-                      ["Enter", "Tab", "Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].contains(key)
-                else { throw BrowserAutomationError.invalidArguments }
-            }
-            let origin = try admittedOrigin(args)
-            try await validatePage(tab, expectedOrigin: origin)
-            var actionArguments = args; actionArguments["expected_origin"] = .string(origin)
-            let inspected = try await evaluate(BrowserAutomationScripts.inspect, payload: actionArguments, tab: tab)
-            guard inspected["error"] == .null else { throw BrowserAutomationError.staleSnapshot }
-            if action == "click", let href = inspected["element"]["href"].string { _ = try policy.validate(href) }
-            if action == "press", args["key"]?.string == "Enter", let form = inspected["form_action"].string {
-                _ = try policy.validate(form)
-            }
-            // Revalidate the committed host lease after all asynchronous observation.
-            try await checkEffect()
-            // Final origin/DOM CAS inside the isolated script is adjacent to the effect.
-            let result: RPCValue
-            do { result = try await evaluate(BrowserAutomationScripts.action, payload: actionArguments, tab: tab) }
-            catch { tab.snapshotID = nil; throw BrowserAutomationError.uncertainEffect }
-            tab.snapshotID = nil
-            guard result["error"] == .null else { throw BrowserAutomationError.staleSnapshot }
+            let tab = try selected(args), origin = try admittedOrigin(args)
+            let result = try await performAction(args, tab: tab, origin: origin)
             let after = try? await observe(tab, expectedOrigin: origin)
             return .object(["tab_id": .string(tab.id), "action_dispatched": result["dispatched"],
                             "verified": result["verified"], "observation": after ?? .null,
                             "external_unverified": .bool(true)])
+        case "browser_action_batch": return try await performBatch(args)
+        case "browser_upload": return try await upload(args)
+        case "browser_dialog": return try await respondToDialog(args)
         case "browser_history":
             try check(args, ["tab_id", "direction", "expected_origin"], required: ["tab_id", "direction", "expected_origin"])
             let tab = try selected(args), direction = try string(args, "direction", max: 8)
@@ -331,6 +314,193 @@ public final class BrowserAutomationExecutor {
             return try await download(url)
         default: throw BrowserAutomationError.unsupported
         }
+    }
+
+    private func validateAction(_ args: [String: RPCValue], exact: Bool = false) throws {
+        _ = try string(args, "ref", max: 16)
+        let action = try string(args, "action", max: 16)
+        var keys: Set<String> = ["ref", "action"]
+        switch action {
+        case "click", "scroll": break
+        case "fill":
+            guard let text = args["text"]?.string, text.utf8.count <= 8000 else {
+                throw BrowserAutomationError.invalidArguments
+            }
+            keys.insert("text")
+        case "select": _ = try string(args, "value", max: 2048); keys.insert("value")
+        case "press":
+            guard let key = args["key"]?.string,
+                  ["Enter", "Tab", "Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].contains(key)
+            else { throw BrowserAutomationError.invalidArguments }
+            keys.insert("key")
+        default: throw BrowserAutomationError.invalidArguments
+        }
+        guard !exact || Set(args.keys) == keys else { throw BrowserAutomationError.invalidArguments }
+    }
+
+    private func inspectAction(_ args: [String: RPCValue], tab: BrowserAutomationTab,
+                               origin: String) async throws -> RPCValue {
+        let snapshot = try string(args, "snapshot_id", max: 32)
+        guard tab.snapshotID == snapshot else { throw BrowserAutomationError.staleSnapshot }
+        try await validatePage(tab, expectedOrigin: origin)
+        guard tab.snapshotID == snapshot else { throw BrowserAutomationError.staleSnapshot }
+        let inspected = try await evaluate(BrowserAutomationScripts.inspect, payload: args, tab: tab)
+        guard inspected["error"] == .null else { throw BrowserAutomationError.staleSnapshot }
+        return inspected
+    }
+
+    private func performAction(_ args: [String: RPCValue], tab: BrowserAutomationTab, origin: String,
+                               keepSnapshot: Bool = false, dialog: BrowserDialogReview? = nil) async throws -> RPCValue {
+        try validateAction(args)
+        var payload = args; payload["expected_origin"] = .string(origin)
+        let inspected = try await inspectAction(payload, tab: tab, origin: origin)
+        if args["action"]?.string == "click", let href = inspected["element"]["href"].string {
+            _ = try policy.validate(href)
+        }
+        if args["action"]?.string == "press", args["key"]?.string == "Enter",
+           let form = inspected["form_action"].string { _ = try policy.validate(form) }
+        if keepSnapshot { payload["keep_snapshot"] = .bool(true) }
+        // Recheck the committed lease after the asynchronous read, then let the
+        // isolated script compare origin, document, snapshot and element again.
+        try await checkEffect()
+        if let dialog {
+            guard let page = tab.page else { throw BrowserAutomationError.unsupported }
+            try page.arm(dialog)
+            payload["dialog_marker"] = .string(dialog.marker)
+        }
+        defer { if let dialog { tab.page?.disarm(dialog) } }
+        let result: RPCValue
+        do { result = try await evaluate(BrowserAutomationScripts.action, payload: payload, tab: tab) }
+        catch { tab.snapshotID = nil; throw BrowserAutomationError.uncertainEffect }
+        if !keepSnapshot { tab.snapshotID = nil }
+        guard result["error"] == .null, result["dispatched"].bool == true else {
+            throw BrowserAutomationError.staleSnapshot
+        }
+        return result
+    }
+
+    private func performBatch(_ args: [String: RPCValue]) async throws -> RPCValue {
+        let fields: Set<String> = ["tab_id", "snapshot_id", "expected_origin", "actions"]
+        try check(args, fields, required: fields)
+        let tab = try selected(args), origin = try admittedOrigin(args)
+        let snapshot = try string(args, "snapshot_id", max: 32)
+        guard let values = args["actions"]?.array, (1...8).contains(values.count) else {
+            throw BrowserAutomationError.invalidArguments
+        }
+        let actions = try values.map { value in
+            guard let action = value.object else { throw BrowserAutomationError.invalidArguments }
+            try validateAction(action, exact: true)
+            return action
+        }
+        guard tab.snapshotID == snapshot else { throw BrowserAutomationError.staleSnapshot }
+        defer { tab.snapshotID = nil }
+        var completed: [RPCValue] = []
+        var receipt: [String: RPCValue] = ["tab_id": .string(tab.id), "external_unverified": .bool(true),
+            "effect_status": .string("known"), "succeeded": .bool(true), "failed_index": .null]
+        for (index, action) in actions.enumerated() {
+            var payload = action; payload["snapshot_id"] = .string(snapshot)
+            let dialogs = tab.page?.dialogCount
+            do {
+                let result = try await performAction(payload, tab: tab, origin: origin, keepSnapshot: true)
+                completed.append(.object(["index": .number(Double(index)), "action": action["action"]!,
+                    "ref": action["ref"]!, "action_dispatched": result["dispatched"], "verified": result["verified"]]))
+                if dialogs != tab.page?.dialogCount, index + 1 < actions.count {
+                    receipt["succeeded"] = .bool(false)
+                    receipt["failed_index"] = .number(Double(index + 1))
+                    receipt["error"] = .string("browser_batch_dialog_interrupted")
+                    break
+                }
+            } catch {
+                let uncertain = (error as? BrowserAutomationError) == .uncertainEffect
+                receipt["succeeded"] = .bool(false)
+                receipt["effect_status"] = .string(uncertain ? "unknown" : "known")
+                receipt["error"] = .string(uncertain ? "browser_batch_step_unconfirmed" : "browser_batch_step_rejected")
+                receipt["failed_index"] = .number(Double(index))
+                break
+            }
+        }
+        receipt["steps"] = .array(completed)
+        receipt["completed_steps"] = .number(Double(completed.count))
+        receipt["verified"] = .bool(receipt["succeeded"]?.bool == true && completed.allSatisfy { $0["verified"].bool == true })
+        return .object(receipt)
+    }
+
+    private func upload(_ args: [String: RPCValue]) async throws -> RPCValue {
+        let required: Set<String> = ["tab_id", "expected_origin", "snapshot_id", "ref", "expected_form_url",
+            "filename", "sha256", "bytes_base64"]
+        try check(args, required.union(["bytes"]), required: required)
+        let tab = try selected(args), origin = try admittedOrigin(args)
+        let formURL = try string(args, "expected_form_url")
+        guard BrowserAutomationPolicy.origin(try policy.validate(formURL)) == origin else {
+            throw BrowserAutomationError.staleSnapshot
+        }
+        _ = try string(args, "ref", max: 16)
+        let filename = try string(args, "filename", max: 255)
+        let digest = try string(args, "sha256", max: 64)
+        guard filename != ".", filename != "..", !filename.contains("/"), !filename.contains("\\"),
+              filename.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) }),
+              let encoded = args["bytes_base64"]?.string, encoded.utf8.count <= 10_924,
+              let bytes = Data(base64Encoded: encoded), bytes.count <= 8192,
+              args["bytes"] == nil || args["bytes"]?.integer == bytes.count,
+              SHA256.hash(data: bytes).map({ String(format: "%02x", $0) }).joined() == digest
+        else { throw BrowserAutomationError.invalidArguments }
+        let snapshot = try string(args, "snapshot_id", max: 32)
+        let target: [String: RPCValue] = ["ref": args["ref"]!, "snapshot_id": .string(snapshot),
+            "expected_origin": .string(origin), "expected_form_url": .string(formURL)]
+        let observed = try await inspectAction(target, tab: tab, origin: origin)
+        guard observed["element"]["tag"].string == "input", observed["element"]["type"].string == "file",
+              observed["form_action"].string == formURL else { throw BrowserAutomationError.staleSnapshot }
+        try await checkEffect()
+        var payload = target; payload["filename"] = .string(filename); payload["bytes_base64"] = .string(encoded)
+        defer { tab.snapshotID = nil }
+        let result: RPCValue
+        do { result = try await evaluate(BrowserAutomationScripts.upload, payload: payload, tab: tab) }
+        catch { throw BrowserAutomationError.uncertainEffect }
+        guard result["error"] == .null, result["dispatched"].bool == true else {
+            throw BrowserAutomationError.staleSnapshot
+        }
+        let selected = result["verified"].bool == true
+        var receipt: [String: RPCValue] = ["tab_id": .string(tab.id), "upload_dispatched": .bool(true),
+            "file_selected": result["verified"], "verified": result["verified"], "filename": .string(filename),
+            "sha256": .string(digest), "bytes": .number(Double(bytes.count)), "external_unverified": .bool(true),
+            "succeeded": .bool(selected), "effect_status": .string("known")]
+        if !selected { receipt["error"] = .string("browser_upload_not_selected") }
+        return .object(receipt)
+    }
+
+    private func respondToDialog(_ args: [String: RPCValue]) async throws -> RPCValue {
+        let fields: Set<String> = ["tab_id", "snapshot_id", "ref", "expected_origin", "dialog_type", "expected_message", "accept"]
+        try check(args, fields.union(["prompt_text"]), required: fields)
+        let tab = try selected(args), origin = try admittedOrigin(args)
+        guard tab.page != nil else { throw BrowserAutomationError.unsupported }
+        guard let kind = args["dialog_type"]?.string.flatMap(BrowserDialogKind.init(rawValue:)),
+              let message = args["expected_message"]?.string, message.utf8.count <= 512, !message.contains("\0"),
+              let accept = args["accept"]?.bool, kind != .alert || accept else {
+            throw BrowserAutomationError.invalidArguments
+        }
+        let prompt = args["prompt_text"]?.string
+        if kind == .prompt && accept {
+            guard let prompt, prompt.utf8.count <= 2048, !prompt.contains("\0") else {
+                throw BrowserAutomationError.invalidArguments
+            }
+        } else if args["prompt_text"] != nil { throw BrowserAutomationError.invalidArguments }
+        let snapshot = try string(args, "snapshot_id", max: 32)
+        guard let url = tab.snapshotURL else { throw BrowserAutomationError.staleSnapshot }
+        let review = BrowserDialogReview(kind: kind, message: message, origin: origin, url: url,
+                                         accept: accept, prompt: prompt) { [weak self, weak tab] in
+            guard let self else { throw BrowserAutomationError.cancelled }
+            try await self.checkEffect()
+            guard tab?.snapshotID == snapshot else { throw BrowserAutomationError.staleSnapshot }
+        }
+        let click: [String: RPCValue] = ["snapshot_id": .string(snapshot), "ref": args["ref"]!, "action": .string("click")]
+        _ = try await performAction(click, tab: tab, origin: origin, dialog: review)
+        let resolved = review.resolved, succeeded = resolved && review.error == nil
+        var receipt: [String: RPCValue] = ["tab_id": .string(tab.id), "action_dispatched": .bool(true),
+            "dialog_resolved": .bool(resolved), "dialog_type": .string(kind.rawValue), "accepted": resolved ? .bool(accept) : .null,
+            "external_unverified": .bool(true), "succeeded": .bool(succeeded), "verified": .bool(succeeded),
+            "effect_status": .string("known")]
+        if !succeeded { receipt["error"] = .string(review.error ?? "browser_dialog_not_seen") }
+        return .object(receipt)
     }
 
     private func admittedOrigin(_ args: [String: RPCValue]) throws -> String {
@@ -468,6 +638,47 @@ private final class BrowserAutomationTab {
     init(id: String) { self.id = id }
 }
 
+private enum BrowserDialogKind: String { case alert, confirm, prompt }
+
+@MainActor
+private final class BrowserDialogReview {
+    let marker = UUID().uuidString
+    let kind: BrowserDialogKind
+    let message: String
+    let origin: String
+    let url: String
+    let accept: Bool
+    let prompt: String?
+    let checkAuthority: @MainActor () async throws -> Void
+    var signaled = false
+    var clickEnded = false
+    var seen = false
+    var resolved = false
+    var error: String?
+    var reply: ((Bool, String?) -> Void)?
+
+    init(kind: BrowserDialogKind, message: String, origin: String, url: String, accept: Bool, prompt: String?,
+         checkAuthority: @escaping @MainActor () async throws -> Void) {
+        self.kind = kind; self.message = message; self.origin = origin; self.url = url
+        self.accept = accept; self.prompt = prompt; self.checkAuthority = checkAuthority
+    }
+
+    func finish(authorized: Bool) {
+        guard let reply else { return }
+        self.reply = nil
+        resolved = authorized
+        reply(authorized && accept, authorized && accept ? prompt : nil)
+    }
+}
+
+@MainActor
+private final class BrowserDialogSignal: NSObject, WKScriptMessageHandler {
+    weak var page: BrowserManagedPage?
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        page?.recordDialogSignal(message)
+    }
+}
+
 @MainActor
 private final class BrowserManagedPage: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate {
     let webView: WKWebView
@@ -481,8 +692,11 @@ private final class BrowserManagedPage: NSObject, WKNavigationDelegate, WKUIDele
     private var interruptedEvaluations: Set<UUID> = []
     private var evaluationCleanupWaiters: [CheckedContinuation<Void, Never>] = []
     private var alert: NSAlert?
+    private var dialogReview: BrowserDialogReview?
+    private(set) var dialogCount = 0
 
-    init(policy: BrowserAutomationPolicy, proxy: ProxyConfiguration, rules: WKContentRuleList, windowID: String, showWindow: Bool,
+    init(policy: BrowserAutomationPolicy, proxy: ProxyConfiguration, rules: WKContentRuleList, world: WKContentWorld,
+         windowID: String, showWindow: Bool,
          onNavigation: @escaping () -> Void, onClosed: @escaping () -> Void) {
         self.policy = policy; self.onNavigation = onNavigation; self.onClosed = onClosed
         _ = NSApplication.shared
@@ -491,11 +705,14 @@ private final class BrowserManagedPage: NSObject, WKNavigationDelegate, WKUIDele
         store.proxyConfigurations = [proxy]
         configuration.websiteDataStore = store
         configuration.userContentController.add(rules)
+        let signal = BrowserDialogSignal()
+        configuration.userContentController.add(signal, contentWorld: world, name: "jarvisDialog")
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
         webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 1000, height: 720), configuration: configuration)
         window = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 1000, height: 720),
             styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         super.init()
+        signal.page = self
         window.title = "Navegador privado de Jarvis"
         window.identifier = NSUserInterfaceItemIdentifier("jarvis.browser." + windowID)
         window.delegate = self
@@ -565,6 +782,7 @@ private final class BrowserManagedPage: NSObject, WKNavigationDelegate, WKUIDele
         webView.stopLoading(); onNavigation()
         finishNavigation(BrowserAutomationError.cancelled)
         interruptedEvaluations.formUnion(pendingEvaluation.keys)
+        dialogReview?.finish(authorized: false)
         if alert != nil { window.endSheet(alert!.window, returnCode: .cancel); alert = nil }
     }
 
@@ -646,15 +864,86 @@ private final class BrowserManagedPage: NSObject, WKNavigationDelegate, WKUIDele
 
     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
         initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        if handleReviewedDialog(.alert, message: message, frame: frame, reply: { _, _ in completionHandler() }) { return }
         showDialog(message, confirm: false, frame: frame) { _ in completionHandler() }
     }
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
         initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        if handleReviewedDialog(.confirm, message: message, frame: frame, reply: { accepted, _ in completionHandler(accepted) }) { return }
         showDialog(message, confirm: true, frame: frame, completion: completionHandler)
     }
     func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String,
         defaultText: String?, initiatedByFrame frame: WKFrameInfo,
-        completionHandler: @escaping (String?) -> Void) { completionHandler(nil) }
+        completionHandler: @escaping (String?) -> Void) {
+        if handleReviewedDialog(.prompt, message: prompt, frame: frame, reply: { _, text in completionHandler(text) }) { return }
+        completionHandler(nil)
+    }
+
+    func arm(_ review: BrowserDialogReview) throws {
+        guard !isClosed, dialogReview == nil, alert == nil else { throw BrowserAutomationError.busy }
+        dialogReview = review
+    }
+
+    func disarm(_ review: BrowserDialogReview) {
+        guard dialogReview === review else { return }
+        dialogReview = nil
+        review.finish(authorized: false)
+    }
+
+    func recordDialogSignal(_ signal: WKScriptMessage) {
+        guard let review = dialogReview, signal.frameInfo.isMainFrame,
+              let value = signal.body as? [String: String], Set(value.keys) == ["marker", "phase"],
+              value["marker"] == review.marker else { return }
+        if value["phase"] == "end" {
+            review.clickEnded = true
+            review.signaled = false
+        } else if value["phase"] == "begin", !review.clickEnded, matchesDialogFrame(signal.frameInfo, review: review) {
+            review.signaled = true
+        }
+    }
+
+    private func matchesDialogFrame(_ frame: WKFrameInfo, review: BrowserDialogReview) -> Bool {
+        guard !isClosed, frame.isMainFrame, let source = frame.request.url, let current = webView.url,
+              (try? policy.validate(source.absoluteString)) != nil else { return false }
+        return current.absoluteString == review.url && BrowserAutomationPolicy.origin(source) == review.origin &&
+            BrowserAutomationPolicy.origin(current) == review.origin
+    }
+
+    private func handleReviewedDialog(_ kind: BrowserDialogKind, message: String, frame: WKFrameInfo,
+                                      reply: @escaping (Bool, String?) -> Void) -> Bool {
+        dialogCount &+= 1
+        guard let review = dialogReview, !review.clickEnded else { return false }
+        let first = !review.seen; review.seen = true
+        // The isolated-world signal is adjacent to the reviewed click. A timer
+        // firing before it, a subframe, or a second dialog cannot use the grant.
+        guard first, review.signaled, review.kind == kind, review.message.utf8.elementsEqual(message.utf8),
+              matchesDialogFrame(frame, review: review) else {
+            review.error = "browser_dialog_mismatch"
+            reply(false, nil)
+            return true
+        }
+        review.reply = reply
+        Task { @MainActor [weak self, weak review] in
+            guard let review else { return }
+            do { try await review.checkAuthority() }
+            catch {
+                if review.reply != nil { review.error = "browser_dialog_authority_unavailable" }
+                review.finish(authorized: false)
+                return
+            }
+            guard let self, dialogReview === review, review.reply != nil else { return }
+            let valid = review.signaled && !review.clickEnded && matchesDialogFrame(frame, review: review)
+            if !valid { review.error = "browser_dialog_mismatch" }
+            review.finish(authorized: valid)
+        }
+        Task { @MainActor [weak review] in
+            try? await Task.sleep(for: .seconds(6))
+            guard let review, review.reply != nil else { return }
+            review.error = "browser_dialog_authority_unavailable"
+            review.finish(authorized: false)
+        }
+        return true
+    }
 
     private func showDialog(_ message: String, confirm: Bool, frame: WKFrameInfo,
                             completion: @escaping (Bool) -> Void) {

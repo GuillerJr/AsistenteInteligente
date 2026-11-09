@@ -8,6 +8,7 @@ to reconcile, never permission to execute again. No automatic app/tab discovery.
 from __future__ import annotations
 
 import asyncio
+import base64
 import contextvars
 import hashlib
 import json
@@ -25,6 +26,7 @@ from jarvis_core.tools import (
     current_tool_operation,
     revalidate_committed_tool_authority,
 )
+from jarvis_core.workspace import BROWSER_UPLOAD_MAX_BYTES
 
 
 def _id(value):
@@ -58,6 +60,7 @@ class _NativeWork:
     cancelled: bool = False
     unresolved: bool = False
     result_digest: str | None = None
+    upload_payload: bytes | None = None
 
 
 class NativeAutomationBroker:
@@ -182,6 +185,11 @@ class NativeAutomationBroker:
         row = self._row(value)
         if row.claimed or row.cancelled or row.future.done() or self.clock() >= row.deadline:
             raise RpcError(-32042, "La operación ya se despachó o perdió su autorización.")
+        if row.command == "browser_upload" and (
+                row.upload_payload is None
+                or row.context.get(authenticated_client) != self.host_client):
+            self._cancel(row)
+            raise RpcError(-32042, "El archivo no pertenece a esta operación nativa.")
         try:
             row.context.run(row.guard)
             row.context.run(check_tool_authority, row.tool, row.original, commit=True)
@@ -189,13 +197,17 @@ class NativeAutomationBroker:
             self._cancel(row)
             raise RpcError(-32042, "La autorización nativa ya no es válida.") from None
         row.claimed = True
-        return {
+        reply = {
             "claimed": True,
             "operation_id": row.operation_id,
             "digest": row.digest,
             "remaining_seconds": max(0, row.deadline - self.clock()),
             "permits_replay": False,
         }
+        if row.upload_payload is not None:
+            reply["upload_base64"] = base64.b64encode(row.upload_payload).decode("ascii")
+            row.upload_payload = None
+        return reply
 
     async def complete(self, value):
         self._params(value, {"host_id", "operation_id", "nonce", "digest", "result"})
@@ -279,6 +291,7 @@ class NativeAutomationBroker:
 
     def _cancel(self, row):
         row.cancelled = True
+        row.upload_payload = None
         if not row.claimed and not row.future.done():
             row.future.set_result(
                 {
@@ -295,7 +308,7 @@ class NativeAutomationBroker:
 
     async def execute(
         self, tool, command, arguments, original, cancellation, *, session_id, run_id, guard,
-        timeout=None,
+        timeout=None, upload_payload=None,
     ):
         if timeout is not None and (command != "media.inspect" or type(timeout) not in {int, float}
                                     or not 0 < timeout <= 180):
@@ -308,6 +321,14 @@ class NativeAutomationBroker:
                 "effect_status": "known",
                 "error": "native_worker_unavailable",
             }
+        if command == "browser_upload":
+            if (authenticated_client.get() != self.host_client or type(upload_payload) is not bytes
+                    or len(upload_payload) > BROWSER_UPLOAD_MAX_BYTES
+                    or arguments.get("bytes") != len(upload_payload)
+                    or arguments.get("sha256") != hashlib.sha256(upload_payload).hexdigest()):
+                raise ToolError("native_upload_payload_invalid")
+        elif upload_payload is not None:
+            raise ToolError("native_upload_payload_invalid")
         self.assert_settled(session_id)
         for key, prior in tuple(self.work.items()):
             if len(self.work) < 64:
@@ -338,6 +359,7 @@ class NativeAutomationBroker:
             asyncio.get_running_loop().create_future(),
             self.clock() + (self.timeout if timeout is None else timeout),
             guard,
+            upload_payload=upload_payload,
         )
         self.work[operation_id] = row
         cancelled = asyncio.create_task(cancellation.wait())
@@ -362,10 +384,18 @@ class NativeAutomationBroker:
                     await asyncio.sleep(0.03)
             result = row.future.result()
             if not cancellation.is_set() and row.claimed:
-                row.context.run(row.guard)
-                row.context.run(revalidate_committed_tool_authority, tool, original)
+                try:
+                    row.context.run(row.guard)
+                    row.context.run(revalidate_committed_tool_authority, tool, original)
+                except (RpcError, ValueError):
+                    if command != "browser_action_batch":
+                        raise
+                    # Preserve the worker's confirmed prefix after revocation.
+                    # This does not allow another check or another dispatch.
+                    result = {**result, **self._unknown("browser_batch_authority_revoked")}
             return result
         finally:
+            row.upload_payload = None
             cancelled.cancel()
             await asyncio.gather(cancelled, return_exceptions=True)
             # Keep a bounded exact receipt for an ACK lost on complete(). A

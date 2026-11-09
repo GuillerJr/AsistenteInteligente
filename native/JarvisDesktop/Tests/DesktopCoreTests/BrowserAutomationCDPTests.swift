@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import XCTest
 @testable import DesktopCore
@@ -74,6 +75,44 @@ final class BrowserAutomationCDPTests: XCTestCase {
         } catch { await executor.reset(); _ = await fixture.stop(); throw error }
     }
 
+    func testExtendedAttachedActionsStayOnExplicitPageAndDoNotSendFilePaths() async throws {
+        let fixture = try BrowserCDPFixture(mode: "extended")
+        let executor = BrowserAutomationExecutor(testOrigins: [fixture.origin], showWindows: false)
+        let data = Data("ARCHIVO CDP SINTÉTICO 9243".utf8)
+        let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        do {
+            let attached = try await executor.execute("browser_attach", arguments: op([
+                "endpoint": .string(fixture.origin), "target_id": .string("fixture-target"),
+            ]))
+            let uploaded = try await executor.execute("browser_upload", arguments: op([
+                "tab_id": attached["tab_id"], "snapshot_id": attached["snapshot_id"], "ref": .string("r1"),
+                "expected_origin": .string(fixture.origin), "expected_form_url": .string(fixture.origin + "/post"),
+                "filename": .string("fixture.txt"), "sha256": .string(hash), "bytes_base64": .string(data.base64EncodedString()),
+            ]))
+            XCTAssertEqual(uploaded["file_selected"].bool, true)
+            let observed = try await executor.execute("browser_observe", arguments: op([
+                "tab_id": attached["tab_id"], "expected_origin": .string(fixture.origin),
+            ]))
+            let batch = try await executor.execute("browser_action_batch", arguments: op([
+                "tab_id": attached["tab_id"], "snapshot_id": observed["snapshot_id"], "expected_origin": .string(fixture.origin),
+                "actions": .array([.object(["ref": .string("r2"), "action": .string("fill"), "text": .string("CDP SEGUNDO EFECTO")])]),
+            ]))
+            XCTAssertEqual(batch["completed_steps"].integer, 1)
+            XCTAssertEqual(batch["succeeded"].bool, true)
+            await executor.reset()
+            let records = fixture.records()
+            XCTAssertEqual(records.compactMap { $0["path"].string }, ["/devtools/page/fixture-target"])
+            let methods = records.compactMap { $0["method"].string }
+            XCTAssertFalse(methods.contains("DOM.setFileInputFiles"))
+            XCTAssertFalse(methods.contains("Target.getTargets"))
+            let upload = try XCTUnwrap(records.first { $0["file_bytes"].string != nil })
+            XCTAssertEqual(upload["file_bytes"].string, data.base64EncodedString())
+            XCTAssertEqual(upload["file_name"].string, "fixture.txt")
+            XCTAssertEqual(records.filter { $0["effect"].bool == true }.count, 2)
+            let stopped = await fixture.stop(); XCTAssertEqual(stopped, .stopped)
+        } catch { await executor.reset(); _ = await fixture.stop(); throw error }
+    }
+
     func testCDPRejectsExternalDiscoveryAndHasFiniteReplyTimeout() async throws {
         for endpoint in ["http://example.com:9222", "ws://127.0.0.1:9222/devtools/browser/a", "http://user:pass@127.0.0.1:9222", "http://localhost:9222"] {
             XCTAssertThrowsError(try BrowserAutomationCDP(endpoint: URL(string: endpoint)!, targetID: "fixture-target"))
@@ -117,7 +156,11 @@ private final class BrowserCDPFixture {
         (try? String(contentsOf: directory.appendingPathComponent("wire.jsonl"), encoding: .utf8))?
             .split(separator: "\n").compactMap { try? JSONDecoder().decode(RPCValue.self, from: Data($0.utf8)) } ?? []
     }
-    func stop() async -> FixtureProcess.StopResult { await fixture.stop() }
+    func stop() async -> FixtureProcess.StopResult {
+        let result = await fixture.stop()
+        if result == .stopped { try? FileManager.default.removeItem(at: directory) }
+        return result
+    }
 
     static let script = #"""
 import base64,hashlib,http.server,json,pathlib,struct,sys,time
@@ -153,10 +196,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
     elif method=='Page.navigate':url=params['url'];result={'frameId':'root'}
     elif method=='Runtime.evaluate':
      args=json.loads(params['expression'].rsplit('})(',1)[1][:-1])
-     if 'snapshot' in args:answer={'snapshot_id':args['snapshot'],'url':url,'origin':origin,'title':'CDP','text':'CDP PRUEBA SINTETICA','elements':[{'ref':'r1','tag':'button','role':'button','label':'Accion CDP','value':None,'type':'','href':None,'disabled':False}],'truncated':False,'frame_scope':'main','external_unverified':True}
-     elif 'const row=state.describe(e)' in params['expression']:answer={'element':{'href':None},'form_action':None}
+     file_input={'ref':'r1','tag':'input','role':'input','label':'Archivo CDP','value':None,'type':'file','href':None,'disabled':False,'form_action':origin+'/post'}
+     text_input={'ref':'r2','tag':'input','role':'input','label':'Entrada CDP','value':'','type':'text','href':None,'disabled':False}
+     button={'ref':'r1','tag':'button','role':'button','label':'Accion CDP','value':None,'type':'','href':None,'disabled':False}
+     if 'snapshot' in args:answer={'snapshot_id':args['snapshot'],'url':url,'origin':origin,'title':'CDP','text':'CDP PRUEBA SINTETICA','elements':[file_input,text_input] if mode=='extended' else [button],'truncated':False,'frame_scope':'main','external_unverified':True}
+     elif 'const row=state.describe(e)' in params['expression']:
+      element=(file_input if args['ref']=='r1' else text_input) if mode=='extended' else {'href':None}
+      answer={'element':element,'form_action':element.get('form_action')}
+     elif 'bytes_base64' in args:
+      log({'effect':True,'file_bytes':args['bytes_base64'],'file_name':args['filename']})
+      answer={'dispatched':True,'verified':True}
      else:
-      log({'effect':True});answer={'dispatched':True,'verified':False}
+      log({'effect':True});answer={'dispatched':True,'verified':mode=='extended'}
       if mode=='drop':return
      result={'result':{'type':'string','value':json.dumps(answer)}}
     payload=json.dumps({'id':value['id'],'result':result}).encode()

@@ -37,6 +37,7 @@ _PRIVATE = {
 }
 _DIRECTORY = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 _FILE = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+BROWSER_UPLOAD_MAX_BYTES = 8192
 
 
 class WorkspaceError(ValueError):
@@ -187,6 +188,19 @@ class WorkspaceTools:
         if (expected is None or hashlib.sha256(data).hexdigest() != expected
                 or not info.st_mode & stat.S_IWUSR):
             raise WorkspaceError("workspace_version_conflict")
+
+    def read_browser_upload(self, path: str, sha256: str) -> tuple[str, bytes]:
+        """Return only the reviewed file and basename, with no path for the browser."""
+        parts = _parts(path)
+        filename = parts[-1]
+        if not filename.isprintable():
+            raise WorkspaceError("workspace_upload_filename_invalid")
+        with self._parent(parts[:-1]) as parent:
+            payload, _ = self._read(parent, filename, limit=BROWSER_UPLOAD_MAX_BYTES)
+            self._same_parent(parts[:-1], parent)
+        if hashlib.sha256(payload).hexdigest() != sha256:
+            raise WorkspaceError("workspace_version_conflict")
+        return filename, payload
 
     def publish_download(self, path: str, payload: bytes, *, arguments: Mapping,
                          guard: Callable[[], None]) -> dict:

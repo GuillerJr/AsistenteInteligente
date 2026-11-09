@@ -1413,6 +1413,10 @@
         {
           "progress_id": "P-BROWSER-AUTOMATION",
           "scope": "Implementación propia y pruebas de componentes del bloque Mac/navegador; GUI/TCC y gates globales se registran separadamente. No cierra la familia amplia."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "OC-38C/D: carga revisada en formularios, diálogos WebKit ligados al clic y lotes con comprobación por paso. Alcance finito en PHASE_A_BROWSER_AUTOMATION.md."
         }
       ],
       "acceptance": {
@@ -1439,6 +1443,10 @@
         {
           "progress_id": "P-BROWSER-AUTOMATION",
           "scope": "Implementación propia y pruebas de componentes del bloque Mac/navegador; GUI/TCC y gates globales se registran separadamente. No cierra la familia amplia."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "OC-38C/D: carga y lotes sobre una pestaña CDP explícita, con casos propios de transporte. El manejo de diálogos del agente corresponde a WebKit propio."
         }
       ],
       "acceptance": {
@@ -16149,8 +16157,8 @@
       "reference_core_ids": 67,
       "reference_runtime_ids": 7,
       "row_status_counts": {
-        "Disponible": 43,
-        "Parcial": 23,
+        "Disponible": 44,
+        "Parcial": 22,
         "Decisión": 7,
         "Aplazada": 1
       },

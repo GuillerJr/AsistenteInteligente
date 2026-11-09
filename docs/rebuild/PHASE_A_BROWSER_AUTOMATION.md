@@ -88,8 +88,8 @@ DNS que no ocurrió. Las pruebas verifican tanto el bloqueo de un subrecurso
 privado no admitido como el paso de HTTPS por el proxy autenticado antes de la
 denegación DNS, sin visitar un sitio externo.
 
-Las descargas WebKit automáticas y el selector de subida de archivos se
-rechazan. `browser_download` exige una pestaña vigente y el mismo origen del
+Las descargas WebKit automáticas y el selector nativo de archivos siguen
+bloqueados. `browser_download` exige una pestaña vigente y el mismo origen del
 recurso antes de hacer una lectura explícita, sin cookies ni
 credenciales ambientales, sin redirects y con un máximo de 64 KiB. Devuelve
 bytes en memoria, nombre saneado, tipo y SHA-256; no escribe archivos. La
@@ -120,10 +120,47 @@ un efecto que el sitio ya recibió. Tampoco se cierra una pestaña externa para
 simular esa garantía. Las acciones inciertas no se repiten automáticamente y
 una cancelación nunca se presenta como reversión de un trámite del sitio.
 
-Los diálogos JavaScript de confirmación se presentan en una hoja de la ventana
-propia para decisión humana; no se autoaceptan. Los diálogos de texto, uploads,
-popups y permisos de cámara/micrófono no reciben concesiones automáticas.
-No se omiten advertencias TLS ni se leen secretos para resolver una prueba.
+Los diálogos JavaScript que no forman parte de una operación revisada siguen
+el control humano de la ventana WebKit. Popups, selector nativo de archivos y
+permisos de cámara o micrófono conservan sus restricciones. Los avisos TLS
+siguen a cargo del navegador.
+
+## Archivos, diálogos y lotes revisados
+
+OC-38C y OC-38D analizaron ocho fuentes TypeScript inertes del commit fijado.
+Las fuentes distinguen la carga directa en un campo, la custodia de archivos,
+la respuesta asociada a un diálogo concreto y el corte de un lote cuando
+cambia el documento. Jarvis usa su trabajador firmado y su propia
+implementación. El grafo estático conserva relaciones sin resolver y la
+referencia quedó sin ejecutar. [Registro REA](REA_COVERAGE.json)
+
+Las tres herramientas exigen una aprobación nueva y un trabajador que
+pertenezca al cliente firmado que solicitó la operación. El panel muestra
+los argumentos revisados y explica que la selección entrega los bytes a la
+página. La comprobación de autoridad se repite justo antes del efecto.
+
+- `browser_upload` toma un archivo regular del workspace de hasta 8 KiB. La
+  ruta relativa y el SHA-256 se verifican por descriptor, con rechazo de
+  enlaces. El trabajador recibe los bytes una sola vez al reclamar el permiso.
+  La observación muestra la URL del formulario. El script vuelve a comprobar
+  origen, documento, campo visible y URL exacta antes de asignar el archivo.
+  Se admite en WebKit y en la pestaña CDP adjunta. El recibo identifica el
+  archivo seleccionado sin conservar su contenido. Los scripts de la página
+  pueden transmitirlo al recibir el evento de selección. El recibo acredita
+  el campo seleccionado y la transferencia al sitio requiere su propio oráculo.
+- `browser_dialog` liga el clic de la observación y la decisión a una sola
+  aprobación. En WebKit propio responde al primer `alert`, `confirm` o
+  `prompt` principal que coincide con el mensaje exacto durante ese clic.
+  `confirm` y `prompt` cierran con rechazo o valor nulo cuando falla la
+  comprobación. Un `alert` se libera y registra el desajuste, ya que WebKit
+  carece de valor de rechazo para ese tipo. La respuesta del agente a
+  diálogos de pestañas CDP queda fuera de este recorrido.
+- `browser_action_batch` aplica de una a ocho acciones en orden sobre las
+  referencias de la observación original. Cada paso revalida el permiso,
+  la pestaña, el documento y la huella del control. Si un paso invalida los
+  demás, Jarvis se detiene y conserva los pasos confirmados y el índice donde
+  paró. Se admite en WebKit y CDP. El recibo diferencia despacho, verificación
+  y efecto incierto. La continuación requiere una operación nueva y revisada.
 
 ## Verificación y límites
 

@@ -44,7 +44,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | ---: | --- | --- |
 | 1 | `agents_wait` | Cerrada para turnos del dueño en el mismo chat privado y persistente. Permisos, plazo y cancelación verificados en CI. |
 | 2 | `automations` | Cerrada para continuaciones en el chat privado de origen y rearme de su tarea activa. Aprobación, revocación, aislamiento y recuperación verificados en CI. |
-| 3 | `browser` | Ampliar acciones como cargar archivos en formularios, gestionar diálogos y ejecutar lotes de acciones. |
+| 3 | `browser` | Implementadas la carga revisada en formularios, los diálogos ligados al clic en WebKit y los lotes ordenados. Su validación se registra en el punto de reanudación. |
 | 4 | `canvas` | Mostrar, navegar y controlar un canvas remoto en un nodo. Jarvis ya tiene paneles locales. |
 | 5 | `computer` | Ampliar las acciones de escritorio con variantes como grabar y reproducir secuencias de interacción. |
 | 6 | `conversations_turn` | Iniciar un intercambio externo y vincular la respuesta del destinatario al turno que lo solicitó. El envío directo por Telegram ya existe. |
@@ -192,9 +192,17 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   instalación aislada del paquete Python. Los casos nuevos usaron perfiles
   sintéticos y un proveedor simulado. La matriz conserva A-46 como parcial.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42630299813)
-- **Punto de reanudación**. `browser`, punto 3. Contrastar con REA las cargas
-  de archivos en formularios, la gestión de diálogos y los lotes de acciones.
-  Delimitar el primer recorrido verificable sobre el navegador de Jarvis.
+- **Activo**. `browser`, punto 3 (A-34 y A-35), referencia `1e3ff30`,
+  selecciones REA OC-38C/D. Ampliar el trabajador nativo con una carga
+  de archivo del workspace ligada a huella, formulario y campo exactos,
+  una respuesta a diálogo WebKit ligada al clic que lo abre y un lote
+  ordenado de acciones sobre la misma observación. Aceptación: la aprobación
+  es nueva y se comprueba antes de cada efecto. Un cambio de archivo,
+  destino, documento o permiso impide el siguiente efecto. El lote conserva
+  los pasos confirmados y se detiene ante una respuesta incierta.
+  [Alcance y referencia](PHASE_A_BROWSER_AUTOMATION.md#archivos-diálogos-y-lotes-revisados)
+- **Validación de `browser`**. CI remota del cambio pendiente de registrar.
+- **Siguiente tras aprobar ese cambio**. `canvas`, punto 4.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 

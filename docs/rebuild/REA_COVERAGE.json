@@ -8383,6 +8383,86 @@
         }
       ],
       "semantic_unknowns": 1660
+    },
+    {
+      "id": "OC-38C",
+      "topic": "Campo de archivo, diálogo vinculado y lote secuencial del navegador",
+      "partition_sha256": "61a7d42ec4f42e197e6630925d89b32d72b1fe74bb2dddb2ec1f32c492098230",
+      "parent_evidence_id": "ev_a22423251474cf3e7928e24ee8aa9b42179a502a446d97bf07182357ef9a85aa",
+      "summary_evidence_id": "ev_809ca85221cd63f81ea302de552a18e5881b90306c91f260c3ca8b64a5239872",
+      "source_paths": [
+        "extensions/browser/src/browser/routes/agent.act.hooks.ts",
+        "extensions/browser/src/browser/pw-session-dialogs.ts",
+        "extensions/browser/src/browser/pw-tools-core.interactions.content.ts",
+        "extensions/browser/src/browser/pw-tools-core.interactions.execution.ts",
+        "extensions/browser/src/browser/routes/agent.act.normalize.ts",
+        "extensions/browser/src/browser/pw-tools-core.downloads.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_BROWSER_AUTOMATION.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TypeScript inertes, 72400 bytes y cero fallos de análisis. Relaciones estáticas acotadas a la selección; runtime y dependencias externas sin observar.",
+      "source_files": [
+        {
+          "path": "extensions/browser/src/browser/routes/agent.act.hooks.ts",
+          "bytes": 6612,
+          "sha256": "4b2abace05fdafff4d6c83b5b4ab320568b4fd917ca8bbdc21a1548173a02bca"
+        },
+        {
+          "path": "extensions/browser/src/browser/pw-session-dialogs.ts",
+          "bytes": 5113,
+          "sha256": "ec3cd9ca35dd3c9ca73bbd137f1bd99d6afcb642e01791b6766339b540c86485"
+        },
+        {
+          "path": "extensions/browser/src/browser/pw-tools-core.interactions.content.ts",
+          "bytes": 19454,
+          "sha256": "02bc2960f423f38e073e1f5a684bf7a28d764c53dd7d45c5f552578509b8a22b"
+        },
+        {
+          "path": "extensions/browser/src/browser/pw-tools-core.interactions.execution.ts",
+          "bytes": 12243,
+          "sha256": "bc8d99d72b9bed5a90cdc3f6bf7ddd961e7b11a443ee5157c680629ad073208e"
+        },
+        {
+          "path": "extensions/browser/src/browser/routes/agent.act.normalize.ts",
+          "bytes": 11528,
+          "sha256": "3ff87775de76830155b8c18a8744c6033a135066d936b49476b8949cf3a4102c"
+        },
+        {
+          "path": "extensions/browser/src/browser/pw-tools-core.downloads.ts",
+          "bytes": 17450,
+          "sha256": "99aeb27c40a269a1e8948a159d6374d2b359ec9e9c662d324c3ce5b15ec1fa5a"
+        }
+      ]
+    },
+    {
+      "id": "OC-38D",
+      "topic": "Custodia de los bytes y limpieza de cargas del navegador",
+      "partition_sha256": "c77270feb70faa7e5a6a4956085c264342d395ea529c1251fc698e140702386f",
+      "parent_evidence_id": "ev_5da1ba65c957c3d270dbd0b70a81515467ac480f10f754b70fb7309bbd78a2b2",
+      "summary_evidence_id": "ev_32fb0c7fc67ec7394a257ffaa7b94fd73fab0d413e44b93e453597fe93ca727e",
+      "source_paths": [
+        "extensions/browser/src/browser-proxy-upload.ts",
+        "extensions/browser/src/browser-proxy-upload-cleanup.runtime.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_BROWSER_AUTOMATION.md",
+      "execution_observed": false,
+      "coverage": "2 fuentes TypeScript inertes, 16936 bytes y cero fallos de análisis. Relaciones estáticas acotadas a la selección; runtime y dependencias externas sin observar.",
+      "source_files": [
+        {
+          "path": "extensions/browser/src/browser-proxy-upload.ts",
+          "bytes": 16827,
+          "sha256": "acbf7b879a62d4d5d4876c41d04240d1e4f228d5e464fb79bffb6ca687863ce0"
+        },
+        {
+          "path": "extensions/browser/src/browser-proxy-upload-cleanup.runtime.ts",
+          "bytes": 109,
+          "sha256": "d5398b04e09dbdd6a4d27295533d358aabf38fdbf322f62d5b4b942310481788"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -8525,7 +8605,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 326,
+  "rea_parsed_unique_source_files": 334,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -8533,12 +8613,20 @@
     "extensions/active-memory/recall-run.ts",
     "extensions/active-memory/recall-state.ts",
     "extensions/active-memory/session-policy.ts",
+    "extensions/browser/src/browser-proxy-upload-cleanup.runtime.ts",
+    "extensions/browser/src/browser-proxy-upload.ts",
     "extensions/browser/src/browser-tool-binding.ts",
     "extensions/browser/src/browser-tool.schema.ts",
     "extensions/browser/src/browser-tool.snapshot.ts",
     "extensions/browser/src/browser-tool.ts",
     "extensions/browser/src/browser/cdp-target-filter.ts",
     "extensions/browser/src/browser/client-actions.ts",
+    "extensions/browser/src/browser/pw-session-dialogs.ts",
+    "extensions/browser/src/browser/pw-tools-core.downloads.ts",
+    "extensions/browser/src/browser/pw-tools-core.interactions.content.ts",
+    "extensions/browser/src/browser/pw-tools-core.interactions.execution.ts",
+    "extensions/browser/src/browser/routes/agent.act.hooks.ts",
+    "extensions/browser/src/browser/routes/agent.act.normalize.ts",
     "extensions/canvas/index.ts",
     "extensions/canvas/src/tool-schema.ts",
     "extensions/canvas/src/tool.ts",

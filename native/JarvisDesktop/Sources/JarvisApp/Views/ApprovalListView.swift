@@ -45,6 +45,10 @@ private struct ApprovalCard: View {
                 } else if !access.mayApprove(operation) {
                     Text("Archivo o destino sin confirmar; no se puede autorizar todavía.").font(.caption).foregroundStyle(.red)
                 }
+                if operation.toolName == "browser_upload" {
+                    Text("Al seleccionar el archivo, la página recibe sus bytes y puede enviarlos de inmediato.")
+                        .font(.callout)
+                }
                 Text(operation.telegramDestination == nil
                      ? "Autoriza únicamente esta operación con estos argumentos:"
                      : "Texto exacto que recibirá el chat:")
