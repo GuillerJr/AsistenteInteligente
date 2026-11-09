@@ -8516,6 +8516,59 @@
         }
       ],
       "semantic_unknowns": 526
+    },
+    {
+      "id": "OC-38F",
+      "topic": "Grabación, custodia y reproducción de secuencias de interacción del escritorio",
+      "partition_sha256": "63140f6c0aff64c5e4220a445c523f1bed4cf66b92ed657e31a5cdf693ddb8e2",
+      "parent_evidence_id": "ev_f2d19caf096ae0b8c7df6c6cc6b95e7d53cd091d705b38a4a4b67506d9a27cdc",
+      "summary_evidence_id": "ev_541939c1a39b239298b41f60b3872ac2b8e515dede7a0d2770a5cc5ea5c8b7d5",
+      "source_paths": [
+        "extensions/cua-computer/src/recording-actions.ts",
+        "extensions/cua-computer/src/execution-resources.ts",
+        "extensions/cua-computer/src/execution-state.ts",
+        "extensions/cua-computer/src/action-targets.ts",
+        "extensions/cua-computer/src/actions.ts",
+        "extensions/cua-computer/src/recording-actions.test.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_MAC_AUTOMATION.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TypeScript inertes, 28681 bytes y cero fallos de análisis. La selección cubre la envoltura, los recursos y sus contratos de prueba. La ejecución y los mecanismos internos del controlador externo siguen sin confirmar.",
+      "source_files": [
+        {
+          "path": "extensions/cua-computer/src/recording-actions.ts",
+          "bytes": 7297,
+          "sha256": "f3fc1bf44a269680fa94aac6472ce43a0e05f2525bfe96522504a9e48158c28a"
+        },
+        {
+          "path": "extensions/cua-computer/src/execution-resources.ts",
+          "bytes": 7082,
+          "sha256": "5fb29f36f0deb1f295fbabf197624ce600cec93867abcb9c723b0f542162380a"
+        },
+        {
+          "path": "extensions/cua-computer/src/execution-state.ts",
+          "bytes": 242,
+          "sha256": "13d770f04e18c91ebf73e3b97109e3f69490c68138a94b76c4c6002cee331901"
+        },
+        {
+          "path": "extensions/cua-computer/src/action-targets.ts",
+          "bytes": 3709,
+          "sha256": "a09a08895c3c2b94b5d1868d2f1965f7e270e27f828a193d7205e404e7f5c7dc"
+        },
+        {
+          "path": "extensions/cua-computer/src/actions.ts",
+          "bytes": 4548,
+          "sha256": "69bef2c0307abc32290b6a6683645f15eabc22f0977d1bd96254fd574a0b1d2b"
+        },
+        {
+          "path": "extensions/cua-computer/src/recording-actions.test.ts",
+          "bytes": 5803,
+          "sha256": "a200474f8ffa10851df4986803f0a5cfe75b30308dc2053dbfa0504176145882"
+        }
+      ],
+      "semantic_unknowns": 895
     }
   ],
   "remaining_parts": [
@@ -8595,9 +8648,10 @@
         "OC-22A",
         "OC-22B1",
         "OC-22B2",
-        "OC-22C"
+        "OC-22C",
+        "OC-38F"
       ],
-      "remaining_note": "Selected patch/PTY, desktop target/reference and browser snapshot/action sources are now traced statically. Native reference binaries/drivers, all computer/browser variants, permissions and unselected dependencies remain unqualified."
+      "remaining_note": "Selected patch/PTY, desktop target/reference and browser snapshot/action sources are traced statically. OC-38F adds selected recording wrapper, resource custody and replay tests. Native reference binaries and drivers, other computer and browser variants, permissions and unselected dependencies remain unqualified."
     },
     {
       "id": "SCOPE-07",
@@ -8658,7 +8712,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 337,
+  "rea_parsed_unique_source_files": 341,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -8681,6 +8735,7 @@
     "extensions/browser/src/browser/routes/agent.act.hooks.ts",
     "extensions/browser/src/browser/routes/agent.act.normalize.ts",
     "extensions/canvas/index.ts",
+    "extensions/canvas/src/node-eligibility.ts",
     "extensions/canvas/src/tool-schema.ts",
     "extensions/canvas/src/tool.ts",
     "extensions/codex/client-version-api.ts",
@@ -8734,8 +8789,12 @@
     "extensions/codex/src/command-account.ts",
     "extensions/codex/src/session-catalog-limits.ts",
     "extensions/cua-computer/src/action-targets.ts",
+    "extensions/cua-computer/src/actions.ts",
+    "extensions/cua-computer/src/execution-resources.ts",
     "extensions/cua-computer/src/execution-state.ts",
     "extensions/cua-computer/src/frame.ts",
+    "extensions/cua-computer/src/recording-actions.test.ts",
+    "extensions/cua-computer/src/recording-actions.ts",
     "extensions/mcp-events/src/http.ts",
     "extensions/mcp-events/src/protocol.ts",
     "extensions/mcp-events/src/service.ts",
@@ -8994,7 +9053,9 @@
     "src/talk/exact-speech-protocol.ts",
     "src/tts/speech-text.ts",
     "src/web-fetch/content-extractors.runtime.ts",
-    "src/web-fetch/runtime.ts"
+    "src/web-fetch/runtime.ts",
+    "ui/src/app/canvas-surface-lease.runtime.ts",
+    "ui/src/app/gateway-canvas-surface.ts"
   ],
   "unique_source_count_method": "Union of parsed TypeScript/JavaScript paths in the completed static batches, excluding manifests and deduplicating overlapping selections.",
   "jarvis_implementation_checkpoint": {

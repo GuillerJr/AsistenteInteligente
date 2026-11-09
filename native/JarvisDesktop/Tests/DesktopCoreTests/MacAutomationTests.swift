@@ -9,6 +9,7 @@ import XCTest
         launchID: String(repeating: "a", count: 64))
     var value = "BASE"
     var range = [4, 0]
+    var editorLabel = "Campo sintético"
     var geometry: [Double] = [10, 20, 600, 400]
     var calls: [String] = []
     var permission = true
@@ -45,7 +46,7 @@ import XCTest
         let currentRange = textView.map { [$0.selectedRange().location, $0.selectedRange().length] } ?? range
         return MacAutomationTree(nodes: [
             MacAutomationNode(id: "window-node", role: "AXWindow", label: "Sólo prueba", actions: ["click_at", "drag", "key"]),
-            MacAutomationNode(id: "editor", parentID: "window-node", role: "AXTextArea", label: "Campo sintético",
+            MacAutomationNode(id: "editor", parentID: "window-node", role: "AXTextArea", label: editorLabel,
                 value: currentValue, actions: ["set_value", "type_text"], selectedRange: currentRange),
             MacAutomationNode(id: "secret", parentID: "window-node", role: "AXTextField", label: "NO PUBLICAR ETIQUETA",
                 value: "NO PUBLICAR CLAVE", secure: true, actions: ["set_value"]),
@@ -241,6 +242,176 @@ final class MacAutomationTests: XCTestCase {
         let result = try await executor.execute("desktop.action", arguments: action(snapshot, driver, kind: "type_text", extra: ["value": .string("\nPRUEBA\n")]))
         XCTAssertEqual(result["verified"], .bool(true)); XCTAssertEqual(text.string, "BASE 🧪 \nPRUEBA\nFINAL")
         XCTAssertTrue(result["elements"].array!.contains { $0["value"].string == text.string })
+    }
+
+    @MainActor private func recordingContext(scope: String = "b", run: String = "c") -> [String: RPCValue] {
+        ["recording_scope": .string(String(repeating: scope, count: 64)),
+         "recording_run": .string(String(repeating: run, count: 32))]
+    }
+
+    @MainActor private func sequence(_ executor: MacAutomationExecutor, _ driver: MacFixtureDriver, _ mode: String,
+        extra: [String: RPCValue] = [:], scope: String = "b", run: String = "c") async throws -> RPCValue {
+        let fields = recordingContext(scope: scope, run: run).merging(["action": .string(mode)]) { _, value in value }
+        return try await executor.execute("desktop.sequence", arguments: arguments(driver, fields.merging(extra) { _, value in value }))
+    }
+
+    @MainActor private func captureValue(_ value: String, _ executor: MacAutomationExecutor,
+        _ driver: MacFixtureDriver, recordingID: RPCValue) async throws -> RPCValue {
+        let snapshot = try await observe(executor, driver)
+        let fields = recordingContext().merging(["value": .string(value), "recording_id": recordingID]) { _, value in value }
+        return try await executor.execute("desktop.action", arguments: action(snapshot, driver, extra: fields))
+    }
+
+    @MainActor private func sealTwoSteps(_ executor: MacAutomationExecutor, _ driver: MacFixtureDriver)
+        async throws -> [String: RPCValue] {
+        let opened = try await sequence(executor, driver, "start")
+        let id = opened["recording_id"]
+        XCTAssertEqual(opened["status"], .string("recording"))
+        let first = try await captureValue("CAFÉ", executor, driver, recordingID: id)
+        let second = try await captureValue("FINAL", executor, driver, recordingID: id)
+        XCTAssertEqual(first["completed_steps"], .number(1))
+        XCTAssertEqual(second["recording_status"], .string("recording"))
+        XCTAssertEqual(second["completed_steps"], .number(2))
+        XCTAssertNil(second["plan"].array)
+        let sealed = try await sequence(executor, driver, "stop", extra: ["recording_id": id])
+        XCTAssertEqual(sealed["status"], .string("ready"))
+        XCTAssertTrue(MacAutomationTarget.isDigest(sealed["plan_digest"].string ?? ""))
+        return ["recording_id": id, "plan_digest": sealed["plan_digest"], "plan": sealed["plan"]]
+    }
+
+    @MainActor func testSealedRecordingReplaysReviewedLiteralsOnTheSameAppKitTextView() async throws {
+        _ = NSApplication.shared
+        let window = NSWindow(contentRect: NSRect(x: 10, y: 20, width: 600, height: 400),
+            styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let field = NSTextView(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
+        field.string = "BASE"
+        field.setSelectedRange(NSRange(location: 4, length: 0))
+        window.contentView = field
+        let driver = MacFixtureDriver(), executor = MacAutomationExecutor(driver: driver)
+        driver.textView = field
+        driver.editorLabel = "  Campo\u{202E} AX\u{0000}  "
+        let replay = try await sealTwoSteps(executor, driver)
+        XCTAssertEqual(field.string, "FINAL")
+        XCTAssertEqual(replay["plan"]?.array?.first?["element"], .string("Campo AX"))
+        XCTAssertEqual(replay["plan"]?.array?.first?["value"], .string("CAFÉ"))
+
+        let wrongChat = try await sequence(executor, driver, "replay", extra: replay, scope: "d", run: "e")
+        XCTAssertEqual(wrongChat["error_code"], .string("recording_unavailable"))
+        var changed = replay
+        var steps = try XCTUnwrap(replay["plan"]?.array)
+        var first = try XCTUnwrap(steps[0].object)
+        first["value"] = .string("CAFE\u{301}")
+        steps[0] = .object(first)
+        changed["plan"] = .array(steps)
+        let wrongPlan = try await sequence(executor, driver, "replay", extra: changed, run: "e")
+        XCTAssertEqual(wrongPlan["error_code"], .string("recording_plan_changed"))
+        let wrongState = try await sequence(executor, driver, "replay", extra: replay, run: "e")
+        XCTAssertEqual(wrongState["error_code"], .string("recording_state_changed"))
+        XCTAssertEqual(wrongState["dispatched"], .bool(false))
+        XCTAssertEqual(driver.calls.filter { $0 == "effect:set_value" }.count, 2)
+
+        field.string = "BASE"
+        field.setSelectedRange(NSRange(location: 4, length: 0))
+        let played = try await sequence(executor, driver, "replay", extra: replay, run: "e")
+        XCTAssertEqual(played["verified"], .bool(true))
+        XCTAssertEqual(played["completed_steps"], .number(2))
+        XCTAssertEqual(played["failed_index"], .null)
+        XCTAssertEqual(field.string, "FINAL")
+        let duplicate = try await sequence(executor, driver, "replay", extra: replay, run: "e")
+        XCTAssertEqual(duplicate["error_code"], .string("recording_unavailable"))
+        XCTAssertEqual(driver.calls.filter { $0 == "effect:set_value" }.count, 4)
+    }
+
+    @MainActor func testActiveRecordingOnlyAcceptsExplicitActionsFromItsRunAndDiscardsEmptyOrExpired() async throws {
+        var time: TimeInterval = 0
+        let driver = MacFixtureDriver(), executor = MacAutomationExecutor(driver: driver, now: { time })
+        let opened = try await sequence(executor, driver, "start")
+        let id = ["recording_id": opened["recording_id"]]
+        let otherRun = try await sequence(executor, driver, "status", extra: id, run: "e")
+        XCTAssertEqual(otherRun["error_code"], .string("recording_unavailable"))
+        let snapshot = try await observe(executor, driver)
+        let wrong = recordingContext(run: "e").merging(id) { _, value in value }
+        let refused = try await executor.execute("desktop.action", arguments: action(snapshot, driver,
+            extra: wrong.merging(["value": .string("FOREIGN")]) { _, value in value }))
+        XCTAssertEqual(refused["error_code"], .string("recording_unavailable"))
+        let ordinary = try await executor.execute("desktop.action", arguments: action(snapshot, driver,
+            extra: ["value": .string("ORDINARY")]))
+        XCTAssertEqual(ordinary["succeeded"], .bool(true))
+        XCTAssertNil(ordinary["recording_status"].string)
+        let empty = try await sequence(executor, driver, "stop", extra: id)
+        XCTAssertEqual(empty["status"], .string("discarded"))
+        XCTAssertEqual(empty["completed_steps"], .number(0))
+
+        driver.value = "BASE"
+        let replay = try await sealTwoSteps(executor, driver)
+        time = 180
+        driver.value = "BASE"
+        let expired = try await sequence(executor, driver, "replay", extra: replay)
+        XCTAssertEqual(expired["error_code"], .string("recording_unavailable"))
+        XCTAssertEqual(driver.calls.filter { $0 == "effect:set_value" }.count, 3)
+    }
+
+    @MainActor func testCancellationKeepsVerifiedReplayPrefixAndConsumesThePlan() async throws {
+        let driver = MacFixtureDriver(), executor = MacAutomationExecutor(driver: driver)
+        let replay = try await sealTwoSteps(executor, driver)
+        driver.value = "BASE"
+        var checks = 0
+        executor.beforeEffect = { operation in
+            checks += 1
+            if checks == 3 { await executor.cancel(operationID: operation) }
+        }
+        let played = try await sequence(executor, driver, "replay", extra: replay)
+        XCTAssertEqual(played["error_code"], .string("cancelled"))
+        XCTAssertEqual(played["completed_steps"], .number(1))
+        XCTAssertEqual(played["failed_index"], .number(1))
+        XCTAssertEqual(played["effect_status"], .string("known"))
+        XCTAssertEqual(driver.value, "CAFÉ")
+        executor.beforeEffect = nil
+        let duplicate = try await sequence(executor, driver, "replay", extra: replay)
+        XCTAssertEqual(duplicate["error_code"], .string("recording_unavailable"))
+        XCTAssertEqual(driver.calls.filter { $0 == "effect:set_value" }.count, 3)
+    }
+
+    @MainActor func testRecordedPressRequiresANewAndExactlyObservedPostcondition() async throws {
+        let driver = MacFixtureDriver(), executor = MacAutomationExecutor(driver: driver)
+        let opened = try await sequence(executor, driver, "start")
+        let fields = recordingContext().merging(["recording_id": opened["recording_id"]]) { _, value in value }
+        let first = try await observe(executor, driver)
+        let unchanged = fields.merging([
+            "verify_ref": first["elements"].array![1]["ref"], "expected_value": .string("BASE")
+        ]) { _, value in value }
+        let refused = try await executor.execute("desktop.action", arguments: action(first, driver,
+            node: "button", kind: "press", extra: unchanged))
+        XCTAssertEqual(refused["error_code"], .string("invalid_verification"))
+        XCTAssertFalse(driver.calls.contains("effect:press"))
+
+        let second = try await observe(executor, driver)
+        let mismatch = fields.merging([
+            "verify_ref": second["elements"].array![1]["ref"], "expected_value": .string("DIFERENTE")
+        ]) { _, value in value }
+        let attempted = try await executor.execute("desktop.action", arguments: action(second, driver,
+            node: "button", kind: "press", extra: mismatch))
+        XCTAssertEqual(attempted["recording_status"], .string("discarded"))
+        XCTAssertEqual(attempted["completed_steps"], .number(0))
+        XCTAssertEqual(driver.calls.filter { $0 == "effect:press" }.count, 1)
+    }
+
+    @MainActor func testUncertainStepStopsReplayWithoutConfirmingIt() async throws {
+        let driver = MacFixtureDriver(), executor = MacAutomationExecutor(driver: driver)
+        let replay = try await sealTwoSteps(executor, driver)
+        driver.value = "BASE"
+        driver.effect = MacAutomationEffect(verified: false, verification: "fixture_unconfirmed", effectStatus: "unknown")
+        let played = try await sequence(executor, driver, "replay", extra: replay)
+        XCTAssertEqual(played["completed_steps"], .number(0))
+        XCTAssertEqual(played["failed_index"], .number(0))
+        XCTAssertEqual(played["effect_status"], .string("unknown"))
+        XCTAssertEqual(played["dispatched"], .bool(true))
+        XCTAssertEqual(driver.value, "CAFÉ")
+        let duplicate = try await sequence(executor, driver, "replay", extra: replay)
+        XCTAssertEqual(duplicate["error_code"], .string("recording_unavailable"))
+        XCTAssertEqual(driver.calls.filter { $0 == "effect:set_value" }.count, 3)
     }
 
     @MainActor func testWindowFrameEncodingIsJPEGInMemoryAndBounded() throws {

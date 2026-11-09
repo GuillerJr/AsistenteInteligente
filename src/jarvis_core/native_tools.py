@@ -23,6 +23,7 @@ from jarvis_core.tools import (
 
 _STRING = {"type": "string", "minLength": 1, "maxLength": 4096}
 _TEXT = {"type": "string", "maxLength": 4096}
+_HASH = {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$"}
 _TARGET = {
     "type": "object",
     "properties": {
@@ -40,6 +41,35 @@ _POINT = {
     "items": {"type": "number", "minimum": 0, "maximum": 1},
 }
 BROWSER_FRESH_APPROVALS = frozenset({"browser_upload", "browser_dialog", "browser_action_batch"})
+DESKTOP_SEQUENCE_TOOLS = frozenset({"desktop_sequence", "desktop_record_action"})
+_RECORD_ID = {"type": "string", "minLength": 32, "maxLength": 32, "pattern": "^[a-f0-9]{32}$"}
+_RECORD_REF = {**_STRING, "maxLength": 64}
+_RECORD_LABEL = {**_STRING, "maxLength": 160}
+_RECORD_TEXT = {**_TEXT, "maxLength": 1024}
+_RECORD_VALUES = frozenset({"set_value", "type_text"})
+_RECORD_POSTCONDITIONS = frozenset({
+    "press", "scroll_up", "scroll_down", "scroll_left", "scroll_right",
+})
+_RECORD_ACTION = {
+    "type": "string", "enum": sorted(_RECORD_VALUES | _RECORD_POSTCONDITIONS | {"focus"}),
+}
+_RECORD_TARGET = {
+    "target": {**_TARGET, "properties": _TARGET["properties"] | {
+        "bundle_id": {**_STRING, "maxLength": 256}, "launch_id": _HASH,
+    }},
+    "window_ref": _HASH,
+}
+_RECORD_PLAN = {
+    "type": "array", "minItems": 1, "maxItems": 8,
+    "items": {
+        "type": "object",
+        "properties": {
+            "action": _RECORD_ACTION, "element": _RECORD_LABEL, "value": _RECORD_TEXT,
+            "verify_element": _RECORD_LABEL, "expected_value": _RECORD_TEXT,
+        },
+        "required": ["action", "element"], "additionalProperties": False,
+    },
+}
 _BROWSER_TARGET = {"tab_id": _STRING, "expected_origin": _STRING, "snapshot_id": _STRING}
 _BROWSER_EXTENSION_TARGET = {
     "tab_id": {**_STRING, "maxLength": 32},
@@ -57,7 +87,6 @@ _BROWSER_STEP = {
     ]},
 }
 _BROWSER_STEP_ARGUMENT = {"fill": "text", "select": "value", "press": "key"}
-_HASH = {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$"}
 _CONTRACTS = {
     "desktop_resolve": ({"bundle_id": _STRING}, {"bundle_id"}),
     "desktop_windows": ({"target": _TARGET}, {"target"}),
@@ -95,6 +124,21 @@ _CONTRACTS = {
             "expected_value": _TEXT,
         },
         {"target", "window_ref", "snapshot_id", "ref", "action"},
+    ),
+    "desktop_sequence": (
+        _RECORD_TARGET | {
+            "action": {"type": "string", "enum": ["start", "status", "stop", "replay"]},
+            "recording_id": _RECORD_ID, "plan_digest": _HASH, "plan": _RECORD_PLAN,
+        },
+        _RECORD_TARGET.keys() | {"action"},
+    ),
+    "desktop_record_action": (
+        _RECORD_TARGET | {
+            "snapshot_id": _RECORD_REF, "ref": _RECORD_REF, "action": _RECORD_ACTION,
+            "recording_id": _RECORD_ID, "value": _RECORD_TEXT, "verify_ref": _RECORD_REF,
+            "expected_value": _RECORD_TEXT,
+        },
+        _RECORD_TARGET.keys() | {"snapshot_id", "ref", "action", "recording_id"},
     ),
     "browser_open": ({"url": _STRING}, {"url"}),
     "browser_attach": ({"endpoint": _STRING, "target_id": _STRING}, {"endpoint", "target_id"}),
@@ -152,7 +196,20 @@ _CONTRACTS = {
     ),
 }
 
-_BROWSER_DETAILS = {
+_TOOL_DETAILS = {
+    "desktop_sequence": (
+        "Inicia (start), consulta (status), cierra (stop) o reproduce (replay) una secuencia "
+        "temporal de acciones verificadas en esta ventana. Salvo start, usa recording_id. "
+        "Para replay, usa plan_digest y el plan exacto devuelto por stop o status. "
+        "La reproducción se detiene en el primer paso sin verificar. "
+    ),
+    "desktop_record_action": (
+        "Ejecuta una acción de Accesibilidad y la añade a la grabación indicada por "
+        "recording_id si se verifica. Vuelve a observar la ventana entre pasos y usa las "
+        "referencias de la observación actual. "
+        "Para press o scroll, indica verify_ref y expected_value. Para set_value o "
+        "type_text, indica value. "
+    ),
     "browser_upload": (
         "Coloca un archivo del workspace de hasta 8 KiB en un input de archivo visible. "
         "Usa la huella SHA-256 y la URL exacta del formulario de la observación. "
@@ -185,6 +242,8 @@ def _schema(value, schema):
             raise ToolError("native_arguments_invalid")
         if "enum" in schema and value not in schema["enum"]:
             raise ToolError("native_arguments_invalid")
+        if "pattern" in schema and re.fullmatch(schema["pattern"], value) is None:
+            raise ToolError("native_arguments_invalid")
     elif kind == "boolean":
         if type(value) is not bool:
             raise ToolError("native_arguments_invalid")
@@ -208,6 +267,38 @@ def _schema(value, schema):
             raise ToolError("native_arguments_invalid")
         for key, item in value.items():
             _schema(item, schema["properties"][key])
+
+
+def _validate_record_step(args, fields, verification):
+    fields = set(fields)
+    action = args["action"]
+    if action in _RECORD_VALUES:
+        fields |= {"value"}
+    if action in _RECORD_POSTCONDITIONS:
+        fields |= {verification, "expected_value"}
+    if args.keys() != fields:
+        raise ToolError("native_arguments_invalid")
+
+
+def _validate_record_plan(plan):
+    _schema(plan, _RECORD_PLAN)
+    for step in plan:
+        _validate_record_step(step, {"action", "element"}, "verify_element")
+
+
+def _validate_desktop_sequence(name, args):
+    if name == "desktop_record_action":
+        _validate_record_step(args, _CONTRACTS[name][1], "verify_ref")
+        return
+    fields = set(_CONTRACTS[name][1])
+    if args["action"] != "start":
+        fields.add("recording_id")
+    if args["action"] == "replay":
+        fields.update({"plan", "plan_digest"})
+    if args.keys() != fields:
+        raise ToolError("native_arguments_invalid")
+    if args["action"] == "replay":
+        _validate_record_plan(args["plan"])
 
 
 def _browser_origin(value, *, origin_only=False):
@@ -313,10 +404,94 @@ def _unconfirmed_browser_receipt(receipt, error):
             "error": error}
 
 
+def _review_desktop_sequence_receipt(name, result, args):
+    succeeded, verified = result["succeeded"], result["verified"]
+    code = result.get("error_code", result.get("error"))
+    if not isinstance(code, str) or re.fullmatch(r"[a-z][a-z0-9_]{1,90}", code) is None:
+        code = None if succeeded else "native_operation_unconfirmed"
+    receipt = {
+        "schema": "jarvis.desktop.sequence.v1", "succeeded": succeeded, "verified": verified,
+        "effect_status": result["effect_status"], "error": code, "permits_replay": False,
+    }
+    if type(result.get("dispatched")) is bool:
+        receipt["dispatched"] = result["dispatched"]
+    operation = args["action"]
+    expected_id = args.get("recording_id")
+    count = result.get("completed_steps")
+    identity = result.get("recording_id")
+    if operation == "replay":
+        return _review_desktop_replay(result, args, receipt)
+
+    if not succeeded and identity is None:
+        return receipt
+    if operation == "start":
+        expected_id = current_tool_operation().operation_id
+    valid = (isinstance(identity, str) and re.fullmatch(r"[a-f0-9]{32}", identity) is not None
+             and identity == expected_id
+             and type(count) is int and 0 <= count <= _RECORD_PLAN["maxItems"])
+    if not valid:
+        return _unconfirmed_desktop_receipt(receipt, "native_recording_receipt_mismatch")
+    if name == "desktop_record_action":
+        status = result.get("recording_status")
+        if (status not in ("recording", "discarded")
+                or (status == "recording" and (not succeeded or not verified or count < 1))):
+            return _unconfirmed_desktop_receipt(receipt, "native_recording_receipt_mismatch")
+        receipt.update(recording_id=identity, completed_steps=count, recording_status=status)
+        if status == "discarded" and succeeded:
+            receipt.update(succeeded=False, verified=False, error="native_recording_discarded")
+        return receipt
+
+    status = result.get("status")
+    if (not succeeded or not verified or status not in ("recording", "ready", "discarded")
+            or (operation == "start" and (status != "recording" or count != 0))
+            or (operation == "stop" and status == "recording")):
+        return _unconfirmed_desktop_receipt(receipt, "native_recording_receipt_mismatch")
+    if status == "ready":
+        plan, digest = result.get("plan"), result.get("plan_digest")
+        try:
+            _validate_record_plan(plan)
+            _schema(digest, _HASH)
+            if len(plan) != count:
+                raise ToolError("native_recording_receipt_mismatch")
+        except ValueError:
+            return _unconfirmed_desktop_receipt(receipt, "native_recording_receipt_mismatch")
+        receipt.update(plan=plan, plan_digest=digest)
+    receipt.update(recording_id=identity, completed_steps=count, status=status)
+    return receipt
+
+
+def _unconfirmed_desktop_receipt(receipt, error):
+    return {**receipt, "succeeded": False, "verified": False, "effect_status": "unknown",
+            "error": error}
+
+
+def _review_desktop_replay(result, args, receipt):
+    recording_id, digest = args["recording_id"], args["plan_digest"]
+    receipt.update(recording_id=recording_id, plan_digest=digest,
+                   completed_steps=0, failed_index=None)
+    if not result["succeeded"] and not (
+        {"recording_id", "plan_digest", "completed_steps", "failed_index"} & result.keys()
+    ):
+        return receipt
+    count, failed = result.get("completed_steps"), result.get("failed_index")
+    limit = len(args["plan"])
+    if (result.get("recording_id") != recording_id or result.get("plan_digest") != digest
+            or type(count) is not int or not 0 <= count <= limit or "failed_index" not in result
+            or (failed is not None
+                and (type(failed) is not int or failed != count or failed >= limit))
+            or (count and result.get("dispatched") is not True)
+            or (0 < count < limit and failed is None)
+            or (result["succeeded"] and (not result["verified"] or count != limit))):
+        return _unconfirmed_desktop_receipt(receipt, "native_replay_receipt_mismatch")
+    receipt.update(completed_steps=count, failed_index=failed)
+    return receipt
+
+
 class NativeAutomationTools:
-    def __init__(self, broker, *, scope, guard, permissions, workspace):
+    def __init__(self, broker, *, scope, guard, permissions, workspace, recording_ref=None):
         self.broker, self.scope, self.guard = broker, scope, guard
         self.permissions, self.workspace = permissions, workspace
+        self.recording_ref = recording_ref
         self._frames = {}
 
     def take_frame(self, receipt):
@@ -345,6 +520,8 @@ class NativeAutomationTools:
                 _schema(args, self.schema(name))
                 if name in BROWSER_FRESH_APPROVALS:
                     _validate_browser_extension(name, args)
+                if name in DESKTOP_SEQUENCE_TOOLS:
+                    _validate_desktop_sequence(name, args)
                 if (
                     name == "desktop_resolve"
                     and re.fullmatch(r"[A-Za-z0-9_.-]{3,200}", args["bundle_id"]) is None
@@ -370,7 +547,7 @@ class NativeAutomationTools:
                     "La pestaña adjunta conserva su red e identidad de navegador. "
                     "Buscar requiere elección. Descargar crea un archivo nuevo de hasta 64 KiB. "
                 )
-                + _BROWSER_DETAILS.get(name, "")
+                + _TOOL_DETAILS.get(name, "")
                 + "Exige un permiso vigente para el destino. No repitas acciones inciertas.",
                 self.schema(name),
             )
@@ -391,11 +568,22 @@ class NativeAutomationTools:
         if name == "browser_download":
             native.pop("path")
         session_id, run_id = self.scope()
+        ref = None
+        if name in DESKTOP_SEQUENCE_TOOLS:
+            owner = authenticated_client.get()
+            ref = self.recording_ref(run_id) if self.recording_ref is not None else None
+            if (owner is None or owner != self.broker.host_client or ref is None
+                    or ref.session_id != session_id):
+                return ToolResult(name, False, False, error="native_worker_owner_required")
+            native.update(recording_scope=self.broker.recording_scope(owner, ref),
+                          recording_run=run_id)
 
         def guard():
             if cancellation.is_set():
                 raise ToolError("native_cancelled")
             self.guard(run_id)
+            if ref is not None and self.recording_ref(run_id) != ref:
+                raise ToolError("native_recording_scope_changed")
 
         upload = {}
         if name == "browser_upload":
@@ -414,9 +602,12 @@ class NativeAutomationTools:
             check_tool_authority(name, arguments)
             native.update(filename=filename, bytes=len(payload))
             upload["upload_payload"] = payload
+        command = (name.replace("desktop_", "desktop.", 1) if name.startswith("desktop_") else name)
+        if name == "desktop_record_action":
+            command = "desktop.action"
         result = await self.broker.execute(
             name,
-            name.replace("desktop_", "desktop.", 1) if name.startswith("desktop_") else name,
+            command,
             native,
             arguments,
             cancellation,
@@ -496,10 +687,15 @@ class NativeAutomationTools:
                 )
         if name in BROWSER_FRESH_APPROVALS:
             result = _review_browser_receipt(name, result, native)
+        if name in DESKTOP_SEQUENCE_TOOLS:
+            result = _review_desktop_sequence_receipt(name, result, args)
         if cancellation.is_set():
             partial = ""
             if name == "browser_action_batch":
                 partial = json.dumps(_unconfirmed_browser_receipt(result, "native_cancelled"),
+                                     ensure_ascii=False, separators=(",", ":"))
+            elif name == "desktop_sequence" and args["action"] == "replay":
+                partial = json.dumps(_unconfirmed_desktop_receipt(result, "native_cancelled"),
                                      ensure_ascii=False, separators=(",", ":"))
             raise ToolCancelled(
                 ToolResult(
@@ -509,7 +705,7 @@ class NativeAutomationTools:
                     error="native_cancelled",
                     output=partial,
                     effect_status="unknown"
-                    if result.get("effect_status") == "unknown" or name == "browser_action_batch"
+                    if result.get("effect_status") == "unknown" or partial
                     else "known",
                 )
             )

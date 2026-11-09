@@ -69,7 +69,11 @@ from jarvis_core.memory_policy import MemoryPolicyError
 from jarvis_core.memory_tools import MemoryTools
 from jarvis_core.model_artifacts import ArtifactError
 from jarvis_core.native_automation import NativeAutomationBroker
-from jarvis_core.native_tools import BROWSER_FRESH_APPROVALS, NativeAutomationTools
+from jarvis_core.native_tools import (
+    BROWSER_FRESH_APPROVALS,
+    DESKTOP_SEQUENCE_TOOLS,
+    NativeAutomationTools,
+)
 from jarvis_core.parent_lifetime import ParentLifetime, ParentLifetimeError
 from jarvis_core.plugin_packages import PluginError
 from jarvis_core.plugins import PluginsStore
@@ -409,7 +413,15 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         return (name in {"telegram_send_attachment", TELEGRAM_SEND_TOOL, AUTOMATIONS_TOOL}
                 or name in SCOPED_FRESH_APPROVALS
                 or name in DEVICE_FRESH_APPROVAL_TOOLS or name in TERMINAL_FRESH_APPROVALS
-                or name in SESSION_GOAL_FRESH_APPROVALS or name in BROWSER_FRESH_APPROVALS)
+                or name in SESSION_GOAL_FRESH_APPROVALS or name in BROWSER_FRESH_APPROVALS
+                or name in DESKTOP_SEQUENCE_TOOLS)
+
+    def _desktop_sequence_ref(self, run_id):
+        if (not scoped_tools_allowed(self, run_id) or self.host_tools.get(run_id) is not None
+                or self._run_clients[run_id] != self.native_broker.host_client
+                or "desktop" not in self.native_broker.capabilities):
+            return None
+        return self._refs.get(run_id)
 
     def _configure_default_tools(self) -> None:
         self.workspace_tools = None
@@ -455,7 +467,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             specs.extend(toolset.specs())
         self.native_tools = NativeAutomationTools(self.native_broker,
             scope=self._native_scope, guard=self._native_guard,
-            permissions=self.automation_permissions, workspace=lambda: self.workspace_tools)
+            permissions=self.automation_permissions, workspace=lambda: self.workspace_tools,
+            recording_ref=self._desktop_sequence_ref)
         definitions.extend(self.native_tools.definitions())
         specs.extend(self.native_tools.specs())
         definitions.extend(self.media_tools.definitions())
@@ -638,15 +651,25 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     @staticmethod
     def _receipt(result: ToolResult) -> dict:
         raw = result.output.encode()
-        # These three results are rebuilt from bounded effect metadata, so the
-        # complete batch prefix and exact file identity fit in the durable log.
+        preview = raw
+        if result.tool_name == "desktop_sequence" and raw:
+            try:
+                metadata = json.loads(raw)
+            except ValueError:
+                metadata = None
+            if not isinstance(metadata, dict):
+                preview = b""
+            elif "plan" in metadata:
+                metadata.pop("plan")
+                preview = json.dumps(metadata, ensure_ascii=False, separators=(",", ":")).encode()
+        # The complete batch prefix and exact file identity fit in the durable log.
         limit = 1536 if result.tool_name in BROWSER_FRESH_APPROVALS else 512
         return {
             **asdict(result),
-            "output": raw[:limit].decode("utf-8", errors="ignore"),
+            "output": preview[:limit].decode("utf-8", errors="ignore"),
             "output_sha256": hashlib.sha256(raw).hexdigest(),
             "output_bytes": len(raw),
-            "output_truncated": len(raw) > limit,
+            "output_truncated": preview != raw or len(preview) > limit,
         }
 
     def _tool_result(self, context: RunContext, result: ToolResult) -> None:
@@ -694,6 +717,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 if spec is None:
                     continue
             if name in DEVICE_MODEL_TOOL_NAMES and not device_model_tools_allowed(self, run_id):
+                continue
+            if name in DESKTOP_SEQUENCE_TOOLS and self._desktop_sequence_ref(run_id) is None:
                 continue
             if name in TERMINAL_MODEL_TOOLS and not terminal_model_tools_allowed(self, run_id):
                 continue

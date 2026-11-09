@@ -51,6 +51,17 @@ final class NativeAutomationHostTests: XCTestCase {
         XCTAssertThrowsError(try NativeAutomationWork(work(payload: String(repeating: " ", count: 131073))))
     }
 
+    func testSequenceUsesLiteralBytesFromTheHashedEnvelope() throws {
+        let approved: [String: RPCValue] = ["operation_id": .string(id), "value": .string("CAFÉ")]
+        let original = try work(arguments: approved, command: "desktop.sequence")
+        var envelope = try XCTUnwrap(original.object)
+        var duplicate = approved
+        duplicate["value"] = .string("CAFE\u{301}")
+        envelope["arguments"] = .object(duplicate)
+        let parsed = try NativeAutomationWork(.object(envelope))
+        XCTAssertEqual(Data(try XCTUnwrap(parsed.arguments["value"]?.string).utf8), Data("CAFÉ".utf8))
+    }
+
     func testOnlySignedMediaWorkCanUseThe180SecondDecoderBudget() throws {
         let payload = Data("{\\rtf1 fixture}".utf8)
         var args = NativeMediaFixtures.args(payload, kind: "document", mime: "application/rtf", name: "fixture.rtf")

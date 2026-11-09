@@ -234,10 +234,20 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   el cliente Python bloqueaba el nuevo método firmado `check` antes de
   enviarlo. `4e2dc48` añadió el método al cliente y pasó el mismo recorrido.
   [Diagnóstico anterior](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42654034803/job/129287883334)
-- **Punto de reanudación**. `computer`, punto 5. Contrastar con REA cómo
-  OpenClaw graba y reproduce secuencias de interacción. Delimitar el
-  primer recorrido verificable sobre las acciones de escritorio del Mac,
-  con identidad de la superficie, revisión de los efectos y cancelación.
+- **Punto activo**. `computer`, punto 5 (A-36 y A-37). Grabar una secuencia
+  de acciones de Accesibilidad autorizadas y verificadas en una ventana
+  exacta. Conservar la secuencia en memoria con una referencia para el chat
+  del dueño. Revisar el plan completo antes de reproducirlo.
+- **Referencia**. OpenClaw `1e3ff30`, selección estática REA OC-38F.
+  El host conserva recursos de la ejecución y expone inicio, estado, cierre
+  y reproducción mediante referencias opacas. El controlador externo
+  ejecuta la captura y la reproducción. Su comportamiento nativo queda
+  fuera de la evidencia.
+- **Aceptación**. Cada paso reproduce la acción revisada sólo cuando
+  coinciden aplicación, ventana, estado y autoridad vigente. La
+  cancelación, revocación, caducidad o un resultado incierto detienen los
+  pasos siguientes y conservan el tramo ya confirmado. La secuencia sólo
+  registra operaciones explícitas de Jarvis para la ventana elegida.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 

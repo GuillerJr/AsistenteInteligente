@@ -24,12 +24,15 @@ public struct NativeAutomationWork: Sendable {
         else { throw RPCFailure.invalidResponse }
         let decoded = try JSONDecoder().decode(RPCValue.self, from: Data(payload.utf8))
         guard decoded.object?.count == 2, decoded["command"].string == command,
+              let approvedArguments = decoded["arguments"].object,
               decoded["arguments"] == .object(arguments), Self.commands.contains(command)
         else { throw RPCFailure.invalidResponse }
         self.id = id; self.nonce = nonce; self.digest = digest
-        self.command = command; self.arguments = arguments
+        // Swift String equality admits canonical Unicode equivalents. Execute
+        // the exact argument bytes that were hashed, never the duplicate copy.
+        self.command = command; self.arguments = approvedArguments
     }
-    public static let commands: Set<String> = ["desktop.resolve", "desktop.windows", "desktop.observe", "desktop.action",
+    public static let commands: Set<String> = ["desktop.resolve", "desktop.windows", "desktop.observe", "desktop.action", "desktop.sequence",
         "browser_open", "browser_attach", "browser_observe", "browser_action", "browser_navigate",
         "browser_history", "browser_close", "browser_search", "browser_download", "browser_upload",
         "browser_dialog", "browser_action_batch", "media.inspect"]
@@ -155,6 +158,7 @@ private extension RPCValue {
     private func pump(epoch: Int) async {
         while !Task.isCancelled, connected, !stopping, generation == epoch {
             do {
+                desktop.expireRecordings()
                 guard let request else { return }
                 let reply = try await request("automation.poll", ["host_id": .string(hostID)])
                 guard reply["host_id"].string == hostID, let values = reply["tasks"].array,

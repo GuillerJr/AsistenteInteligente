@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 75 lotes REA con 319 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia no fue ejecutada.",
+    "rea": "Inventario E### y 82 lotes REA con 341 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia no fue ejecutada.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -480,6 +480,10 @@
         {
           "progress_id": "P-NATIVE-AUTOMATION",
           "scope": "Implementación propia y pruebas de componentes del bloque Mac/navegador; GUI/TCC y gates globales se registran separadamente. No cierra la familia amplia."
+        },
+        {
+          "progress_id": "P-NATIVE-AUTOMATION",
+          "scope": "OC-38F. Grabación y reproducción de hasta ocho acciones AX verificadas en una ventana exacta. La reproducción exige aprobación nueva del plan y vuelve a comprobar el destino y las precondiciones por paso."
         },
         {
           "progress_id": "P-BROWSER-AUTOMATION",
@@ -1502,6 +1506,10 @@
         {
           "progress_id": "P-REMOTE-NODES",
           "scope": "Selección de monitor o ventana, vista de un frame, foco exacto y panel macOS. Falta la cualificación física y la UI móvil aplazada."
+        },
+        {
+          "progress_id": "P-NATIVE-AUTOMATION",
+          "scope": "OC-38F. Las secuencias de escritorio conservan la identidad de la aplicación, el proceso y la ventana. Un cambio de destino o de estado impide el siguiente efecto."
         }
       ],
       "acceptance": {
@@ -15423,6 +15431,7 @@
           "A-10",
           "A-13",
           "A-36",
+          "A-37",
           "A-59",
           "A-60",
           "A-70",
@@ -15987,8 +15996,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 77,
-      "unique_typescript_paths_in_completed_batches": 321,
+      "static_batches": 82,
+      "unique_typescript_paths_in_completed_batches": 339,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16069,10 +16078,15 @@
         "OC-37F",
         "OC-37G",
         "OC-37H",
-        "OC-38A"
+        "OC-38A",
+        "OC-38B",
+        "OC-38C",
+        "OC-38D",
+        "OC-38E",
+        "OC-38F"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 323,
+      "unique_ts_js_paths_in_completed_batches": 341,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -16165,8 +16179,8 @@
       "reference_core_ids": 67,
       "reference_runtime_ids": 7,
       "row_status_counts": {
-        "Disponible": 45,
-        "Parcial": 21,
+        "Disponible": 46,
+        "Parcial": 20,
         "Decisión": 7,
         "Aplazada": 1
       },

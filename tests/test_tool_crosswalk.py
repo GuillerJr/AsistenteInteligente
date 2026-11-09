@@ -29,8 +29,18 @@ def test_tool_crosswalk_covers_every_pinned_id_with_traceable_evidence():
     assert snapshot["reference_runtime_executed"] is False
 
     batches = {batch["id"]: batch for batch in coverage["completed_static_batches"]}
+    source_paths = {
+        path for batch in batches.values() for path in batch["source_paths"]
+        if Path(path).suffix in {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"}
+    }
+    rea_snapshot = matrix["progress_snapshot"]["rea"]
+    assert list(batches) == rea_snapshot["batch_ids"]
+    assert len(batches) == rea_snapshot["static_batches"]
+    assert source_paths == set(coverage["rea_parsed_unique_source_paths"])
+    assert len(source_paths) == coverage["rea_parsed_unique_source_files"]
+    assert len(source_paths) == rea_snapshot["unique_ts_js_paths_in_completed_batches"]
     referenced = {name for row in rows for name in re.findall(r"OC-(?:36|37|38)[A-I]", row[1])}
-    assert len(referenced) == 22
+    assert len(referenced) == 23
     for name in referenced:
         batch = batches[name]
         assert batch["reference_commit"] == coverage["reference"]["revision"]

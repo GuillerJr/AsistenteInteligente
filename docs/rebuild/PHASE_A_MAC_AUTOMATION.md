@@ -188,6 +188,48 @@ fragmento. No se combina con recuperación ni bootstrap restaurado; abrir un
 perfil restaurado elimina la excepción. Esta restricción de lanzamiento no es
 una sandbox ni prueba que una carpeta indicada contenga datos sintéticos.
 
+## Secuencias de interacción
+
+La selección estática OC-38F revisó seis fuentes TypeScript de OpenClaw
+`1e3ff306abaff29f03e7668d53b01c07f10294ac`. La envoltura de la referencia
+crea un recurso de grabación por ejecución, devuelve al agente una referencia
+opaca y valida el recurso antes de delegar la reproducción. El controlador
+externo recibe las órdenes de inicio, consulta, cierre y reproducción.
+La ejecución de OpenClaw y los mecanismos internos del controlador quedan
+fuera de la evidencia. El lote registra 895 incógnitas semánticas.
+[Rutas, huellas y Evidence IDs](REA_COVERAGE.json)
+
+En Jarvis, el dueño selecciona una ventana del Mac mediante
+`desktop_resolve` y `desktop_windows`. Desde el chat local autenticado,
+`desktop_sequence` con `start` abre una grabación para esa ventana y
+devuelve un `recording_id` opaco. `status` consulta su estado y `stop`
+cierra la grabación. Cada solicitud requiere una aprobación nueva.
+
+Para registrar un paso, el agente obtiene una observación vigente con
+`desktop_observe` y solicita `desktop_record_action` con el identificador
+de grabación. El trabajador incorpora la acción si confirma su efecto y el
+estado resultante. Se admiten foco, escritura, cambio de valor, pulsación y
+desplazamiento por Accesibilidad. Pulsación y desplazamiento requieren
+indicar el control y el valor que se comprobarán después del efecto.
+El alcance se limita a ocho acciones de Jarvis en la misma ventana, dentro
+de la ejecución que abrió la grabación.
+
+Al cerrar una grabación con pasos confirmados, Jarvis entrega el plan ordenado
+y su huella SHA-256. Una grabación vacía se descarta. El plan queda en la
+memoria del trabajador y puede consultarse o reproducirse desde el mismo
+chat hasta 180 segundos después del inicio. Un reinicio del trabajador retira
+las referencias. La captura se limita a las acciones revisadas y sus
+precondiciones y postcondiciones de Accesibilidad.
+
+Para reproducir, el dueño restablece el estado inicial de la ventana.
+El agente presenta el plan y la huella exactos mediante `desktop_sequence`
+con `replay`. La revisión nativa muestra las acciones, el destino y los
+valores del plan. El trabajador vuelve a comprobar autorización, proceso,
+ventana y estado antes de cada efecto. También comprueba el estado posterior
+antes de avanzar. Un cambio, una revocación o un resultado incierto detienen
+la secuencia. El recibo indica cuántos pasos se confirmaron y en cuál se
+detuvo. El primer despacho consume el plan e impide su repetición automática.
+
 ## Contrato nativo
 
 Todos los comandos salvo `desktop.status` requieren `operation_id` hexadecimal
@@ -199,7 +241,8 @@ de 32 caracteres inyectado por el host. No se admiten campos extra.
 | `desktop.resolve` | `bundle_id`. Devuelve destinos con `bundle_id/pid/launch_id`. |
 | `desktop.windows` | `target`. Devuelve `window_ref/title` de esa aplicación. |
 | `desktop.observe` | `target`, `window_ref`, `include_frame` opcional. |
-| `desktop.action` | `target`, `window_ref`, `snapshot_id`, `ref`, `action`; texto `value`, puntos `point/end_point` o `key` según la acción. Postcondición opcional `verify_ref/expected_value`. |
+| `desktop.action` | `target`, `window_ref`, `snapshot_id`, `ref`, `action`. Texto `value`, puntos `point/end_point` o `key` según la acción. Postcondición opcional `verify_ref/expected_value`. El registro de acciones añade `recording_id` y el contexto inyectado por el host. |
+| `desktop.sequence` | `action`, `target` y `window_ref`, con contexto de dueño, chat y ejecución inyectado por el host. `status`, `stop` y `replay` reciben `recording_id`. `replay` recibe el `plan` y `plan_digest` exactos. |
 | `desktop.forget` | Ningún argumento adicional. Retira referencias locales. |
 
 El resultado usa `schema=jarvis.desktop.v1`, `succeeded`, `verified`,

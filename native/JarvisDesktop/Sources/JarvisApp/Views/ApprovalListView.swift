@@ -22,12 +22,15 @@ private struct ApprovalCard: View {
     @Bindable var access: AccessStore
 
     var body: some View {
+        let sequence = DesktopSequenceReview(operation)
+        let canApprove = DesktopSequenceReview.supports(operation.toolName)
+            ? sequence != nil : access.mayApprove(operation)
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             let expired = operation.isExpired(at: timeline.date)
             VStack(alignment: .leading, spacing: 10) {
                 Label("Tu aprobación es necesaria", systemImage: "hand.raised")
                     .font(.headline)
-                Text(operation.toolName).font(.callout.weight(.semibold))
+                Text(sequence?.title ?? operation.toolName).font(.callout.weight(.semibold))
                 if let requester = operation.requesterClientID {
                     Text("Cliente solicitante: \(requester.prefix(12))…")
                         .font(.caption.monospaced()).foregroundStyle(.secondary)
@@ -42,43 +45,58 @@ private struct ApprovalCard: View {
                         .font(.caption).foregroundStyle(.secondary)
                 } else if let detail = access.mediaApprovalDetails[operation.id] {
                     Text(detail).font(.caption).textSelection(.enabled)
-                } else if !access.mayApprove(operation) {
-                    Text("Archivo o destino sin confirmar; no se puede autorizar todavía.").font(.caption).foregroundStyle(.red)
+                } else if !canApprove {
+                    Text(DesktopSequenceReview.supports(operation.toolName)
+                         ? "La solicitud de escritorio no se puede verificar. Recházala y vuelve a pedir el plan."
+                         : "Archivo o destino sin confirmar. La autorización sigue desactivada.")
+                        .font(.caption).foregroundStyle(.red)
                 }
                 if operation.toolName == "browser_upload" {
                     Text("Al seleccionar el archivo, la página recibe sus bytes y puede enviarlos de inmediato.")
                         .font(.callout)
                 }
-                Text(operation.telegramDestination == nil
-                     ? "Autoriza únicamente esta operación con estos argumentos:"
-                     : "Texto exacto que recibirá el chat:")
-                    .font(.caption).foregroundStyle(.secondary)
-                ScrollView([.horizontal, .vertical]) {
-                    Text(operation.telegramDestination?.text ?? operation.argumentsJSON)
-                        .font(.system(.caption, design: .monospaced))
-                        .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
-                }.frame(maxHeight: 130)
+                if let sequence { DesktopSequencePlanView(review: sequence) }
+                if sequence?.isReplay == true {
+                    DisclosureGroup("Identidad y argumentos exactos") { exactArguments }
+                        .font(.caption)
+                } else {
+                    Text(operation.telegramDestination == nil
+                         ? "Argumentos exactos de la operación"
+                         : "Texto exacto que recibirá el chat")
+                        .font(.caption).foregroundStyle(.secondary)
+                    exactArguments
+                }
                 HStack {
                     Text(expired ? "Solicitud caducada" : "Válida hasta \(operation.expiresAt.formatted(date: .omitted, time: .standard))")
                         .font(.caption2).foregroundStyle(.secondary)
                     Spacer()
                     Button("Rechazar") { Task { await access.decide(operation, allow: false) } }
                         .disabled(access.decidingIDs.contains(operation.id))
-                    Button("Permitir esta operación") { Task { await access.decide(operation, allow: true) } }
+                    Button(sequence?.isReplay == true ? "Reproducir secuencia" : "Permitir esta operación") {
+                        Task { await access.decide(operation, allow: true) }
+                    }
                         .buttonStyle(.borderedProminent)
-                        .disabled(expired || !access.mayApprove(operation) || access.decidingIDs.contains(operation.id))
+                        .disabled(expired || !canApprove || access.decidingIDs.contains(operation.id))
                     Menu("Recordar permiso…") {
                         Button("En esta conversación") { Task { await access.decide(operation, allow: true, remember: "session") } }
                         if !operation.scope.temporary {
                             Button("Siempre para este destino") { Task { await access.decide(operation, allow: true, remember: "always") } }
                         }
                     }.disabled(expired || AccessStore.requiresFreshApproval(operation.toolName)
-                        || !access.mayApprove(operation) || access.decidingIDs.contains(operation.id))
+                        || !canApprove || access.decidingIDs.contains(operation.id))
                 }
             }
             .padding(14).background(.quaternary, in: .rect(cornerRadius: 12))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("jarvis.approval.\(operation.id)")
         }
+    }
+
+    private var exactArguments: some View {
+        ScrollView([.horizontal, .vertical]) {
+            Text(operation.telegramDestination?.text ?? operation.argumentsJSON)
+                .font(.system(.caption, design: .monospaced))
+                .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+        }.frame(maxHeight: 130)
     }
 }

@@ -9,6 +9,7 @@ import unicodedata
 from collections.abc import Mapping
 
 from jarvis_core.codex import MAX_DYNAMIC_TOOL_BYTES, MAX_DYNAMIC_TOOLS, USER_INPUT_WIRE_NAME
+from jarvis_core.native_tools import DESKTOP_SEQUENCE_TOOLS
 from jarvis_core.runtime import ToolDefinition, ToolResult
 from jarvis_core.tools import ToolError, ToolSpec
 
@@ -26,7 +27,8 @@ _INVOCATION_ALIASES = {"request_user_input": USER_INPUT_WIRE_NAME}
 # Preserve the established tools and connected MCP catalog. Trim the recent
 # additions only when the provider's envelope cannot include them all.
 _SHEDDABLE = (
-    "gateway_status", "session_status", "sessions_search", "canvas", "nodes_status",
+    "gateway_status", "session_status", "sessions_search", "desktop_sequence", "canvas",
+    "nodes_status",
     "skills_search", "agents_wait", "automations", "browser_action_batch", "browser_dialog",
     "browser_upload",
     "terminal_resize", "gateway_config", "goals_status", "sessions_list", "skill_workshop",
@@ -50,8 +52,10 @@ def fit_model_tool_specs(specs, mcp_names=()):
     for name in (*_SHEDDABLE, *large_mcp):
         if len(remaining) <= MAX_DYNAMIC_TOOLS and total <= MAX_DYNAMIC_TOOL_BYTES:
             break
-        if remaining.pop(name, None) is not None:
-            total -= sizes[name]
+        group = DESKTOP_SEQUENCE_TOOLS if name == "desktop_sequence" else (name,)
+        for item in group:
+            if remaining.pop(item, None) is not None:
+                total -= sizes[item]
     return tuple(remaining.values())
 
 

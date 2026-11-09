@@ -171,6 +171,12 @@ public struct MacAutomationFailure: Error, LocalizedError, Equatable, Sendable {
         case "frame_ambiguous": return "No se identificó una única ventana para observar sus píxeles."
         case "frame_oversized": return "La imagen de observación supera el límite admitido."
         case "busy": return "Espera a que termine la operación anterior del escritorio."
+        case "recording_active": return "Ya hay una grabación activa en este turno."
+        case "recording_unavailable": return "La grabación caducó o ya no pertenece a este destino y chat."
+        case "recording_capacity": return "Se alcanzó el límite de grabaciones o de pasos."
+        case "recording_action_unsupported": return "Esta acción no tiene una comprobación compatible con la grabación."
+        case "recording_plan_changed": return "Los pasos no coinciden con la grabación revisada."
+        case "recording_state_changed": return "El estado de la ventana cambió. Jarvis detuvo la secuencia."
         default: return "No se pudo completar la operación del escritorio (\(code))."
         }
     }

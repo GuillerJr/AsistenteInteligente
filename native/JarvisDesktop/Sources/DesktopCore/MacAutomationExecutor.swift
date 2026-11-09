@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// Executes only an already-authorized native request. The host broker owns the
@@ -12,6 +13,27 @@ import Foundation
         let created: TimeInterval
         let epoch: Int
     }
+    private struct RecordedStep {
+        let nodeID: String
+        let verificationNodeID: String?
+        let preview: RPCValue
+        let before: String
+        let after: String
+    }
+    private struct Recording {
+        let id: String
+        let scope: String
+        let run: String
+        let target: MacAutomationTarget
+        let window: String
+        let started: TimeInterval
+        let initialDigest: String
+        var steps: [RecordedStep] = []
+        var digest: String?
+
+        var expectedDigest: String { steps.last?.after ?? initialDigest }
+        var plan: RPCValue { .array(steps.map(\.preview)) }
+    }
     private let driver: any MacAutomationDriver
     private let now: () -> TimeInterval
     private var epoch = 0
@@ -19,7 +41,14 @@ import Foundation
     private var consumed: Set<String> = []
     private var cancelled: Set<String> = []
     private var busyOperation: String?
+    private var capturing: String?
+    private var recordings: [String: Recording] = [:]
     public static let snapshotLifetime: TimeInterval = 120
+    private static let recordingLifetime: TimeInterval = 180
+    private static let recordingCapacity = 8
+    private static let stepCapacity = 8
+    private static let verifiedAXActions: Set<String> = ["press", "scroll_up", "scroll_down", "scroll_left", "scroll_right"]
+    private static let textActions: Set<String> = ["set_value", "type_text"]
     /// Set by the trusted host worker to recheck its exact central dispatch lease.
     /// Component tests may omit it; this executor is not an approval authority.
     public var beforeEffect: (@MainActor (String) async throws -> Void)?
@@ -32,13 +61,22 @@ import Foundation
         self.driver = driver; self.now = now
     }
 
+    func expireRecordings() {
+        guard !recordings.isEmpty else { return }
+        let time = now()
+        recordings = recordings.filter { _, record in
+            record.started <= time && time - record.started < Self.recordingLifetime
+        }
+    }
+
     public func cancel(operationID: String) async {
         if cancelled.count < 8192 { cancelled.insert(operationID) }
         snapshots.removeAll()
+        if busyOperation == operationID, let capturing { recordings.removeValue(forKey: capturing) }
     }
 
     public func reset() async {
-        epoch += 1; snapshots.removeAll(); driver.reset()
+        epoch += 1; snapshots.removeAll(); recordings.removeAll(); driver.reset()
         // Keep IDs of a pending command until its awaited native callback returns.
         if busyOperation == nil { consumed.removeAll(); cancelled.removeAll() }
     }
@@ -59,8 +97,9 @@ import Foundation
             let admissionEpoch = epoch
             try current(operationID, epoch: admissionEpoch)
             busyOperation = operationID
-            defer { busyOperation = nil }
+            defer { busyOperation = nil; capturing = nil }
             try await authorize(operationID, epoch: admissionEpoch)
+            expireRecordings()
             switch command {
             case "desktop.resolve":
                 try keys(arguments, allowed: ["operation_id", "bundle_id"], required: ["bundle_id"])
@@ -100,10 +139,12 @@ import Foundation
                 try current(operationID, epoch: admissionEpoch)
                 return observation(target, window: window, tree: tree, frame: frame)
             case "desktop.action":
-                try keys(arguments, allowed: ["operation_id", "target", "window_ref", "snapshot_id", "ref", "action", "value", "point", "end_point", "key", "verify_ref", "expected_value"],
+                try keys(arguments, allowed: ["operation_id", "target", "window_ref", "snapshot_id", "ref", "action", "value", "point", "end_point", "key", "verify_ref", "expected_value", "recording_id", "recording_scope", "recording_run"],
                          required: ["target", "window_ref", "snapshot_id", "ref", "action"])
                 let target = try MacAutomationTarget(arguments["target"]!)
                 let window = try text(arguments, "window_ref", maximum: 64)
+                let recording = try activeRecording(arguments, target: target, window: window)
+                capturing = recording?.id
                 let snapshotID = try text(arguments, "snapshot_id", maximum: 64)
                 let reference = try text(arguments, "ref", maximum: 64)
                 let action = try text(arguments, "action", maximum: 32)
@@ -147,15 +188,30 @@ import Foundation
                 try driver.validate(target)
                 let before = try checkedTree(driver.read(target, windowID: window))
                 guard before.digest == snapshot.tree.digest else { throw MacAutomationFailure("stale_snapshot") }
+                let preview = try recording.map { recording in
+                    try recordingPreview(recording, node: node, tree: before, action: action,
+                        value: value, verificationNode: verificationNode, expectedResult: expectedResult)
+                }
                 try current(operationID, epoch: admissionEpoch)
-                // No await between the final cancellation/target guard and the effect.
-                dispatched = true
-                let effect = try await driver.perform(target, windowID: window, nodeID: nodeID,
-                    action: MacAutomationAction(name: action, value: value, point: point,
+                var enteredEffect = false
+                var finishedCapture = false
+                defer {
+                    if let recording, enteredEffect && !finishedCapture { recordings.removeValue(forKey: recording.id) }
+                }
+                let actionRequest = MacAutomationAction(name: action, value: value, point: point,
                         endPoint: endPoint, key: key, expectedValue: node.value,
                         expectedSelection: node.selectedRange, verificationNodeID: verificationNode,
-                        expectedResult: expectedResult, expectedBounds: snapshot.tree.bounds), beforeEffect: { [self] in
+                        expectedResult: expectedResult, expectedBounds: snapshot.tree.bounds)
+                // The driver owns the final gate at its native dispatch boundary.
+                dispatched = true
+                let effect = try await driver.perform(target, windowID: window, nodeID: nodeID,
+                    action: actionRequest, beforeEffect: { [self] in
                             try await authorize(operationID, epoch: admissionEpoch); try driver.validate(target)
+                            if let recording, !enteredEffect {
+                                try requireRecording(recording)
+                                try requireTreeDigest(before.digest, target: target, window: window)
+                                enteredEffect = true
+                            }
                         })
                 do {
                     try current(operationID, epoch: admissionEpoch)
@@ -169,13 +225,29 @@ import Foundation
                     }
                     result["effect_status"] = .string(effect.effectStatus)
                     result["dispatched"] = .bool(true)
+                    if var recording, let preview {
+                        let confirmed = enteredEffect && effect.effectStatus == "known" && effect.verified && !after.truncated
+                            && confirmsRecordedValue(expectedResult, verificationNode: verificationNode, tree: after)
+                            && (try? requireRecording(recording)) != nil
+                        if confirmed {
+                            recording.steps.append(RecordedStep(nodeID: nodeID, verificationNodeID: verificationNode,
+                                preview: preview, before: before.digest, after: after.digest))
+                            recordings[recording.id] = recording
+                            finishedCapture = true
+                        } else { recordings.removeValue(forKey: recording.id) }
+                        result["recording_id"] = .string(recording.id)
+                        result["recording_status"] = .string(confirmed ? "recording" : "discarded")
+                        result["completed_steps"] = .number(Double(recording.steps.count))
+                    }
                     return .object(result)
                 } catch {
                     throw MacAutomationFailure("result_unconfirmed", dispatched: true)
                 }
+            case "desktop.sequence":
+                return try await sequence(arguments, operationID: operationID, epoch: admissionEpoch)
             case "desktop.forget":
                 try keys(arguments, allowed: ["operation_id"], required: [])
-                snapshots.removeAll(); driver.reset()
+                snapshots.removeAll(); recordings.removeAll(); driver.reset()
                 return success(["forgotten": .bool(true)])
             default: throw MacAutomationFailure("unsupported_command")
             }
@@ -271,5 +343,237 @@ import Foundation
             else { throw MacAutomationFailure("invalid_arguments") }; return number
         }
         return numbers
+    }
+}
+
+private extension MacAutomationExecutor {
+    func recordingContext(_ arguments: [String: RPCValue]) throws -> (scope: String, run: String) {
+        guard let scope = arguments["recording_scope"]?.string, MacAutomationTarget.isDigest(scope),
+              let run = arguments["recording_run"]?.string, ManagementValidation.identifier(run)
+        else { throw MacAutomationFailure("invalid_arguments") }
+        return (scope, run)
+    }
+
+    func findRecording(_ arguments: [String: RPCValue], target: MacAutomationTarget, window: String) throws -> Recording {
+        let context = try recordingContext(arguments)
+        guard let id = arguments["recording_id"]?.string, ManagementValidation.identifier(id),
+              let recording = recordings[id], recording.scope == context.scope,
+              recording.digest != nil || recording.run == context.run,
+              recording.target == target, recording.window == window
+        else { throw MacAutomationFailure("recording_unavailable") }
+        return recording
+    }
+
+    func activeRecording(_ arguments: [String: RPCValue], target: MacAutomationTarget, window: String) throws -> Recording? {
+        if arguments["recording_id"] == nil {
+            guard arguments["recording_scope"] == nil, arguments["recording_run"] == nil
+            else { throw MacAutomationFailure("invalid_arguments") }
+            return nil
+        }
+        let recording = try findRecording(arguments, target: target, window: window)
+        guard recording.digest == nil else { throw MacAutomationFailure("recording_unavailable") }
+        guard recording.steps.count < Self.stepCapacity else { throw MacAutomationFailure("recording_capacity") }
+        return recording
+    }
+
+    func requireRecording(_ recording: Recording) throws {
+        try requireRecordingTime(recording)
+        guard recordings[recording.id] != nil else { throw MacAutomationFailure("recording_unavailable") }
+    }
+
+    func requireRecordingTime(_ recording: Recording) throws {
+        let time = now()
+        guard recording.started <= time, time - recording.started < Self.recordingLifetime
+        else { throw MacAutomationFailure("recording_unavailable") }
+    }
+
+    func requireTreeDigest(_ expected: String, target: MacAutomationTarget, window: String) throws {
+        let tree = try checkedTree(driver.read(target, windowID: window))
+        guard !tree.truncated, tree.digest == expected else { throw MacAutomationFailure("recording_state_changed") }
+    }
+
+    func recordingPreview(_ recording: Recording, node: MacAutomationNode, tree: MacAutomationTree,
+                          action: String, value: String?, verificationNode: String?,
+                          expectedResult: String?) throws -> RPCValue {
+        let explicitVerification = Self.verifiedAXActions.contains(action)
+        guard explicitVerification || Self.textActions.contains(action) || action == "focus",
+              explicitVerification == (verificationNode != nil),
+              value.map(Self.validRecordingText) != false, expectedResult.map(Self.validRecordingText) != false
+        else { throw MacAutomationFailure("recording_action_unsupported") }
+        guard !tree.truncated, tree.digest == recording.expectedDigest else {
+            recordings.removeValue(forKey: recording.id)
+            throw MacAutomationFailure("recording_state_changed")
+        }
+        var preview: [String: RPCValue] = ["action": .string(action), "element": .string(Self.recordingLabel(node))]
+        if let value { preview["value"] = .string(value) }
+        if explicitVerification {
+            guard let verificationNode, let expectedResult,
+                  let control = tree.nodes.first(where: { $0.id == verificationNode }),
+                  let previous = control.value, !previous.utf8.elementsEqual(expectedResult.utf8)
+            else { throw MacAutomationFailure("invalid_verification") }
+            preview["verify_element"] = .string(Self.recordingLabel(control))
+            preview["expected_value"] = .string(expectedResult)
+        }
+        return .object(preview)
+    }
+
+    func confirmsRecordedValue(_ expected: String?, verificationNode: String?, tree: MacAutomationTree) -> Bool {
+        guard let expected, let verificationNode else { return expected == nil && verificationNode == nil }
+        guard let control = tree.nodes.first(where: { $0.id == verificationNode }),
+              !control.secure, !control.valueTruncated, let actual = control.value else { return false }
+        return actual.utf8.elementsEqual(expected.utf8)
+    }
+
+    static func validRecordingText(_ value: String) -> Bool { value.utf8.count <= 1024 && !value.contains("\0") }
+
+    static func recordingLabel(_ node: MacAutomationNode) -> String {
+        let label = node.label.isEmpty ? node.role : node.label
+        let scalars = label.unicodeScalars.filter { scalar in
+            scalar.properties.generalCategory != .control && scalar.properties.generalCategory != .format
+        }
+        var clean = String(String.UnicodeScalarView(scalars)).trimmingCharacters(in: .whitespacesAndNewlines)
+        while clean.utf8.count > 160 { clean.removeLast() }
+        return clean.isEmpty ? "Control AX" : clean
+    }
+
+    func sequence(_ arguments: [String: RPCValue], operationID: String, epoch: Int) async throws -> RPCValue {
+        let action = try text(arguments, "action", maximum: 6)
+        guard ["start", "status", "stop", "replay"].contains(action) else { throw MacAutomationFailure("invalid_arguments") }
+        var fields: Set<String> = ["operation_id", "action", "target", "window_ref", "recording_scope", "recording_run"]
+        if action != "start" { fields.insert("recording_id") }
+        if action == "replay" { fields.formUnion(["plan", "plan_digest"]) }
+        try keys(arguments, allowed: fields, required: fields)
+        let target = try MacAutomationTarget(arguments["target"]!)
+        let window = try text(arguments, "window_ref", maximum: 64)
+        let context = try recordingContext(arguments)
+        if action == "start" {
+            guard !recordings.values.contains(where: { $0.scope == context.scope && $0.run == context.run && $0.digest == nil })
+            else { throw MacAutomationFailure("recording_active") }
+            // An unfinished recording from an earlier run can never receive
+            // new steps, even when that chat returns to the same window.
+            recordings = recordings.filter { _, record in record.scope != context.scope || record.digest != nil }
+            guard recordings.count < Self.recordingCapacity, recordings[operationID] == nil
+            else { throw MacAutomationFailure("recording_capacity") }
+            try driver.validate(target)
+            let tree = try checkedTree(driver.read(target, windowID: window))
+            guard !tree.truncated else { throw MacAutomationFailure("recording_state_changed") }
+            try current(operationID, epoch: epoch)
+            let recording = Recording(id: operationID, scope: context.scope, run: context.run,
+                target: target, window: window, started: now(), initialDigest: tree.digest)
+            recordings[recording.id] = recording
+            return recordingState(recording, status: "recording")
+        }
+        var recording = try findRecording(arguments, target: target, window: window)
+        switch action {
+        case "status": return recordingState(recording, status: recording.digest == nil ? "recording" : "ready")
+        case "stop":
+            guard recording.digest == nil else { throw MacAutomationFailure("recording_unavailable") }
+            if recording.steps.isEmpty {
+                recordings.removeValue(forKey: recording.id)
+                return recordingState(recording, status: "discarded")
+            }
+            let exact: RPCValue = .object(["id": .string(recording.id), "target": target.wire, "window": .string(window),
+                "steps": .array(recording.steps.map { step in
+                    .object(["node": .string(step.nodeID), "verify": step.verificationNodeID.map(RPCValue.string) ?? .null,
+                        "before": .string(step.before), "after": .string(step.after), "preview": step.preview])
+                })])
+            recording.digest = SHA256.hash(data: try exactRecordingJSON(exact)).map { String(format: "%02x", $0) }.joined()
+            recordings[recording.id] = recording
+            return recordingState(recording, status: "ready")
+        case "replay":
+            guard let digest = recording.digest, arguments["plan_digest"] == .string(digest),
+                  let submittedPlan = arguments["plan"],
+                  try exactRecordingJSON(submittedPlan) == exactRecordingJSON(recording.plan)
+            else { throw MacAutomationFailure("recording_plan_changed") }
+            return await reproduce(recording, digest: digest, operationID: operationID, epoch: epoch)
+        default: throw MacAutomationFailure("invalid_arguments")
+        }
+    }
+
+    func exactRecordingJSON(_ value: RPCValue) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try encoder.encode(value)
+    }
+
+    func recordingState(_ recording: Recording, status: String) -> RPCValue {
+        var payload: [String: RPCValue] = ["recording_id": .string(recording.id), "status": .string(status),
+            "completed_steps": .number(Double(recording.steps.count))]
+        if let digest = recording.digest {
+            payload["plan"] = recording.plan
+            payload["plan_digest"] = .string(digest)
+        }
+        return success(payload)
+    }
+
+    func reproduce(_ recording: Recording, digest: String, operationID: String, epoch: Int) async -> RPCValue {
+        let target = recording.target, window = recording.window
+        var completed = 0
+        var dispatched = false
+        var failure: MacAutomationFailure?
+        for step in recording.steps {
+            var enteredEffect = false
+            do {
+                try current(operationID, epoch: epoch)
+                try requireRecordingTime(recording)
+                try driver.validate(target)
+                let tree = try checkedTree(driver.read(target, windowID: window))
+                let action = try recordedAction(step, tree: tree)
+                let effect = try await driver.perform(target, windowID: window, nodeID: step.nodeID, action: action) { [self] in
+                    try await authorize(operationID, epoch: epoch)
+                    try driver.validate(target)
+                    if !enteredEffect {
+                        try requireRecordingTime(recording)
+                        try requireTreeDigest(step.before, target: target, window: window)
+                        if !dispatched {
+                            try requireRecording(recording)
+                            // A claimed first effect consumes the sealed plan.
+                            recordings.removeValue(forKey: recording.id)
+                            snapshots = snapshots.filter { _, snapshot in snapshot.target != target || snapshot.windowID != window }
+                            dispatched = true
+                        }
+                        enteredEffect = true
+                    }
+                }
+                guard enteredEffect else { throw MacAutomationFailure("result_unconfirmed", dispatched: true) }
+                try current(operationID, epoch: epoch)
+                guard effect.effectStatus == "known", effect.verified
+                else { throw MacAutomationFailure("result_unconfirmed", dispatched: true) }
+                try requireTreeDigest(step.after, target: target, window: window)
+                completed += 1
+            } catch {
+                let reason = error as? MacAutomationFailure ?? MacAutomationFailure("native_operation_unconfirmed")
+                let uncertain = enteredEffect || reason.dispatched
+                if uncertain {
+                    recordings.removeValue(forKey: recording.id)
+                    dispatched = true
+                }
+                failure = MacAutomationFailure(reason.code, dispatched: uncertain)
+                break
+            }
+        }
+        var receipt: [String: RPCValue] = [
+            "schema": .string("jarvis.desktop.v1"), "recording_id": .string(recording.id),
+            "plan_digest": .string(digest), "completed_steps": .number(Double(completed)),
+            "failed_index": failure == nil ? .null : .number(Double(completed)),
+            "succeeded": .bool(failure == nil), "verified": .bool(failure == nil),
+            "effect_status": .string(failure?.dispatched == true ? "unknown" : "known"),
+            "dispatched": .bool(dispatched), "permits_replay": .bool(false)]
+        if let failure {
+            receipt["error"] = .string(failure.code)
+            receipt["error_code"] = .string(failure.code)
+        }
+        return .object(receipt)
+    }
+
+    func recordedAction(_ step: RecordedStep, tree: MacAutomationTree) throws -> MacAutomationAction {
+        guard !tree.truncated, tree.digest == step.before,
+              let node = tree.nodes.first(where: { $0.id == step.nodeID }), !node.secure, node.enabled,
+              let action = step.preview["action"].string, node.actions.contains(action)
+        else { throw MacAutomationFailure("recording_state_changed") }
+        return MacAutomationAction(name: action, value: step.preview["value"].string,
+            expectedValue: node.value, expectedSelection: node.selectedRange,
+            verificationNodeID: step.verificationNodeID, expectedResult: step.preview["expected_value"].string,
+            expectedBounds: tree.bounds)
     }
 }

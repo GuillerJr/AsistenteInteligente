@@ -11,8 +11,10 @@ import asyncio
 import base64
 import contextvars
 import hashlib
+import hmac
 import json
 import re
+import secrets
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -69,10 +71,18 @@ class NativeAutomationBroker:
         self.assert_owner = assert_owner
         self.host_client = self.host_id = None
         self.capabilities: set[str] = set()
+        self._recording_key = secrets.token_bytes(32)
         self.work: dict[str, _NativeWork] = {}
         self.last_seen = 0.0
         self.closed = False
         self.closing = False
+
+    def recording_scope(self, owner, ref):
+        identity = canonical_arguments({
+            "owner": owner, "host": self.host_id,
+            "session": ref.session_id, "temporary": ref.temporary,
+        })
+        return hmac.digest(self._recording_key, identity.encode(), "sha256").hex()
 
     @property
     def blockers(self):
@@ -259,7 +269,7 @@ class NativeAutomationBroker:
         try:
             row.context.run(row.guard)
             row.context.run(revalidate_committed_tool_authority, row.tool, row.original)
-        except (ValueError, asyncio.CancelledError):
+        except (RpcError, ValueError, asyncio.CancelledError):
             self._cancel(row)
             raise RpcError(-32042, "La autorización fue revocada antes del efecto.") from None
         return {
@@ -388,11 +398,15 @@ class NativeAutomationBroker:
                     row.context.run(row.guard)
                     row.context.run(revalidate_committed_tool_authority, tool, original)
                 except (RpcError, ValueError):
-                    if command != "browser_action_batch":
+                    if command == "browser_action_batch":
+                        error = "browser_batch_authority_revoked"
+                    elif command == "desktop.sequence" and args.get("action") == "replay":
+                        error = "native_replay_authority_revoked"
+                    else:
                         raise
                     # Preserve the worker's confirmed prefix after revocation.
                     # This does not allow another check or another dispatch.
-                    result = {**result, **self._unknown("browser_batch_authority_revoked")}
+                    result = {**result, **self._unknown(error)}
             return result
         finally:
             row.upload_payload = None

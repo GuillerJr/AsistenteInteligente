@@ -23,6 +23,13 @@ def test_tool_envelope_sheds_canvas_before_its_node_discovery_tools():
     assert fit_model_tool_specs((*base, *discovery, {"name": "canvas"})) == (*base, *discovery)
 
 
+def test_tool_envelope_sheds_the_recording_pair_together():
+    base = tuple({"name": f"established_{index}"} for index in range(MAX_DYNAMIC_TOOLS - 3))
+    desktop = ({"name": "desktop_observe"}, {"name": "desktop_action"})
+    recording = ({"name": "desktop_sequence"}, {"name": "desktop_record_action"})
+    assert fit_model_tool_specs((*base, *desktop, *recording)) == (*base, *desktop)
+
+
 def test_oversized_mcp_schema_cannot_hide_a_required_child_output():
     mcp = {"name": "mcp_large", "description": "x" * MAX_DYNAMIC_TOOL_BYTES}
     child = {"name": "structured_output"}

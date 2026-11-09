@@ -15,6 +15,8 @@ from jarvis_core.automation_permissions import AutomationPermissions
 from jarvis_core.native_automation import NativeAutomationBroker
 from jarvis_core.native_tools import NativeAutomationTools
 from jarvis_core.protocol import RpcError, authenticated_client
+from jarvis_core.service import JarvisService
+from jarvis_core.state import SessionRef
 from jarvis_core.tools import ApprovalAuthority, ToolCatalog, ToolError, current_tool_operation
 from jarvis_core.workspace import WorkspaceTools
 
@@ -31,6 +33,24 @@ _BATCH_ARGS = {**_BROWSER_TARGET, "actions": [
 ]}
 _DIALOG_ARGS = {**_BROWSER_TARGET, "ref": "r3", "dialog_type": "confirm",
                 "expected_message": "¿Confirmar prueba?", "accept": False}
+_DESKTOP_TARGET = {
+    "target": {"bundle_id": "com.jarvis.fixture", "pid": 7319, "launch_id": "e" * 64},
+    "window_ref": "f" * 64,
+}
+_RECORDING_ID = "1" * 32
+_RECORD_CHAT = "2" * 32
+_PLAN_DIGEST = "a" * 64
+_PLAN = [
+    {"action": "set_value", "element": "Campo sintético", "value": "VALOR EXACTO 7319"},
+    {"action": "press", "element": "Aplicar", "verify_element": "Estado",
+     "expected_value": "Aplicado"},
+]
+_REPLAY = {**_DESKTOP_TARGET, "action": "replay", "recording_id": _RECORDING_ID,
+           "plan_digest": _PLAN_DIGEST, "plan": _PLAN}
+_RECORD_STEP = {
+    **_DESKTOP_TARGET, "recording_id": _RECORDING_ID, "snapshot_id": "snapshot-fixture",
+    "ref": "ref-fixture", "action": "set_value", "value": "VALOR EXACTO 7319",
+}
 
 
 @contextmanager
@@ -60,7 +80,8 @@ async def native(tmp_path):
     workspace = WorkspaceTools(root)
     tools = NativeAutomationTools(broker, scope=lambda: (
         current_tool_operation().session_id, current_tool_operation().run_id,
-    ), guard=guard, permissions=permissions, workspace=lambda: workspace)
+    ), guard=guard, permissions=permissions, workspace=lambda: workspace,
+        recording_ref=lambda _: SessionRef(current_tool_operation().session_id))
     authority = ApprovalAuthority(ttl=4)
     catalog = ToolCatalog(tools.definitions(), tools.specs(), authority=authority)
     with client():
@@ -82,10 +103,10 @@ async def native(tmp_path):
 
 
 async def begin(native, name="browser_open", args=None, *, allow=True, session="native-chat",
-                before_decision=None):
+                before_decision=None, run_id=None):
     cancellation = asyncio.Event()
     task = asyncio.create_task(native.catalog.execute(name, args or BROWSER,
-        session_id=session, run_id=uuid4().hex, cancellation=cancellation))
+        session_id=session, run_id=run_id or uuid4().hex, cancellation=cancellation))
     native.pending.append(task)
     async with asyncio.timeout(3):
         while not task.done() and not native.authority.list_pending():
@@ -345,6 +366,185 @@ async def test_unexpected_frame_after_action_cannot_turn_uncertain_effect_into_k
     reply = await task
     assert not reply.succeeded and reply.effect_status == "unknown"
     assert "corrupted" not in reply.output and not native.tools._frames
+
+
+def _recording_success(recording_id, **details):
+    return {"succeeded": True, "verified": True, "effect_status": "known",
+            "recording_id": recording_id, **details}
+
+
+async def test_recording_uses_exact_signed_scope_and_only_projects_the_approved_plan(native):
+    start = {**_DESKTOP_TARGET, "action": "start"}
+    with client():
+        task, _, work = await begin(native, "desktop_sequence", start, session=_RECORD_CHAT)
+    assert work["command"] == "desktop.sequence"
+    recording_id = work["operation_id"]
+    scope = work["arguments"]["recording_scope"]
+    run_id = work["arguments"]["recording_run"]
+    assert scope == native.broker.recording_scope(OWNER, SessionRef(_RECORD_CHAT))
+    assert scope != native.broker.recording_scope(OWNER, SessionRef(_RECORD_CHAT, True))
+    assert run_id == native.broker.work[recording_id].run_id
+    await claim(native, work)
+    await finish(native, work, _recording_success(recording_id, status="recording",
+                                                  completed_steps=0))
+    assert json.loads((await task).output)["recording_id"] == recording_id
+
+    record = {**_RECORD_STEP, "recording_id": recording_id}
+    with client():
+        task, _, work = await begin(native, "desktop_record_action", record, run_id=run_id,
+                                    session=_RECORD_CHAT)
+    assert work["command"] == "desktop.action"
+    assert work["arguments"]["recording_scope"] == scope
+    assert work["arguments"]["recording_run"] == run_id
+    assert {key: work["arguments"][key] for key in record} == record
+    await claim(native, work)
+    await finish(native, work, _recording_success(
+        recording_id, recording_status="recording", completed_steps=1,
+        elements=[{"value": "NEVER COPY UNRELATED WINDOW CONTENT"}], dispatched=True,
+    ))
+    assert "NEVER COPY" not in (await task).output
+
+    status = {**_DESKTOP_TARGET, "action": "stop", "recording_id": recording_id}
+    with client():
+        task, _, work = await begin(native, "desktop_sequence", status, run_id=run_id,
+                                    session=_RECORD_CHAT)
+    assert work["arguments"]["recording_scope"] == scope
+    await claim(native, work)
+    await finish(native, work, _recording_success(
+        recording_id, status="ready", completed_steps=2, plan=_PLAN,
+        plan_digest=_PLAN_DIGEST, scope="NEVER COPY INTERNAL SCOPE",
+    ))
+    reply = await task
+    assert reply.succeeded and json.loads(reply.output)["plan"] == _PLAN
+    assert "NEVER COPY" not in reply.output
+    durable = JarvisService._receipt(reply)
+    assert durable["output_truncated"] and "VALOR EXACTO" not in durable["output"]
+    assert json.loads(durable["output"])["plan_digest"] == _PLAN_DIGEST
+    assert durable["output_sha256"] == hashlib.sha256(reply.output.encode()).hexdigest()
+
+    with client():
+        task, _, work = await begin(native, "desktop_sequence", status, session="3" * 32)
+    assert work["arguments"]["recording_scope"] != scope
+    await claim(native, work)
+    await finish(native, work, {"succeeded": False, "verified": False,
+        "effect_status": "known", "error_code": "recording_unavailable"})
+    assert (await task).error == "recording_unavailable"
+
+
+async def test_recording_requires_exact_worker_owner_and_explicit_permission(native):
+    with client():
+        task, _, work = await begin(native, "desktop_sequence", _REPLAY, allow=False,
+                                    session=_RECORD_CHAT)
+    assert (await task).error == "approval_denied" and work is None
+    with client(OTHER):
+        task, _, work = await begin(native, "desktop_sequence", _REPLAY, session=_RECORD_CHAT)
+    assert (await task).error == "native_worker_owner_required" and work is None
+    assert not native.broker.work
+
+
+@pytest.mark.parametrize(("name", "args"), [
+    ("desktop_sequence", {**_REPLAY, "recording_scope": "b" * 64}),
+    ("desktop_sequence", {**_REPLAY, "recording_id": "g" * 32}),
+    ("desktop_sequence", {**_REPLAY, "window_ref": "no exacta"}),
+    ("desktop_sequence", {**_REPLAY, "target": {**_REPLAY["target"], "launch_id": "sin huella"}}),
+    ("desktop_sequence", {**_REPLAY, "plan": []}),
+    ("desktop_sequence", {**_REPLAY, "plan": _PLAN * 5}),
+    ("desktop_sequence", {**_REPLAY, "plan": [{"action": "focus", "element": "x", "value": "y"}]}),
+    ("desktop_sequence", {**_REPLAY, "plan": [{"action": "press", "element": "x"}]}),
+    ("desktop_record_action", {**_RECORD_STEP, "action": "click_at"}),
+    ("desktop_record_action", {**_RECORD_STEP, "value": "ó" * 513}),
+    ("desktop_record_action", {**_RECORD_STEP, "verify_ref": "r1", "expected_value": "y"}),
+    ("desktop_record_action", {**_RECORD_STEP, "recording_run": "a" * 32}),
+])
+async def test_recording_rejects_invalid_actions_before_approval(native, name, args):
+    with client():
+        task, _, work = await begin(native, name, args, allow=False)
+    assert (await task).error == "invalid_tool_arguments"
+    assert work is None and not native.authority.list_pending() and not native.broker.work
+
+
+def _replay_receipt(*, completed=1, failed=1, digest=_PLAN_DIGEST):
+    success = completed == len(_PLAN) and failed is None
+    return {"succeeded": success, "verified": success, "effect_status": "known",
+            "error": None if success else "recording_state_changed", "dispatched": True,
+            "recording_id": _RECORDING_ID, "plan_digest": digest,
+            "completed_steps": completed, "failed_index": failed,
+            "plan": [{"value": "NEVER COPY WORKER TEXT"}]}
+
+
+@pytest.mark.parametrize("scenario", ["complete", "revoked", "mismatch"])
+async def test_replay_checks_current_authority_and_reports_only_confirmed_prefix(native, scenario):
+    with client():
+        task, _, work = await begin(native, "desktop_sequence", _REPLAY, session=_RECORD_CHAT)
+    assert work["arguments"]["plan"] == _PLAN
+    await claim(native, work)
+    with client():
+        assert (await native.broker.check(request(work)))["checked"]
+        if scenario == "revoked":
+            native.authority.revoke(_RECORD_CHAT)
+            with pytest.raises(RpcError):
+                await native.broker.check(request(work))
+    result = (_replay_receipt(completed=2, failed=None) if scenario == "complete"
+              else _replay_receipt(digest="b" * 64 if scenario == "mismatch" else _PLAN_DIGEST))
+    await finish(native, work, result)
+    receipt = await task
+    payload = json.loads(receipt.output)
+    assert receipt.succeeded is (scenario == "complete")
+    assert receipt.effect_status == ("known" if scenario == "complete" else "unknown")
+    assert payload["completed_steps"] == {"complete": 2, "revoked": 1, "mismatch": 0}[scenario]
+    assert payload["failed_index"] == (1 if scenario == "revoked" else None)
+    assert not payload["permits_replay"] and "NEVER COPY" not in receipt.output
+    with client(), pytest.raises(RpcError):
+        await native.broker.claim(request(work))
+
+
+async def test_signed_recording_fresh_approval_and_cancelled_replay_preserve_prefix(
+    product_connection,
+):
+    _, owner, peer, *_ = product_connection
+    await owner.call("automation.attach", {"host_id": HOST, "capabilities": ["desktop"]})
+    ref = await new_session(owner)
+    try:
+        for name, arguments in (("desktop_record_action", _RECORD_STEP),
+                                ("desktop_sequence", _REPLAY)):
+            peer.scoped_calls[name] = [(name, arguments)]
+            run = (await owner.call("runs.start", {**ref, "message": name}))["run_id"]
+            approval = await pending_approval(owner, ref, run)
+            assert approval["tool_name"] == name and approval["arguments"] == arguments
+            decision = {**ref, "approval_id": approval["approval_id"], "digest": approval["digest"]}
+            for remember in ("session", "always"):
+                with pytest.raises(RpcError, match="exige una aprobación nueva"):
+                    await owner.call("approvals.decide", {**decision, "allow": True,
+                                                           "remember": remember})
+            replay = name == "desktop_sequence"
+            assert (await owner.call("approvals.decide", {**decision, "allow": replay}))["accepted"]
+            if not replay:
+                assert (await settle(owner, ref, run))["status"] == "failed"
+                continue
+            host = {"host_id": HOST}
+            async with asyncio.timeout(4):
+                while not (items := (await owner.call("automation.poll", host))["tasks"]):
+                    await asyncio.sleep(0.005)
+            [work] = items
+            assert work["command"] == "desktop.sequence"
+            params = request(work)
+            assert (await owner.call("automation.claim", params))["claimed"]
+            assert (await owner.call("automation.check", params))["checked"]
+            assert (await owner.call("runs.cancel", {**ref, "run_id": run}))["accepted"]
+            with pytest.raises(RpcError):
+                await owner.call("automation.check", params)
+            assert (await owner.call("automation.complete", {
+                **params, "result": _replay_receipt(),
+            }))["accepted"]
+            final = await settle(owner, ref, run)
+            assert final["status"] == "cancelled"
+            [action] = final["action_receipts"]
+            assert action["effect_status"] == "unknown" and action["error"] == "native_cancelled"
+            prefix = json.loads(action["output"])
+            assert prefix["completed_steps"] == 1 and prefix["failed_index"] == 1
+            assert not prefix["permits_replay"] and "plan" not in prefix
+    finally:
+        await owner.call("automation.detach", {"host_id": HOST, "cleanup_confirmed": True})
 
 
 async def test_download_copies_only_original_reviewed_path_and_verifies_workspace_bytes(native):
