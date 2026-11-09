@@ -46,7 +46,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | 2 | `automations` | Cerrada para continuaciones en el chat privado de origen y rearme de su tarea activa. Aprobación, revocación, aislamiento y recuperación verificados en CI. |
 | 3 | `browser` | Cerrado el recorrido de cargas en formularios y lotes en WebKit y CDP, y de diálogos ligados al clic en WebKit. Permisos, destino y resultados parciales comprobados en CI. |
 | 4 | `canvas` | Cerrado el recorrido de mostrar, navegar y ocultar una página HTTPS pública en un nodo Mac admitido. Se conserva pendiente la prueba en dos Macs físicos. |
-| 5 | `computer` | Ampliar las acciones de escritorio con variantes como grabar y reproducir secuencias de interacción. |
+| 5 | `computer` | Cerrado el recorrido de grabación y reproducción de acciones AX verificadas en una ventana de macOS. Queda abierta la comprobación física con una app externa. |
 | 6 | `conversations_turn` | Iniciar un intercambio externo y vincular la respuesta del destinatario al turno que lo solicitó. El envío directo por Telegram ya existe. |
 | 7 | `dashboard` | Crear, ordenar y enfocar pestañas, y mover o redimensionar widgets individuales. Jarvis ya publica paneles declarativos. |
 | 8 | `gateway` | Ampliar la consulta de configuración y esquema, y ofrecer operaciones revisadas de reinicio, actualización y limpieza. El dueño ya tiene controles locales. |
@@ -234,20 +234,32 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   el cliente Python bloqueaba el nuevo método firmado `check` antes de
   enviarlo. `4e2dc48` añadió el método al cliente y pasó el mismo recorrido.
   [Diagnóstico anterior](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42654034803/job/129287883334)
-- **Punto activo**. `computer`, punto 5 (A-36 y A-37). Grabar una secuencia
-  de acciones de Accesibilidad autorizadas y verificadas en una ventana
-  exacta. Conservar la secuencia en memoria con una referencia para el chat
-  del dueño. Revisar el plan completo antes de reproducirlo.
-- **Referencia**. OpenClaw `1e3ff30`, selección estática REA OC-38F.
-  El host conserva recursos de la ejecución y expone inicio, estado, cierre
-  y reproducción mediante referencias opacas. El controlador externo
-  ejecuta la captura y la reproducción. Su comportamiento nativo queda
-  fuera de la evidencia.
-- **Aceptación**. Cada paso reproduce la acción revisada sólo cuando
-  coinciden aplicación, ventana, estado y autoridad vigente. La
-  cancelación, revocación, caducidad o un resultado incierto detienen los
-  pasos siguientes y conservan el tramo ya confirmado. La secuencia sólo
-  registra operaciones explícitas de Jarvis para la ventana elegida.
+- **Cerrado**. `computer`, punto 5 (A-36 y A-37). OpenClaw `1e3ff30`,
+  selección estática REA OC-38F. Jarvis registra hasta ocho acciones AX
+  verificadas en una ventana. El plan en memoria queda ligado al chat y
+  caduca a los tres minutos del inicio. La reproducción requiere aprobar
+  el plan exacto y volver a comprobar ventana, estado y autoridad antes
+  de cada efecto. La cancelación o un resultado incierto detienen los
+  pasos siguientes y conservan el tramo ya confirmado.
+  [Alcance y evidencia REA](PHASE_A_MAC_AUTOMATION.md#secuencias-de-interacción)
+- **Validación de `computer`**. CI de `4b28955e0b2f79d2da3fc112dfa9e2849f23e419`
+  aprobada. Python registró 4.418 aprobados y 48 omitidos en Ubuntu,
+  y 4.465 aprobados y uno omitido en macOS. Swift registró 768 casos,
+  uno omitido y cero fallos. Pasaron el bundle autocontenido y la
+  instalación aislada de wheel y sdist. Los casos nuevos verifican la
+  revisión renderizada, un campo AppKit con controlador sintético y
+  el protocolo firmado. A-36 y A-37 siguen parciales. La comprobación
+  física con permisos de Accesibilidad de una app externa permanece abierta.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42663981737)
+- **Intento anterior**. La CI de `2e3ccbc` encontró un error de visibilidad
+  en métodos Swift que reciben o devuelven tipos privados. `4b28955`
+  declaró esos métodos privados y pasó la compilación y las pruebas.
+  [Diagnóstico anterior](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42663278779/job/129320155493)
+- **Punto de reanudación**. `conversations_turn`, punto 6. Contrastar
+  con REA cómo la referencia vincula una respuesta externa al turno
+  que inició el intercambio. Delimitar el recorrido sobre rutas
+  Telegram ya admitidas, con destino exacto, aprobación, plazo y
+  cancelación.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 

@@ -220,6 +220,7 @@ memoria del trabajador y puede consultarse o reproducirse desde el mismo
 chat hasta 180 segundos después del inicio. Un reinicio del trabajador retira
 las referencias. La captura se limita a las acciones revisadas y sus
 precondiciones y postcondiciones de Accesibilidad.
+La app y el servicio que ejecutan la secuencia deben usar la misma revisión.
 
 Para reproducir, el dueño restablece el estado inicial de la ventana.
 El agente presenta el plan y la huella exactos mediante `desktop_sequence`
