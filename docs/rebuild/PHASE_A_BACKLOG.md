@@ -45,7 +45,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | 1 | `agents_wait` | Cerrada para turnos del dueño en el mismo chat privado y persistente. Permisos, plazo y cancelación verificados en CI. |
 | 2 | `automations` | Cerrada para continuaciones en el chat privado de origen y rearme de su tarea activa. Aprobación, revocación, aislamiento y recuperación verificados en CI. |
 | 3 | `browser` | Cerrado el recorrido de cargas en formularios y lotes en WebKit y CDP, y de diálogos ligados al clic en WebKit. Permisos, destino y resultados parciales comprobados en CI. |
-| 4 | `canvas` | Mostrar, navegar y controlar un canvas remoto en un nodo. Jarvis ya tiene paneles locales. |
+| 4 | `canvas` | Cerrado el recorrido de mostrar, navegar y ocultar una página HTTPS pública en un nodo Mac admitido. Se conserva pendiente la prueba en dos Macs físicos. |
 | 5 | `computer` | Ampliar las acciones de escritorio con variantes como grabar y reproducir secuencias de interacción. |
 | 6 | `conversations_turn` | Iniciar un intercambio externo y vincular la respuesta del destinatario al turno que lo solicitó. El envío directo por Telegram ya existe. |
 | 7 | `dashboard` | Crear, ordenar y enfocar pestañas, y mover o redimensionar widgets individuales. Jarvis ya publica paneles declarativos. |
@@ -213,18 +213,31 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   `6eaa2d6` ajustó el orden de admisión y la comparación Unicode. La prueba
   corregida acredita confirmación, mensaje diferente y revocación.
   [Diagnóstico anterior](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42643151242/job/129249463703)
-- **Punto activo**. `canvas`, punto 4 (A-52 y A-62). Añadir al protocolo
-  firmado de nodos las órdenes de mostrar, navegar y ocultar una ventana
-  WebKit aislada para una URL HTTPS pública.
-- **Referencia**. OpenClaw `1e3ff30`, selección estática REA OC-38E.
-  El flujo observado selecciona un nodo elegible y envía la orden de canvas.
-  La revisión de superficies vincula las respuestas al ciclo vigente.
-  La ejecución de OpenClaw y la prueba física en dos Macs quedan abiertas.
-- **Aceptación**. Un turno del dueño elige un nodo y una sesión admitidos.
-  Cada orden muestra el destino exacto y exige aprobación nueva. El nodo
-  muestra la página, cambia de revisión al navegar y cierra al ocultar.
-  Un chat ajeno, una revisión obsoleta, una revocación o una desconexión
-  impiden reutilizar la autorización. Un resultado incierto se conserva.
+- **Cerrado**. `canvas`, punto 4 (A-52 y A-62). OpenClaw `1e3ff30`,
+  selección REA OC-38E. Jarvis muestra, navega y oculta una ventana WebKit
+  aislada en la sesión de un nodo admitido. El chat y el nodo aprueban
+  cada orden. La referencia liga dueño, chat, destino y conexión, y el
+  nodo exige la revisión vigente. La revocación durante una carga
+  impide mostrarla, y el cierre sigue disponible cuando el trabajador
+  alcanza su límite de cargas.
+  [Alcance y evidencia REA](PHASE_A_REMOTE_NODES.md#canvas-remoto)
+- **Validación de `canvas`**. CI de `4e2dc489b3a86a2c9ffac5e505bcf4dd5830a121`
+  aprobada en Ubuntu y macOS. Pasaron las suites Python y Swift, el bundle
+  autocontenido y la instalación aislada de wheel y sdist. Los casos
+  nuevos verifican el transporte TLS firmado en loopback, el renderizado
+  en WebKit real con páginas sintéticas, el aislamiento entre chats, la
+  caducidad, la revocación y la ampliación revisada del emparejamiento.
+  A-52 y A-62 siguen parciales. La comprobación en dos Macs físicos
+  permanece abierta.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42656133473)
+- **Intento anterior**. La prueba de Ubuntu sobre `c99f3df` detectó que
+  el cliente Python bloqueaba el nuevo método firmado `check` antes de
+  enviarlo. `4e2dc48` añadió el método al cliente y pasó el mismo recorrido.
+  [Diagnóstico anterior](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42654034803/job/129287883334)
+- **Punto de reanudación**. `computer`, punto 5. Contrastar con REA cómo
+  OpenClaw graba y reproduce secuencias de interacción. Delimitar el
+  primer recorrido verificable sobre las acciones de escritorio del Mac,
+  con identidad de la superficie, revisión de los efectos y cancelación.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
