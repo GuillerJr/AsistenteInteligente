@@ -81,6 +81,18 @@ final class TelegramModelsTests: XCTestCase {
         }
     }
 
+    func testHistoryDistinguishesCorrelatedReplyFromAnOrdinaryChannelRun() throws {
+        var row = event
+        row["outgoing_message_id"] = .number(50)
+        XCTAssertFalse(try TelegramEventSnapshot(.object(row)).isCorrelatedReply)
+        row["run_id"] = .null
+        let correlated = try TelegramEventSnapshot(.object(row))
+        XCTAssertTrue(correlated.isCorrelatedReply)
+        XCTAssertEqual(correlated.sessionID, session)
+        XCTAssertEqual(correlated.outgoingMessageID, 50)
+        XCTAssertFalse(correlated.canCancel)
+    }
+
     func testRemoteTelegramDiagnosticsCannotExposeCredentialsOrMessages() {
         for body in [secret, "private Telegram message", "/private/diagnostics", "future_new_error"] {
             let text = TelegramPresentation.errorMessage(RPCFailure.remote(-32035, body))

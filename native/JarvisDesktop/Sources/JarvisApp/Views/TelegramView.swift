@@ -116,9 +116,14 @@ struct TelegramView: View {
                             Button("Cancelar esta ejecución…", role: .destructive) { Task { await store.telegram.cancelEvent(event) } }
                                 .disabled(!store.telegram.mayReduceAuthority)
                         }
-                        if let message = event.outgoingMessageID { Text("Telegram confirmó el mensaje saliente \(message).").font(.caption) }
+                        if let message = event.outgoingMessageID {
+                            Text(event.isCorrelatedReply
+                                 ? "Respuesta al mensaje \(message) vinculada al turno que lo envió."
+                                 : "Telegram confirmó el mensaje saliente \(message).")
+                                .font(.caption)
+                        }
                         if event.replyTruncated { Text("La respuesta se recortó por el límite del canal.").font(.caption) }
-                        if let session = event.sessionID {
+                        if let session = event.sessionID, !event.isCorrelatedReply {
                             Button("Abrir conversación") { Task { await store.openScheduledSession(session) } }
                                 .disabled(!store.canChangeSession)
                         }

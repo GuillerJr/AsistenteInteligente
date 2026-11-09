@@ -19,6 +19,7 @@ import re
 import stat
 import time
 from collections.abc import Awaitable, Callable
+from contextvars import copy_context
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -133,6 +134,17 @@ class IncomingMessage:
     sender_id: int | None = None
     message_thread_id: int | None = None
     attachments: tuple[TelegramAttachment, ...] = field(default=(), repr=False)
+
+
+@dataclass
+class _ConversationExchange:
+    route: TelegramRoute
+    guard: Callable[[], None]
+    acknowledged: asyncio.Event
+    reply: asyncio.Future[IncomingMessage | None]
+    dispatched: bool = False
+    message_id: int | None = None
+    deadline: float | None = None
 
 
 @dataclass(frozen=True)
@@ -1120,8 +1132,13 @@ class TelegramJournal:
         *,
         error_code=None,
         permit_epoch_change=False,
+        correlated_outbound_id=None,
     ):
         _integer(update_id, maximum=(1 << 52) - 2)
+        if correlated_outbound_id is not None:
+            _integer(correlated_outbound_id, minimum=1, maximum=(1 << 31) - 1)
+            if incoming is None or error_code is not None:
+                raise TelegramError("telegram_turn_claim_invalid")
         accepted = False
 
         def change(value):
@@ -1169,9 +1186,12 @@ class TelegramJournal:
                 row.update(chat_type=incoming.chat_type, sender_id=incoming.sender_id,
                            message_thread_id=incoming.message_thread_id,
                            attachment_count=len(incoming.attachments))
+            if correlated_outbound_id is not None:
+                row.update(status="completed", outcome="known",
+                           outgoing_message_id=correlated_outbound_id)
             value["events"][key] = row
             value["offset"] = update_id + 1
-            accepted = row["status"] == "claimed"
+            accepted = row["status"] in {"claimed", "completed"}
             return value
 
         self.document.update(change)
@@ -1302,6 +1322,7 @@ class TelegramChannel:
         self._stop, self._closed = asyncio.Event(), False
         self._reviewed_hash, self._started_at = None, None
         self._activation_id, self._direct_send = None, None
+        self._exchange: _ConversationExchange | None = None
         self._send_tickets = set()
         self._poll_offset = 0
         self._last_received_at = 0
@@ -1323,7 +1344,7 @@ class TelegramChannel:
             raise TelegramError("telegram_login_required")
         if self.running:
             raise TelegramError("telegram_already_running")
-        if self._lease is not None or self._direct_send is not None:
+        if self._lease is not None or self._direct_send is not None or self._exchange is not None:
             raise TelegramError("telegram_cleanup_incomplete")
         if expected_configuration_hash != self.journal.configuration_hash():
             raise TelegramError("telegram_configuration_changed")
@@ -1363,6 +1384,10 @@ class TelegramChannel:
         self._stop.set()
         self._activation_id = None
         self._send_tickets.clear()
+        if self._exchange is not None:
+            self._exchange.acknowledged.set()
+            if not self._exchange.reply.done():
+                self._exchange.reply.set_result(None)
         if self._direct_send is not None and not self._direct_send.done():
             if not self._direct_send.cancelling():
                 self._direct_send.cancel()
@@ -1400,6 +1425,108 @@ class TelegramChannel:
                 self._direct_send = None
             if self._stop.is_set() and (self._worker is None or self._worker.done()):
                 self._release_runner()
+
+    async def exchange_route_text(
+        self, route, text, *, timeout_seconds, before_dispatch, while_waiting, on_sent,
+    ):
+        """Send once and consume at most one exact direct reply in this activation."""
+        self._guard_configuration()
+        if (type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 60
+                or not all(map(callable, (before_dispatch, while_waiting, on_sent)))):
+            raise TelegramError("telegram_turn_arguments_invalid")
+        if self._exchange is not None:
+            raise TelegramError("telegram_turn_busy")
+        loop = asyncio.get_running_loop()
+        context = copy_context()
+        turn = _ConversationExchange(
+            route, lambda: context.run(while_waiting), asyncio.Event(), loop.create_future()
+        )
+        self._exchange = turn
+
+        def send_guard():
+            before_dispatch()
+            turn.dispatched = True
+
+        try:
+            sent = await self.send_route_text(route, text, before_dispatch=send_guard)
+            if not turn.dispatched:
+                raise TelegramError("telegram_delivery_ack_invalid", effect_status="unknown")
+            on_sent(sent)
+            turn.message_id = sent
+            turn.deadline = loop.time() + timeout_seconds
+            turn.acknowledged.set()
+            while True:
+                self._guard_configuration()
+                turn.guard()
+                if turn.reply.done():
+                    return turn.reply.result()
+                remaining = turn.deadline - loop.time()
+                if remaining <= 0:
+                    return None
+                await asyncio.wait((turn.reply,), timeout=min(0.1, remaining))
+        finally:
+            if self._exchange is turn:
+                self._exchange = None
+            turn.acknowledged.set()
+            if not turn.reply.done():
+                turn.reply.cancel()
+
+    @staticmethod
+    def _exchange_reply_parent(update, incoming, route, bot_id):
+        if (incoming.chat_id != route.chat_id or incoming.route_revision != route.revision
+                or incoming.session_id != route.session_id or incoming.agent_id != route.agent_id
+                or incoming.chat_type != route.chat_type or incoming.attachments
+                or incoming.message_thread_id != route.message_thread_id):
+            return None
+        message = update["message"]
+        parent = message.get("reply_to_message")
+        if not isinstance(message.get("text"), str) or not isinstance(parent, dict):
+            return None
+        author, chat = parent.get("from"), parent.get("chat")
+        thread = parent.get("message_thread_id")
+        if (not isinstance(author, dict) or author.get("is_bot") is not True
+                or type(author.get("id")) is not int or author["id"] != bot_id
+                or parent.get("sender_chat") is not None
+                or not isinstance(chat, dict) or type(chat.get("id")) is not int
+                or chat["id"] != route.chat_id or chat.get("type") != route.chat_type
+                or (thread is not None and type(thread) is not int)
+                or thread != route.message_thread_id or not isinstance(parent.get("text"), str)):
+            return None
+        try:
+            return _integer(parent.get("message_id"), minimum=1, maximum=(1 << 31) - 1)
+        except TelegramError:
+            return None
+
+    async def _claim_exchange_reply(self, update, incoming):
+        turn = self._exchange
+        if incoming is None or turn is None or not turn.dispatched or turn.reply.done():
+            return False
+        parent_id = self._exchange_reply_parent(
+            update, incoming, turn.route, self.client.identity.bot_id
+        )
+        if parent_id is None or parent_id == incoming.message_id:
+            return False
+        # A reply can arrive in polling while the independent POST is still
+        # receiving its ACK. Hold only an admitted candidate, never guess an ID.
+        await turn.acknowledged.wait()
+        self._guard_configuration()
+        if (self._exchange is not turn or parent_id != turn.message_id or turn.reply.done()
+                or turn.deadline is None or asyncio.get_running_loop().time() >= turn.deadline):
+            return False
+        try:
+            turn.guard()
+        except (Exception, asyncio.CancelledError):
+            # The originating waiter will surface the same lost authorization.
+            # This update remains eligible for ordinary inbound routing.
+            return False
+        if self.journal.claim(
+            incoming.update_id,
+            incoming,
+            permit_epoch_change=self._poll_offset < self.journal.offset,
+            correlated_outbound_id=parent_id,
+        ):
+            turn.reply.set_result(incoming)
+        return True
 
     def _incoming(self, update):
         message = update.get("message")
@@ -1448,6 +1575,8 @@ class TelegramChannel:
     async def _process(self, update):
         self._guard_configuration()
         incoming, ignored = self._incoming(update)
+        if await self._claim_exchange_reply(update, incoming):
+            return
         if not self.journal.claim(
             update["update_id"],
             incoming,

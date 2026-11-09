@@ -333,6 +333,46 @@ Los límites y los contratos de formato están en
 no comprueba la veracidad del contenido; documentos y resultados externos no
 modifican instrucciones ni autorizan herramientas.
 
+## Intercambios correlacionados
+
+Desde un chat local del dueño, `conversations_list` devuelve referencias
+opacas a rutas de Telegram activas. `conversations_turn` recibe
+`conversation_ref`, `text` y `timeout_seconds` de 1 a 60. El dueño revisa
+el bot, el chat, el tema si existe, el texto literal y el plazo antes de
+autorizar. La ruta y el permiso se vuelven a comprobar antes del envío.
+
+Al confirmar el envío, Telegram devuelve el mensaje con su identificador
+dentro del chat. Jarvis lo usa para exigir una respuesta explícita a ese
+mensaje en el mismo chat y tema, desde un remitente admitido por la ruta.
+El destinatario puede elegir **Responder** sobre el mensaje del bot. La
+respuesta debe ser texto. Telegram usa `reply_to_message` para respuestas
+del mismo chat y tema, y `external_reply` para referencias externas.
+[Envío en la API de Telegram](https://core.telegram.org/bots/api#sendmessage) ·
+[Identidad y respuesta de un mensaje](https://core.telegram.org/bots/api#message)
+
+Hay una espera activa por canal. El plazo se mide desde el acuse de
+Telegram. El lector del canal mantiene el orden de las actualizaciones,
+por lo que un turno anterior aún ocupado puede agotar ese plazo. Una
+respuesta admitida se asienta una vez en el diario y vuelve como dato
+externo al turno que inició el intercambio. Su texto queda fuera del
+recibo durable de la operación. La captura evita iniciar otro turno
+de Telegram para ese mismo mensaje.
+
+La cancelación, la revocación y la desconexión retiran la espera. Una
+respuesta tardía o ajena continúa por el recorrido normal del canal.
+Un acuse incierto queda como tal y Jarvis conserva el envío como
+operación de un solo intento. La espera en memoria termina si reinicia
+el proceso.
+
+OC-38G estudió el contrato de la herramienta y cómo OpenClaw reserva una
+identidad de transporte antes del envío, registra la espera y consume
+una respuesta admitida antes del despacho ordinario. En la revisión
+fijada, Reef implementa la reserva previa y la ruta de Telegram de
+Jarvis correlaciona con el identificador devuelto en el acuse. La
+selección REA fue estática y el intercambio entre gateways externos
+queda abierto en A-50.
+[Rutas, huellas y Evidence IDs](REA_COVERAGE.json)
+
 ## Investigación por partes
 
 Se estudiaron 16 blobs seleccionados del snapshot OpenClaw

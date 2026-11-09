@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from jarvis_core.codex import MAX_DYNAMIC_TOOL_BYTES, MAX_DYNAMIC_TOOLS, USER_INPUT_WIRE_NAME
 from jarvis_core.native_tools import DESKTOP_SEQUENCE_TOOLS
 from jarvis_core.runtime import ToolDefinition, ToolResult
+from jarvis_core.telegram_conversation_tools import TELEGRAM_DELIVERY_TOOLS
 from jarvis_core.tools import ToolError, ToolSpec
 
 _SEARCH = "tool_search"
@@ -39,6 +40,10 @@ _SHEDDABLE = (
     "update_goal", "create_goal", "get_goal", "memory_get", "workspace_grep", "workspace_glob",
     "tool_describe", "tool_search",
 )
+_SHEDDABLE_GROUPS = {
+    "desktop_sequence": DESKTOP_SEQUENCE_TOOLS,
+    "conversations_send": TELEGRAM_DELIVERY_TOOLS,
+}
 
 
 def fit_model_tool_specs(specs, mcp_names=()):
@@ -52,7 +57,7 @@ def fit_model_tool_specs(specs, mcp_names=()):
     for name in (*_SHEDDABLE, *large_mcp):
         if len(remaining) <= MAX_DYNAMIC_TOOLS and total <= MAX_DYNAMIC_TOOL_BYTES:
             break
-        group = DESKTOP_SEQUENCE_TOOLS if name == "desktop_sequence" else (name,)
+        group = _SHEDDABLE_GROUPS.get(name, (name,))
         for item in group:
             if remaining.pop(item, None) is not None:
                 total -= sizes[item]

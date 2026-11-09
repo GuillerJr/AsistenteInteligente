@@ -17,6 +17,15 @@ final class CapabilityModelsTests: XCTestCase {
         ].merging(overrides) { _, updated in updated })
     }
 
+    private func telegramDestination(_ reference: String, digest: String) -> [String: RPCValue] {
+        [
+            "conversation_ref": .string(reference), "chat_id": .number(-12001),
+            "chat_type": .string("supergroup"), "message_thread_id": .number(3),
+            "bot_id": .number(9), "bot_username": .string("jarvis_test_bot"),
+            "route_revision": .number(1), "digest": .string(digest),
+        ]
+    }
+
     func testApprovalPreservesLargeIntegerTextAndBindsDecisionToScopeAndDigest() throws {
         let operation = try ApprovalOperation(approval(), expectedScope: scope, expectedRunID: runID)
         XCTAssertEqual(operation.argumentsJSON, "{\"value\":9007199254740993}")
@@ -44,12 +53,7 @@ final class CapabilityModelsTests: XCTestCase {
     func testTelegramApprovalBindsExactTextDestinationAndExplicitAllow() throws {
         let reference = "conv_" + String(repeating: "b", count: 32)
         let digest = String(repeating: "c", count: 64)
-        var destination: [String: RPCValue] = [
-            "conversation_ref": .string(reference), "chat_id": .number(-12001),
-            "chat_type": .string("supergroup"), "message_thread_id": .number(3),
-            "bot_id": .number(9), "bot_username": .string("jarvis_test_bot"),
-            "route_revision": .number(1), "digest": .string(digest),
-        ]
+        var destination = telegramDestination(reference, digest: digest)
         var overrides: [String: RPCValue] = [
             "tool_name": .string("conversations_send"),
             "arguments_json": .string("{\"conversation_ref\":\"\(reference)\",\"text\":\"Prueba\"}"),
@@ -58,6 +62,7 @@ final class CapabilityModelsTests: XCTestCase {
         let operation = try ApprovalOperation(approval(overrides), expectedScope: scope, expectedRunID: runID)
         XCTAssertEqual(operation.telegramDestination?.chatID, -12001)
         XCTAssertEqual(operation.telegramDestination?.text, "Prueba")
+        XCTAssertNil(operation.telegramDestination?.timeoutSeconds)
         XCTAssertEqual(operation.decision(allow: true)["destination_digest"], .string(digest))
         XCTAssertNil(operation.decision(allow: false)["destination_digest"])
 
@@ -66,6 +71,36 @@ final class CapabilityModelsTests: XCTestCase {
         let invalid = try ApprovalOperation(approval(overrides), expectedScope: scope, expectedRunID: runID)
         XCTAssertNil(invalid.telegramDestination)
         XCTAssertNil(invalid.decision(allow: true)["destination_digest"])
+    }
+
+    func testTelegramTurnApprovalBindsTheWaitAndRejectsMissingOrChangedTimeout() throws {
+        let reference = "conv_" + String(repeating: "b", count: 32)
+        let digest = String(repeating: "c", count: 64)
+        func operation(_ argumentTimeout: String, _ reviewedTimeout: RPCValue?) throws -> ApprovalOperation {
+            var destination = telegramDestination(reference, digest: digest)
+            destination["timeout_seconds"] = reviewedTimeout
+            let request = approval([
+                "tool_name": .string("conversations_turn"),
+                "arguments_json": .string("{\"conversation_ref\":\"\(reference)\",\"text\":\"Prueba\",\"timeout_seconds\":\(argumentTimeout)}"),
+                "telegram_destination": .object(destination),
+            ])
+            return try ApprovalOperation(request, expectedScope: scope, expectedRunID: runID)
+        }
+        let valid = try operation("30", .number(30))
+        XCTAssertTrue(valid.isTelegramConversation)
+        XCTAssertEqual(valid.telegramDestination?.timeoutSeconds, 30)
+        XCTAssertEqual(valid.telegramDestination?.threadID, 3)
+        XCTAssertEqual(valid.decision(allow: true)["destination_digest"], .string(digest))
+        XCTAssertNil(valid.decision(allow: false)["destination_digest"])
+        let invalidTimeouts: [(String, RPCValue?)] = [
+            ("30", nil), ("30", .number(29)), ("0", .number(0)),
+            ("61", .number(61)), ("true", .number(1)), ("30", .bool(true)),
+        ]
+        for (argument, reviewed) in invalidTimeouts {
+            let invalid = try operation(argument, reviewed)
+            XCTAssertNil(invalid.telegramDestination)
+            XCTAssertNil(invalid.decision(allow: true)["destination_digest"])
+        }
     }
 
     func testChangedDigestIsADifferentSnapshotAndExpirationIsExplicit() throws {

@@ -6,14 +6,14 @@ import re
 
 import pytest
 from test_product_service import new_session, pending_approval, settle
-from test_service_telegram import ready
+from test_service_telegram import event, fresh_update, ready
 from test_service_telegram import telegram_service as telegram_service
 from test_telegram import BOT, CHAT, TOKEN
 
 from jarvis_core.client_identity import ClientIdentity
 from jarvis_core.protocol import LocalRpcClient, RpcError
 from jarvis_core.telegram import TelegramClient, TelegramHTTPTransport, TelegramRoute
-from jarvis_core.telegram_conversation_tools import NAME, SEND_NAME
+from jarvis_core.telegram_conversation_tools import NAME, SEND_NAME, TURN_NAME
 
 
 async def _run(client, ref, message):
@@ -57,6 +57,7 @@ async def test_lists_only_active_reviewed_routes_without_sending(telegram_servic
 
 async def test_hidden_for_other_owner_temporary_and_revoked_runner(telegram_service):
     service, owner, peer, bot, _ = telegram_service
+    conversations = {NAME, SEND_NAME, TURN_NAME}
     await ready(owner)
     key = ClientIdentity.generate()
     review = await owner.call("clients.review", {
@@ -68,19 +69,19 @@ async def test_hidden_for_other_owner_temporary_and_revoked_runner(telegram_serv
     await other.connect()
     try:
         assert (await _run(other, await new_session(other), "otro"))["status"] == "completed"
-        assert NAME not in {spec["name"] for spec in peer.calls[-1][1]["tool_specs"]}
+        assert conversations.isdisjoint(spec["name"] for spec in peer.calls[-1][1]["tool_specs"])
     finally:
         await other.aclose()
     ref = await new_session(owner, temporary=True)
     assert (await _run(owner, ref, "temporal"))["status"] == "completed"
-    assert NAME not in {spec["name"] for spec in peer.calls[-1][1]["tool_specs"]}
+    assert conversations.isdisjoint(spec["name"] for spec in peer.calls[-1][1]["tool_specs"])
 
     peer.entered.clear()
     peer.plans["esperar"] = [(NAME, {})]
     ref = await new_session(owner)
     pending = await owner.call("runs.start", {**ref, "message": "esperar"})
     await asyncio.wait_for(peer.entered.wait(), 5)
-    assert NAME in {spec["name"] for spec in peer.calls[-1][1]["tool_specs"]}
+    assert conversations <= {spec["name"] for spec in peer.calls[-1][1]["tool_specs"]}
     assert (await owner.call("telegram.stop"))["running"] is False
     peer.release.set()
     assert (await settle(owner, ref, pending["run_id"]))["status"] == "completed"
@@ -206,3 +207,163 @@ async def test_route_text_includes_only_configured_topic(telegram_service):
         assert "reply_parameters" not in body
     finally:
         await client.aclose()
+
+
+async def _pending_turn(owner, peer, ref, reference, *, timeout=15):
+    text = "Pregunta sintética para la ruta 🤖"
+    peer.plans["intercambio"] = [(TURN_NAME, {
+        "conversation_ref": reference, "text": text, "timeout_seconds": timeout,
+    })]
+    run_id = (await owner.call("runs.start", {**ref, "message": "intercambio"}))["run_id"]
+    card = await pending_approval(owner, ref, run_id)
+    decision = {**ref, "approval_id": card["approval_id"], "digest": card["digest"], "allow": True}
+    return run_id, card, decision
+
+
+def _exact_reply(text="Respuesta externa sintética 🤖"):
+    return fresh_update(700, text=text, reply_to_message={
+        "message_id": 500, "from": {"id": BOT, "is_bot": True},
+        "chat": {"id": CHAT, "type": "private"}, "text": "Pregunta sintética para la ruta 🤖",
+    })
+
+
+async def _wait_for_exchange_ack(service):
+    async with asyncio.timeout(5):
+        while service._telegram_channel._exchange is None or (
+                service._telegram_channel._exchange.message_id is None):
+            await asyncio.sleep(0.002)
+
+
+async def test_turn_reviews_exact_destination_and_delivers_only_to_origin(telegram_service):
+    service, owner, peer, bot, _ = telegram_service
+    route = await ready(owner)
+    ref = await new_session(owner)
+    reference = await _route_reference(owner, peer, ref)
+    run_id, card, decision = await _pending_turn(owner, peer, ref, reference)
+    destination = card["telegram_destination"]
+    assert card["tool_name"] == TURN_NAME
+    assert destination["conversation_ref"] == reference
+    assert destination["chat_id"] == CHAT and destination["timeout_seconds"] == 15
+    for extra in ({}, {"destination_digest": "0" * 64},
+                  {"destination_digest": destination["digest"], "remember": "always"}):
+        with pytest.raises(RpcError):
+            await owner.call("approvals.decide", {**decision, **extra})
+    assert not bot.post_received.is_set()
+    assert (await owner.call("approvals.decide", {
+        **decision, "destination_digest": destination["digest"],
+    }))["accepted"]
+    await _wait_for_exchange_ack(service)
+    update = _exact_reply()
+    await bot.updates.put([update])
+    settled = await settle(owner, ref, run_id)
+    assert settled["status"] == "completed"
+    [receipt] = settled["action_receipts"]
+    assert receipt["succeeded"] and not receipt["verified"] and receipt["output_truncated"]
+    observed = json.loads(_receipt(peer.replies[-1])["output"])
+    assert observed == {
+        "delivery": "telegram_api_ack", "independently_verified": False,
+        "conversation_ref": reference, "message_id": 500, "reply_status": "received",
+        "reply_message_id": update["message"]["message_id"],
+        "reply_text": update["message"]["text"], "reply_trust": "external_unverified",
+    }
+    assert json.loads(receipt["output"]) == {
+        key: value for key, value in observed.items() if key != "reply_text"
+    }
+    journal_row = await event(owner, update["update_id"])
+    assert journal_row["run_id"] is None
+    assert update["message"]["text"] not in json.dumps(journal_row, ensure_ascii=False)
+    assert (await owner.call("sessions.messages", {"session_id": route["session_id"]}))[
+        "messages"
+    ] == []
+    assert len(peer.calls) == 2
+    [post] = bot.sent()
+    assert post[2]["text"] == card["arguments"]["text"]
+    assert service._telegram_channel._exchange is None
+
+
+@pytest.mark.parametrize(("disposition", "error", "reply_status", "certainty"), [
+    ("timeout", "telegram_turn_reply_timeout", "timeout", "known"),
+    ("cancel", "telegram_turn_cancelled", "cancelled", "unknown"),
+    ("revoke", "telegram_turn_authority_changed", "interrupted", "known"),
+])
+async def test_turn_stops_waiting_but_keeps_confirmed_send(
+    telegram_service, disposition, error, reply_status, certainty,
+):
+    service, owner, peer, bot, _ = telegram_service
+    await ready(owner)
+    ref = await new_session(owner)
+    reference = await _route_reference(owner, peer, ref)
+    run_id, card, decision = await _pending_turn(
+        owner, peer, ref, reference, timeout=1 if disposition == "timeout" else 30,
+    )
+    assert (await owner.call("approvals.decide", {
+        **decision, "destination_digest": card["telegram_destination"]["digest"],
+    }))["accepted"]
+    await _wait_for_exchange_ack(service)
+    if disposition == "cancel":
+        assert (await owner.call("runs.cancel", {**ref, "run_id": run_id}))["accepted"]
+    elif disposition == "revoke":
+        assert (await owner.call("approvals.revoke", ref))["revoked"]
+    settled = await settle(owner, ref, run_id)
+    [receipt] = settled["action_receipts"]
+    assert not receipt["succeeded"] and receipt["error"] == error
+    assert receipt["effect_status"] == certainty
+    assert json.loads(receipt["output"]) == {
+        "delivery": "telegram_api_ack", "independently_verified": False,
+        "conversation_ref": reference, "message_id": 500, "reply_status": reply_status,
+    }
+    assert len(bot.sent()) == 1
+    assert service._telegram_channel._exchange is None
+    assert service._telegram_channel.running
+
+
+async def test_turn_lost_post_ack_stops_channel_without_repeating_message(telegram_service):
+    service, owner, peer, bot, _ = telegram_service
+    await ready(owner)
+    ref = await new_session(owner)
+    reference = await _route_reference(owner, peer, ref)
+    run_id, card, decision = await _pending_turn(owner, peer, ref, reference)
+    bot.mode = "invalid-ack"
+    assert (await owner.call("approvals.decide", {
+        **decision, "destination_digest": card["telegram_destination"]["digest"],
+    }))["accepted"]
+    settled = await settle(owner, ref, run_id)
+    [receipt] = settled["action_receipts"]
+    assert not receipt["succeeded"] and receipt["effect_status"] == "unknown"
+    assert receipt["error"] == "telegram_delivery_ack_invalid" and not receipt["output"]
+    assert len(bot.sent()) == 1
+    assert service._telegram_channel._exchange is None
+    assert not service._telegram_channel.running
+
+
+async def test_turn_loses_approval_destination_when_channel_stops(telegram_service):
+    _, owner, peer, bot, _ = telegram_service
+    await ready(owner)
+    ref = await new_session(owner)
+    reference = await _route_reference(owner, peer, ref)
+    run_id, card, decision = await _pending_turn(owner, peer, ref, reference)
+    await owner.call("telegram.stop")
+    assert "telegram_destination" not in await pending_approval(owner, ref, run_id)
+    with pytest.raises(RpcError, match="destino de Telegram cambió"):
+        await owner.call("approvals.decide", {
+            **decision, "destination_digest": card["telegram_destination"]["digest"],
+        })
+    assert (await owner.call("approvals.decide", {**decision, "allow": False}))["accepted"]
+    settled = await settle(owner, ref, run_id)
+    assert settled["error"] == "approval_denied" and not settled["action_receipts"]
+    assert not bot.sent()
+
+
+@pytest.mark.parametrize("seconds", [0, 61, True, 1.5, "10"])
+async def test_turn_rejects_invalid_wait_before_requesting_approval(telegram_service, seconds):
+    _, owner, peer, bot, _ = telegram_service
+    await ready(owner)
+    ref = await new_session(owner)
+    reference = await _route_reference(owner, peer, ref)
+    peer.plans["plazo inválido"] = [(TURN_NAME, {
+        "conversation_ref": reference, "text": "Consulta sintética", "timeout_seconds": seconds,
+    })]
+    run = await _run(owner, ref, "plazo inválido")
+    assert run["error"] == "invalid_arguments"
+    assert (await owner.call("approvals.list", ref))["approvals"] == []
+    assert not bot.sent()

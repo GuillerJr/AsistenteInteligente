@@ -25,12 +25,16 @@ private struct ApprovalCard: View {
         let sequence = DesktopSequenceReview(operation)
         let canApprove = DesktopSequenceReview.supports(operation.toolName)
             ? sequence != nil : access.mayApprove(operation)
+        let waitsForTelegram = operation.telegramDestination?.timeoutSeconds != nil
+        let buttonTitle = waitsForTelegram ? "Enviar y esperar respuesta"
+            : (sequence?.isReplay == true ? "Reproducir secuencia" : "Permitir esta operación")
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             let expired = operation.isExpired(at: timeline.date)
             VStack(alignment: .leading, spacing: 10) {
                 Label("Tu aprobación es necesaria", systemImage: "hand.raised")
                     .font(.headline)
-                Text(sequence?.title ?? operation.toolName).font(.callout.weight(.semibold))
+                Text(waitsForTelegram ? "Intercambio en Telegram" : (sequence?.title ?? operation.toolName))
+                    .font(.callout.weight(.semibold))
                 if let requester = operation.requesterClientID {
                     Text("Cliente solicitante: \(requester.prefix(12))…")
                         .font(.caption.monospaced()).foregroundStyle(.secondary)
@@ -43,6 +47,10 @@ private struct ApprovalCard: View {
                         .font(.callout)
                     Text("Bot \(destination.botUsername.map { "@" + $0 } ?? String(destination.botID)) · tema \(destination.threadID.map(String.init) ?? "sin tema")")
                         .font(.caption).foregroundStyle(.secondary)
+                    if let seconds = destination.timeoutSeconds {
+                        Text("Espera de hasta \(seconds) segundos tras el envío. Una respuesta directa de un remitente autorizado volverá a este turno.")
+                            .font(.caption)
+                    }
                 } else if let detail = access.mediaApprovalDetails[operation.id] {
                     Text(detail).font(.caption).textSelection(.enabled)
                 } else if !canApprove {
@@ -72,7 +80,7 @@ private struct ApprovalCard: View {
                     Spacer()
                     Button("Rechazar") { Task { await access.decide(operation, allow: false) } }
                         .disabled(access.decidingIDs.contains(operation.id))
-                    Button(sequence?.isReplay == true ? "Reproducir secuencia" : "Permitir esta operación") {
+                    Button(buttonTitle) {
                         Task { await access.decide(operation, allow: true) }
                     }
                         .buttonStyle(.borderedProminent)

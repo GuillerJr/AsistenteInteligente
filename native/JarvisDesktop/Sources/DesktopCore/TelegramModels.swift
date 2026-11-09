@@ -202,6 +202,9 @@ public struct TelegramEventSnapshot: Identifiable, Equatable, Sendable {
     public let messageThreadID: Int?
     public let attachmentCount: Int
     public var canCancel: Bool { status == "dispatching" && runID != nil && routeRevision != nil }
+    public var isCorrelatedReply: Bool {
+        status == "completed" && runID == nil && outgoingMessageID != nil
+    }
     public var id: String { "\(epoch):\(updateID)" }
 
     public init(_ value: RPCValue) throws {

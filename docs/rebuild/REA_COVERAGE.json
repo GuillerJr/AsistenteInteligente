@@ -8569,6 +8569,59 @@
         }
       ],
       "semantic_unknowns": 895
+    },
+    {
+      "id": "OC-38G",
+      "topic": "Operación de envío, espera y captura de una respuesta externa",
+      "partition_sha256": "897fd6faf8cfa6f18a2fb537c6ce6e44c9c98733ac0ec0cb4bee1219cc913fec",
+      "parent_evidence_id": "ev_3d23cf0de2cdf32055ffd15902c1a2bf177b4fd4b46a6f3be84b8e15aa38cbd3",
+      "summary_evidence_id": "ev_ebe14b1cc2e873f0448d1d95e7f25352d2201774ba4287d299a81db4cc5256b5",
+      "source_paths": [
+        "src/agents/tools/conversation-tools.ts",
+        "src/gateway/conversation-turn.ts",
+        "src/sessions/conversation-turns.ts",
+        "src/auto-reply/reply/conversation-turn-capture.ts",
+        "src/channels/plugins/outbound.types.ts",
+        "src/gateway/conversation-turn.test.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_TELEGRAM_VOICE_MEDIA.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TypeScript inertes, 72393 bytes y cero fallos de análisis. La selección cubre el contrato de la herramienta, la reserva de identidad antes del envío, la espera en el proceso y la captura de una respuesta admitida. Quedan abiertas las dependencias fuera de la selección y su ejecución.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/conversation-tools.ts",
+          "bytes": 7750,
+          "sha256": "a6b31bf46b2416362e07c58f131d007fcc871c4b0125dca1aab1749784f861c5"
+        },
+        {
+          "path": "src/gateway/conversation-turn.ts",
+          "bytes": 13770,
+          "sha256": "b029af665cdedf4d5e5c355d2919f668fcc4910fde61db5f169a812448ef6fff"
+        },
+        {
+          "path": "src/sessions/conversation-turns.ts",
+          "bytes": 8826,
+          "sha256": "cf085ead0c08a1195786eabc0676a733c4f003153f6bd0756c1bd7e0cb9cfa7f"
+        },
+        {
+          "path": "src/auto-reply/reply/conversation-turn-capture.ts",
+          "bytes": 11331,
+          "sha256": "804f722accc4aba1db52c259056c803298ff3f95f504028bb2ee695a6b8da1de"
+        },
+        {
+          "path": "src/channels/plugins/outbound.types.ts",
+          "bytes": 10425,
+          "sha256": "d292ed800ad24b7f7d7badd56a15a8302b51305cf23b122673887d99d96c16df"
+        },
+        {
+          "path": "src/gateway/conversation-turn.test.ts",
+          "bytes": 20291,
+          "sha256": "018aee701a59870691c2bdce4828bea04ffbbc91f26cb9b5f97592c8dc1c400b"
+        }
+      ],
+      "semantic_unknowns": 1370
     }
   ],
   "remaining_parts": [
@@ -8678,9 +8731,10 @@
       "status": "pending",
       "original_plan_id": "OC-09",
       "reviewed_subsets": [
-        "OC-28B"
+        "OC-28B",
+        "OC-38G"
       ],
-      "remaining_note": "OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open."
+      "remaining_note": "OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38G adds selected source contracts for exact external reply matching and one-shot waiter settlement. End-to-end transport and reference runtime stay open."
     },
     {
       "id": "SCOPE-10",
@@ -8712,7 +8766,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 341,
+  "rea_parsed_unique_source_files": 346,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -8943,7 +8997,9 @@
     "src/agents/worktrees/removal-recovery.ts",
     "src/agents/worktrees/snapshot-exact-state-contract.ts",
     "src/auto-reply/heartbeat.ts",
+    "src/auto-reply/reply/conversation-turn-capture.ts",
     "src/channels/plugins/catalog.ts",
+    "src/channels/plugins/outbound.types.ts",
     "src/channels/plugins/registry.ts",
     "src/commands/backup-restore.ts",
     "src/commands/backup-sqlite.ts",
@@ -8955,12 +9011,14 @@
     "src/cron/scheduled-tool-policy.ts",
     "src/cron/service/jobs-scheduling.ts",
     "src/cron/service/one-shot-schedule.ts",
-    "src/cron/service/timer-outcomes.ts",
     "src/cron/service/run-queue-wake.ts",
     "src/cron/service/startup-run-repair.ts",
+    "src/cron/service/timer-outcomes.ts",
     "src/cron/service/wake.ts",
     "src/cron/store/run-recovery.kernel.ts",
     "src/gateway/call-device-auth.ts",
+    "src/gateway/conversation-turn.test.ts",
+    "src/gateway/conversation-turn.ts",
     "src/gateway/node-pending-work.ts",
     "src/gateway/node-registry-pairing.ts",
     "src/gateway/node-registry.invoke-stream.ts",
@@ -9040,6 +9098,7 @@
     "src/process/supervisor/supervisor.ts",
     "src/process/terminal-pty-worker.ts",
     "src/process/terminal-pty.ts",
+    "src/sessions/conversation-turns.ts",
     "src/shared/device-auth.ts",
     "src/skills/library/authoring.ts",
     "src/skills/library/import.kernel.ts",

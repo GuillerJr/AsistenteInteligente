@@ -1,3 +1,4 @@
+import CoreFoundation
 import CryptoKit
 import Foundation
 
@@ -42,9 +43,12 @@ public struct TelegramApprovalDestination: Equatable, Sendable {
     public let botID: Int
     public let botUsername: String?
     public let text: String
+    public let timeoutSeconds: Int?
     let digest: String
 
-    init(_ value: RPCValue, arguments: [String: Any]) throws {
+    fileprivate static let tools = ["conversations_send", "conversations_turn"]
+
+    init(_ value: RPCValue, arguments: [String: Any], waitsForReply: Bool) throws {
         guard let reference = arguments["conversation_ref"] as? String,
               reference.hasPrefix("conv_"), reference.utf8.count == 37,
               value["conversation_ref"].string == reference,
@@ -57,6 +61,17 @@ public struct TelegramApprovalDestination: Equatable, Sendable {
               value["message_thread_id"] == .null || (value["message_thread_id"].integer ?? 0) > 0,
               value["bot_username"] == .null || value["bot_username"].string != nil else {
             throw RPCFailure.invalidResponse
+        }
+        if waitsForReply {
+            guard let timeout = value["timeout_seconds"].integer, (1...60).contains(timeout),
+                  let argument = arguments["timeout_seconds"] as? NSNumber,
+                  CFGetTypeID(argument) == CFNumberGetTypeID(),
+                  argument.doubleValue == Double(timeout) else { throw RPCFailure.invalidResponse }
+            timeoutSeconds = timeout
+        } else {
+            guard arguments["timeout_seconds"] == nil, value.object?["timeout_seconds"] == nil
+            else { throw RPCFailure.invalidResponse }
+            timeoutSeconds = nil
         }
         chatID = chat; chatType = type; threadID = value["message_thread_id"].integer
         botID = bot; botUsername = value["bot_username"].string
@@ -74,6 +89,7 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
     public let expiresAt: Date
     public let requesterClientID: String?
     public let telegramDestination: TelegramApprovalDestination?
+    public var isTelegramConversation: Bool { TelegramApprovalDestination.tools.contains(toolName) }
 
     public init(_ value: RPCValue, expectedScope: SessionScope, expectedRunID: String?) throws {
         guard let id = value["approval_id"].string, Self.hex(id, count: 32),
@@ -98,8 +114,9 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
         argumentsJSON = arguments
         self.digest = digest
         expiresAt = Date(timeIntervalSince1970: expiry)
-        telegramDestination = name == "conversations_send"
-            ? (try? TelegramApprovalDestination(value["telegram_destination"], arguments: decoded))
+        telegramDestination = TelegramApprovalDestination.tools.contains(name)
+            ? (try? TelegramApprovalDestination(value["telegram_destination"], arguments: decoded,
+                                                waitsForReply: name == "conversations_turn"))
             : nil
         if value["requester_client_id"] == .null { requesterClientID = nil }
         else {

@@ -255,11 +255,18 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   en métodos Swift que reciben o devuelven tipos privados. `4b28955`
   declaró esos métodos privados y pasó la compilación y las pruebas.
   [Diagnóstico anterior](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42663278779/job/129320155493)
-- **Punto de reanudación**. `conversations_turn`, punto 6. Contrastar
-  con REA cómo la referencia vincula una respuesta externa al turno
-  que inició el intercambio. Delimitar el recorrido sobre rutas
-  Telegram ya admitidas, con destino exacto, aprobación, plazo y
-  cancelación.
+- **Punto activo**. `conversations_turn`, punto 6 (A-50). Iniciar un
+  intercambio de texto desde un turno local del dueño hacia una ruta
+  Telegram ya admitida. Revisar el destino, el mensaje literal y el plazo.
+- **Referencia**. OpenClaw `1e3ff30`, selección estática REA OC-38G. La
+  referencia registra un destinatario exacto y un identificador de envío,
+  arma una espera en memoria y separa la respuesta correlacionada del
+  despacho entrante normal. La selección deja fuera el runtime.
+- **Aceptación**. Jarvis envía una vez y usa el identificador confirmado
+  por Telegram. Sólo una respuesta directa de un remitente admitido, en
+  el mismo chat y tema, vuelve al turno original. Una respuesta ajena o
+  tardía conserva el recorrido normal. Una espera cancelada, revocada o
+  vencida se retira y el recibo distingue el envío confirmado del incierto.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 

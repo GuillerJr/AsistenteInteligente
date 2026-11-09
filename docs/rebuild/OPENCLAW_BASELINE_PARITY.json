@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 82 lotes REA con 341 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia no fue ejecutada.",
+    "rea": "Inventario E### y 83 lotes REA con 346 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -1909,6 +1909,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Catálogo efectivo de rutas Telegram del dueño con referencias opacas y envío directo de texto con destino exacto, aprobación nueva y acuse externo. Sin turno correlacionado entre gateways."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "OC-38G. conversations_turn correlaciona una respuesta textual admitida de Telegram con el mensaje confirmado y el turno de origen. El intercambio A2A entre dos gateways externos queda abierto."
         }
       ],
       "acceptance": {
@@ -1938,6 +1942,13 @@
             "E290",
             "E291"
           ]
+        },
+        {
+          "batch_id": "OC-38G",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_3d23cf0de2cdf32055ffd15902c1a2bf177b4fd4b46a6f3be84b8e15aa38cbd3",
+          "summary_evidence_id": "ev_ebe14b1cc2e873f0448d1d95e7f25352d2201774ba4287d299a81db4cc5256b5",
+          "scope": "Selección estática del envío, registro en proceso y captura antes del despacho ordinario. El runtime de la referencia y el intercambio entre gateways quedan abiertos."
         }
       ]
     },
@@ -15996,8 +16007,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 82,
-      "unique_typescript_paths_in_completed_batches": 339,
+      "static_batches": 83,
+      "unique_typescript_paths_in_completed_batches": 344,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16083,10 +16094,11 @@
         "OC-38C",
         "OC-38D",
         "OC-38E",
-        "OC-38F"
+        "OC-38F",
+        "OC-38G"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 341,
+      "unique_ts_js_paths_in_completed_batches": 346,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -16179,8 +16191,8 @@
       "reference_core_ids": 67,
       "reference_runtime_ids": 7,
       "row_status_counts": {
-        "Disponible": 46,
-        "Parcial": 20,
+        "Disponible": 47,
+        "Parcial": 19,
         "Decisión": 7,
         "Aplazada": 1
       },

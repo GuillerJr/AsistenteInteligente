@@ -136,12 +136,9 @@ from jarvis_core.state import (
 )
 from jarvis_core.telegram import TelegramError
 from jarvis_core.telegram_conversation_tools import (
-    NAME as TELEGRAM_CONVERSATIONS_TOOL,
-)
-from jarvis_core.telegram_conversation_tools import (
-    SEND_NAME as TELEGRAM_SEND_TOOL,
-)
-from jarvis_core.telegram_conversation_tools import (
+    TELEGRAM_CONVERSATION_TOOLS,
+    TELEGRAM_DELIVERY_TOOLS,
+    TURN_NAME,
     TelegramConversationTools,
     telegram_conversations_allowed,
 )
@@ -410,7 +407,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
 
     @staticmethod
     def _fresh_approval_required(name):
-        return (name in {"telegram_send_attachment", TELEGRAM_SEND_TOOL, AUTOMATIONS_TOOL}
+        return (name in {"telegram_send_attachment", AUTOMATIONS_TOOL}
+                or name in TELEGRAM_DELIVERY_TOOLS
                 or name in SCOPED_FRESH_APPROVALS
                 or name in DEVICE_FRESH_APPROVAL_TOOLS or name in TERMINAL_FRESH_APPROVALS
                 or name in SESSION_GOAL_FRESH_APPROVALS or name in BROWSER_FRESH_APPROVALS
@@ -652,15 +650,16 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     def _receipt(result: ToolResult) -> dict:
         raw = result.output.encode()
         preview = raw
-        if result.tool_name == "desktop_sequence" and raw:
+        private_field = {"desktop_sequence": "plan", TURN_NAME: "reply_text"}.get(result.tool_name)
+        if private_field is not None and raw:
             try:
                 metadata = json.loads(raw)
             except ValueError:
                 metadata = None
             if not isinstance(metadata, dict):
                 preview = b""
-            elif "plan" in metadata:
-                metadata.pop("plan")
+            elif private_field in metadata:
+                metadata.pop(private_field)
                 preview = json.dumps(metadata, ensure_ascii=False, separators=(",", ":")).encode()
         # The complete batch prefix and exact file identity fit in the durable log.
         limit = 1536 if result.tool_name in BROWSER_FRESH_APPROVALS else 512
@@ -727,7 +726,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 continue
             if name in SESSION_GOAL_TOOL_NAMES and not session_goal_tools_allowed(self, run_id):
                 continue
-            if (name in {TELEGRAM_CONVERSATIONS_TOOL, TELEGRAM_SEND_TOOL}
+            if (name in TELEGRAM_CONVERSATION_TOOLS
                     and not telegram_conversations_allowed(self, run_id)):
                 continue
             if name == "structured_output":
@@ -1290,7 +1289,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         }
 
     def _telegram_approval_destination(self, item):
-        if item.tool_name != TELEGRAM_SEND_TOOL:
+        if item.tool_name not in TELEGRAM_DELIVERY_TOOLS:
             return {}
         destination = self.telegram_conversations.approval_destination(
             item, authenticated_client.get())
@@ -1329,8 +1328,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if mode != "operation" and (context is None or (ref.temporary and mode == "always")):
             raise RpcError(-32602, "Este permiso requiere una conversación local durable.")
         reviewed = params.get("destination_digest")
-        direct_send = item is not None and item.tool_name == TELEGRAM_SEND_TOOL
-        if direct_send and params["allow"]:
+        telegram_delivery = item is not None and item.tool_name in TELEGRAM_DELIVERY_TOOLS
+        if telegram_delivery and params["allow"]:
             destination = self._telegram_approval_destination(item).get("telegram_destination")
             if destination is None or reviewed != destination["digest"]:
                 raise RpcError(-32012, "El destino de Telegram cambió. Revisa la solicitud.")
