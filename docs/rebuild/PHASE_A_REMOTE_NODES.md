@@ -83,6 +83,9 @@ página, el nodo vuelve a comprobar el trabajo firmado. El recibo
 registra la revisión, la visibilidad y la URL confirmadas por ese nodo.
 Una conexión perdida después de la autorización puede dejar un efecto
 incierto. Jarvis conserva ese estado y evita repetir la orden.
+Cada instancia del trabajador admite hasta 512 intentos de mostrar o
+navegar. El cierre sigue disponible al llegar a ese límite. Reiniciar la app
+del nodo renueva el trabajador.
 
 OC-38E observó en seis fuentes TypeScript la selección del nodo elegible,
 el envío de las tres órdenes y la protección de la superficie ante

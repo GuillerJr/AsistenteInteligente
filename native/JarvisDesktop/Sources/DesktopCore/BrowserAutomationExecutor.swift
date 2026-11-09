@@ -48,12 +48,16 @@ public final class BrowserAutomationExecutor {
                          "connected": .bool(true), "snapshot_available": .bool(tab.snapshotID != nil)])
             }), "active": .bool(activeOperation != nil), "private_managed_profile": .bool(true)])
         }
+        let closesCanvas = canvasOnly && command == MacDeviceCommand.canvasHide.rawValue
         guard let operation = arguments["operation_id"]?.string,
               operation.range(of: "^[a-f0-9]{32}$", options: .regularExpression) != nil,
-              submitted.count < 512 else { throw BrowserAutomationError.invalidArguments }
+              closesCanvas || submitted.count < 512 else { throw BrowserAutomationError.invalidArguments }
         guard !submitted.contains(operation) else { throw BrowserAutomationError.alreadySubmitted }
         guard activeOperation == nil else { throw BrowserAutomationError.busy }
-        submitted.insert(operation); activeOperation = operation
+        // Closing stays available at capacity. The node claim and the live
+        // canvas revision already make the close effect one-shot.
+        if !closesCanvas { submitted.insert(operation) }
+        activeOperation = operation
         let currentEpoch = epoch
         defer {
             activeOperation = nil; activeTab = nil; cancelled.remove(operation)

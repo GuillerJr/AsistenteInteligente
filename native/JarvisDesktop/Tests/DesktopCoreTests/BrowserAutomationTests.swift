@@ -233,6 +233,20 @@ final class BrowserAutomationTests: XCTestCase {
             XCTAssertTrue(window.isVisible)
             XCTAssertEqual(webView.url?.absoluteString, second)
             XCTAssertThrowsError(try canvas.review(.canvasNavigate, arguments: navigate))
+            var current = navigate
+            current["expected_revision"] = .number(2)
+            for _ in 2..<512 {
+                do {
+                    _ = try await canvas.execute(.canvasNavigate, arguments: current, operationID: canvasOperationID()) {
+                        throw RPCFailure.remote(-32045, "node_claim_expired")
+                    }
+                    XCTFail("The failed check must stop before loading.")
+                } catch { XCTAssertEqual(error as? RPCFailure, .remote(-32045, "node_claim_expired")) }
+            }
+            do {
+                _ = try await canvas.execute(.canvasNavigate, arguments: current, operationID: canvasOperationID())
+                XCTFail("The canvas worker reached its submission limit.")
+            } catch { XCTAssertEqual(error as? BrowserAutomationError, .invalidArguments) }
             let hidden = try await canvas.execute(.canvasHide, arguments: hide, operationID: canvasOperationID()) {
                 checks += 1
             }
