@@ -52,7 +52,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | 8 | `gateway` | Cerrado el recorrido local de consultas públicas, reinicio y limpieza del listener TLS y actualización de un paquete local con revisión del dueño. La equivalencia amplia sigue parcial. |
 | 9 | `github_publish` | Cerrada la publicación de archivos seleccionados y la gestión revisada de PR del mismo repositorio. La evidencia se enlaza a un commit. La cualificación real de las acciones nuevas sigue abierta. |
 | 10 | `message` | Cerrada la ampliación de Telegram a destinos admitidos y temas adicionales de sólo salida, con acciones revisadas sobre mensajes observados. Quedan abiertas la cualificación con un bot real y la equivalencia amplia de canales. |
-| 11 | `nodes` | Exponer al agente, con aprobación, cámara, pantalla, ubicación y transferencia de archivos de un nodo. El dueño ya dispone de esos controles. |
+| 11 | `nodes` | Cerrado el recorrido de cámara, pantalla, ubicación y transferencia de archivos en un nodo Mac vinculado, con revisión en el chat y en el nodo. La cualificación física entre dos Macs sigue abierta. |
 | 12 | `openclaw` | Incorporar un asistente de sistema dedicado a configurar y reparar la instalación. Jarvis ya tiene diagnóstico y controles de mantenimiento. |
 | 13 | `pdf` | Admitir PDFs desde URL y añadir lectura nativa en otros proveedores cuando se elijan. Los PDFs adjuntos ya tienen un recorrido. |
 | 14 | `plugins` | Completar el catálogo remoto y ampliar los tipos de extensiones que pueden instalarse, configurarse y retirarse. |
@@ -364,13 +364,31 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   cambio de adjunto tras aprobar y acuse incierto. A-48/A-49 conservan
   pendiente la cualificación de las acciones nuevas con un bot real.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42715228684)
-- **Activo**. `nodes`, punto 11. OpenClaw `1e3ff30`, selecciones
-  estáticas OC-38O/P. Exponer cámara, pantalla, ubicación y transferencia
-  de archivos con destinos ligados al chat y a la conexión. Aceptación:
-  revisión exacta en el chat, aprobación y comprobación firmada en el
-  nodo, y resultados separados de los permisos. Validación remota con
-  perfiles sintéticos y TLS local. La prueba física conserva su alcance
-  separado en A-51/A-52/A-53.
+- **Cerrado para nodos Mac vinculados**. `nodes`, punto 11. OpenClaw
+  `1e3ff30`, selecciones estáticas REA OC-38O/P con 14 lecturas de fuentes.
+  `node_describe.device_targets` publica destinos por comando ligados al
+  chat y a la conexión. `nodes` habilita una foto, un cuadro de pantalla,
+  una lectura de ubicación y el envío y la recepción de un archivo de
+  hasta 96 KiB. El chat y el nodo aprueban por separado. La comprobación
+  firmada posterior a ambas decisiones entrega los bytes salientes,
+  verifica la huella y conserva los archivos existentes. Las imágenes
+  entran como adjuntos del chat. El dueño puede guardar el archivo
+  recibido desde el recibo del nodo.
+  [Alcance y evidencia REA](PHASE_A_REMOTE_NODES.md#cámara-pantalla-ubicación-y-archivos-desde-el-chat)
+- **Validación de `nodes`**. CI de `17bf1c5b277e48444722ace602863d4f9b66a3e7`
+  aprobada. Python registró 4.598 aprobados y 48 omitidos en Ubuntu y
+  4.645 aprobados y uno omitido en macOS. Swift registró 787 casos, una
+  omisión y cero fallos. Pasaron el bundle autocontenido y la instalación
+  aislada de wheel y sdist. La selección focal supervisada pasó 59 casos
+  con un pico de 3,8 MiB y limpieza confirmada. La prueba sintética usó
+  IPC firmado y TLS con huella fijada para comprobar ambas decisiones,
+  revocación, caducidad, aislamiento y custodia. A-51/A-52/A-53 conservan
+  pendiente la comprobación de TCC y efectos físicos entre dos Macs.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42720462855)
+- **Siguiente**. `openclaw`, punto 12 del cruce. Estudiar con REA el
+  asistente de configuración y reparación de la referencia. Cruzar el
+  diagnóstico y los controles de mantenimiento que ya tiene Jarvis para
+  delimitar el asistente propio y sus revisiones antes de cualquier efecto.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
