@@ -43,7 +43,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | # | Herramienta | Pendiente concreto |
 | ---: | --- | --- |
 | 1 | `agents_wait` | Cerrada para turnos del dueño en el mismo chat privado y persistente. Permisos, plazo y cancelación verificados en CI. |
-| 2 | `automations` | Implementadas la continuación en el chat de origen y el rearme de la tarea activa con aprobación nueva. Su validación se registra en el punto de reanudación. |
+| 2 | `automations` | Cerrada para continuaciones en el chat privado de origen y rearme de su tarea activa. Aprobación, revocación, aislamiento y recuperación verificados en CI. |
 | 3 | `browser` | Ampliar acciones como cargar archivos en formularios, gestionar diálogos y ejecutar lotes de acciones. |
 | 4 | `canvas` | Mostrar, navegar y controlar un canvas remoto en un nodo. Jarvis ya tiene paneles locales. |
 | 5 | `computer` | Ampliar las acciones de escritorio con variantes como grabar y reproducir secuencias de interacción. |
@@ -174,7 +174,7 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   instalación aislada de wheel y sdist. Los casos nuevos usan perfiles
   sintéticos y un proveedor simulado.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42625307740)
-- **Activo**. `automations`, punto 2 (A-46). Contrato fijado de OpenClaw
+- **Cerrado**. `automations`, punto 2 (A-46). Contrato fijado de OpenClaw
   `1e3ff30`, selección OC-38B. Ampliar el programador existente para que
   el dueño pueda aprobar una continuación de una sola vez en el chat
   privado de origen. Aceptación: la ocurrencia retoma ese chat y su agente
@@ -185,8 +185,16 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   publicar ese vencimiento.
   [Alcance y referencia](PHASE_A_AUTOMATION.md#continuaciones-y-rearme-desde-el-chat)
   · [Casos de integración](../../tests/test_model_automations.py)
-- **Validación de `automations`**. CI remota del cambio pendiente de registrar.
-- **Siguiente tras aprobar ese cambio**. `browser`, punto 3.
+- **Validación de `automations`**. CI de `9e18243c310778a75e93c1545d6ee8c7563f1fba`
+  aprobada. Python registró 4.339 casos aprobados y 48 omitidos en Ubuntu,
+  y 4.386 aprobados y uno omitido en macOS. Swift registró 749 casos, uno
+  omitido y cero fallos. También pasaron el bundle autocontenido y la
+  instalación aislada del paquete Python. Los casos nuevos usaron perfiles
+  sintéticos y un proveedor simulado. La matriz conserva A-46 como parcial.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42630299813)
+- **Punto de reanudación**. `browser`, punto 3. Contrastar con REA las cargas
+  de archivos en formularios, la gestión de diálogos y los lotes de acciones.
+  Delimitar el primer recorrido verificable sobre el navegador de Jarvis.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
