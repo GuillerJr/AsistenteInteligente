@@ -65,6 +65,9 @@ de canvas al emparejarse. Un nodo ya emparejado conserva sus capacidades
 previas y puede solicitar una ampliación para que el dueño del anfitrión la
 revise. En el nodo, **Comprobar capacidades** actualiza el anuncio del vínculo.
 Deja abierto **Dispositivo Mac** para recibir las revisiones.
+Una versión anterior del servicio no puede abrir el registro de nodos del
+mismo perfil después de que el registro incorpore capacidades o trabajos
+de canvas.
 
 La herramienta `canvas` permite mostrar una URL HTTPS pública, navegar a
 otra URL aprobada y ocultar la ventana. Cada operación requiere una

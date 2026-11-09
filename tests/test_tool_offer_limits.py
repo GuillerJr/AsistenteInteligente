@@ -17,6 +17,12 @@ def test_tool_envelope_limits_utf8_json_bytes_without_dropping_an_existing_mcp_t
     assert fit_model_tool_specs((mcp, new_tool)) == (mcp,)
 
 
+def test_tool_envelope_sheds_canvas_before_its_node_discovery_tools():
+    base = tuple({"name": f"established_{index}"} for index in range(MAX_DYNAMIC_TOOLS - 2))
+    discovery = ({"name": "nodes_status"}, {"name": "node_describe"})
+    assert fit_model_tool_specs((*base, *discovery, {"name": "canvas"})) == (*base, *discovery)
+
+
 def test_oversized_mcp_schema_cannot_hide_a_required_child_output():
     mcp = {"name": "mcp_large", "description": "x" * MAX_DYNAMIC_TOOL_BYTES}
     child = {"name": "structured_output"}
