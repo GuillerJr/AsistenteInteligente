@@ -51,7 +51,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | 7 | `dashboard` | Crear, ordenar y enfocar pestañas, y mover o redimensionar widgets individuales. Jarvis ya publica paneles declarativos. |
 | 8 | `gateway` | Cerrado el recorrido local de consultas públicas, reinicio y limpieza del listener TLS y actualización de un paquete local con revisión del dueño. La equivalencia amplia sigue parcial. |
 | 9 | `github_publish` | Cerrada la publicación de archivos seleccionados y la gestión revisada de PR del mismo repositorio. La evidencia se enlaza a un commit. La cualificación real de las acciones nuevas sigue abierta. |
-| 10 | `message` | Ampliar destinos y acciones de mensajería. Telegram ya cubre texto y adjuntos en rutas admitidas. Cada otro canal requiere una elección y un adaptador. |
+| 10 | `message` | Cerrada la ampliación de Telegram a destinos admitidos y temas adicionales de sólo salida, con acciones revisadas sobre mensajes observados. Quedan abiertas la cualificación con un bot real y la equivalencia amplia de canales. |
 | 11 | `nodes` | Exponer al agente, con aprobación, cámara, pantalla, ubicación y transferencia de archivos de un nodo. El dueño ya dispone de esos controles. |
 | 12 | `openclaw` | Incorporar un asistente de sistema dedicado a configurar y reparar la instalación. Jarvis ya tiene diagnóstico y controles de mantenimiento. |
 | 13 | `pdf` | Admitir PDFs desde URL y añadir lectura nativa en otros proveedores cuando se elijan. Los PDFs adjuntos ya tienen un recorrido. |
@@ -344,12 +344,31 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   rechaza `--literal-pathspecs`. `a6e155a` usa una ruta relativa explícita
   y verifica también que un archivo ignorado se rechace con Git real.
   [Primer intento](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42708199917/job/129470504465)
-- **Activo**. `message`, punto 10. OpenClaw `1e3ff30`, selecciones
-  estáticas REA OC-38M y OC-38N. Ampliar Telegram a destinos y mensajes
-  observados de rutas admitidas, con temas adicionales de sólo salida
-  revisados por el dueño. Aceptación: fijar bot, ruta, tema, mensaje y
-  contenido por efecto, aplicar una aprobación nueva y distinguir rechazo,
-  acuse del canal e incertidumbre. Mantener el recorrido previo.
+- **Cerrado para destinos admitidos de Telegram**. `message`, punto 10.
+  OpenClaw `1e3ff30`, selecciones estáticas REA OC-38M y OC-38N de once
+  fuentes. Jarvis lista destinos y mensajes observados con referencias
+  opacas. El dueño puede revisar hasta ocho temas adicionales de sólo
+  salida por ruta de supergrupo con tema. `message` permite enviar texto
+  y adjuntos, responder, publicar encuestas anónimas, editar, borrar,
+  reaccionar, fijar y desfijar. Cada acción requiere aprobación nueva y
+  revalida bot, ruta, tema y los argumentos revisados antes del efecto.
+  Los acuses son externos y el canal se pausa si un efecto queda incierto.
+  [Alcance y evidencia REA](PHASE_A_TELEGRAM_VOICE_MEDIA.md#acciones-y-destinos-de-message)
+- **Validación de `message`**. CI de `034cfd927bfdf5db0bca92b1dd6c8ce01b1604ea`
+  aprobada. Python registró 4.575 aprobados y 48 omitidos en Ubuntu y
+  4.622 aprobados y uno omitido en macOS. Swift registró 782 casos, una
+  omisión y cero fallos. Pasaron el bundle autocontenido y la instalación
+  aislada de wheel y sdist. La selección local supervisada pasó 76 casos
+  con un pico de 3,7 MiB y limpieza confirmada. Los perfiles sintéticos
+  cubren enlace del supergrupo, aislamiento de temas, aprobación exacta,
+  cambio de adjunto tras aprobar y acuse incierto. A-48/A-49 conservan
+  pendiente la cualificación de las acciones nuevas con un bot real.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42715228684)
+- **Siguiente**. `nodes`, punto 11. Estudiar con REA los contratos de
+  invocación y permisos de cámara, pantalla, ubicación y transferencia
+  de archivos de OpenClaw. Cruzarlos con el broker de nodos y los
+  controles del dueño ya presentes en Jarvis antes de exponer cada
+  capacidad al agente con aprobación exacta.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
