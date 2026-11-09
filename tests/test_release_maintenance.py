@@ -140,6 +140,11 @@ async def test_signed_gateway_update_requires_exact_owner_review_and_records_sel
             review_args = {"artifact_path": str(source(parent, "v1")),
                            "install_root": str(target), "verification_id": identity}
             async with LocalRpcClient(profile, identity=owner) as rpc:
+                with service.profile_gate.exclusive():
+                    blocked = await rpc.call("gateway.update.review", review_args)
+                    rejected = await finish(coordinator, blocked["operation_id"])
+                    assert rejected["phase"] == "failed" and rejected["result"] is None
+                    assert rejected["error_code"] == "profile_not_quiescent"
                 for allow in (False, True):
                     job = await rpc.call("gateway.update.review", review_args)
                     checked = await finish(coordinator, job["operation_id"])
@@ -152,6 +157,10 @@ async def test_signed_gateway_update_requires_exact_owner_review_and_records_sel
                         await rpc.call("gateway.update.apply", {
                             **ticket, "review_digest": "0" * 64,
                         })
+                    with service.profile_gate.exclusive():
+                        with pytest.raises(RpcError, match="profile_not_quiescent"):
+                            await rpc.call("gateway.update.apply", ticket)
+                    assert not list(target.iterdir())
                     operation = await rpc.call("gateway.update.apply", ticket)
                     assert operation["phase"] == "awaiting_owner"
                     async with asyncio.timeout(3):
