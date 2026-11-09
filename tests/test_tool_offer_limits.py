@@ -45,6 +45,14 @@ def test_tool_envelope_sheds_telegram_delivery_before_route_discovery():
     assert fit_model_tool_specs((*base, *delivery, listing)) == (*base, listing)
 
 
+def test_tool_envelope_keeps_message_discovery_and_actions_together():
+    base = tuple({"name": f"established_{index}"} for index in range(MAX_DYNAMIC_TOOLS - 3))
+    message = tuple({"name": name} for name in ("message", "message_targets", "message_history"))
+    listing = {"name": "conversations_list"}
+    assert fit_model_tool_specs((*base, *message)) == (*base, *message)
+    assert fit_model_tool_specs((*base, *message, listing)) == (*base, listing)
+
+
 def test_oversized_mcp_schema_cannot_hide_a_required_child_output():
     mcp = {"name": "mcp_large", "description": "x" * MAX_DYNAMIC_TOOL_BYTES}
     child = {"name": "structured_output"}

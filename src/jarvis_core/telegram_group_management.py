@@ -55,6 +55,8 @@ class TelegramGroupManagementAPI:
             "route_revision": route.revision,
             "allow_attachments": route.allow_attachments,
         }
+        if route.outbound_thread_ids:
+            review["outbound_thread_ids"] = list(route.outbound_thread_ids)
         digest = hashlib.sha256(
             json.dumps(
                 ["jarvis_telegram_group_pairing_v1", owner_hash, review], sort_keys=True

@@ -92,9 +92,13 @@ struct RestoredChannelsView: View {
             Text("Remitentes permitidos: \(policy.allowedSenderIDs.map { String($0) }.joined(separator: ", "))")
                 .font(.caption).textSelection(.enabled)
             if let topic = policy.messageThreadID {
-                Text("Tema exacto: \(topic)").font(.caption)
+                Text("Tema de entrada: \(topic)").font(.caption)
             } else {
                 Text("Sólo mensajes sin tema; con mención o respuesta al bot.").font(.caption)
+            }
+            if !policy.outboundThreadIDs.isEmpty {
+                Text("Temas sólo de salida: " + policy.outboundThreadIDs.map(String.init).joined(separator: ", "))
+                    .font(.caption).textSelection(.enabled)
             }
         }
     }

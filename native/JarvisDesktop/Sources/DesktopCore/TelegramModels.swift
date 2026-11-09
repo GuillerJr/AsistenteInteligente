@@ -60,14 +60,21 @@ public struct TelegramRoutePolicy: Equatable, Sendable {
     public let allowedSenderIDs: [Int]
     public let messageThreadID: Int?
     public let allowAttachments: Bool
+    public let outboundThreadIDs: [Int]
 
-    public init(chatType: TelegramChatType, allowedSenderIDs: [Int] = [], messageThreadID: Int? = nil, allowAttachments: Bool = false) throws {
+    public init(chatType: TelegramChatType, allowedSenderIDs: [Int] = [], messageThreadID: Int? = nil,
+                allowAttachments: Bool = false, outboundThreadIDs: [Int] = []) throws {
         guard allowedSenderIDs.count <= 32, Set(allowedSenderIDs).count == allowedSenderIDs.count,
               allowedSenderIDs.allSatisfy({ $0 > 0 && $0 <= TelegramValidation.maximumIdentity }),
               (chatType == .privateChat ? allowedSenderIDs.isEmpty : !allowedSenderIDs.isEmpty),
-              messageThreadID == nil || (chatType == .supergroup && messageThreadID! > 0 && messageThreadID! <= 2_147_483_647)
+              messageThreadID == nil || (chatType == .supergroup && messageThreadID! > 0 && messageThreadID! <= 2_147_483_647),
+              outboundThreadIDs.count <= 8,
+              outboundThreadIDs.isEmpty || messageThreadID != nil,
+              outboundThreadIDs.allSatisfy({ $0 > 0 && $0 <= 2_147_483_647 && $0 != messageThreadID }),
+              outboundThreadIDs == Set(outboundThreadIDs).sorted()
         else { throw RPCFailure.configuration }
         self.chatType = chatType; self.allowedSenderIDs = allowedSenderIDs; self.messageThreadID = messageThreadID; self.allowAttachments = allowAttachments
+        self.outboundThreadIDs = outboundThreadIDs
     }
 
     init(_ value: RPCValue) throws {
@@ -78,13 +85,28 @@ public struct TelegramRoutePolicy: Equatable, Sendable {
         }
         let thread = value["message_thread_id"] == .null ? nil : TelegramValidation.integer(value["message_thread_id"], minimum: 1, maximum: 2_147_483_647)
         guard value["message_thread_id"] == .null || thread != nil else { throw RPCFailure.invalidResponse }
-        do { try self.init(chatType: kind, allowedSenderIDs: senders, messageThreadID: thread, allowAttachments: attachments) }
+        let outbound: [Int]
+        if let topics = value.object?["outbound_thread_ids"] {
+            guard let list = topics.array, !list.isEmpty, list.count <= 8 else { throw RPCFailure.invalidResponse }
+            outbound = try list.map { row in
+                guard let id = TelegramValidation.integer(row, minimum: 1, maximum: 2_147_483_647) else { throw RPCFailure.invalidResponse }
+                return id
+            }
+        } else {
+            outbound = []
+        }
+        do { try self.init(chatType: kind, allowedSenderIDs: senders, messageThreadID: thread,
+                           allowAttachments: attachments, outboundThreadIDs: outbound) }
         catch { throw RPCFailure.invalidResponse }
     }
 
     public var params: [String: RPCValue] {
-        ["chat_type": .string(chatType.rawValue), "allowed_sender_ids": .array(allowedSenderIDs.map { .number(Double($0)) }),
+        var result: [String: RPCValue] = ["chat_type": .string(chatType.rawValue), "allowed_sender_ids": .array(allowedSenderIDs.map { .number(Double($0)) }),
          "message_thread_id": messageThreadID.map { .number(Double($0)) } ?? .null, "allow_attachments": .bool(allowAttachments)]
+        if !outboundThreadIDs.isEmpty {
+            result["outbound_thread_ids"] = .array(outboundThreadIDs.map { .number(Double($0)) })
+        }
+        return result
     }
 }
 
@@ -102,7 +124,10 @@ public struct TelegramRouteSnapshot: Identifiable, Equatable, Sendable {
     public init(_ value: RPCValue) throws {
         let base: Set<String> = ["chat_id", "agent_id", "session_id", "revision", "enabled"]
         let extra: Set<String> = ["chat_type", "allowed_sender_ids", "message_thread_id", "allow_attachments"]
-        guard let object = value.object, Set(object.keys) == base || Set(object.keys) == base.union(extra) else { throw RPCFailure.invalidResponse }
+        guard let object = value.object else { throw RPCFailure.invalidResponse }
+        let keys = Set(object.keys)
+        let extendedKeys = base.union(extra)
+        guard keys == base || keys == extendedKeys || keys == extendedKeys.union(["outbound_thread_ids"]) else { throw RPCFailure.invalidResponse }
         extended = Set(object.keys) != base
         policy = try (extended ? TelegramRoutePolicy(value) : TelegramRoutePolicy(chatType: .privateChat))
         guard let chat = TelegramValidation.routeIdentity(value["chat_id"], type: policy.chatType),

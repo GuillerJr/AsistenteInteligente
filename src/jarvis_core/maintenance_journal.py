@@ -93,16 +93,16 @@ def _valid(value):
 
 
 def _channel_receipt(row, receipt):
-    from jarvis_core.telegram import TelegramError, _route
+    from jarvis_core.telegram import TELEGRAM_ROUTE_POLICY_KEYS, TelegramError, _route
 
-    policy = {"chat_type", "allowed_sender_ids", "message_thread_id", "allow_attachments"}
+    policy = TELEGRAM_ROUTE_POLICY_KEYS
     required = {"operation_id", "purpose", "request_digest", "status", "effect_status",
                 "bot_id", "chat_id", "route_revision_before", "route_revision_after",
                 "enabled_before", "enabled_after", "configuration_hash_before",
                 "configuration_hash_after", "error_code", "cleanup_pending", "network_started",
                 "provider_started", "grants_restored", "historical_events_replayed",
                 "permits_replay"}
-    if (set(receipt) not in (required, required | policy)
+    if (set(receipt) - policy != required
             or receipt["operation_id"] != row["operation_id"]
             or receipt["purpose"] != row["purpose"]
             or receipt["request_digest"] != row["review_digest"]

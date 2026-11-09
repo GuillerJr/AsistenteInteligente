@@ -213,6 +213,11 @@ sigue con 54 parciales y 26 sin implementar, y la fase B continúa aplazada.
 
 ## Fase A — base completa primero
 
+El [incremento `message`](rebuild/PHASE_A_TELEGRAM_VOICE_MEDIA.md#acciones-y-destinos-de-message)
+amplía las acciones y los destinos de Telegram ya admitidos. Las acciones
+nuevas se comprueban con transporte sintético. La cualificación real y los
+canales adicionales siguen abiertos en la matriz de paridad.
+
 El [incremento de automatización](rebuild/PHASE_A_AUTOMATION.md) está cualificado
 en el alcance elegido: cron, heartbeat, wake, hooks, webhook local y flujos con
 checkpoints. Nueve recorridos nativos, diagnóstico y cierre tienen oráculos

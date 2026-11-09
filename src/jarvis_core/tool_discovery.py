@@ -13,6 +13,7 @@ from jarvis_core.native_tools import DESKTOP_SEQUENCE_TOOLS
 from jarvis_core.product_tools import DASHBOARD_READ_TOOL, DASHBOARD_TOOL
 from jarvis_core.runtime import ToolDefinition, ToolResult
 from jarvis_core.telegram_conversation_tools import TELEGRAM_DELIVERY_TOOLS
+from jarvis_core.telegram_message_tools import MESSAGE, TELEGRAM_MESSAGE_TOOLS
 from jarvis_core.tools import ToolError, ToolSpec
 
 _SEARCH = "tool_search"
@@ -35,7 +36,7 @@ _SHEDDABLE = (
     "browser_upload",
     "terminal_resize", "gateway_config", "goals_status", "sessions_list", "skill_workshop",
     "dismiss_task", "node_notify", "node_describe", "terminal_input", "terminal_close",
-    "terminal_read", "terminal_list", "conversations_send", "conversations_list",
+    "terminal_read", "terminal_list", MESSAGE, "conversations_send", "conversations_list",
     "request_github_credential",
     "sessions_history", "sessions_create", "personal_instructions", "skills_read",
     "update_goal", "create_goal", "get_goal", "memory_get", "workspace_grep", "workspace_glob",
@@ -45,6 +46,7 @@ _SHEDDABLE_GROUPS = {
     DASHBOARD_TOOL: (DASHBOARD_TOOL, DASHBOARD_READ_TOOL),
     "desktop_sequence": DESKTOP_SEQUENCE_TOOLS,
     "conversations_send": TELEGRAM_DELIVERY_TOOLS,
+    MESSAGE: TELEGRAM_MESSAGE_TOOLS,
 }
 
 

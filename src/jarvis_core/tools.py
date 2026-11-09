@@ -339,6 +339,7 @@ class _Issued:
     cancellation: asyncio.Event
     version: int
     deadline: float
+    review_digest: str | None = None
 
 
 @dataclass
@@ -367,6 +368,15 @@ def current_tool_operation() -> ApprovalRequest:
         raise ToolError("tool_authority_required")
     lease.authority._check_issued(lease.issued)
     return lease.issued.operation
+
+
+def current_tool_review_digest() -> str | None:
+    """The trusted review bound to the active one-shot grant, if any."""
+    lease = _LEASE.get()
+    if lease is None or not lease.active:
+        raise ToolError("tool_authority_required")
+    lease.authority._check_issued(lease.issued)
+    return lease.issued.review_digest
 
 
 def check_tool_authority(
@@ -543,9 +553,12 @@ class ApprovalAuthority:
                      if not entry.future.done()
                      and (session_id is None or entry.operation.session_id == session_id))
 
-    def decide(self, approval_id: str, allow: bool) -> bool:
+    def decide(self, approval_id: str, allow: bool, *, review_digest: str | None = None) -> bool:
         self._on_loop()
         if type(allow) is not bool or not isinstance(approval_id, str):
+            raise ToolError("invalid_approval_decision")
+        if review_digest is not None and (not allow or type(review_digest) is not str
+                or re.fullmatch(r"[a-f0-9]{64}", review_digest) is None):
             raise ToolError("invalid_approval_decision")
         self._sweep()
         entry = self._pending.get(approval_id)
@@ -554,7 +567,7 @@ class ApprovalAuthority:
         grant = ApprovalGrant(entry.operation.digest) if allow else None
         if grant is not None:
             self._issued[id(grant)] = _Issued(entry.operation, grant, entry.cancellation,
-                                              entry.version, entry.deadline)
+                                              entry.version, entry.deadline, review_digest)
         entry.future.set_result(grant)
         return True
 

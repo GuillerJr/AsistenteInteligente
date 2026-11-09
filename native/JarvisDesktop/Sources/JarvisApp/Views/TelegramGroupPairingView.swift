@@ -47,7 +47,11 @@ private struct TelegramGroupReviewView: View {
             Text("Revisar prueba de grupo").font(.title2.weight(.semibold))
             Text("Bot @\(review.base.username) · grupo \(String(review.chatID)) · ruta v\(review.routeRevision)")
             Text("Remitentes: " + review.policy.allowedSenderIDs.map(String.init).joined(separator: ", "))
-            Text(review.policy.messageThreadID.map { "Sólo tema \($0)" } ?? "Sólo mensajes sin tema")
+            Text(review.policy.messageThreadID.map { "Tema de la prueba y de entrada: \($0)" } ?? "Sólo mensajes sin tema")
+            if !review.policy.outboundThreadIDs.isEmpty {
+                Text("Temas sólo de salida: " + review.policy.outboundThreadIDs.map(String.init).joined(separator: ", "))
+                    .font(.caption).textSelection(.enabled)
+            }
             Text("Durante 180 segundos Jarvis consumirá las actualizaciones del bot, incluidas las ignoradas. El código de un solo uso se copiará únicamente tras otra revisión; debes publicarlo tú. Telegram conservará ese mensaje. Después confirmarás aquí el grupo y remitente. No se activa la ruta automáticamente.").foregroundStyle(.secondary)
             Toggle("Acepto leer y avanzar las actualizaciones, incluidas las ignoradas", isOn: $consumption)
             Toggle("Confirmo que este bot no tiene otro consumidor", isOn: $exclusive)

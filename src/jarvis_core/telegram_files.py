@@ -14,7 +14,13 @@ import secrets
 import threading
 import time
 
-from jarvis_core.telegram import _TOKEN, TelegramCancelled, TelegramError, TelegramHTTPTransport
+from jarvis_core.telegram import (
+    _TOKEN,
+    TelegramCancelled,
+    TelegramError,
+    TelegramHTTPTransport,
+    TelegramRoute,
+)
 from jarvis_core.telegram_content import MAX_ATTACHMENT_BYTES
 from jarvis_core.web import tls_context
 
@@ -177,12 +183,13 @@ class _TelegramMultipartTransport:
             raise TelegramError("telegram_attachment_invalid")
         fields = {
             "chat_id": str(incoming.chat_id),
-            "reply_parameters": json.dumps(
-                {"message_id": incoming.message_id, "allow_sending_without_reply": False},
-                separators=(",", ":"),
-            ),
             "allow_paid_broadcast": "false",
         }
+        if not isinstance(incoming, TelegramRoute):
+            fields["reply_parameters"] = json.dumps(
+                {"message_id": incoming.message_id, "allow_sending_without_reply": False},
+                separators=(",", ":"),
+            )
         if self.field == "document":
             fields["disable_content_type_detection"] = "true"
         if incoming.message_thread_id is not None:

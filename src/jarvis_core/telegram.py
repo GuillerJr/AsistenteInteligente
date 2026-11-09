@@ -3,8 +3,8 @@
 Contract reviewed against https://core.telegram.org/bots/api on 2026-10-24.
 Tokens and message bodies stay in RAM here. The private journal stores IDs,
 cursor, routing revisions and delivery outcomes, never messages or credentials.
-Only an owner-reviewed runner can dispatch fresh private-chat text. Its host
-callback must use Jarvis Runtime/Authority and cancel/settle its run on cancellation.
+Only an owner-reviewed runner can act on admitted destinations. Its host callback
+must use Jarvis Runtime/Authority and cancel or settle its run on cancellation.
 """
 
 from __future__ import annotations
@@ -18,9 +18,9 @@ import os
 import re
 import stat
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from contextvars import copy_context
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urlencode
@@ -38,7 +38,36 @@ _AGENT = re.compile(r"[a-z][a-z0-9_-]{0,63}")
 _HASH = re.compile(r"[a-f0-9]{64}")
 _ACTIVE = {"claimed", "dispatching", "send_pending"}
 _FINAL = {"completed", "ignored", "failed", "interrupted", "cancelled"}
-_METHODS = {"getMe", "getWebhookInfo", "getUpdates", "sendMessage", "getFile"}
+_GET_METHODS = {"getMe", "getWebhookInfo", "getUpdates", "getFile"}
+_MESSAGE_METHODS = {
+    "send": "sendMessage",
+    "reply": "sendMessage",
+    "poll": "sendPoll",
+    "edit": "editMessageText",
+    "delete": "deleteMessage",
+    "pin": "pinChatMessage",
+    "unpin": "unpinChatMessage",
+    "react": "setMessageReaction",
+}
+_POST_METHODS = frozenset(_MESSAGE_METHODS.values())
+_MESSAGE_FIELDS = {
+    "send": {"text"},
+    "reply": {"text", "message_id"},
+    "poll": {"question", "options"},
+    "edit": {"text", "message_id"},
+    "delete": {"message_id"},
+    "pin": {"message_id"},
+    "unpin": {"message_id"},
+    "react": {"message_id", "emoji"},
+    "send_attachment": {"payload", "name", "mime", "caption", "delivery"},
+}
+# Telegram Bot API ReactionTypeEmoji. Only ordinary reactions are admitted.
+TELEGRAM_REACTION_EMOJIS = frozenset(
+    "❤ ❤️ 👍 👎 🔥 🥰 👏 😁 🤔 🤯 😱 🤬 😢 🎉 🤩 🤮 💩 🙏 👌 🕊 🕊️ 🤡 🥱 🥴 😍 🐳 "
+    "❤‍🔥 ❤️‍🔥 🌚 🌭 💯 🤣 ⚡ 🍌 🏆 💔 🤨 😐 🍓 🍾 💋 🖕 😈 😴 😭 🤓 👻 👨‍💻 👀 🎃 "
+    "🙈 😇 😨 🤝 ✍ ✍️ 🤗 🫡 🎅 🎄 ☃ ☃️ 💅 🤪 🗿 🆒 💘 🙉 🦄 😘 💊 🙊 😎 👾 🤷‍♂ 🤷‍♂️ 🤷 🤷‍♀ 🤷‍♀️ 😡"
+    .split()
+)
 
 
 class TelegramError(ValueError):
@@ -119,6 +148,7 @@ class TelegramRoute:
     allowed_sender_ids: tuple[int, ...] = ()
     message_thread_id: int | None = None
     allow_attachments: bool = False
+    outbound_thread_ids: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -194,8 +224,8 @@ class TelegramHTTPTransport:
 
     async def __call__(self, method, api_method, parameters, token, timeout, before_dispatch):
         if (
-            method not in {"GET", "POST"}
-            or api_method not in _METHODS
+            not ((method == "GET" and api_method in _GET_METHODS)
+                 or (method == "POST" and api_method in _POST_METHODS))
             or not _TOKEN.fullmatch(token)
         ):
             raise TelegramError("telegram_request_invalid")
@@ -365,7 +395,7 @@ class TelegramClient:
     async def _request(self, name, parameters, *, guard=None):
         if self.closed or self._token is None:
             raise TelegramError("telegram_client_closed")
-        method = "POST" if name == "sendMessage" else "GET"
+        method = "POST" if name in _POST_METHODS else "GET"
         try:
             response = await self._transport(
                 method, name, parameters, self._token, self.timeout, guard
@@ -506,19 +536,20 @@ class TelegramClient:
         return result
 
     async def send_reply(self, incoming: IncomingMessage, text: str, *, before_dispatch):
-        return await self._send_text(incoming, text, before_dispatch, reply=True)
+        reply_id = _integer(incoming.message_id, minimum=1, maximum=(1 << 31) - 1)
+        return await self._send_text(incoming, text, before_dispatch, reply_id=reply_id)
 
     async def send_route_text(self, route: TelegramRoute, text: str, *, before_dispatch):
         if not isinstance(route, TelegramRoute) or not route.enabled:
             raise TelegramError("telegram_delivery_not_authorized")
         return await self._send_text(route, text, before_dispatch)
 
-    async def _send_text(self, target, text, before_dispatch, *, reply=False):
+    async def _send_text(
+        self, target, text, before_dispatch, *, reply_id=None, expected_sender=None,
+    ):
         if self.identity is None or not callable(before_dispatch):
             raise TelegramError("telegram_delivery_not_authorized")
         _chat_id(target.chat_id, kind=target.chat_type)
-        if reply:
-            _integer(target.message_id, minimum=1, maximum=(1 << 31) - 1)
         _text(text, 16384)
         if len(text.encode("utf-16-le")) // 2 > 4096:
             raise TelegramError("telegram_reply_limit")
@@ -528,13 +559,27 @@ class TelegramClient:
             "link_preview_options": {"is_disabled": True},
             "allow_paid_broadcast": False,
         }
-        if reply:
+        if reply_id is not None:
             parameters["reply_parameters"] = {
-                "message_id": target.message_id, "allow_sending_without_reply": False,
+                "message_id": reply_id, "allow_sending_without_reply": False,
             }
         if target.message_thread_id is not None:
             parameters["message_thread_id"] = target.message_thread_id
         result = await self._request("sendMessage", parameters, guard=before_dispatch)
+        message_id = self._message_ack(result, target, expected_sender=expected_sender)
+        if expected_sender is not None:
+            if result.get("text") != text:
+                raise TelegramError("telegram_delivery_ack_invalid", effect_status="unknown")
+            if reply_id is not None:
+                reply = result.get("reply_to_message")
+                if (message_id == reply_id or not isinstance(reply, dict)
+                        or type(reply.get("message_id")) is not int
+                        or reply["message_id"] != reply_id):
+                    raise TelegramError("telegram_delivery_ack_invalid", effect_status="unknown")
+        return message_id
+
+    @staticmethod
+    def _message_ack(result, target, *, expected_sender=None):
         if (
             not isinstance(result, dict)
             or not isinstance(result.get("chat"), dict)
@@ -546,10 +591,94 @@ class TelegramClient:
             or result.get("message_thread_id") != target.message_thread_id
         ):
             raise TelegramError("telegram_delivery_ack_invalid", effect_status="unknown")
+        if expected_sender is not None:
+            sender = result.get("from")
+            if (not isinstance(sender, dict) or type(sender.get("id")) is not int
+                    or sender["id"] != expected_sender.bot_id or sender.get("is_bot") is not True
+                    or result.get("sender_chat") is not None):
+                raise TelegramError("telegram_delivery_ack_invalid", effect_status="unknown")
         try:
             return _integer(result.get("message_id"), minimum=1, maximum=(1 << 31) - 1)
         except TelegramError:
             raise TelegramError("telegram_delivery_ack_invalid", effect_status="unknown") from None
+
+    async def _message_action(self, target, action, params, *, before_dispatch, preparation_guard):
+        identity = self.identity
+        if (identity is None or self.closed or not isinstance(target, TelegramRoute)
+                or target.enabled is not True or not callable(before_dispatch)):
+            raise TelegramError("telegram_delivery_not_authorized")
+        if (not isinstance(action, str) or action not in _MESSAGE_FIELDS
+                or not isinstance(params, Mapping) or params.keys() != _MESSAGE_FIELDS[action]):
+            raise TelegramError("telegram_message_arguments_invalid")
+        _chat_id(target.chat_id, kind=target.chat_type)
+        if target.message_thread_id is not None:
+            _integer(target.message_thread_id, minimum=1, maximum=(1 << 31) - 1)
+        message_id = (_integer(params["message_id"], minimum=1, maximum=(1 << 31) - 1)
+                      if "message_id" in params else None)
+        if action in {"send", "reply"}:
+            return await self._send_text(target, params["text"], before_dispatch,
+                                         reply_id=message_id, expected_sender=identity)
+        if action == "poll":
+            return await self._send_poll(target, params, before_dispatch, identity)
+        if action == "send_attachment":
+            return await self._send_route_attachment(
+                target, params, before_dispatch, preparation_guard,
+            )
+
+        parameters = {"chat_id": target.chat_id, "message_id": message_id}
+        if action == "edit":
+            text = _text(params["text"], 16384)
+            if len(text.encode("utf-16-le")) // 2 > 4096:
+                raise TelegramError("telegram_reply_limit")
+            parameters.update(text=text, link_preview_options={"is_disabled": True})
+        elif action == "pin":
+            parameters["disable_notification"] = True
+        elif action == "react":
+            emoji = params["emoji"]
+            if emoji is not None and (
+                not isinstance(emoji, str) or emoji not in TELEGRAM_REACTION_EMOJIS
+            ):
+                raise TelegramError("telegram_reaction_invalid")
+            parameters["reaction"] = [] if emoji is None else [{"type": "emoji", "emoji": emoji}]
+            parameters["is_big"] = False
+        result = await self._request(_MESSAGE_METHODS[action], parameters, guard=before_dispatch)
+        if action == "edit":
+            if (self._message_ack(result, target, expected_sender=identity) != message_id
+                    or result.get("text") != text):
+                raise TelegramError("telegram_delivery_ack_invalid", effect_status="unknown")
+        elif result is not True:
+            raise TelegramError("telegram_delivery_ack_invalid", effect_status="unknown")
+        return True
+
+    async def _send_poll(self, target, params, before_dispatch, identity):
+        question = _text(params["question"], 1200)
+        options = params["options"]
+        if (len(question.encode("utf-16-le")) // 2 > 300
+                or type(options) not in {list, tuple} or not 2 <= len(options) <= 12):
+            raise TelegramError("telegram_poll_invalid")
+        options = [_text(option, 400) for option in options]
+        if (len(set(options)) != len(options)
+                or any(len(option.encode("utf-16-le")) // 2 > 100 for option in options)):
+            raise TelegramError("telegram_poll_invalid")
+        parameters = {
+            "chat_id": target.chat_id, "question": question,
+            "options": [{"text": option} for option in options],
+            "is_anonymous": True, "type": "regular", "allows_multiple_answers": False,
+            "allow_paid_broadcast": False,
+        }
+        if target.message_thread_id is not None:
+            parameters["message_thread_id"] = target.message_thread_id
+        result = await self._request("sendPoll", parameters, guard=before_dispatch)
+        message_id = self._message_ack(result, target, expected_sender=identity)
+        poll = result.get("poll")
+        if (not isinstance(poll, dict) or poll.get("question") != question
+                or poll.get("is_anonymous") is not True or poll.get("type") != "regular"
+                or poll.get("allows_multiple_answers") is not False
+                or not isinstance(poll.get("options"), list)
+                or [option.get("text") if isinstance(option, dict) else None
+                    for option in poll["options"]] != options):
+            raise TelegramError("telegram_delivery_ack_invalid", effect_status="unknown")
+        return message_id
 
     async def download_attachment(self, attachment, *, before_dispatch):
         from jarvis_core.telegram_content import MAX_ATTACHMENT_BYTES, TelegramAttachment
@@ -600,15 +729,35 @@ class TelegramClient:
             raise TelegramError("telegram_attachment_transport_failed") from None
 
     async def send_document(self, incoming, payload, name, mime, caption, *, before_dispatch):
+        if not isinstance(incoming, IncomingMessage):
+            raise TelegramError("telegram_attachment_not_authorized")
+        return await self._send_document(incoming, payload, name, mime, caption, before_dispatch)
+
+    async def _send_route_attachment(self, route, params, before_dispatch, preparation_guard):
+        if route.allow_attachments is not True:
+            raise TelegramError("telegram_attachment_not_authorized")
+        payload, name = params["payload"], params["name"]
+        mime, caption = params["mime"], params["caption"]
+        if params["delivery"] == "document":
+            return await self._send_document(route, payload, name, mime, caption, before_dispatch)
+        if params["delivery"] == "voice":
+            return await self._send_voice(route, payload, name, mime, caption,
+                                          before_dispatch, preparation_guard)
+        raise TelegramError("telegram_attachment_invalid")
+
+    async def _send_document(self, incoming, payload, name, mime, caption, before_dispatch):
         from jarvis_core.telegram_content import MAX_ATTACHMENT_BYTES
         from jarvis_core.telegram_files import TelegramDocumentTransport
 
-        if (self.identity is None or self.closed or not isinstance(incoming, IncomingMessage)
+        identity = self.identity
+        if (identity is None or self.closed
                 or type(payload) is not bytes or not 1 <= len(payload) <= MAX_ATTACHMENT_BYTES
                 or not callable(before_dispatch)):
             raise TelegramError("telegram_attachment_not_authorized")
         _chat_id(incoming.chat_id, kind=incoming.chat_type)
-        _integer(incoming.message_id, minimum=1, maximum=(1 << 31) - 1)
+        direct = isinstance(incoming, TelegramRoute)
+        if not direct:
+            _integer(incoming.message_id, minimum=1, maximum=(1 << 31) - 1)
         _text(name, 256)
         _text(caption, 4096, empty=True)
         if (any(ord(c) < 32 or c in '\\"/' for c in name)
@@ -628,37 +777,39 @@ class TelegramClient:
             raise TelegramError(
                 "telegram_attachment_delivery_unconfirmed", effect_status="unknown"
             ) from None
-        document = result.get("document") if isinstance(result, dict) else None
-        if (not isinstance(result, dict) or not isinstance(result.get("chat"), dict)
-                or type(result["chat"].get("id")) is not int
-                or result["chat"].get("id") != incoming.chat_id
-                or result["chat"].get("type") != incoming.chat_type
-                or (result.get("message_thread_id") is not None
-                    and type(result["message_thread_id"]) is not int)
-                or result.get("message_thread_id") != incoming.message_thread_id
-                or not isinstance(document, dict) or document.get("file_name") != name
+        message_id = self._message_ack(
+            result, incoming, expected_sender=identity if direct else None,
+        )
+        document = result.get("document")
+        if (not isinstance(document, dict) or document.get("file_name") != name
                 or type(document.get("file_size")) is not int
                 or document["file_size"] != len(payload)):
             raise TelegramError("telegram_delivery_ack_invalid", effect_status="unknown")
-        try:
-            return _integer(result.get("message_id"), minimum=1, maximum=(1 << 31) - 1)
-        except TelegramError:
-            raise TelegramError("telegram_delivery_ack_invalid", effect_status="unknown") from None
+        return message_id
 
     async def send_voice(self, incoming, payload, name, mime, caption, *, before_dispatch,
                          preparation_guard=None):
+        if not isinstance(incoming, IncomingMessage):
+            raise TelegramError("telegram_attachment_not_authorized")
+        return await self._send_voice(incoming, payload, name, mime, caption,
+                                      before_dispatch, preparation_guard)
+
+    async def _send_voice(self, incoming, payload, name, mime, caption, before_dispatch,
+                          preparation_guard):
         from jarvis_core.media_documents import MediaError
         from jarvis_core.telegram_content import MAX_ATTACHMENT_BYTES
         from jarvis_core.telegram_files import TelegramVoiceTransport, validate_voice_payload
         from jarvis_core.tools import ToolError
 
-        if (self.identity is None or self.closed or not isinstance(incoming, IncomingMessage)
+        if (self.identity is None or self.closed
                 or type(payload) is not bytes or not 1 <= len(payload) <= MAX_ATTACHMENT_BYTES
                 or not callable(before_dispatch)
                 or (preparation_guard is not None and not callable(preparation_guard))):
             raise TelegramError("telegram_attachment_not_authorized")
         _chat_id(incoming.chat_id, kind=incoming.chat_type)
-        _integer(incoming.message_id, minimum=1, maximum=(1 << 31) - 1)
+        direct = isinstance(incoming, TelegramRoute)
+        if not direct:
+            _integer(incoming.message_id, minimum=1, maximum=(1 << 31) - 1)
         _text(name, 256)
         _text(caption, 4096, empty=True)
         if (any(ord(c) < 32 or c in '\\"/' for c in name) or mime != "audio/ogg"
@@ -715,20 +866,16 @@ class TelegramClient:
             raise TelegramError(
                 "telegram_attachment_delivery_unconfirmed", effect_status="unknown"
             ) from None
-        voice = result.get("voice") if isinstance(result, dict) else None
-        sender = result.get("from") if isinstance(result, dict) else None
-        reply = result.get("reply_to_message") if isinstance(result, dict) else None
-        if (not isinstance(result, dict) or not isinstance(result.get("chat"), dict)
-                or type(result["chat"].get("id")) is not int
-                or result["chat"]["id"] != incoming.chat_id
-                or result["chat"].get("type") != incoming.chat_type
-                or (result.get("message_thread_id") is not None
-                    and type(result["message_thread_id"]) is not int)
-                or result.get("message_thread_id") != incoming.message_thread_id
-                or not isinstance(sender, dict) or type(sender.get("id")) is not int
+        message_id = self._message_ack(
+            result, incoming, expected_sender=identity if direct else None,
+        )
+        voice, sender = result.get("voice"), result.get("from")
+        reply = result.get("reply_to_message")
+        if (not isinstance(sender, dict) or type(sender.get("id")) is not int
                 or sender["id"] != identity.bot_id or sender.get("is_bot") is not True
-                or not isinstance(reply, dict) or type(reply.get("message_id")) is not int
-                or reply["message_id"] != incoming.message_id
+                or (not direct and (not isinstance(reply, dict)
+                                    or type(reply.get("message_id")) is not int
+                                    or reply["message_id"] != incoming.message_id))
                 or not isinstance(voice, dict)
                 or any(not isinstance(voice.get(key), str) or not 1 <= len(voice[key]) <= 512
                        or any(ord(c) < 33 for c in voice[key])
@@ -741,10 +888,7 @@ class TelegramClient:
             raise TelegramError("telegram_delivery_ack_invalid", effect_status="unknown")
         # Optional remote MIME/size are reported metadata, not proof that the
         # server preserved the submitted bytes, container or original SHA.
-        try:
-            return _integer(result.get("message_id"), minimum=1, maximum=(1 << 31) - 1)
-        except TelegramError:
-            raise TelegramError("telegram_delivery_ack_invalid", effect_status="unknown") from None
+        return message_id
 
     async def aclose(self):
         self.closed, self.identity, self._token = True, None, None
@@ -762,6 +906,10 @@ def _journal_initial():
     }
 
 
+_ROUTE_POLICY = {"chat_type", "allowed_sender_ids", "message_thread_id", "allow_attachments"}
+TELEGRAM_ROUTE_POLICY_KEYS = frozenset(_ROUTE_POLICY | {"outbound_thread_ids"})
+
+
 def _route(row):
     base = {
         "chat_id",
@@ -770,14 +918,15 @@ def _route(row):
         "revision",
         "enabled",
     }
-    policy = {"chat_type", "allowed_sender_ids", "message_thread_id", "allow_attachments"}
-    if not isinstance(row, dict) or set(row) not in (base, base | policy):
+    if not isinstance(row, dict) or set(row) not in (
+            base, base | _ROUTE_POLICY, base | TELEGRAM_ROUTE_POLICY_KEYS):
         raise TelegramError("telegram_route_invalid")
     kind = row.get("chat_type", "private")
     if not isinstance(kind, str) or kind not in {"private", "group", "supergroup"}:
         raise TelegramError("telegram_route_invalid")
     _chat_id(row["chat_id"], kind=kind)
     senders, thread = row.get("allowed_sender_ids", []), row.get("message_thread_id")
+    outbound = row.get("outbound_thread_ids", ())
     if (not isinstance(senders, (list, tuple)) or len(senders) > 32
             or any(type(item) is not int or not 1 <= item <= (1 << 52) - 1 for item in senders)
             or len(set(senders)) != len(senders)
@@ -785,6 +934,11 @@ def _route(row):
             or (kind != "private" and not senders)
             or (thread is not None and (kind != "supergroup" or type(thread) is not int
                                        or not 1 <= thread < (1 << 31)))
+            or not isinstance(outbound, (list, tuple)) or len(outbound) > 8
+            or ("outbound_thread_ids" in row and (not outbound or thread is None))
+            or any(type(topic) is not int or not 1 <= topic < (1 << 31) or topic == thread
+                   for topic in outbound)
+            or list(outbound) != sorted(set(outbound))
             or type(row.get("allow_attachments", False)) is not bool):
         raise TelegramError("telegram_route_invalid")
     if (
@@ -797,7 +951,8 @@ def _route(row):
         or type(row["enabled"]) is not bool
     ):
         raise TelegramError("telegram_route_invalid")
-    return TelegramRoute(**{**row, "allowed_sender_ids": tuple(senders)})
+    return TelegramRoute(**{**row, "allowed_sender_ids": tuple(senders),
+                            "outbound_thread_ids": tuple(outbound)})
 
 
 def _journal_validate(value):
@@ -1023,7 +1178,7 @@ class TelegramJournal:
 
     def set_route(self, chat_id, agent_id, session_id, *, expected_revision=None, enabled=True,
                   chat_type="private", allowed_sender_ids=(), message_thread_id=None,
-                  allow_attachments=False):
+                  allow_attachments=False, outbound_thread_ids=()):
         candidate = {
                 "chat_id": chat_id,
                 "agent_id": agent_id,
@@ -1033,6 +1188,9 @@ class TelegramJournal:
         }
         candidate.update(chat_type=chat_type, allowed_sender_ids=allowed_sender_ids,
                          message_thread_id=message_thread_id, allow_attachments=allow_attachments)
+        # Preserve the exact journal representation and hash of legacy policies.
+        if outbound_thread_ids not in ([], ()):
+            candidate["outbound_thread_ids"] = outbound_thread_ids
         _route(candidate)
         if (chat_type == "private" and not allowed_sender_ids and message_thread_id is None
                 and allow_attachments is False):
@@ -1041,6 +1199,8 @@ class TelegramJournal:
                 candidate.pop(key)
         else:
             candidate["allowed_sender_ids"] = list(allowed_sender_ids)
+        if "outbound_thread_ids" in candidate:
+            candidate["outbound_thread_ids"] = list(outbound_thread_ids)
 
         if expected_revision is not None:
             _integer(expected_revision, minimum=1)
@@ -1406,17 +1566,67 @@ class TelegramChannel:
             self._host_configuration_guard()
 
     async def send_route_text(self, route, text, *, before_dispatch):
+        def dispatch(guard, _prepare):
+            return self.client.send_route_text(route, text, before_dispatch=guard)
+
+        return await self._run_direct(route, dispatch, before_dispatch=before_dispatch)
+
+    async def perform_message_action(self, route, thread_id, action, params, *, before_dispatch):
+        """Dispatch once to an exact owner-reviewed destination in this activation."""
+        if thread_id is not None:
+            _integer(thread_id, minimum=1, maximum=(1 << 31) - 1)
+        if (not isinstance(route, TelegramRoute) or route.enabled is not True
+                or not callable(before_dispatch)):
+            raise TelegramError("telegram_route_unavailable")
+        if thread_id != route.message_thread_id and thread_id not in route.outbound_thread_ids:
+            raise TelegramError("telegram_route_unavailable")
+        target = replace(route, message_thread_id=thread_id)
+
+        async def dispatch(guard, prepare):
+            admitted, approval_error = False, None
+
+            def wire_guard():
+                nonlocal admitted, approval_error
+                if admitted:
+                    raise TelegramError("telegram_duplicate_dispatch", effect_status="unknown")
+                try:
+                    guard()
+                except Exception as error:
+                    approval_error = error
+                    raise
+                admitted = True
+
+            try:
+                result = await self.client._message_action(
+                    target, action, params, before_dispatch=wire_guard, preparation_guard=prepare,
+                )
+            except TelegramError:
+                if approval_error is not None:
+                    raise approval_error from None
+                raise
+            if not admitted:
+                raise TelegramError("telegram_delivery_ack_invalid", effect_status="unknown")
+            return result
+
+        return await self._run_direct(route, dispatch, before_dispatch=before_dispatch)
+
+    async def _run_direct(self, route, dispatch, *, before_dispatch):
         self._guard_configuration()
         if self._direct_send is not None:
             raise TelegramError("telegram_direct_send_busy")
+        if route not in self.journal.routes():
+            raise TelegramError("telegram_route_unavailable")
 
-        def guard():
+        def prepare():
             self._guard_configuration()
             if route not in self.journal.routes():
                 raise TelegramError("telegram_route_unavailable")
+
+        def guard():
+            prepare()
             before_dispatch()
 
-        task = asyncio.create_task(self.client.send_route_text(route, text, before_dispatch=guard))
+        task = asyncio.create_task(dispatch(guard, prepare))
         self._direct_send = task
         try:
             return await task

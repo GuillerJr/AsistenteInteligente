@@ -171,7 +171,7 @@ final class AccessStore {
     }
 
     static func requiresFreshApproval(_ name: String) -> Bool {
-        ["telegram_send_attachment", "conversations_send", "conversations_turn", "node_notify", "sessions_create",
+        ["telegram_send_attachment", "conversations_send", "conversations_turn", "message", "node_notify", "sessions_create",
          "personal_instructions", "skill_workshop", "create_goal", "update_goal", "automations",
          "browser_upload", "browser_dialog", "browser_action_batch", "canvas", "dashboard", "gateway", "github_publish",
          "desktop_sequence", "desktop_record_action",

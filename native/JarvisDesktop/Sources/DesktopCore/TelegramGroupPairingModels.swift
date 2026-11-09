@@ -14,6 +14,7 @@ public struct TelegramGroupPairingReview: Identifiable, Equatable, Sendable {
               let revision = value["route_revision"].integer, revision > 0 else { throw RPCFailure.invalidResponse }
         chatID = chat; routeRevision = revision
         for key in extra { object.removeValue(forKey: key) }
+        object.removeValue(forKey: "outbound_thread_ids")
         base = try TelegramPairingReview(.object(object))
     }
     public var reviewValue: RPCValue {

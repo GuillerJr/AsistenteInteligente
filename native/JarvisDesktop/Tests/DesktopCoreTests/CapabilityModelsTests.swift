@@ -113,6 +113,69 @@ final class CapabilityModelsTests: XCTestCase {
         XCTAssertTrue(first.isExpired(at: Date(timeIntervalSince1970: 2_000_000_000)))
     }
 
+    func testTelegramMessageReviewPinsTheTopicAndObservedMessage() throws {
+        let target = "tgdest_" + String(repeating: "a", count: 32)
+        let message = "tgmsg_" + String(repeating: "b", count: 32)
+        let digest = String(repeating: "c", count: 64)
+        var destination = telegramDestination(target, digest: digest)
+        destination.removeValue(forKey: "conversation_ref")
+        destination["destination_ref"] = .string(target)
+        destination["action"] = .string("unpin")
+        destination["attachment"] = .null
+        destination["message_id"] = .number(99)
+        func operation(_ reviewed: [String: RPCValue]) throws -> ApprovalOperation {
+            try ApprovalOperation(approval([
+                "tool_name": .string("message"),
+                "arguments_json": .string("{\"action\":\"unpin\",\"destination_ref\":\"\(target)\",\"message_ref\":\"\(message)\"}"),
+                "telegram_destination": .object(reviewed),
+            ]), expectedScope: scope, expectedRunID: runID)
+        }
+        let valid = try operation(destination)
+        XCTAssertTrue(valid.isTelegramConversation)
+        XCTAssertEqual(valid.telegramDestination?.action, "unpin")
+        XCTAssertEqual(valid.telegramDestination?.threadID, 3)
+        XCTAssertEqual(valid.telegramDestination?.messageID, 99)
+        XCTAssertEqual(valid.decision(allow: true)["destination_digest"], .string(digest))
+        XCTAssertNil(valid.decision(allow: false)["destination_digest"])
+
+        for (key, value) in [("action", RPCValue.string("delete")),
+                             ("message_id", .null), ("destination_ref", .string("other"))] {
+            var changed = destination
+            changed[key] = value
+            let invalid = try operation(changed)
+            XCTAssertNil(invalid.telegramDestination)
+            XCTAssertNil(invalid.decision(allow: true)["destination_digest"])
+        }
+    }
+
+    func testTelegramMessageFileReviewChecksExactAttachmentIdentity() throws {
+        let target = "tgdest_" + String(repeating: "a", count: 32)
+        let id = String(repeating: "b", count: 32)
+        let hash = String(repeating: "c", count: 64)
+        var destination = telegramDestination(target, digest: String(repeating: "d", count: 64))
+        destination["destination_ref"] = .string(target)
+        destination["action"] = .string("send_attachment")
+        destination["message_id"] = .null
+        var attachment: [String: RPCValue] = [
+            "attachment_id": .string(id), "sha256": .string(hash),
+            "name": .string("nota.txt"), "bytes": .number(38), "mime": .string("text/plain"),
+        ]
+        func operation(_ attachment: [String: RPCValue]) throws -> ApprovalOperation {
+            var reviewed = destination
+            reviewed["attachment"] = .object(attachment)
+            return try ApprovalOperation(approval([
+                "tool_name": .string("message"),
+                "arguments_json": .string("{\"action\":\"send_attachment\",\"destination_ref\":\"\(target)\",\"attachment_id\":\"\(id)\",\"sha256\":\"\(hash)\"}"),
+                "telegram_destination": .object(reviewed),
+            ]), expectedScope: scope, expectedRunID: runID)
+        }
+        let valid = try operation(attachment)
+        XCTAssertEqual(valid.telegramDestination?.attachmentName, "nota.txt")
+        XCTAssertEqual(valid.telegramDestination?.attachmentBytes, 38)
+        attachment["sha256"] = .string(String(repeating: "f", count: 64))
+        XCTAssertNil(try operation(attachment).telegramDestination)
+    }
+
     func testDraftsAreIsolatedBySessionAndTemporaryMode() {
         var drafts = SessionDrafts()
         let persistent = SessionScope(sessionID: scope.sessionID, temporary: false)

@@ -373,6 +373,43 @@ selección REA fue estática y el intercambio entre gateways externos
 queda abierto en A-50.
 [Rutas, huellas y Evidence IDs](REA_COVERAGE.json)
 
+## Acciones y destinos de `message`
+
+OC-38M estudió seis fuentes fijadas sobre el destino explícito, el tema, la
+autoridad del solicitante y la deduplicación. OC-38N estudió cinco fuentes
+del catálogo y el despacho de acciones Telegram. El comportamiento observado
+en el código separa el destino y su contexto, las acciones ofrecidas por la
+cuenta y el despacho. Las selecciones conservan 615 y 1.077 incógnitas
+semánticas, respectivamente, con imports y runtime fuera de alcance.
+[Rutas, huellas y Evidence IDs](REA_COVERAGE.json)
+
+Desde un chat local del dueño, `message_targets` enumera referencias opacas
+a destinos admitidos. Admite filtrar por el ID de chat indicado por el dueño
+para distinguir rutas del mismo tipo. `message_history` devuelve metadatos
+locales acotados de mensajes observados. Cada destino resuelve un bot, un chat y, cuando
+corresponde, un tema exacto. El dueño puede revisar hasta ocho temas de sólo
+salida adicionales en un supergrupo que ya tiene una ruta con tema. Los temas
+adicionales amplían el catálogo de salida. El ingreso conserva sus rutas
+existentes. Las referencias dependen de la configuración y conexión vigentes.
+
+`message` permite texto, respuesta a un mensaje conocido, encuesta anónima,
+adjunto del chat de origen, edición de texto, borrado, reacción, fijación y
+retirada de fijación. La edición y el borrado requieren un acuse propio del bot.
+La reacción se limita a mensajes de texto conocidos del bot. Las referencias
+editables o borrables de los envíos nuevos duran lo que la activación y su
+registro acotado. La aprobación
+nativa fija la operación, el bot, el destino y el contenido o mensaje exacto.
+Los adjuntos fijan además su identidad y huella. Cada efecto exige una aprobación
+nueva y una comprobación previa de la configuración. El resultado distingue un
+rechazo, el acuse externo y un efecto incierto. Ante incertidumbre, la operación
+se conserva para revisión y el canal pausa sus efectos.
+
+El alcance nuevo se comprueba con perfiles y transporte sintéticos. Su
+cualificación real queda abierta en A-48/A-49. También quedan abiertos el
+historial remoto, la administración de temas, los stickers y otros canales.
+[Matriz de paridad](OPENCLAW_BASELINE_PARITY.json) ·
+[Cruce de herramientas](OPENCLAW_TOOL_CROSSWALK.md)
+
 ## Investigación por partes
 
 Se estudiaron 16 blobs seleccionados del snapshot OpenClaw
@@ -381,7 +418,7 @@ Se estudiaron 16 blobs seleccionados del snapshot OpenClaw
 [contratos de extracción](REA_OC26_MEDIA_CONTRACTS.md) conservan rutas, tamaños,
 hashes, Evidence IDs e incógnitas. OC-26A informa admisión/entrega de Telegram;
 26B, captura y destino de voz; 26C/D, extracción, codecs y resultados de adjuntos.
-La unión del registro pasa a 45 lotes y 171 rutas TS/JS seleccionadas, deduplicadas.
+Al incorporar OC-26, el registro alcanzó 45 lotes y 171 rutas TS/JS deduplicadas.
 La cobertura global sigue parcial: un grafo estático no acredita comportamiento.
 
 ## Cualificación que se debe acreditar

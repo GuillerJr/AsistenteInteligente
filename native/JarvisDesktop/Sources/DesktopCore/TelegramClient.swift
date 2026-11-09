@@ -32,6 +32,9 @@ public final class TelegramClient: Sendable {
     public func updateRoute(_ route: TelegramRouteSnapshot, policy: TelegramRoutePolicy, enabled: Bool) async throws -> TelegramSnapshot {
         guard TelegramValidation.routeIdentity(.number(Double(route.chatID)), type: policy.chatType) == route.chatID else { throw RPCFailure.configuration }
         var params = policy.params; params["chat_id"] = .number(Double(route.chatID)); params["expected_revision"] = .number(Double(route.revision)); params["enabled"] = .bool(enabled)
+        if !route.policy.outboundThreadIDs.isEmpty && policy.outboundThreadIDs.isEmpty {
+            params["outbound_thread_ids"] = .array([])
+        }
         let result = try await TelegramSnapshot(request("telegram.routes.update", params))
         guard route.revision < Int.max, !result.running, result.routes.contains(where: { $0.chatID == route.chatID && $0.agentID == route.agentID && $0.sessionID == route.sessionID && $0.revision == route.revision + 1 && $0.policy == policy && $0.enabled == enabled }) else { throw RPCFailure.invalidResponse }
         return result

@@ -26,7 +26,8 @@ private struct ApprovalCard: View {
         let sequence = DesktopSequenceReview(operation)
         let github = operation.toolName == "github_publish"
             ? GitHubPublicationReview(argumentsJSON: operation.argumentsJSON) : nil
-        let reviewTitle = sequence?.title ?? github?.title ?? gatewayReview?.title ?? operation.toolName
+        let reviewTitle = sequence?.title ?? github?.title ?? gatewayReview?.title
+            ?? telegramMessageTitle ?? operation.toolName
         let canApprove = DesktopSequenceReview.supports(operation.toolName)
             ? sequence != nil : access.mayApprove(operation)
         let waitsForTelegram = operation.telegramDestination?.timeoutSeconds != nil
@@ -55,6 +56,13 @@ private struct ApprovalCard: View {
                         .font(.callout)
                     Text("Bot \(destination.botUsername.map { "@" + $0 } ?? String(destination.botID)) · tema \(destination.threadID.map(String.init) ?? "sin tema")")
                         .font(.caption).foregroundStyle(.secondary)
+                    if let messageID = destination.messageID {
+                        Text("Mensaje de Telegram \(messageID)").font(.caption).monospacedDigit()
+                    }
+                    if let name = destination.attachmentName, let bytes = destination.attachmentBytes {
+                        Text("Archivo \(name) · \(bytes.formatted()) bytes")
+                            .font(.caption).textSelection(.enabled)
+                    }
                     if let seconds = destination.timeoutSeconds {
                         Text("Espera de hasta \(seconds) segundos tras el envío. Una respuesta directa de un remitente autorizado volverá a este turno.")
                             .font(.caption)
@@ -76,9 +84,8 @@ private struct ApprovalCard: View {
                     DisclosureGroup("Identidad y argumentos exactos") { exactArguments }
                         .font(.caption)
                 } else {
-                    Text(operation.telegramDestination == nil
-                         ? "Argumentos exactos de la operación"
-                         : "Texto exacto que recibirá el chat")
+                    Text(telegramText == nil
+                         ? "Argumentos exactos de la operación" : "Texto exacto que recibirá el chat")
                         .font(.caption).foregroundStyle(.secondary)
                     exactArguments
                 }
@@ -125,10 +132,30 @@ private struct ApprovalCard: View {
 
     private var exactArguments: some View {
         ScrollView([.horizontal, .vertical]) {
-            Text(operation.telegramDestination?.text ?? operation.argumentsJSON)
+            Text(telegramText ?? operation.argumentsJSON)
                 .font(.system(.caption, design: .monospaced))
                 .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
         }.frame(maxHeight: 130)
+    }
+
+    private var telegramText: String? {
+        guard let destination = operation.telegramDestination, destination.action == nil else { return nil }
+        return destination.text
+    }
+
+    private var telegramMessageTitle: String? {
+        switch operation.telegramDestination?.action {
+        case "send": "Enviar mensaje"
+        case "send_attachment": "Enviar archivo"
+        case "reply": "Responder a un mensaje"
+        case "poll": "Publicar encuesta anónima"
+        case "edit": "Editar mensaje"
+        case "delete": "Borrar mensaje"
+        case "react": "Cambiar reacción"
+        case "pin": "Fijar mensaje sin notificar"
+        case "unpin": "Desfijar mensaje"
+        default: nil
+        }
     }
 }
 

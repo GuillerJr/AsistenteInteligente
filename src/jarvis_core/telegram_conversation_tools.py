@@ -10,7 +10,7 @@ from collections.abc import Mapping
 
 from jarvis_core.runtime import ToolDefinition, ToolResult
 from jarvis_core.state import StateError
-from jarvis_core.telegram import TelegramError, TelegramRoute, _text
+from jarvis_core.telegram import TelegramError, _route, _text
 from jarvis_core.tools import (
     ToolCancelled,
     ToolError,
@@ -139,8 +139,7 @@ class TelegramConversationTools:
         for row in rows:
             if not row["enabled"]:
                 continue
-            route = TelegramRoute(**{**row, "allowed_sender_ids": tuple(row.get(
-                "allowed_sender_ids", ()))})
+            route = _route(row)
             try:
                 service._telegram_validate_route(route)
             except (StateError, ValueError):

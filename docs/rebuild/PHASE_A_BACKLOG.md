@@ -344,10 +344,12 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   rechaza `--literal-pathspecs`. `a6e155a` usa una ruta relativa explícita
   y verifica también que un archivo ignorado se rechace con Git real.
   [Primer intento](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42708199917/job/129470504465)
-- **Punto de reanudación**. `message`, punto 10. Contrastar con REA las
-  acciones y destinos de mensajería que faltan. Partir de las rutas de
-  Telegram admitidas y separar las extensiones que requieran una nueva
-  elección de canal o una credencial del dueño.
+- **Activo**. `message`, punto 10. OpenClaw `1e3ff30`, selecciones
+  estáticas REA OC-38M y OC-38N. Ampliar Telegram a destinos y mensajes
+  observados de rutas admitidas, con temas adicionales de sólo salida
+  revisados por el dueño. Aceptación: fijar bot, ruta, tema, mensaje y
+  contenido por efecto, aplicar una aprobación nueva y distinguir rechazo,
+  acuse del canal e incertidumbre. Mantener el recorrido previo.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 

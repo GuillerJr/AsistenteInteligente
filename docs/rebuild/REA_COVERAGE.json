@@ -8851,6 +8851,106 @@
         }
       ],
       "semantic_unknowns": 1888
+    },
+    {
+      "id": "OC-38M",
+      "topic": "Selección de destino, contexto de tema y autoridad Telegram",
+      "partition_sha256": "74b5dd7bb6c044d2a8b012280833fd0573909e37065d11a9398d643a4f62fda4",
+      "parent_evidence_id": "ev_093eb1c8e291d97e4e065ad31961d31e3c2fa0d3dccb4adfe89e379765910f92",
+      "summary_evidence_id": "ev_581a75820b481fd96bcee6b7393918ab2cfb65d9599e00b2a103af3698e2496f",
+      "source_paths": [
+        "extensions/telegram/src/action-threading.ts",
+        "extensions/telegram/src/channel-actions.ts",
+        "extensions/telegram/src/targets.ts",
+        "src/agents/tools/message-tool-explicit-target.ts",
+        "src/agents/tools/message-tool-idempotency.ts",
+        "src/agents/tools/message-tool-source-policy.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_TELEGRAM_VOICE_MEDIA.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS inertes, 30536 bytes, 0 fallos de análisis, 3165 nodos AST y 108 hallazgos. Destino explícito, herencia de tema, política de origen e idempotencia. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "extensions/telegram/src/action-threading.ts",
+          "bytes": 799,
+          "sha256": "82b57228793ee77c658319512b24065816f54b5963c1b4cbea90be9f8c6c7939"
+        },
+        {
+          "path": "extensions/telegram/src/channel-actions.ts",
+          "bytes": 11873,
+          "sha256": "bae321e79561498d3e07b55dd10fe43f7bc50dcfa79bb75ade781d41e99120e8"
+        },
+        {
+          "path": "extensions/telegram/src/targets.ts",
+          "bytes": 4003,
+          "sha256": "fe581a2dbf628c64632f686fef0a7d4bd2b1e4e9390d08805f08dd01bbbab221"
+        },
+        {
+          "path": "src/agents/tools/message-tool-explicit-target.ts",
+          "bytes": 3795,
+          "sha256": "210565349935440a19cfb0165e1f9775d8c36c110bae67ae8ddad458d5d29299"
+        },
+        {
+          "path": "src/agents/tools/message-tool-idempotency.ts",
+          "bytes": 1924,
+          "sha256": "baf9ea3e7a876b0641924a526bf266d1e6f5d1171f7f71f1a4d6dde468575d02"
+        },
+        {
+          "path": "src/agents/tools/message-tool-source-policy.ts",
+          "bytes": 8142,
+          "sha256": "9da2fe73f5da9a8bbd588bf0eb20a8e5f2a35a2dac7514112c10fd425a6116fe"
+        }
+      ],
+      "semantic_unknowns": 615
+    },
+    {
+      "id": "OC-38N",
+      "topic": "Catálogo y despacho de acciones Telegram",
+      "partition_sha256": "35a10fa4f9fae98ca1bc8d17e0c92d2ca08f94b09826c4418ae6fad880232277",
+      "parent_evidence_id": "ev_b7b96498b064f1c1a169638c6abd1effc9d5797b426c9463ee1f7dc58e8f4400",
+      "summary_evidence_id": "ev_2019d4d85d052fbcfbd9b73eac8a6a65bcf39595606f3afe155d3f02dcae18f8",
+      "source_paths": [
+        "extensions/telegram/src/action-names.ts",
+        "extensions/telegram/src/action-runtime.ts",
+        "extensions/telegram/src/send-actions.ts",
+        "extensions/telegram/src/send-edit.ts",
+        "extensions/telegram/src/send-forum-topics.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_TELEGRAM_VOICE_MEDIA.md",
+      "execution_observed": false,
+      "coverage": "5 fuentes TS inertes, 54351 bytes, 0 fallos de análisis, 6206 nodos AST y 189 hallazgos. Catálogo, despacho, operaciones de envío/edición y administración de temas. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "extensions/telegram/src/action-names.ts",
+          "bytes": 492,
+          "sha256": "86dd27b505d06bebb83b47081615b3f70a319f0543269081f7b1de7990c8290e"
+        },
+        {
+          "path": "extensions/telegram/src/action-runtime.ts",
+          "bytes": 30744,
+          "sha256": "d86e13cfd734f792930d3fcff539b23d8a6fad4e74e2aaba939710c78bac0f83"
+        },
+        {
+          "path": "extensions/telegram/src/send-actions.ts",
+          "bytes": 7407,
+          "sha256": "0946eac11d4096bf51cef7ebc10ad1ac35674c3720ce22c2951d0a9e115fb4a5"
+        },
+        {
+          "path": "extensions/telegram/src/send-edit.ts",
+          "bytes": 9731,
+          "sha256": "ba50d9cb441be96a44af0556d3f71cfd709f7ff2cd9a17864f53b3a4bb3102cc"
+        },
+        {
+          "path": "extensions/telegram/src/send-forum-topics.ts",
+          "bytes": 5977,
+          "sha256": "c43efe0441764b123b24d760321fca2803c0d2d42bb47e564ead917ab556da7c"
+        }
+      ],
+      "semantic_unknowns": 1077
     }
   ],
   "remaining_parts": [
@@ -8966,9 +9066,11 @@
       "original_plan_id": "OC-09",
       "reviewed_subsets": [
         "OC-28B",
-        "OC-38G"
+        "OC-38G",
+        "OC-38M",
+        "OC-38N"
       ],
-      "remaining_note": "OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38G adds selected source contracts for exact external reply matching and one-shot waiter settlement. End-to-end transport and reference runtime stay open."
+      "remaining_note": "OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38G adds selected source contracts for exact external reply matching and one-shot waiter settlement. End-to-end transport and reference runtime stay open. OC-38M/N examinan destinos explícitos, autoridad y despacho Telegram. Otros canales, las dependencias no seleccionadas y el runtime de OpenClaw siguen abiertos."
     },
     {
       "id": "SCOPE-10",
@@ -9000,7 +9102,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 368,
+  "rea_parsed_unique_source_files": 378,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -9105,6 +9207,9 @@
     "extensions/memory-core/src/memory/manager.ts",
     "extensions/memory-core/src/tools.ts",
     "extensions/telegram/session-key-api.ts",
+    "extensions/telegram/src/action-names.ts",
+    "extensions/telegram/src/action-runtime.ts",
+    "extensions/telegram/src/action-threading.ts",
     "extensions/telegram/src/api-fetch.ts",
     "extensions/telegram/src/bot-handlers.inbound-authorization.ts",
     "extensions/telegram/src/bot-handlers.inbound-media.ts",
@@ -9115,7 +9220,11 @@
     "extensions/telegram/src/channel.ts",
     "extensions/telegram/src/chunk-delivery.ts",
     "extensions/telegram/src/group-access.ts",
+    "extensions/telegram/src/send-actions.ts",
+    "extensions/telegram/src/send-edit.ts",
+    "extensions/telegram/src/send-forum-topics.ts",
     "extensions/telegram/src/session-conversation.ts",
+    "extensions/telegram/src/targets.ts",
     "extensions/telegram/src/transport-status.ts",
     "extensions/telegram/src/update-offset-store.ts",
     "extensions/telegram/update-offset-runtime-api.ts",
@@ -9193,6 +9302,9 @@
     "src/agents/tools/image-tool.ts",
     "src/agents/tools/installed-skill-tools.ts",
     "src/agents/tools/message-tool-execution.ts",
+    "src/agents/tools/message-tool-explicit-target.ts",
+    "src/agents/tools/message-tool-idempotency.ts",
+    "src/agents/tools/message-tool-source-policy.ts",
     "src/agents/tools/message-tool-turn-authority.ts",
     "src/agents/tools/mobile-ui-tool.ts",
     "src/agents/tools/music-generate-tool.ts",

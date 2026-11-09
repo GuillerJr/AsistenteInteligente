@@ -420,13 +420,15 @@ async def test_restored_group_reconciliation_preserves_typed_policy_without_fres
     group = -100424242
     service._telegram_journal.set_route(group, "jarvis", "a" * 32, enabled=False,
         chat_type="supergroup", allowed_sender_ids=[CHAT], message_thread_id=9,
-        allow_attachments=True)
+        allow_attachments=True, outbound_thread_ids=[12, 14])
     value = await coordinator.channel_restore_review({
         "chat_id": group, "expected_revision": 1, "enabled": True})
     policy = {key: value["metadata"][key] for key in (
-        "chat_type", "allowed_sender_ids", "message_thread_id", "allow_attachments")}
+        "chat_type", "allowed_sender_ids", "message_thread_id", "allow_attachments",
+        "outbound_thread_ids")}
     assert policy == {"chat_type": "supergroup", "allowed_sender_ids": [CHAT],
-                      "message_thread_id": 9, "allow_attachments": True}
+                      "message_thread_id": 9, "allow_attachments": True,
+                      "outbound_thread_ids": [12, 14]}
     operation = await submit(coordinator, value)
     await decide(coordinator)
     result = await finish(coordinator, operation)
@@ -434,6 +436,7 @@ async def test_restored_group_reconciliation_preserves_typed_policy_without_fres
     assert all(result["receipt"][key] == item for key, item in policy.items())
     observed = await coordinator.channel_restore_inspect({"chat_id": group})
     assert observed["route"]["chat_id"] == group and observed["route"]["enabled"]
+    assert observed["route"]["outbound_thread_ids"] == [12, 14]
     assert observed["permits_replay"] is False and service._telegram_channel is None
     assert not provider.calls and not service._telegram_restored_pairings
     assert (await service.telegram_status({}))["restored_pairing_required_chat_ids"] == [group]

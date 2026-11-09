@@ -143,6 +143,7 @@ from jarvis_core.telegram_conversation_tools import (
     telegram_conversations_allowed,
 )
 from jarvis_core.telegram_management import TelegramManagementAPI
+from jarvis_core.telegram_message_tools import MESSAGE, TELEGRAM_MESSAGE_TOOLS, TelegramMessageTools
 from jarvis_core.telegram_tools import TelegramReplyTools
 from jarvis_core.tool_discovery import ToolDiscovery, fit_model_tool_specs
 from jarvis_core.tools import ApprovalAuthority, ToolCatalog, ToolError, current_tool_operation
@@ -150,6 +151,7 @@ from jarvis_core.web import WebError, WebFetchTools, configure_bundled_tls
 from jarvis_core.workspace import WorkspaceError, WorkspaceTools
 
 _BASE = {"session_id", "temporary"}
+_TELEGRAM_APPROVAL_TOOLS = TELEGRAM_DELIVERY_TOOLS | {MESSAGE}
 _TERMINAL = {"completed", "failed", "cancelled", "interrupted"}
 
 
@@ -373,6 +375,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.device_management = DeviceManagement(self)
         self.secure_credentials = SecureCredentialTools(self)
         self.telegram_conversations = TelegramConversationTools(self)
+        self.telegram_messages = TelegramMessageTools(self)
         self._configure_tools()
         self.initialize_telegram()
         self.memory_intelligence = MemoryIntelligence(
@@ -409,7 +412,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     def _fresh_approval_required(name):
         return (name in {"telegram_send_attachment", AUTOMATIONS_TOOL, DASHBOARD_TOOL,
                          GITHUB_PUBLISH_TOOL}
-                or name in TELEGRAM_DELIVERY_TOOLS
+                or name in _TELEGRAM_APPROVAL_TOOLS
                 or name in SCOPED_FRESH_APPROVALS
                 or name in DEVICE_FRESH_APPROVAL_TOOLS or name in TERMINAL_FRESH_APPROVALS
                 or name in SESSION_GOAL_FRESH_APPROVALS or name in BROWSER_FRESH_APPROVALS
@@ -460,8 +463,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         definitions.extend(self.product_tools.definitions())
         specs.extend(self.product_tools.specs())
         for toolset in (ScopedTools(self), ToolDiscovery(self), DeviceModelTools(self),
-                        SessionGoalTools(self), self.continuation_tools,
-                        self.secure_credentials, self.telegram_conversations):
+                        SessionGoalTools(self), self.continuation_tools, self.secure_credentials,
+                        self.telegram_conversations, self.telegram_messages):
             definitions.extend(toolset.definitions())
             specs.extend(toolset.specs())
         self.native_tools = NativeAutomationTools(self.native_broker,
@@ -727,7 +730,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 continue
             if name in SESSION_GOAL_TOOL_NAMES and not session_goal_tools_allowed(self, run_id):
                 continue
-            if (name in TELEGRAM_CONVERSATION_TOOLS
+            if (name in (TELEGRAM_CONVERSATION_TOOLS | TELEGRAM_MESSAGE_TOOLS)
                     and not telegram_conversations_allowed(self, run_id)):
                 continue
             if name == "structured_output":
@@ -1290,10 +1293,10 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         }
 
     def _telegram_approval_destination(self, item):
-        if item.tool_name not in TELEGRAM_DELIVERY_TOOLS:
+        if item.tool_name not in _TELEGRAM_APPROVAL_TOOLS:
             return {}
-        destination = self.telegram_conversations.approval_destination(
-            item, authenticated_client.get())
+        tools = self.telegram_messages if item.tool_name == MESSAGE else self.telegram_conversations
+        destination = tools.approval_destination(item, authenticated_client.get())
         return {"telegram_destination": destination} if destination is not None else {}
 
     async def decide_approval(self, params: dict) -> dict:
@@ -1329,7 +1332,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if mode != "operation" and (context is None or (ref.temporary and mode == "always")):
             raise RpcError(-32602, "Este permiso requiere una conversación local durable.")
         reviewed = params.get("destination_digest")
-        telegram_delivery = item is not None and item.tool_name in TELEGRAM_DELIVERY_TOOLS
+        telegram_delivery = item is not None and item.tool_name in _TELEGRAM_APPROVAL_TOOLS
         if telegram_delivery and params["allow"]:
             destination = self._telegram_approval_destination(item).get("telegram_destination")
             if destination is None or reviewed != destination["digest"]:
@@ -1344,7 +1347,10 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 "allow": params["allow"], "remember": mode,
                 "grants_model_identity": False,
             })
-        accepted = self.authority.decide(item.approval_id, params["allow"]) if item else False
+        accepted = self.authority.decide(
+            item.approval_id, params["allow"],
+            review_digest=reviewed if telegram_delivery and params["allow"] else None,
+        ) if item else False
         if item is not None:
             try:
                 self.store.append_event(ref, item.run_id, "approval.decision_recorded", {

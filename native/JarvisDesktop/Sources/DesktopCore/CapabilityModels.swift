@@ -44,16 +44,19 @@ public struct TelegramApprovalDestination: Equatable, Sendable {
     public let botUsername: String?
     public let text: String
     public let timeoutSeconds: Int?
+    public let action: String?
+    public let messageID: Int?
+    public let attachmentName: String?
+    public let attachmentBytes: Int?
     let digest: String
 
-    fileprivate static let tools = ["conversations_send", "conversations_turn"]
+    fileprivate static let tools = ["conversations_send", "conversations_turn", "message"]
+    private static let messageActions = Set(["send", "send_attachment", "reply", "poll",
+                                             "edit", "delete", "react", "pin", "unpin"])
+    private static let existingMessageActions = Set(["reply", "edit", "delete", "react", "pin", "unpin"])
 
-    init(_ value: RPCValue, arguments: [String: Any], waitsForReply: Bool) throws {
-        guard let reference = arguments["conversation_ref"] as? String,
-              reference.hasPrefix("conv_"), reference.utf8.count == 37,
-              value["conversation_ref"].string == reference,
-              let text = arguments["text"] as? String, !text.isEmpty,
-              let chat = value["chat_id"].integer, chat != 0,
+    init(_ value: RPCValue, arguments: [String: Any], toolName: String) throws {
+        guard let chat = value["chat_id"].integer, chat != 0,
               let type = value["chat_type"].string, ["private", "group", "supergroup"].contains(type),
               let bot = value["bot_id"].integer, bot > 0,
               let revision = value["route_revision"].integer, revision > 0,
@@ -62,7 +65,26 @@ public struct TelegramApprovalDestination: Equatable, Sendable {
               value["bot_username"] == .null || value["bot_username"].string != nil else {
             throw RPCFailure.invalidResponse
         }
-        if waitsForReply {
+        if toolName == "message" {
+            let review = try Self.messageReview(value, arguments: arguments)
+            action = review.action
+            messageID = review.messageID
+            attachmentName = review.attachmentName
+            attachmentBytes = review.attachmentBytes
+            text = arguments["text"] as? String ?? ""
+        } else {
+            guard let reference = arguments["conversation_ref"] as? String,
+                  reference.hasPrefix("conv_"), reference.utf8.count == 37,
+                  value["conversation_ref"].string == reference,
+                  let argument = arguments["text"] as? String, !argument.isEmpty
+            else { throw RPCFailure.invalidResponse }
+            action = nil
+            messageID = nil
+            attachmentName = nil
+            attachmentBytes = nil
+            text = argument
+        }
+        if toolName == "conversations_turn" {
             guard let timeout = value["timeout_seconds"].integer, (1...60).contains(timeout),
                   let argument = arguments["timeout_seconds"] as? NSNumber,
                   CFGetTypeID(argument) == CFNumberGetTypeID(),
@@ -75,7 +97,39 @@ public struct TelegramApprovalDestination: Equatable, Sendable {
         }
         chatID = chat; chatType = type; threadID = value["message_thread_id"].integer
         botID = bot; botUsername = value["bot_username"].string
-        self.text = text; self.digest = digest
+        self.digest = digest
+    }
+
+    private static func messageReview(_ value: RPCValue, arguments: [String: Any]) throws
+        -> (action: String, messageID: Int?, attachmentName: String?, attachmentBytes: Int?) {
+        guard let reference = arguments["destination_ref"] as? String,
+              reference.hasPrefix("tgdest_"), ApprovalOperation.hex(String(reference.dropFirst(7)), count: 32),
+              value["destination_ref"].string == reference,
+              let action = arguments["action"] as? String, messageActions.contains(action),
+              value["action"].string == action else { throw RPCFailure.invalidResponse }
+        let messageID = value["message_id"].integer
+        if existingMessageActions.contains(action) {
+            guard let reference = arguments["message_ref"] as? String,
+                  reference.hasPrefix("tgmsg_"), ApprovalOperation.hex(String(reference.dropFirst(6)), count: 32),
+                  let messageID, (1..<2_147_483_648).contains(messageID) else { throw RPCFailure.invalidResponse }
+        } else {
+            guard arguments["message_ref"] == nil, value.object?["message_id"] == .null
+            else { throw RPCFailure.invalidResponse }
+        }
+        guard action == "send_attachment" else {
+            guard value.object?["attachment"] == .null else { throw RPCFailure.invalidResponse }
+            return (action, messageID, nil, nil)
+        }
+        let attachment = value["attachment"]
+        guard let id = arguments["attachment_id"] as? String, ApprovalOperation.hex(id, count: 32),
+              attachment["attachment_id"].string == id,
+              let hash = arguments["sha256"] as? String, MemoryDocument.isHash(hash),
+              attachment["sha256"].string == hash,
+              let name = attachment["name"].string, (1...512).contains(name.utf8.count),
+              let bytes = attachment["bytes"].integer, (1...5 * 1024 * 1024).contains(bytes),
+              let mime = attachment["mime"].string, (1...128).contains(mime.utf8.count)
+        else { throw RPCFailure.invalidResponse }
+        return (action, messageID, name, bytes)
     }
 }
 
@@ -116,7 +170,7 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
         expiresAt = Date(timeIntervalSince1970: expiry)
         telegramDestination = TelegramApprovalDestination.tools.contains(name)
             ? (try? TelegramApprovalDestination(value["telegram_destination"], arguments: decoded,
-                                                waitsForReply: name == "conversations_turn"))
+                                                toolName: name))
             : nil
         if value["requester_client_id"] == .null { requesterClientID = nil }
         else {
@@ -138,7 +192,7 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
         return parameters
     }
 
-    private static func hex(_ value: String, count: Int) -> Bool {
+    fileprivate static func hex(_ value: String, count: Int) -> Bool {
         value.utf8.count == count && value.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
     }
 }

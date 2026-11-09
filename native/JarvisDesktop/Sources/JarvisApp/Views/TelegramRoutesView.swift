@@ -15,8 +15,12 @@ struct TelegramRoutesView: View {
                     Text("\(route.chatType.label) · \(String(route.chatID))").font(.headline)
                     Text("Agente \(route.agentID) · versión \(route.revision) · \(route.enabled ? "habilitada" : "deshabilitada")").font(.caption)
                     if route.chatType != .privateChat { Text("Remitentes: " + route.policy.allowedSenderIDs.map(String.init).joined(separator: ", ")).font(.caption).textSelection(.enabled) }
-                    if let topic = route.policy.messageThreadID { Text("Sólo tema \(topic)").font(.caption) }
-                    Text(route.policy.allowAttachments ? "Admite adjuntos; inspección con aprobación separada" : "Sólo mensajes de texto").font(.caption).foregroundStyle(.secondary)
+                    if let topic = route.policy.messageThreadID { Text("Tema de entrada \(topic)").font(.caption) }
+                    if !route.policy.outboundThreadIDs.isEmpty {
+                        Text("Temas sólo de salida: " + route.policy.outboundThreadIDs.map(String.init).joined(separator: ", "))
+                            .font(.caption).textSelection(.enabled)
+                    }
+                    Text(route.policy.allowAttachments ? "Admite adjuntos con aprobación separada" : "Sólo mensajes de texto").font(.caption).foregroundStyle(.secondary)
                     if snapshot.restoredPairingRequiredChatIDs.contains(route.chatID) { Text("Prueba fresca requerida").font(.caption).foregroundStyle(.orange) }
                     HStack {
                         Button("Abrir conversación") { Task { await store.openScheduledSession(route.sessionID) } }.disabled(!store.canChangeSession)
@@ -43,17 +47,27 @@ private struct TelegramRouteEditor: View {
     @State private var kind = TelegramChatType.privateChat
     @State private var senders = ""
     @State private var topic = ""
+    @State private var outboundTopics = ""
     @State private var attachments = false
     @State private var enabled = true
     private var identity: Int? { kind == .privateChat ? TelegramValidation.chatID(chatID) : TelegramValidation.groupChatID(chatID) }
+    private var outboundThreadIDs: [Int]? {
+        if outboundTopics.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return [] }
+        let parts = outboundTopics.split(separator: ",", omittingEmptySubsequences: false)
+        guard parts.count <= 8 else { return nil }
+        let ids = parts.compactMap { TelegramValidation.chatID(String($0)) }
+        return ids.count == parts.count ? ids.sorted() : nil
+    }
+
     private var policy: TelegramRoutePolicy? {
         let parts = senders.split(separator: ",", omittingEmptySubsequences: false)
         let senderIDs = kind == .privateChat ? [] : parts.compactMap { TelegramValidation.chatID(String($0)) }
         guard kind == .privateChat || senderIDs.count == parts.count else { return nil }
         let trimmed = topic.trimmingCharacters(in: .whitespacesAndNewlines)
         let thread = trimmed.isEmpty ? nil : TelegramValidation.chatID(trimmed)
-        guard trimmed.isEmpty || thread != nil else { return nil }
-        return try? TelegramRoutePolicy(chatType: kind, allowedSenderIDs: senderIDs, messageThreadID: thread, allowAttachments: attachments)
+        guard trimmed.isEmpty || thread != nil, let outboundThreadIDs else { return nil }
+        return try? TelegramRoutePolicy(chatType: kind, allowedSenderIDs: senderIDs, messageThreadID: thread,
+                                        allowAttachments: attachments, outboundThreadIDs: outboundThreadIDs)
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
@@ -66,8 +80,23 @@ private struct TelegramRouteEditor: View {
                 TextField("IDs positivos de remitentes, separados por comas (máximo 32)", text: $senders).textFieldStyle(.roundedBorder)
                 Text("Sólo se aceptan estos remitentes humanos en el grupo exacto; se excluyen bots y publicaciones anónimas. Debes publicar una prueba de enlace antes de activarlo.").font(.caption).foregroundStyle(.secondary)
             }
-            if kind == .supergroup { TextField("ID positivo del tema (vacío: sólo mensajes sin tema)", text: $topic).textFieldStyle(.roundedBorder) }
-            Toggle("Admitir adjuntos con lectura sujeta a aprobación nativa", isOn: $attachments)
+            if kind == .supergroup {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Tema de entrada").font(.subheadline).accessibilityHidden(true)
+                    TextField("ID del tema de entrada", text: $topic, prompt: Text("Vacío para recibir sólo mensajes sin tema"))
+                        .textFieldStyle(.roundedBorder)
+                }
+                if !topic.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !outboundTopics.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Temas adicionales sólo de salida").font(.subheadline).accessibilityHidden(true)
+                        TextField("Temas adicionales sólo de salida", text: $outboundTopics, prompt: Text("IDs separados por comas"))
+                            .textFieldStyle(.roundedBorder)
+                        Text("Hasta ocho IDs distintos del tema de entrada. Cada envío requiere aprobación en Jarvis.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Toggle("Admitir adjuntos con aprobación nativa", isOn: $attachments)
             if route != nil { Toggle("Ruta habilitada", isOn: $enabled) }
             Text("El texto aceptado se enviará a Codex con ChatGPT. Los permisos de herramientas se revisan en Jarvis; un mensaje remoto nunca los autoriza.").font(.caption).foregroundStyle(.secondary)
             if let error = store.telegram.errorMessage { Text(error).foregroundStyle(.red) }
@@ -89,7 +118,11 @@ private struct TelegramRouteEditor: View {
             chatID = String(route.chatID); agentID = route.agentID; kind = route.chatType
             senders = route.policy.allowedSenderIDs.map(String.init).joined(separator: ", ")
             topic = route.policy.messageThreadID.map(String.init) ?? ""; attachments = route.policy.allowAttachments; enabled = route.enabled
+            outboundTopics = route.policy.outboundThreadIDs.map(String.init).joined(separator: ", ")
         }
-        .onChange(of: kind) { _, new in if new != .supergroup { topic = "" }; if new == .privateChat { senders = "" } }
+        .onChange(of: kind) { _, new in
+            if new != .supergroup { topic = ""; outboundTopics = "" }
+            if new == .privateChat { senders = "" }
+        }
     }
 }

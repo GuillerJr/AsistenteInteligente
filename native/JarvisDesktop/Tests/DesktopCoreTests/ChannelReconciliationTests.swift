@@ -60,13 +60,14 @@ final class ChannelReconciliationTests: XCTestCase {
     private var groupPolicy: [String: RPCValue] {
         ["chat_id": .number(-100424242), "chat_type": .string("supergroup"),
          "allowed_sender_ids": .array([.number(42)]), "message_thread_id": .number(9),
-         "allow_attachments": .bool(true)]
+         "allow_attachments": .bool(true), "outbound_thread_ids": .array([.number(12), .number(14)])]
     }
     func testTypedGroupReviewReceiptBindsPolicyAndKeepsLegacyPrivateRoute() throws {
         let review = try ChannelReconciliationReview(ChannelReconciliationFixture.review(groupPolicy))
         XCTAssertEqual(review.chatID, -100424242)
         XCTAssertEqual(review.policy.chatType, .supergroup)
         XCTAssertEqual(review.policy.allowedSenderIDs, [42]); XCTAssertEqual(review.policy.messageThreadID, 9)
+        XCTAssertEqual(review.policy.outboundThreadIDs, [12, 14])
         XCTAssertTrue(review.policy.allowAttachments)
         var changes = groupPolicy; changes["request_digest"] = .string(review.digest)
         let raw = try ChannelReconciliationFixture.receipt(changes: changes)
@@ -105,7 +106,8 @@ final class ChannelReconciliationTests: XCTestCase {
     }
     func testGroupClientAcceptsSignedIdentityOnlyWithTypedMatchingResponse() async throws {
         let response = try ChannelReconciliationFixture.review(groupPolicy)
-        let policy = try TelegramRoutePolicy(chatType: .supergroup, allowedSenderIDs: [42], messageThreadID: 9, allowAttachments: true)
+        let policy = try TelegramRoutePolicy(chatType: .supergroup, allowedSenderIDs: [42], messageThreadID: 9,
+                                            allowAttachments: true, outboundThreadIDs: [12, 14])
         var route: [String: RPCValue] = ["chat_id": .number(-100424242), "agent_id": .string("jarvis"),
             "session_id": .string(String(repeating: "a", count: 32)), "revision": .number(3), "enabled": .bool(false)]
         route.merge(policy.params) { _, new in new }

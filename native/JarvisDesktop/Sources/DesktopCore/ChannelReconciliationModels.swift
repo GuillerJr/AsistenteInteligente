@@ -9,13 +9,17 @@ enum ChannelReconciliationValidation {
     static func hash(_ value: RPCValue) throws -> String { try RestoredMemoryValidation.hash(value) }
     static let policyKeys: Set<String> = ["chat_type", "allowed_sender_ids", "message_thread_id", "allow_attachments"]
     static func keys(_ value: RPCValue, base: Set<String>) throws {
-        guard let row = value.object, Set(row.keys) == base || Set(row.keys) == base.union(policyKeys) else { throw RPCFailure.invalidResponse }
+        guard let row = value.object else { throw RPCFailure.invalidResponse }
+        let keys = Set(row.keys)
+        let extended = base.union(policyKeys)
+        guard keys == base || keys == extended || keys == extended.union(["outbound_thread_ids"]) else { throw RPCFailure.invalidResponse }
     }
     static func route(_ value: RPCValue) throws -> TelegramRouteSnapshot {
         var row: [String: RPCValue] = ["chat_id": value["chat_id"], "agent_id": .string("jarvis"),
             "session_id": .string(String(repeating: "a", count: 32)), "revision": .number(1), "enabled": .bool(false)]
         if value.object?["chat_type"] != nil {
             for key in policyKeys { row[key] = value[key] }
+            row["outbound_thread_ids"] = value.object?["outbound_thread_ids"]
         }
         return try TelegramRouteSnapshot(.object(row))
     }

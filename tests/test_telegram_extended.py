@@ -2,7 +2,6 @@
 
 import asyncio
 import json
-from dataclasses import asdict
 
 import pytest
 from test_telegram import BOT, CHAT, SESSION, TOKEN, final_event, update
@@ -35,7 +34,7 @@ TEXT = "🧪 @fixture_bot consulta"
 ENTITY = {"type": "mention", "offset": 3, "length": len("@fixture_bot")}
 
 
-async def group_channel(channel_factory, *, thread=9, attachments=False):
+async def group_channel(channel_factory, *, thread=9, attachments=False, outbound=()):
     channel, journal, received = await channel_factory()
     journal.set_route(
         GROUP,
@@ -45,12 +44,13 @@ async def group_channel(channel_factory, *, thread=9, attachments=False):
         allowed_sender_ids=[CHAT],
         message_thread_id=thread,
         allow_attachments=attachments,
+        outbound_thread_ids=outbound,
     )
     return channel, journal, received
 
 
 async def test_group_requires_reviewed_sender_address_and_exact_topic(channel_factory, bot):
-    channel, journal, received = await group_channel(channel_factory)
+    channel, journal, received = await group_channel(channel_factory, outbound=[8])
     cases = [
         update(
             1,
@@ -191,11 +191,40 @@ def test_route_extends_legacy_only_with_exact_group_policy_and_typed_members(tmp
         {"chat_id": CHAT},
     ):
         with pytest.raises(TelegramError):
-            _route({**asdict(current), **changed})
+            _route({**journal.document.read()["routes"][str(GROUP)], **changed})
     before = journal.document.path.read_bytes()
     with pytest.raises(TelegramError):
         journal.set_route(GROUP, "jarvis", SESSION, chat_type="group", allowed_sender_ids=[])
     assert journal.document.path.read_bytes() == before
+
+
+def test_outbound_topics_are_canonical_pinned_and_preserve_legacy_rows(tmp_path):
+    directory = tmp_path.resolve() / "telegram"
+    journal = TelegramJournal(directory)
+    policy = {"chat_type": "supergroup", "allowed_sender_ids": [CHAT], "message_thread_id": 9}
+    route = journal.set_route(GROUP, "jarvis", SESSION, **policy)
+    before = journal.document.path.read_bytes()
+    old_hash = journal.configuration_hash()
+    assert route.outbound_thread_ids == () and b"outbound_thread_ids" not in before
+    for topics in ([9], [12, 12], [13, 12], [True], [0], [1 << 31], list(range(11, 20)), None):
+        with pytest.raises(TelegramError, match="telegram_route_invalid"):
+            journal.set_route(GROUP, "jarvis", SESSION, expected_revision=1,
+                              outbound_thread_ids=topics, **policy)
+    with pytest.raises(TelegramError, match="telegram_route_invalid"):
+        journal.set_route(GROUP, "jarvis", SESSION, expected_revision=1, **{
+            **policy, "message_thread_id": None, "outbound_thread_ids": [12],
+        })
+    assert journal.document.path.read_bytes() == before and journal.configuration_hash() == old_hash
+    route = journal.set_route(GROUP, "jarvis", SESSION, expected_revision=1,
+                              outbound_thread_ids=[12, 13], **policy)
+    assert route.outbound_thread_ids == (12, 13)
+    assert journal.configuration_hash() != old_hash
+    reopened = TelegramJournal(directory)
+    assert reopened.routes() == (route,)
+    cleared = reopened.set_route(GROUP, "jarvis", SESSION, expected_revision=2,
+                                 outbound_thread_ids=[], **policy)
+    assert cleared.outbound_thread_ids == () and cleared.revision == 3
+    assert "outbound_thread_ids" not in reopened.document.read()["routes"][str(GROUP)]
 
 
 async def test_attachment_route_is_opt_in_and_journal_keeps_only_count(channel_factory, bot):

@@ -79,6 +79,35 @@ private actor TelegramGroupWire {
         var wrong = TelegramGroupFixture.snapshot().object!; wrong["restored_pairing_required_chat_ids"] = .array([.number(-999)])
         XCTAssertThrowsError(try TelegramSnapshot(.object(wrong)))
     }
+    func testOutboundTopicsRoundTripInExactRouteAndGroupReviews() async throws {
+        let topics: RPCValue = .array([.number(11), .number(12)])
+        var rawRoute = TelegramGroupFixture.route; rawRoute["outbound_thread_ids"] = topics
+        let route = try TelegramRouteSnapshot(.object(rawRoute))
+        XCTAssertEqual(route.policy.outboundThreadIDs, [11, 12])
+        XCTAssertEqual(route.reviewValue, .object(rawRoute))
+        var rawReview = TelegramGroupFixture.review; rawReview["outbound_thread_ids"] = topics
+        let wire = TelegramGroupWire([.object(rawReview)])
+        let client = TelegramGroupPairingClient(request: { try await wire.request($0, $1) })
+        let review = try await client.review(route: route)
+        XCTAssertEqual(review.reviewValue, .object(rawReview))
+        for malformed: RPCValue in [.null, .array([]), .array([.number(8)]), .array([.bool(true)]),
+                                    .array([.number(12), .number(11)]), .array([.number(11), .number(11)])] {
+            rawRoute["outbound_thread_ids"] = malformed
+            XCTAssertThrowsError(try TelegramRouteSnapshot(.object(rawRoute)))
+        }
+    }
+    func testRemovingOutboundTopicsSendsExplicitEmptyArrayButPreservesLegacyResponseShape() async throws {
+        var rawRoute = TelegramGroupFixture.route; rawRoute["outbound_thread_ids"] = .array([.number(11)])
+        let route = try TelegramRouteSnapshot(.object(rawRoute))
+        let legacy = try TelegramRouteSnapshot(.object(TelegramGroupFixture.route))
+        var updated = TelegramGroupFixture.route; updated["revision"] = .number(5)
+        let wire = TelegramGroupWire([TelegramGroupFixture.snapshot(route: updated)])
+        let client = TelegramClient(request: { try await wire.request($0, $1) })
+        let result = try await client.updateRoute(route, policy: legacy.policy, enabled: true)
+        XCTAssertEqual(result.routes[0].reviewValue, .object(updated))
+        let calls = await wire.recorded()
+        XCTAssertEqual(calls.first?.1["outbound_thread_ids"], .array([]))
+    }
     func testEventContextIsAtomicBoundedAndSignedWithSpecificCancellation() throws {
         let event = try TelegramEventSnapshot(.object(TelegramGroupFixture.event))
         XCTAssertTrue(event.canCancel); XCTAssertEqual(event.senderID, 73); XCTAssertEqual(event.messageThreadID, 8); XCTAssertEqual(event.attachmentCount, 1)

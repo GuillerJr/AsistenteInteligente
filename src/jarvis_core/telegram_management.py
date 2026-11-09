@@ -25,6 +25,7 @@ from jarvis_core.protocol import RpcError, authenticated_client
 from jarvis_core.state import SessionRef, StateError
 from jarvis_core.telegram import (
     _UUID,
+    TELEGRAM_ROUTE_POLICY_KEYS,
     IncomingMessage,
     TelegramChannel,
     TelegramClient,
@@ -294,8 +295,7 @@ class TelegramManagementAPI(TelegramGroupManagementAPI, TelegramGroupDiscoveryAP
         return self._telegram_snapshot()
 
     async def telegram_create_route(self, value):
-        policy = {"chat_type", "allowed_sender_ids", "message_thread_id", "allow_attachments"}
-        params(value, {"chat_id", "agent_id"} | policy, {"chat_id", "agent_id"})
+        params(value, {"chat_id", "agent_id"} | TELEGRAM_ROUTE_POLICY_KEYS, {"chat_id", "agent_id"})
         self._management_idle()
         self._telegram_require_stopped()
         chat_id = value["chat_id"]
@@ -304,6 +304,8 @@ class TelegramManagementAPI(TelegramGroupManagementAPI, TelegramGroupDiscoveryAP
                         "allowed_sender_ids": value.get("allowed_sender_ids", []),
                         "message_thread_id": value.get("message_thread_id"),
                         "allow_attachments": value.get("allow_attachments", False)}
+        if "outbound_thread_ids" in value and value["outbound_thread_ids"] not in ([], ()):
+            route_policy["outbound_thread_ids"] = value["outbound_thread_ids"]
         # Validate the complete policy before creating even an empty session.
         _route({"chat_id": chat_id, "agent_id": value["agent_id"], "session_id": "a" * 32,
                 "revision": 1, "enabled": True, **route_policy})
@@ -324,12 +326,12 @@ class TelegramManagementAPI(TelegramGroupManagementAPI, TelegramGroupDiscoveryAP
         return self._telegram_snapshot()
 
     async def telegram_update_route(self, value):
-        policy = {"chat_type", "allowed_sender_ids", "message_thread_id",
-                  "allow_attachments", "enabled"}
+        policy = TELEGRAM_ROUTE_POLICY_KEYS | {"enabled"}
         params(value, {"chat_id", "expected_revision"} | policy,
                {"chat_id", "expected_revision"})
         self._management_idle()
         self._telegram_require_stopped()
+        _chat_id(value["chat_id"])
         current = next((row for row in self._telegram_journal.routes()
                         if row.chat_id == value["chat_id"]), None)
         if current is None:

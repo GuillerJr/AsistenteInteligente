@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -53,8 +54,10 @@ class TelegramPeer:
 
 @pytest.fixture
 async def telegram_service():
-    temporary_root = "/private/tmp" if sys.platform == "darwin" else tempfile.gettempdir()
-    root = Path(tempfile.mkdtemp(prefix="jarvis-telegram-service-", dir=temporary_root)).resolve()
+    supervised = os.environ.get("JARVIS_TEST_GUARD_PROFILE") == "local"
+    temporary_root = (tempfile.gettempdir() if supervised or sys.platform != "darwin"
+                      else "/private/tmp")
+    root = Path(tempfile.mkdtemp(prefix="jr-tg-", dir=temporary_root)).resolve()
     bot = FakeBot()
     await bot.start()
     peer = TelegramPeer()
@@ -157,6 +160,43 @@ async def test_route_creates_new_durable_agent_session_without_copying_other_his
     assert service.telegram_uses_agent(agent["agent_id"])
     assert service.telegram_uses_session(ref)
     assert not service.telegram_uses_session(SessionRef(ref.session_id, True))
+
+
+async def test_outbound_topics_pin_route_configuration(telegram_service):
+    _, client, peer, bot, _ = telegram_service
+    group = -100777777
+    arguments = {"chat_id": group, "agent_id": "jarvis", "chat_type": "supergroup",
+                 "allowed_sender_ids": [CHAT], "message_thread_id": 9}
+    await client.call("telegram.connect", {"token": TOKEN})
+    with pytest.raises(RpcError, match="telegram_route_invalid"):
+        await client.call("telegram.routes.create", {**arguments, "outbound_thread_ids": [9]})
+    assert (await client.call("telegram.status"))["routes"] == []
+    initial = await client.call("telegram.routes.create", arguments)
+    legacy = initial["routes"][0]
+    assert "outbound_thread_ids" not in legacy
+    change = {"chat_id": group, "expected_revision": legacy["revision"]}
+    amended = await client.call("telegram.routes.update", {
+        **change, "outbound_thread_ids": [12, 13],
+    })
+    revised = amended["routes"][0]
+    assert revised["outbound_thread_ids"] == [12, 13]
+    assert revised["session_id"] == legacy["session_id"]
+    assert amended["configuration_hash"] != initial["configuration_hash"]
+    review = await client.call("telegram.group.pairing.review", {"chat_id": group})
+    assert review["outbound_thread_ids"] == [12, 13] and review["message_thread_id"] == 9
+    with pytest.raises(RpcError, match="telegram_route_revision_conflict"):
+        await client.call("telegram.routes.update", {**change, "outbound_thread_ids": []})
+    with pytest.raises(RpcError, match="telegram_configuration_changed"):
+        await client.call("telegram.start", {"configuration_hash": initial["configuration_hash"]})
+    retained = await client.call("telegram.routes.update", {
+        **change, "expected_revision": revised["revision"], "allow_attachments": True,
+    })
+    assert retained["routes"][0]["outbound_thread_ids"] == [12, 13]
+    cleared = await client.call("telegram.routes.update", {
+        **change, "expected_revision": retained["routes"][0]["revision"], "outbound_thread_ids": [],
+    })
+    assert "outbound_thread_ids" not in cleared["routes"][0]
+    assert not peer.calls and not bot.sent()
 
 
 async def test_owner_review_hash_binds_complete_routes_and_current_workspace(telegram_service):

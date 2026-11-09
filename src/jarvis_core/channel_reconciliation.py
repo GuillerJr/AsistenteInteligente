@@ -20,7 +20,7 @@ from jarvis_core.maintenance_journal import wire
 from jarvis_core.protocol import RpcError
 from jarvis_core.recovery import canonical
 from jarvis_core.state import SessionRef
-from jarvis_core.telegram import TelegramError, _chat_id, _route
+from jarvis_core.telegram import TELEGRAM_ROUTE_POLICY_KEYS, TelegramError, _chat_id, _route
 from jarvis_core.tools import (
     HostApprovalRequest,
     HostPurpose,
@@ -29,7 +29,6 @@ from jarvis_core.tools import (
 )
 
 _PURPOSE = "telegram.restore.reconcile"
-_ROUTE_POLICY = {"chat_type", "allowed_sender_ids", "message_thread_id", "allow_attachments"}
 _NO_EFFECTS = {
     "network_started": False,
     "provider_started": False,
@@ -119,7 +118,7 @@ class ChannelReconciliation:
             "admission_sha256": admission.admission_sha256,
             **_NO_EFFECTS,
             "external_bot_verified": False,
-            **{key: row[key] for key in _ROUTE_POLICY if key in row},
+            **{key: row[key] for key in TELEGRAM_ROUTE_POLICY_KEYS if key in row},
         }, internal_hash
 
     async def channel_restore_review(self, params):
@@ -203,7 +202,7 @@ class ChannelReconciliation:
             "configuration_hash_after": after_hash,
             "error_code": error, "cleanup_pending": cleanup_pending, **_NO_EFFECTS,
             "permits_replay": False,
-            **{key: metadata[key] for key in _ROUTE_POLICY if key in metadata},
+            **{key: metadata[key] for key in TELEGRAM_ROUTE_POLICY_KEYS if key in metadata},
         }
 
     async def _channel_effect(self, operation, review):

@@ -130,7 +130,7 @@ final class TelegramStore {
     func start(workspacePath: String?) async {
         guard let client, let snapshot, snapshot.connected, !snapshot.running, !pairingActive else { return }
         await change(title: "Activar el canal de Telegram", action: "Activar estas rutas",
-                     detail: "Jarvis consultará Telegram y responderá sólo a las rutas de esta lista. En grupos se aceptarán únicamente los remitentes y el tema revisados. El texto se enviará a Codex con ChatGPT. Los adjuntos sólo se podrán inspeccionar tras tu aprobación nativa y cuando la ruta los admita. Ningún mensaje de Telegram aprueba herramientas: las decisiones reales siguen en Jarvis. Revisa bot, destinos, remitentes, agentes, conversaciones y carpeta exactos.\n\nCarpeta actual: " + (workspacePath ?? "Espacio privado de Jarvis") + "\n\n" + ManagementValidation.json(snapshot.reviewValue)) {
+                     detail: "Jarvis consultará Telegram y responderá sólo a las rutas de esta lista. En grupos se aceptarán únicamente los remitentes y el tema de entrada revisados. Los temas adicionales permiten sólo envíos aprobados en Jarvis. El texto se enviará a Codex con ChatGPT. Los adjuntos sólo se podrán inspeccionar tras tu aprobación nativa y cuando la ruta los admita. Las decisiones sobre herramientas se toman en Jarvis. Revisa bot, destinos, remitentes, agentes, conversaciones y carpeta exactos.\n\nCarpeta actual: " + (workspacePath ?? "Espacio privado de Jarvis") + "\n\n" + ManagementValidation.json(snapshot.reviewValue)) {
             try await client.start(configurationHash: snapshot.configurationHash)
         }
     }
@@ -311,7 +311,7 @@ extension TelegramStore {
         var review = policy.params; review["chat_id"] = .number(Double(chatID)); review["agent_id"] = .string(agentID)
         review["workspace_id"] = .string(snapshot.workspaceID)
         return await change(title: "Crear ruta de Telegram", action: "Crear esta ruta", detail:
-            "Se creará una conversación nueva. El grupo requiere además una prueba fresca desde un remitente autorizado antes de activarse. Los adjuntos requieren una aprobación separada para leerlos; esta opción sólo admite su recepción.\n\n" + ManagementValidation.json(.object(review))) {
+            "Se creará una conversación nueva. El grupo requiere además una prueba fresca desde un remitente autorizado antes de activarse. Cada envío a un tema adicional y cada operación con adjuntos requiere su propia aprobación.\n\n" + ManagementValidation.json(.object(review))) {
                 try await client.createRoute(chatID: chatID, agentID: agentID, policy: policy)
             }
     }
@@ -319,7 +319,7 @@ extension TelegramStore {
         guard let client, let snapshot, !snapshot.running, !pairingActive, snapshot.routes.contains(route) else { return false }
         var review = policy.params; review["enabled"] = .bool(enabled)
         return await change(title: "Cambiar ruta de Telegram", action: "Guardar esta política", detail:
-            "Conserva agente y conversación. Cambia sólo esta revisión y revoca su prueba anterior; los grupos deberán verificarse otra vez. Los archivos requieren su propia aprobación de lectura.\n\nActual:\n" + ManagementValidation.json(route.reviewValue) + "\n\nNueva:\n" + ManagementValidation.json(.object(review))) {
+            "Conserva agente y conversación. Guarda una nueva revisión y revoca la prueba anterior. Los grupos deberán verificarse otra vez en su tema de entrada. Cada envío a un tema adicional y cada operación con adjuntos requiere su propia aprobación.\n\nActual\n" + ManagementValidation.json(route.reviewValue) + "\n\nNueva\n" + ManagementValidation.json(.object(review))) {
                 try await client.updateRoute(route, policy: policy, enabled: enabled)
             }
     }

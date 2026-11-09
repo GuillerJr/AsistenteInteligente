@@ -44,7 +44,7 @@ hardware, cuentas o TCC. Los lotes enlazan fuentes y huellas estáticas en
 | `ls` | OC-37A | Disponible | `workspace_list` pagina un directorio; `workspace_glob` busca nombres en el árbol admitido. |
 | `memory_get` | OC-23A/C, OC-37H | Disponible | `memory_get` resuelve citas exactas de `memory_recall` en el ámbito activo. Verifica el fragmento local; la lectura por ruta y el corpus wiki quedan fuera de este contrato. |
 | `memory_search` | OC-23A/B/C/D | Disponible | `memory_recall` con modos léxico, semántico local e híbrido, sujeto a política de memoria. |
-| `message` | OC-26A, OC-36G | Parcial | Respuesta de Telegram al mensaje admitido y `telegram_send_attachment` bajo aprobación; `agent_message_send` es local. Otros canales/destinos requieren elección. |
+| `message` | OC-26A, OC-36G, OC-38M, OC-38N | Parcial | `message_targets` y `message_history` devuelven referencias acotadas de Telegram. `message` envía texto, respuestas, encuestas anónimas y adjuntos, y opera sobre mensajes conocidos en rutas admitidas. Admite temas adicionales de salida revisados por el dueño. Las acciones nuevas tienen cobertura sintética y quedan pendientes de recorrido real. Otros canales requieren elección. |
 | `mobile_ui` | OC-34A, OC-37F | Aplazada | A-74. Cliente móvil aplazado; las superficies del Mac tienen su propio recorrido. |
 | `music_generate` | OC-36I | Decisión | A-57. La reproducción de audio local cubre adjuntos, generación pendiente de proveedor. |
 | `nodes` | OC-32A/B, OC-37E | Parcial | `nodes_status`, `node_describe` y `node_notify`. El aviso necesita aprobación en el chat y en el nodo. Cámara, pantalla, ubicación y archivos conservan los controles del dueño. |
