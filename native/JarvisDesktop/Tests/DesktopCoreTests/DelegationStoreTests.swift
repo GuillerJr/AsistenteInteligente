@@ -56,10 +56,14 @@ private actor DelegationWire {
         calls.append((method, params))
         switch method {
         case "delegations.list":
+            guard params["session_id"] == .string(DelegationFixture.scope.sessionID) else {
+                return .object(["goals": .array([]), "has_more": .bool(false), "next_offset": .number(0)])
+            }
             let changes: [String: RPCValue] = background ? ["background": .bool(true)] : [:]
             return .object(["goals": .array([DelegationFixture.snapshot(id: id, changes: changes)]), "has_more": .bool(false), "next_offset": .number(1)])
         case "delegations.get":
-            let prior = DelegationFixture.snapshot(id: id)
+            let changes: [String: RPCValue] = background ? ["background": .bool(true)] : [:]
+            let prior = DelegationFixture.snapshot(id: id, changes: changes)
             if let gate { self.gate = nil; await gate.hold() }
             return .object(["goal": prior])
         case "delegations.start":
@@ -103,8 +107,9 @@ final class DelegationStoreTests: XCTestCase {
         XCTAssertTrue(background.background); XCTAssertFalse(background.follows(goal))
     }
 
-    @MainActor func testBackgroundGoalKeepsApprovalsWithoutBlockingConversationInput() async throws {
+    @MainActor func testBackgroundGoalAllowsChatSwitchAndRestoresItsOwnApprovalsOnReturn() async throws {
         let wire = DelegationWire(), store = DelegationStore()
+        let other = SessionScope(sessionID: String(repeating: "f", count: 32), temporary: false)
         store.configure(DelegationClient(request: { try await wire.request($0, $1) }))
         store.setScope(DelegationFixture.scope)
         await wire.setBackground()
@@ -114,6 +119,22 @@ final class DelegationStoreTests: XCTestCase {
         XCTAssertFalse(goal.settled)
         XCTAssertTrue(store.blocksInteraction)
         XCTAssertFalse(store.blocksConversationInput)
+        XCTAssertEqual(store.approvals.first?.runID, DelegationFixture.childRun)
+
+        let gate = DelegationReadGate(); await wire.setGate(gate)
+        let reading = Task { await store.refresh() }; await gate.waitUntilHeld()
+        store.setScope(other)
+        await store.reloadCatalogue()
+        await gate.release(); await reading.value
+        XCTAssertEqual(store.scope, other)
+        XCTAssertNil(store.goal)
+        XCTAssertTrue(store.approvals.isEmpty)
+
+        store.setScope(DelegationFixture.scope)
+        await store.reloadCatalogue()
+        XCTAssertEqual(store.goal?.id, goal.id)
+        XCTAssertEqual(store.goal?.background, true)
+        await store.refresh()
         XCTAssertEqual(store.approvals.first?.runID, DelegationFixture.childRun)
         await store.close()
     }
@@ -137,6 +158,8 @@ final class DelegationStoreTests: XCTestCase {
         let wire = DelegationWire(), store = DelegationStore()
         store.configure(DelegationClient(request: { try await wire.request($0, $1) }))
         store.setScope(DelegationFixture.scope); await store.refresh()
+        store.setScope(SessionScope(sessionID: String(repeating: "f", count: 32), temporary: false))
+        XCTAssertEqual(store.scope, DelegationFixture.scope)
         let operation = try XCTUnwrap(store.approvals.first)
         let gate = DelegationReadGate(); await wire.setGate(gate)
         let reading = Task { await store.refresh() }; await gate.waitUntilHeld()

@@ -29,7 +29,7 @@ import Observation
         isChanging = false; isRefreshing = false; responseUnconfirmed = false; errorMessage = nil; steeringNotice = nil
     }
     public func setScope(_ scope: SessionScope?) {
-        guard !blocksInteraction, self.scope != scope else { return }
+        guard !blocksConversationInput, self.scope != scope else { return }
         version += 1; polling?.cancel(); self.scope = scope; isRefreshing = false
         goal = nil; goals = []; hasMoreGoals = false; approvals = []; errorMessage = nil; steeringNotice = nil; pendingRequestID = nil
     }

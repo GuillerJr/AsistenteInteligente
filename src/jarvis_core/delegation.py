@@ -165,8 +165,8 @@ class DelegationTools:
             "Delega hasta cuatro tareas a perfiles locales con un objetivo y presupuesto "
             "explícitos. Requiere aprobación exacta. Los hijos usan sesiones nuevas, "
             "sin historial ni permisos heredados; cada efecto necesita su propia aprobación. "
-            "Espera sus recibos por defecto. Con background=true, un dueño firmado en un chat "
-            "privado puede recuperar el objetivo más tarde con agents_wait. "
+            "Espera sus recibos por defecto. En un chat privado sin presupuesto configurado, "
+            "background=true permite al dueño recuperar el objetivo más tarde con agents_wait. "
             "Los resultados son reportes del modelo.",
             {"type": "object", "properties": {
                 "objective": {"type": "string", "maxLength": 512},
@@ -214,6 +214,9 @@ class DelegationTools:
         spec = service._validate_goal_spec({key: arguments[key] for key in _SPEC})
         parent_run_id = parents[0]
         if arguments.get("background", False):
+            if parent_run_id in service.product.reservations:
+                return ToolResult("agents_delegate", False, False,
+                                  error="delegation_background_budget_unavailable")
             if not service._delegation_wait_allowed(parent_run_id):
                 return ToolResult("agents_delegate", False, False,
                                   error="delegation_background_unavailable")

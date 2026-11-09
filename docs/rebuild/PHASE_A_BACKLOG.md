@@ -159,7 +159,9 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   runtime de OpenClaw quedan fuera de la evidencia.
   [Registro REA](REA_COVERAGE.json)
 - **Implementación y aceptación**. `agents_delegate` admite `background: true`
-  bajo aprobación exacta y con un objetivo de segundo plano por chat.
+  bajo aprobación exacta y con un objetivo de segundo plano por chat sin
+  presupuesto configurado. Los chats con presupuesto conservan la delegación
+  normal y la consulta de objetivos desde turnos posteriores.
   `agents_wait` consulta o espera el par exacto `parent_run_id` y `goal_id`
   hasta 25 segundos. El resultado se conserva en el registro de la delegación.
   El plazo, la cancelación y una consulta rechazada conservan la ejecución

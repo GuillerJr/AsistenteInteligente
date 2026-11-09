@@ -189,3 +189,33 @@ async def test_wait_deadline_and_cancellation_do_not_cancel_target(product_conne
     assert goal["children"][0]["run_id"] == held["children"][0]["run_id"]
     assert goal["children"][0]["answer"] == _CHILD_ANSWER
     assert [call["message"] for call in peer.calls].count("hold") == 1
+
+
+async def test_budgeted_chat_cannot_launch_a_second_active_reservation(product_connection):
+    _, client, peer, *_ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    await coordinate(client, ref, "budget.configure", {"token_limit": 10, "expected_revision": 0})
+    original = peer.chat
+    offered = {}
+
+    async def inspect(message, **options):
+        offered.update({row["name"]: row["inputSchema"] for row in options["tool_specs"]})
+        options["on_event"]("usage.final", {"run_total_tokens": 1})
+        return await original(message, **options)
+
+    peer.chat = inspect
+    message = "Intentar segundo plano en chat con presupuesto"
+    peer.scoped_calls[message] = [("agents_delegate", {
+        **spec("hold", timeout=30), "background": True,
+    })]
+    run = (await client.call("runs.start", {**ref, "message": message}))["run_id"]
+    approval = await pending_approval(client, ref, run)
+    assert "agents_wait" in offered
+    assert "background" not in offered["agents_delegate"]["properties"]
+    assert (await decide(client, ref, approval))["accepted"]
+    settled = await settle(client, ref, run)
+    assert settled["status"] == "completed"
+    assert settled["action_receipts"][0]["error"] == "delegation_background_budget_unavailable"
+    assert [call["message"] for call in peer.calls] == [message]
+    assert (await client.call("delegations.list", ref))["goals"] == []

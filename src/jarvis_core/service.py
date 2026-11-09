@@ -666,6 +666,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         specs = []
         current_mcp = {spec.name for spec in self.mcp.specs()}
         collector = self.delegation_tools.structured
+        wait_allowed = self._delegation_wait_allowed(run_id)
         for spec in self.catalog.specs():
             name = spec["name"]
             if ((offered is not None and name not in offered)
@@ -677,8 +678,11 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 continue
             if name in SCOPED_TOOL_NAMES and not scoped_tools_allowed(self, run_id):
                 continue
-            if name == "agents_wait" and not self._delegation_wait_allowed(run_id):
+            if name == "agents_wait" and not wait_allowed:
                 continue
+            if name == "agents_delegate" and (
+                    not wait_allowed or run_id in self.product.reservations):
+                spec["inputSchema"]["properties"].pop("background")
             if name in DEVICE_MODEL_TOOL_NAMES and not device_model_tools_allowed(self, run_id):
                 continue
             if name in TERMINAL_MODEL_TOOLS and not terminal_model_tools_allowed(self, run_id):
