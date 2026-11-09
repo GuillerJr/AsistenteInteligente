@@ -151,6 +151,13 @@ La actualización iniciada por el modelo, la actualización remota firmada y
 la retirada de copias de rollback siguen abiertas.
 [Flujo de recuperación](PHASE_A_RECOVERY_COMPLETION.md)
 
+La CI de `3914cb9502fa97f9e2fb6782bc89cfa01a2d0467` aprobó Ubuntu, macOS,
+Swift y el bundle autocontenido. Las pruebas sintéticas verificaron el
+reinicio del mismo destino TLS, el rechazo de revisiones viejas, la limpieza
+de custodia y la actualización local firmada con recibo durable. La
+comprobación física del gateway y los nodos en dos Macs sigue abierta.
+[Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42688491882)
+
 ## Validación remota
 
 La [primera ejecución, sobre `8b67b98`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42443902268),

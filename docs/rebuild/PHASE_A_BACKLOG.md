@@ -49,7 +49,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | 5 | `computer` | Cerrado el recorrido de grabación y reproducción de acciones AX verificadas en una ventana de macOS. Queda abierta la comprobación física con una app externa. |
 | 6 | `conversations_turn` | Cerrado el recorrido de enviar una consulta de texto a una ruta Telegram admitida y devolver una respuesta directa al turno que la solicitó. Queda abierta la comprobación con un bot real. |
 | 7 | `dashboard` | Crear, ordenar y enfocar pestañas, y mover o redimensionar widgets individuales. Jarvis ya publica paneles declarativos. |
-| 8 | `gateway` | Ampliar la consulta de configuración y esquema, y ofrecer operaciones revisadas de reinicio, actualización y limpieza. El dueño ya tiene controles locales. |
+| 8 | `gateway` | Cerrado el recorrido local de consultas públicas, reinicio y limpieza del listener TLS y actualización de un paquete local con revisión del dueño. La equivalencia amplia sigue parcial. |
 | 9 | `github_publish` | Publicar cambios locales en una rama, continuar una PR existente, actualizar su base, editarla, pedir revisión, adjuntar evidencia, marcarla lista, cerrarla o fusionarla. Jarvis ya verificó la apertura de una PR real desde referencias exactas. |
 | 10 | `message` | Ampliar destinos y acciones de mensajería. Telegram ya cubre texto y adjuntos en rutas admitidas. Cada otro canal requiere una elección y un adaptador. |
 | 11 | `nodes` | Exponer al agente, con aprobación, cámara, pantalla, ubicación y transferencia de archivos de un nodo. El dueño ya dispone de esos controles. |
@@ -295,13 +295,37 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   en dos anchos de inspector. A-61 sigue parcial para la equivalencia
   productiva amplia de dashboards y widgets de plugins.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42680161456)
-- **Activo**. `gateway`, punto 8. OpenClaw `1e3ff30`, selecciones
-  estáticas REA OC-38I y OC-38J. Añadir consulta pública por ruta y
-  consulta de esquema. Revisar el reinicio del listener local, la
-  actualización desde un artefacto preparado por el dueño y la limpieza
-  de recursos de mantenimiento bajo custodia comprobada. Aceptación:
-  comprobar el destino, la vigencia y la aprobación antes de cada efecto,
-  conservar los recibos y excluir credenciales y datos privados.
+- **Cerrado para el alcance local**. `gateway`, punto 8. OpenClaw `1e3ff30`,
+  selecciones REA OC-38I y OC-38J de siete fuentes. `gateway_config`
+  conserva la consulta por sección y añade valores públicos y esquema
+  por ruta. `gateway` y los controles del dueño reinician el listener TLS
+  o cierran recursos de red retenidos con revisión exacta. Recuperación
+  revisa y aplica un paquete local seleccionado por el dueño con el perfil
+  inactivo, respaldo verificado y aprobación. La equivalencia amplia del
+  gateway sigue parcial, incluida la actualización iniciada por el modelo
+  y la retirada de copias de rollback.
+  [Alcance y evidencia REA](PHASE_A_REMOTE_NODES.md#consultas-y-mantenimiento-del-gateway)
+- **Validación de `gateway`**. CI de `3914cb9502fa97f9e2fb6782bc89cfa01a2d0467`
+  aprobada. Python registró 4.490 aprobados y 48 omitidos en Ubuntu y
+  4.537 aprobados y uno omitido en macOS. Swift registró 776 casos, una
+  omisión y cero fallos. Pasaron el bundle autocontenido y la instalación
+  aislada de wheel y sdist. Los casos sintéticos cubren TLS local, IPC
+  firmado, denegación, revocación, custodia, bloqueo por mantenimiento
+  y selección de una versión con recibo durable.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42688491882)
+- **Ajustes de CI**. `8324087` reveló que la prueba de inventario del
+  coordinador necesitaba incluir los nuevos RPC de actualización.
+  `acca288` añadió esa cobertura y comprobó que ambos RPC se detienen
+  ante un corte activo. La suite de `acca288` reveló una carrera en una
+  prueba Swift de delegación que leía el estado antes del refresco.
+  `3914cb9` esperó el estado exacto con plazo mientras el fixture retenía
+  la limpieza. Ambas correcciones pasaron en la CI final.
+  [Primer intento](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42684971657) ·
+  [Diagnóstico Swift](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42686196353/job/129393751973)
+- **Punto de reanudación**. `github_publish`, punto 9. Contrastar con REA
+  la publicación de cambios locales y la continuidad de una PR existente.
+  Partir de la apertura ya verificada y delimitar las acciones por
+  repositorio, rama, revisión y aprobación exactos.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
