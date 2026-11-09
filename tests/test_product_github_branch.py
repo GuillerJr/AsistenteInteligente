@@ -41,12 +41,13 @@ class LocalReadPeer:
         pin.assert_current()
         if args == ("rev-parse", "--is-inside-work-tree"):
             return GitOutput(0, b"true\n", b"")
+        if args[:2] == ("--no-replace-objects", "check-ignore"):
+            assert args[2:5] == ("--quiet", "--no-index", "--") and args[5].startswith("./")
+            return GitOutput(0 if args[5][2:] in self.ignored else 1, b"", b"")
         assert args[:2] == ("--no-replace-objects", "--literal-pathspecs")
         command = args[2]
         if command == "config":
             return GitOutput(0 if self.promisor else 1, b"", b"")
-        if command == "check-ignore":
-            return GitOutput(0 if args[-1] in self.ignored else 1, b"", b"")
         if command == "rev-parse":
             return GitOutput(0, (self.head + "\n").encode(), b"")
         paths = args[args.index("--") + 1:]
@@ -275,6 +276,10 @@ async def test_real_git_branch_manifest_preserves_index_and_head(real_git, tmp_p
         assert manifest["head_sha"] == head == git("rev-parse", "HEAD")
         assert manifest["files"] == [{"path": "nota.txt", "bytes": len(file.read_bytes()),
                                       "sha256": hashlib.sha256(file.read_bytes()).hexdigest()}]
+        (root / ".gitignore").write_text("blocked.txt\n")
+        (root / "blocked.txt").write_text("No se publica\n")
+        with pytest.raises(ProjectError, match="github_branch_ignored_or_unreadable_file"):
+            await publication_file_manifest(projects, row["project_id"], ["blocked.txt"])
         assert (root / ".git" / "index").read_bytes() == index
         assert git("diff", "--cached", "--name-only") == ""
     finally:

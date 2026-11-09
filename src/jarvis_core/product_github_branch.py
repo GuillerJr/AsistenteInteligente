@@ -138,8 +138,10 @@ async def _capture_changes(projects, project_id, paths, *, expected_head=None,
     manifest, additions, deletions = [], [], []
     remaining = MAX_BRANCH_BYTES
     for path in paths:
+        # check-ignore rejects pathspec magic, including --literal-pathspecs.
+        # The relative prefix keeps a filename beginning with ':' literal.
         ignored = await projects.runner.run(pin, (
-            *_GIT_OPTIONS, "check-ignore", "--quiet", "--no-index", "--", path,
+            "--no-replace-objects", "check-ignore", "--quiet", "--no-index", "--", "./" + path,
         ), **options)
         if ignored.returncode != 1:
             raise ProjectError("github_branch_ignored_or_unreadable_file")
