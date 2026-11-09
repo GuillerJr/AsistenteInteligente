@@ -402,8 +402,15 @@ public final class BrowserAutomationExecutor {
             let dialogs = tab.page?.dialogCount
             do {
                 let result = try await performAction(payload, tab: tab, origin: origin, keepSnapshot: true)
-                completed.append(.object(["index": .number(Double(index)), "action": action["action"]!,
-                    "ref": action["ref"]!, "action_dispatched": result["dispatched"], "verified": result["verified"]]))
+                let kind = action["action"]!, verified = result["verified"].bool == true
+                completed.append(.object(["index": .number(Double(index)), "action": kind,
+                    "ref": action["ref"]!, "action_dispatched": .bool(true), "verified": .bool(verified)]))
+                if !verified && (kind == .string("fill") || kind == .string("select")) {
+                    receipt["succeeded"] = .bool(false)
+                    receipt["failed_index"] = .number(Double(index))
+                    receipt["error"] = .string("browser_batch_postcondition_mismatch")
+                    break
+                }
                 if dialogs != tab.page?.dialogCount, index + 1 < actions.count {
                     receipt["succeeded"] = .bool(false)
                     receipt["failed_index"] = .number(Double(index + 1))

@@ -120,10 +120,10 @@ un efecto que el sitio ya recibió. Tampoco se cierra una pestaña externa para
 simular esa garantía. Las acciones inciertas no se repiten automáticamente y
 una cancelación nunca se presenta como reversión de un trámite del sitio.
 
-Los diálogos JavaScript que no forman parte de una operación revisada siguen
-el control humano de la ventana WebKit. Popups, selector nativo de archivos y
-permisos de cámara o micrófono conservan sus restricciones. Los avisos TLS
-siguen a cargo del navegador.
+Fuera de una operación revisada, los avisos y confirmaciones JavaScript se
+muestran en la hoja nativa y los diálogos de texto se rechazan. Popups,
+selector nativo de archivos y permisos de cámara o micrófono conservan sus
+restricciones. Los avisos TLS siguen a cargo del navegador.
 
 ## Archivos, diálogos y lotes revisados
 
@@ -145,7 +145,9 @@ página. La comprobación de autoridad se repite justo antes del efecto.
   La observación muestra la URL del formulario. El script vuelve a comprobar
   origen, documento, campo visible y URL exacta antes de asignar el archivo.
   Se admite en WebKit y en la pestaña CDP adjunta. El recibo identifica el
-  archivo seleccionado sin conservar su contenido. Los scripts de la página
+  archivo seleccionado sin conservar su contenido. Si la página sustituye
+  el objeto seleccionado, el recibo conserva el despacho y no verifica la
+  selección, aunque el nombre y el tamaño coincidan. Los scripts de la página
   pueden transmitirlo al recibir el evento de selección. El recibo acredita
   el campo seleccionado y la transferencia al sitio requiere su propio oráculo.
 - `browser_dialog` liga el clic de la observación y la decisión a una sola
@@ -158,8 +160,9 @@ página. La comprobación de autoridad se repite justo antes del efecto.
 - `browser_action_batch` aplica de una a ocho acciones en orden sobre las
   referencias de la observación original. Cada paso revalida el permiso,
   la pestaña, el documento y la huella del control. Si un paso invalida los
-  demás, Jarvis se detiene y conserva los pasos confirmados y el índice donde
-  paró. Se admite en WebKit y CDP. El recibo diferencia despacho, verificación
+  demás o un campo devuelve un valor distinto, Jarvis se detiene y conserva
+  los despachos confirmados y el índice donde paró. Se admite en WebKit y CDP.
+  El recibo diferencia despacho, verificación
   y efecto incierto. La continuación requiere una operación nueva y revisada.
 
 ## Verificación y límites

@@ -282,11 +282,14 @@ def _review_browser_receipt(name, result, args):
 
     rows = result.get("steps", [])
     failed = result.get("failed_index")
-    if (not isinstance(rows, list) or len(rows) > len(args["actions"])
-            or result.get("completed_steps", 0) != len(rows)
-            or (succeeded and (len(rows) != len(args["actions"]) or failed is not None))
-            or (failed is not None and (type(failed) is not int or failed != len(rows)
-                                        or failed >= len(args["actions"])))):
+    if not isinstance(rows, list):
+        return _unconfirmed_browser_receipt(receipt, "browser_batch_receipt_mismatch")
+    count = len(rows)
+    valid_failure = (failed is None or (type(failed) is int and 0 <= failed < len(args["actions"])
+                                       and failed in {count, count - 1}))
+    if (count > len(args["actions"]) or result.get("completed_steps", 0) != count
+            or not valid_failure
+            or (succeeded and (count != len(args["actions"]) or failed is not None))):
         return _unconfirmed_browser_receipt(receipt, "browser_batch_receipt_mismatch")
     steps = []
     for index, (row, step) in enumerate(zip(rows, args["actions"], strict=False)):
@@ -294,6 +297,9 @@ def _review_browser_receipt(name, result, args):
                 or row.get("action") != step["action"] or row.get("ref") != step["ref"]
                 or row.get("action_dispatched") is not True
                 or type(row.get("verified")) is not bool):
+            return _unconfirmed_browser_receipt(receipt, "browser_batch_receipt_mismatch")
+        failed_postcondition = step["action"] in {"fill", "select"} and not row["verified"]
+        if failed_postcondition != (index == failed):
             return _unconfirmed_browser_receipt(receipt, "browser_batch_receipt_mismatch")
         steps.append({"index": index, "action": step["action"], "ref": step["ref"],
                       "action_dispatched": True, "verified": row["verified"]})

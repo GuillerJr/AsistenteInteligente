@@ -549,8 +549,8 @@ async def test_upload_rejects_unconfirmed_selection_without_echoing_worker_data(
     assert encoded not in reply.output
 
 
-@pytest.mark.parametrize("revoked", [False, True])
-async def test_batch_preserves_only_confirmed_prefix_and_never_repeats(native, revoked):
+@pytest.mark.parametrize("stop", ["stale", "revoked", "postcondition"])
+async def test_batch_preserves_only_confirmed_prefix_and_never_repeats(native, stop):
     arguments = {**_BATCH_ARGS, "actions": [
         {"ref": "r1", "action": "fill", "text": "FORM FIXTURE"},
         {"ref": "r2", "action": "click"},
@@ -558,21 +558,25 @@ async def test_batch_preserves_only_confirmed_prefix_and_never_repeats(native, r
     with client():
         task, _, work = await begin(native, "browser_action_batch", arguments)
     await claim(native, work)
-    if revoked:
+    if stop == "revoked":
         native.authority.revoke("native-chat")
         with client(), pytest.raises(RpcError):
             await native.broker.check(request(work))
+    failed = 0 if stop == "postcondition" else 1
+    error = ("browser_batch_postcondition_mismatch" if stop == "postcondition"
+             else "browser_batch_step_rejected")
     step = {"index": 0, "ref": "r1", "action": "fill", "action_dispatched": True,
-            "verified": True}
+            "verified": stop != "postcondition"}
     await finish(native, work, {
         "succeeded": False, "verified": False, "effect_status": "known",
-        "error": "browser_batch_step_rejected", "completed_steps": 1, "failed_index": 1,
+        "error": error, "completed_steps": 1, "failed_index": failed,
         "steps": [{**step, "unreviewed_page_data": "DO NOT COPY"}],
     })
     reply = await task
-    assert not reply.succeeded and reply.effect_status == ("unknown" if revoked else "known")
+    assert not reply.succeeded
+    assert reply.effect_status == ("unknown" if stop == "revoked" else "known")
     value = json.loads(reply.output)
-    assert value["steps"] == [step] and value["failed_index"] == 1
+    assert value["steps"] == [step] and value["failed_index"] == failed
     assert value["completed_steps"] == 1 and value["permits_replay"] is False
     assert "DO NOT COPY" not in reply.output and not native.broker.blockers
     with client(), pytest.raises(RpcError):
