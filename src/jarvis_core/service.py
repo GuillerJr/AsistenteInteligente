@@ -677,6 +677,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 continue
             if name in SCOPED_TOOL_NAMES and not scoped_tools_allowed(self, run_id):
                 continue
+            if name == "agents_wait" and not self._delegation_wait_allowed(run_id):
+                continue
             if name in DEVICE_MODEL_TOOL_NAMES and not device_model_tools_allowed(self, run_id):
                 continue
             if name in TERMINAL_MODEL_TOOLS and not terminal_model_tools_allowed(self, run_id):
@@ -1377,8 +1379,12 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         return {"excerpt": text, "verified": True, "external_source_verified": False}
 
     async def list_runs(self, params: dict) -> dict:
-        _params(params, _BASE | {"offset"}, {"session_id"})
-        records = self.store.list_runs(self._ref(params), limit=100, offset=params.get("offset", 0))
+        _params(params, _BASE | {"offset", "foreground_only"}, {"session_id"})
+        foreground_only = params.get("foreground_only", False)
+        if type(foreground_only) is not bool:
+            raise RpcError(-32602, "El filtro de ejecuciones no es válido.")
+        records = self.store.list_runs(self._ref(params), limit=100, offset=params.get("offset", 0),
+                                      foreground_only=foreground_only)
         return {
             "runs": [
                 {"run_id": run.run_id, "status": run.status, "outcome": run.outcome}
@@ -1740,7 +1746,10 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 if self._media_recorded_selection(ref, request_id) != media_selection:
                     raise RpcError(-32012, "La solicitud ya corresponde a otros adjuntos.")
                 return {"run_id": previous.run_id, "status": previous.status}
-        if self._busy(ref) and not self._allow_enqueue.get():
+        caller = authenticated_client.get()
+        if not self._allow_enqueue.get() and any(
+                current == ref and not self._parallel_background(run_id, caller)
+                for run_id, current in self._refs.items()):
             raise RpcError(-32011, "Espera a que termine la ejecución de esta conversación.")
         self.provider_choice.assert_current()
         provider_epoch = self.provider_choice.epoch()
@@ -1836,7 +1845,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 status=result.status,
                 receipt=receipt,
                 assistant_text=result.answer,
-                clear_provider_thread=result.status != "completed",
+                clear_provider_thread=(result.status != "completed"
+                                       and handle.run_id not in self._background_delegations),
                 outcome="known" if result.status == "completed" or known_denial else "unknown",
             )
             try:
@@ -1846,7 +1856,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 # its conservative durable custody rather than inventing usage.
                 self.store.append_event(ref, result.run_id, "product.accounting.unconfirmed",
                                         {"code": getattr(failure, "code", "owner_revoked")})
-            if handle.run_id not in self._automation_origins and not ref.temporary:
+            if (handle.run_id not in self._automation_origins and not ref.temporary
+                    and handle.run_id not in self._background_delegations):
                 try:
                     self._emit_automation_event(
                         "run.completed" if result.status == "completed" else "run.failed",
@@ -1868,6 +1879,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             self._automation_origins.discard(handle.run_id)
             self._automation_run_guards.pop(handle.run_id, None)
             self._handles.pop(handle.run_id, None)
+            self._background_delegations.discard(handle.run_id)
             self._refs.pop(handle.run_id, None)
             self._run_fingerprints.pop(handle.run_id, None)
             self._provider_epochs.pop(handle.run_id, None)

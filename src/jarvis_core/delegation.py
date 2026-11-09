@@ -39,6 +39,8 @@ from jarvis_core.tools import ToolError, ToolSpec, check_tool_authority
 _TERMINAL = frozenset({"completed", "failed", "cancelled", "interrupted"})
 _BASE = {"session_id", "temporary", "parent_run_id", "goal_id"}
 _SPEC = {"objective", "max_steps", "timeout_seconds", "children"}
+_WAIT = {"parent_run_id", "goal_id"}
+_WAIT_MAX = 25
 
 
 def _params(value, allowed, required=()):
@@ -120,6 +122,7 @@ class DelegationTools:
     def definitions(self):
         return (ToolDefinition("agents_available", self.validate_available, self.available),
                 ToolDefinition("agents_delegate", self.validate, self.execute, True),
+                ToolDefinition("agents_wait", self.validate_wait, self.wait),
                 self.structured.definition())
 
     @staticmethod
@@ -140,7 +143,17 @@ class DelegationTools:
 
     @staticmethod
     def validate(arguments):
-        _validated_spec(arguments)
+        _params(arguments, _SPEC | {"background"}, _SPEC)
+        if type(arguments.get("background", False)) is not bool:
+            raise RpcError(-32602, "El modo de delegación no es válido.")
+        _validated_spec({key: arguments[key] for key in _SPEC})
+
+    @staticmethod
+    def validate_wait(arguments):
+        _params(arguments, _WAIT | {"timeout_seconds"}, _WAIT)
+        for key in _WAIT:
+            _identity(arguments[key])
+        _integer(arguments.get("timeout_seconds", 15), 0, _WAIT_MAX)
 
     def specs(self):
         return (ToolSpec("agents_available",
@@ -152,10 +165,12 @@ class DelegationTools:
             "Delega hasta cuatro tareas a perfiles locales con un objetivo y presupuesto "
             "explícitos. Requiere aprobación exacta. Los hijos usan sesiones nuevas, "
             "sin historial ni permisos heredados; cada efecto necesita su propia aprobación. "
-            "Espera sus recibos y devuelve reportes del modelo, no verificación independiente. "
-            "No admite delegación recursiva, envíos externos ni reanudación automática.",
+            "Espera sus recibos por defecto. Con background=true, un dueño firmado en un chat "
+            "privado puede recuperar el objetivo más tarde con agents_wait. "
+            "Los resultados son reportes del modelo.",
             {"type": "object", "properties": {
                 "objective": {"type": "string", "maxLength": 512},
+                "background": {"type": "boolean"},
                 "max_steps": {"type": "integer", "minimum": 1, "maximum": 100},
                 "timeout_seconds": {"type": "integer", "minimum": 1, "maximum": 3600},
                 "children": {"type": "array", "minItems": 1, "maxItems": 4,
@@ -168,7 +183,17 @@ class DelegationTools:
                                           "description": "Esquema JSON del resultado del hijo."}},
                         "required": ["agent_id", "expected_revision", "message", "max_steps"],
                         "additionalProperties": False}}},
-             "required": sorted(_SPEC), "additionalProperties": False}), self.structured.spec())
+             "required": sorted(_SPEC), "additionalProperties": False}),
+                ToolSpec("agents_wait",
+            "Consulta o espera un objetivo ya delegado en este chat privado. Usa sus IDs "
+            "exactos. Plazo por defecto de 15 segundos; cero consulta el estado actual. "
+            "Cancelar o vencer la espera deja la delegación a cargo de su ejecución original.",
+            {"type": "object", "properties": {
+                "parent_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+                "goal_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+                "timeout_seconds": {"type": "integer", "minimum": 0, "maximum": _WAIT_MAX},
+            }, "required": sorted(_WAIT), "additionalProperties": False}),
+                self.structured.spec())
 
     async def execute(self, arguments, cancellation):
         service = self.service
@@ -179,11 +204,29 @@ class DelegationTools:
         # The authority already binds the run. Resolve only that currently active
         # run for this session; a caller-provided routing ID is never authority.
         parents = [identity for identity, item in service._refs.items() if item == ref
+                   and identity not in service._background_delegations
                    and service._handles[identity].phase is RunPhase.RUNNING]
         if len(parents) != 1 or parents[0] in service._delegated_child_runs:
             raise ValueError("delegation_parent_not_current")
-        spec = service._validate_goal_spec(arguments)
+        if any(service._refs[run_id] == ref for run_id in service._background_delegations):
+            return ToolResult("agents_delegate", False, False,
+                              error="delegation_background_already_running")
+        spec = service._validate_goal_spec({key: arguments[key] for key in _SPEC})
         parent_run_id = parents[0]
+        if arguments.get("background", False):
+            if not service._delegation_wait_allowed(parent_run_id):
+                return ToolResult("agents_delegate", False, False,
+                                  error="delegation_background_unavailable")
+            if cancellation.is_set():
+                raise asyncio.CancelledError
+            check_tool_authority("agents_delegate", arguments, commit=True)
+            goal = service._start_owner_goal(ref, uuid4().hex, spec, background=True)
+            service.store.append_event(ref, parent_run_id, "coordination.background_started", {
+                "goal_id": goal.goal_id, "parent_run_id": goal.parent_run_id,
+            })
+            snapshot = service._goal_snapshot(ref, goal.parent_run_id, goal.goal_id)
+            return ToolResult("agents_delegate", True, False,
+                              output=json.dumps(snapshot, ensure_ascii=False))
         check_tool_authority("agents_delegate", arguments, commit=True)
         goal = service._new_goal(ref, parent_run_id, uuid4().hex, spec)
         try:
@@ -198,6 +241,37 @@ class DelegationTools:
                               effect_status="unknown" if uncertain else "known")
         finally:
             service._active_goals.pop(goal.goal_id, None)
+
+    async def wait(self, arguments, cancellation):
+        self.validate_wait(arguments)
+        service = self.service
+        parent_run_id, goal_id = arguments["parent_run_id"], arguments["goal_id"]
+        timeout = arguments.get("timeout_seconds", 15)
+        try:
+            operation, _ = service._model_control_scope("agents_wait")
+            if operation.run_id == parent_run_id:
+                raise ValueError("delegation_wait_self")
+            ref = service._refs[operation.run_id]
+            service._assert_wait_scope(operation.run_id, ref, parent_run_id, goal_id)
+            timed_out = False
+            target = service._handles.get(parent_run_id)
+            if target is not None and timeout:
+                try:
+                    async with asyncio.timeout(timeout):
+                        await service._await_run_receipt(ref, target)
+                except TimeoutError:
+                    timed_out = True
+            if cancellation.is_set():
+                raise asyncio.CancelledError
+            service._model_control_scope("agents_wait")
+            service._assert_wait_scope(operation.run_id, ref, parent_run_id, goal_id)
+            snapshot = service._goal_snapshot(ref, parent_run_id, goal_id)
+        except (RpcError, StateError, ValueError):
+            return ToolResult("agents_wait", False, False, error="delegation_wait_unavailable")
+        return ToolResult("agents_wait", True, False, output=json.dumps({
+            "goal": snapshot, "timed_out": timed_out and not snapshot["settled"],
+            "permits_replay": False,
+        }, ensure_ascii=False))
 
 
 def _validated_spec(value):
@@ -235,6 +309,7 @@ def _validated_spec(value):
 class DelegationAPI:
     def initialize_delegation(self):
         self._active_goals: dict[str, _Goal] = {}
+        self._background_delegations: set[str] = set()
         self._delegated_child_runs: set[str] = set()
         self._run_budget = ContextVar("jarvis_run_budget", default=None)
         self._run_offered_tools = ContextVar("jarvis_run_tools", default=None)
@@ -262,7 +337,7 @@ class DelegationAPI:
                 raise RpcError(-32012, "El perfil del agente cambió. Revisa la tarea otra vez.")
         return spec
 
-    def _new_goal(self, ref, parent_run_id, goal_id, spec):
+    def _new_goal(self, ref, parent_run_id, goal_id, spec, *, background=False):
         if goal_id in self._active_goals:
             raise RpcError(-32012, "La identidad del objetivo ya está en uso.")
         goal = _Goal(ref, parent_run_id, goal_id, spec, time.time_ns())
@@ -272,7 +347,7 @@ class DelegationAPI:
             "timeout_seconds": spec["timeout_seconds"], "created_ns": goal.created_ns,
             "request_sha256": _digest(spec),
             "reserved_steps": sum(row["max_steps"] for row in spec["children"]),
-            "child_count": len(spec["children"])})
+            "child_count": len(spec["children"]), "background": background})
         self._active_goals[goal_id] = goal
         return goal
 
@@ -301,23 +376,31 @@ class DelegationAPI:
         if self._busy(ref):
             raise RpcError(-32011, "Espera al cierre de esta conversación antes de delegar.")
         spec = self._validate_goal_spec({key: value[key] for key in _SPEC})
+        goal = self._start_owner_goal(ref, identity, spec)
+        return {"goal": self._goal_snapshot(ref, identity, goal.goal_id)}
+
+    def _start_owner_goal(self, ref, identity, spec, *, background=False):
+        if self._closing or self._maintenance or self._provider_transition is not None:
+            raise RpcError(-32011, "Espera a que el servicio termine su operación actual.")
         self.provider_choice.assert_current()
         epoch = self.provider_choice.epoch()
+        workspace = self._current_product_workspace()
         if self.product.enabled and authenticated_client.get() is not None:
             owner = authenticated_client.get()
             self.product.binding(owner, ref, claim=True)
             self.product.check_access(owner, ref, write=True)
             workspace = self.bind_product_workspace(owner, ref)
-            self._product_workspace_context.set(workspace)
             self.product.reserve_run(owner, ref, identity, {})
             self.product.non_model_runs.add(identity)
         writer = self.profile_gate.hold("coordination.owner", mutating=True, closing=True)
         created = False
         try:
-            self.store.create_run(ref, run_id=identity, user_text=spec["objective"])
+            self.store.create_run(ref, run_id=identity,
+                                  user_text=None if background else spec["objective"],
+                                  background_delegation=background)
             created = True
             self.store.set_run_status(ref, identity, "running")
-            goal = self._new_goal(ref, identity, identity, spec)
+            goal = self._new_goal(ref, identity, identity, spec, background=background)
         except BaseException:
             if created:
                 # A lost SQL acknowledgement is not permission to admit another
@@ -330,10 +413,11 @@ class DelegationAPI:
         self._refs[identity] = ref
         self._provider_epochs[identity] = epoch
         self._run_clients[identity] = authenticated_client.get()
-        workspace = self._current_product_workspace()
         if workspace is not None:
             self._run_workspaces[identity] = workspace
         self._handles[identity] = handle
+        if background:
+            self._background_delegations.add(identity)
         handle._task = asyncio.create_task(self._run_goal_handle(goal, handle))
         goal.worker = handle._task
         observer = asyncio.create_task(self._settle(ref, handle))
@@ -341,7 +425,39 @@ class DelegationAPI:
         self._settlers[identity] = observer
         observer.add_done_callback(self._observers.discard)
         observer.add_done_callback(lambda _task: self._settlers.pop(identity, None))
-        return {"goal": self._goal_snapshot(ref, identity, identity)}
+        return goal
+
+    def _delegation_wait_allowed(self, run_id):
+        ref = self._refs.get(run_id)
+        owner = self._run_clients.get(run_id)
+        if (not self.product.enabled or ref is None or ref.temporary or owner is None
+                or run_id in self._automation_run_guards or run_id in self._telegram_run_context
+                or run_id in self._delegated_child_runs or self.host_tools.get(run_id) is not None):
+            return False
+        try:
+            binding = self.product.binding(owner, ref)
+        except (RpcError, StateError, ValueError):
+            return False
+        return binding["owner_id"] == owner and not binding["members"]
+
+    def _assert_wait_scope(self, run_id, ref, parent_run_id, goal_id):
+        if not self._delegation_wait_allowed(run_id):
+            raise ValueError("delegation_wait_scope")
+        owner = self._run_clients[run_id]
+        if parent_run_id in self._handles and self._run_clients.get(parent_run_id) != owner:
+            raise ValueError("delegation_wait_owner")
+        self._goal_creation(ref, parent_run_id, goal_id)
+        binding = self.product.binding(owner, ref)
+        for kind, row in self._goal_events(ref, parent_run_id):
+            if kind == "coordination.child" and row.get("goal_id") == goal_id:
+                child = self.product.binding(owner, SessionRef(row["session_id"], ref.temporary))
+                if (child["owner_id"] != owner or child["workspace_id"] != binding["workspace_id"]
+                        or child["parent_session_id"] != ref.session_id):
+                    raise ValueError("delegation_wait_child_scope")
+
+    def _parallel_background(self, run_id, identity):
+        return (identity is not None and run_id in self._background_delegations
+                and self._run_clients.get(run_id) == identity)
 
     @profile_background("coordination.execution")
     async def _run_goal_handle(self, goal, handle):
@@ -530,6 +646,7 @@ class DelegationAPI:
                 "children": children, "error_code": (
                     goal.error_code if goal else finished[-1].get("error_code") if finished
                     else "coordination_interrupted" if status == "interrupted" else None),
+                "background": created.get("background", False),
                 "parent_settled": parent.status in _TERMINAL,
                 "parent_outcome": parent.outcome,
                 "settled": parent.status in _TERMINAL and all(
@@ -707,7 +824,9 @@ class DelegationAPI:
             if error.code != "run_not_found":
                 raise
             existing = False
-        predecessors = [identity for identity, previous in self._refs.items() if previous == ref]
+        caller = authenticated_client.get()
+        predecessors = [identity for identity, previous in self._refs.items()
+                        if previous == ref and not self._parallel_background(identity, caller)]
         active = [handle for identity, handle in self._handles.items()
                   if self._refs.get(identity) == ref and handle.phase is RunPhase.QUEUED]
         if len(active) >= 4 or len(self._handles) >= 32:
@@ -739,7 +858,8 @@ class DelegationAPI:
         for identity, previous_ref in tuple(self._refs.items()):
             if identity == context.run_id:
                 break
-            if previous_ref != ref:
+            if (previous_ref != ref
+                    or self._parallel_background(identity, self._run_clients.get(context.run_id))):
                 continue
             dependencies.append(identity)
         for identity in dict.fromkeys(dependencies):

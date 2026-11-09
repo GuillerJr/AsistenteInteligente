@@ -45,16 +45,19 @@ private actor DelegationWire {
     var id = String(repeating: "d", count: 32)
     var loseStart = false
     var allowed = false
+    var background = false
     var gate: DelegationReadGate?
     private var calls: [(String, [String: RPCValue])] = []
     func setLostStart() { loseStart = true }
     func setGate(_ value: DelegationReadGate) { gate = value }
+    func setBackground() { background = true }
     func count(_ method: String) -> Int { calls.filter { $0.0 == method }.count }
     func request(_ method: String, _ params: [String: RPCValue]) async throws -> RPCValue {
         calls.append((method, params))
         switch method {
         case "delegations.list":
-            return .object(["goals": .array([DelegationFixture.snapshot(id: id)]), "has_more": .bool(false), "next_offset": .number(1)])
+            let changes: [String: RPCValue] = background ? ["background": .bool(true)] : [:]
+            return .object(["goals": .array([DelegationFixture.snapshot(id: id, changes: changes)]), "has_more": .bool(false), "next_offset": .number(1)])
         case "delegations.get":
             let prior = DelegationFixture.snapshot(id: id)
             if let gate { self.gate = nil; await gate.hold() }
@@ -83,6 +86,7 @@ final class DelegationStoreTests: XCTestCase {
         let id = String(repeating: "d", count: 32)
         let goal = try DelegationSnapshot(DelegationFixture.snapshot(id: id), expectedScope: DelegationFixture.scope)
         XCTAssertFalse(goal.settled)
+        XCTAssertFalse(goal.background)
         XCTAssertThrowsError(try DelegationSnapshot(DelegationFixture.snapshot(id: id,
             childChanges: ["session_id": .string(DelegationFixture.scope.sessionID)]), expectedScope: DelegationFixture.scope))
         XCTAssertThrowsError(try DelegationSnapshot(DelegationFixture.snapshot(id: id, completed: true,
@@ -92,6 +96,26 @@ final class DelegationStoreTests: XCTestCase {
         XCTAssertThrowsError(try DelegationSnapshot(DelegationFixture.snapshot(id: id, changes: ["reserved_steps": .number(21)]), expectedScope: DelegationFixture.scope))
         let complete = try DelegationSnapshot(DelegationFixture.snapshot(id: id, completed: true), expectedScope: DelegationFixture.scope)
         XCTAssertTrue(complete.settled); XCTAssertTrue(complete.follows(goal)); XCTAssertFalse(goal.follows(complete))
+        XCTAssertThrowsError(try DelegationSnapshot(DelegationFixture.snapshot(id: id,
+            changes: ["background": .string("true")]), expectedScope: DelegationFixture.scope))
+        let background = try DelegationSnapshot(DelegationFixture.snapshot(id: id,
+            changes: ["background": .bool(true)]), expectedScope: DelegationFixture.scope)
+        XCTAssertTrue(background.background); XCTAssertFalse(background.follows(goal))
+    }
+
+    @MainActor func testBackgroundGoalKeepsApprovalsWithoutBlockingConversationInput() async throws {
+        let wire = DelegationWire(), store = DelegationStore()
+        store.configure(DelegationClient(request: { try await wire.request($0, $1) }))
+        store.setScope(DelegationFixture.scope)
+        await wire.setBackground()
+        await store.refresh()
+        let goal = try XCTUnwrap(store.goal)
+        XCTAssertTrue(goal.background)
+        XCTAssertFalse(goal.settled)
+        XCTAssertTrue(store.blocksInteraction)
+        XCTAssertFalse(store.blocksConversationInput)
+        XCTAssertEqual(store.approvals.first?.runID, DelegationFixture.childRun)
+        await store.close()
     }
 
     @MainActor func testLostStartOnlyLooksUpTheOriginalGoalIdentity() async throws {

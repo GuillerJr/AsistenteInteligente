@@ -122,6 +122,9 @@ final class ChatStore {
         starting || stopping || recoveringCrash || nativeCleanupPending || automation.lifecycleBusy || attachments.busy
     }
     private var selectedDelegationBlocks: Bool { delegation.scope == selected?.scope && delegation.blocksInteraction }
+    private var selectedDelegationBlocksInput: Bool {
+        delegation.scope == selected?.scope && delegation.blocksConversationInput
+    }
     private var selectedProductBlocks: Bool {
         productInteractions.isChanging || productCoordination.isChanging || productProjects.isChanging
     }
@@ -184,7 +187,7 @@ final class ChatStore {
 
     var selected: ChatSession? { sessions.first { $0.id == selectedID } }
     var canSend: Bool { !talk.isActive && submissionEligible }
-    private var submissionContextEligible: Bool { !lifecycleBlocksInteraction && !isRecoveryOnly && ready && connected && !busy && !access.isChangingWorkspace && !mcp.blocksContextChanges && !plugins.isChanging && !management.isChanging && !sessionCore.blocksInteraction && !clientIdentities.blocksInteraction && !selectedDelegationBlocks && !hasUnconfirmedQueue && !telegram.isChanging && !maintenance.blocksInteraction && !channelRestoration.blocksInteraction && !memoryRestoration.blocksInteraction && !memoryIntelligence.blocksInteraction && !recovery.blocksInteraction && !restored.blocksInteraction && !handoffPreparing && !voice.canStopDictation && activeRunID == nil && !selectedProductBlocks && selected != nil && selected?.archived == false }
+    private var submissionContextEligible: Bool { !lifecycleBlocksInteraction && !isRecoveryOnly && ready && connected && !busy && !access.isChangingWorkspace && !mcp.blocksContextChanges && !plugins.isChanging && !management.isChanging && !sessionCore.blocksInteraction && !clientIdentities.blocksInteraction && !selectedDelegationBlocksInput && !hasUnconfirmedQueue && !telegram.isChanging && !maintenance.blocksInteraction && !channelRestoration.blocksInteraction && !memoryRestoration.blocksInteraction && !memoryIntelligence.blocksInteraction && !recovery.blocksInteraction && !restored.blocksInteraction && !handoffPreparing && !voice.canStopDictation && activeRunID == nil && !selectedProductBlocks && selected != nil && selected?.archived == false }
     private var submissionEligible: Bool { submissionContextEligible && (!draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.selectedIDs.isEmpty) }
     private var sessionChangeEligible: Bool { !isRecoveryOnly && ready && !busy && !access.isChangingWorkspace && !mcp.blocksContextChanges && !plugins.isChanging && !management.isChanging && !sessionCore.blocksInteraction && !clientIdentities.blocksInteraction && !selectedDelegationBlocks && !hasUnconfirmedQueue && !telegram.isChanging && !maintenance.blocksInteraction && !channelRestoration.blocksInteraction && !memoryRestoration.blocksInteraction && !memoryIntelligence.blocksInteraction && !recovery.blocksInteraction && !restored.blocksInteraction && !handoffPreparing && !voice.canStopDictation && activeRunID == nil && !selectedProductBlocks }
     var canChangeSession: Bool { !talk.isActive && !lifecycleBlocksInteraction && sessionChangeEligible }
@@ -791,6 +794,10 @@ final class ChatStore {
             synchronizeMemoryIntelligenceContext()
             try await access.refreshApprovals(runID: nil)
             try await recoverLatestRun(session)
+            await delegation.reloadCatalogue()
+            if let goal = delegation.goal, goal.scope == session.scope, goal.background, !goal.settled {
+                delegation.resumePolling()
+            }
         } catch { report(error) }
     }
 
@@ -1061,8 +1068,13 @@ final class ChatStore {
                                 if self.activities.count > 500 { self.activities.removeFirst() }
                                 self.streamingText = self.runTracker.observations[session.scope]?.streamingText ?? ""
                                 after = sequence
-                                if kind == "coordination.created", let goalID = row["payload"]["goal_id"].string {
-                                    await self.delegation.observe(scope: session.scope, parentRunID: runID, goalID: goalID)
+                                let goalParentRunID: String? = switch kind {
+                                case "coordination.created": runID
+                                case "coordination.background_started": row["payload"]["parent_run_id"].string
+                                default: nil
+                                }
+                                if let goalParentRunID, let goalID = row["payload"]["goal_id"].string {
+                                    await self.delegation.observe(scope: session.scope, parentRunID: goalParentRunID, goalID: goalID)
                                     guard self.runViewIsCurrent(watchID, runID: runID, scope: session.scope) else { return }
                                 }
                             }
@@ -1188,6 +1200,7 @@ final class ChatStore {
         for _ in 0..<20 {
             var parameters = scope(session)
             parameters["offset"] = .number(Double(offset))
+            parameters["foreground_only"] = .bool(true)
             let result = try await rpc("runs.list", parameters)
             guard let rows = result["runs"].array, let more = result["has_more"].bool,
                   let next = result["next_offset"].integer else { throw RPCFailure.invalidResponse }

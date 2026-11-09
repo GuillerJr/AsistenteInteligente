@@ -18,6 +18,9 @@ import Observation
     @ObservationIgnored private var version = 0
     @ObservationIgnored private var mutation = 0
     public var blocksInteraction: Bool { isChanging || responseUnconfirmed || goal.map { !$0.settled } == true }
+    public var blocksConversationInput: Bool {
+        isChanging || responseUnconfirmed || goal.map { !$0.background && !$0.settled } == true
+    }
     public init() {}
     public func configure(_ transport: LocalRPCClient) { configure(DelegationClient(transport: transport)) }
     public func configure(_ client: DelegationClient) {

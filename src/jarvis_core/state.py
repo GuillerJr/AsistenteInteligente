@@ -653,7 +653,8 @@ class StateStore(SessionContextMixin):
 
     def create_run(self, ref: SessionRef, *, run_id: str | None = None,
                    user_text: str | None = None,
-                   attachment_context: Mapping[str, Any] | None = None) -> RunRecord:
+                   attachment_context: Mapping[str, Any] | None = None,
+                   background_delegation: bool = False) -> RunRecord:
         """Commit queued run, initial event and optional request together.
 
         A caller-supplied run_id is rejected on duplication, rather than silently
@@ -677,6 +678,8 @@ class StateStore(SessionContextMixin):
             if user_text is not None:
                 self._insert_message(connection, ref, "user", user_text, run_id)
             self._insert_event(connection, run_id, "run_queued", "{}")
+            if background_delegation:
+                self._insert_event(connection, run_id, "run_background_delegation", "{}")
             if context_json is not None:
                 self._insert_event(connection, run_id, "media.references", context_json)
             return RunRecord(**dict(self._run(connection, ref, run_id)))
@@ -688,15 +691,17 @@ class StateStore(SessionContextMixin):
             return RunRecord(**dict(self._run(connection, ref, run_id)))
 
     def list_runs(self, ref: SessionRef, *, limit: int = 100,
-                  offset: int = 0) -> tuple[RunRecord, ...]:
+                  offset: int = 0, foreground_only: bool = False) -> tuple[RunRecord, ...]:
         self._ref(ref)
         self._page(limit, offset)
         with self._transaction(ref.temporary) as connection:
             self._session(connection, ref)
             rows = connection.execute(
-                "SELECT * FROM runs WHERE session_id=? "
+                "SELECT * FROM runs WHERE session_id=? AND (NOT ? OR NOT EXISTS ("
+                "SELECT 1 FROM events WHERE events.run_id=runs.run_id "
+                "AND kind='run_background_delegation')) "
                 "ORDER BY created_ns, run_id LIMIT ? OFFSET ?",
-                (ref.session_id, limit, offset),
+                (ref.session_id, foreground_only, limit, offset),
             ).fetchall()
             return tuple(RunRecord(**dict(row)) for row in rows)
 
@@ -775,7 +780,8 @@ class StateStore(SessionContextMixin):
         _identity(run_id)
         if not isinstance(kind, str) or re.fullmatch(r"[a-z][a-z0-9_.]{0,63}", kind) is None:
             raise StateError("invalid_event_kind")
-        if (kind in {"run_queued", "run_status", "run_settled", "run_interrupted"}
+        if (kind in {"run_queued", "run_status", "run_settled", "run_interrupted",
+                     "run_background_delegation"}
                 or kind in _SESSION_GOAL_EVENTS.values()):
             raise StateError("reserved_event_kind")
         payload_json = self._json(payload)

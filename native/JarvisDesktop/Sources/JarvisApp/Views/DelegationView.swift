@@ -39,7 +39,10 @@ struct DelegationView: View {
                             .font(.caption).foregroundStyle(.secondary)
                         Text(goal.id).font(.caption.monospaced()).textSelection(.enabled)
                         if !goal.settled {
-                            Text("La conversación espera el cierre y los recibos de todas las tareas.").font(.caption)
+                            Text(goal.background
+                                 ? "Puedes seguir escribiendo mientras las tareas se ejecutan."
+                                 : "La conversación espera el cierre y los recibos de todas las tareas.")
+                                .font(.caption)
                             Button("Cancelar objetivo y tareas", role: .destructive) { Task { await store.delegation.cancel() } }
                                 .disabled(store.delegation.isChanging)
                         }

@@ -966,7 +966,7 @@
         },
         {
           "progress_id": "P-TOOL-CROSSWALK",
-          "scope": "Colector de resultados con esquema por tarea delegada, validación y recibo. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md. Objetivo durable por chat con transición aprobada y revisión exacta; el presupuesto anotado es informativo."
+          "scope": "Colector de resultados con esquema por tarea delegada, validación y recibo. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md. Objetivo durable por chat con transición aprobada y revisión exacta; el presupuesto anotado es informativo. Espera por objetivo exacto entre turnos del mismo chat privado y persistente. La delegación aprobada en segundo plano conserva identidad y recibos. Plazo y cancelación afectan a la espera."
         }
       ],
       "acceptance": {
@@ -15967,8 +15967,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 76,
-      "unique_typescript_paths_in_completed_batches": 320,
+      "static_batches": 77,
+      "unique_typescript_paths_in_completed_batches": 321,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16048,10 +16048,11 @@
         "OC-37E",
         "OC-37F",
         "OC-37G",
-        "OC-37H"
+        "OC-37H",
+        "OC-38A"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 322,
+      "unique_ts_js_paths_in_completed_batches": 323,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -16144,8 +16145,8 @@
       "reference_core_ids": 67,
       "reference_runtime_ids": 7,
       "row_status_counts": {
-        "Disponible": 41,
-        "Parcial": 25,
+        "Disponible": 42,
+        "Parcial": 24,
         "Decisión": 7,
         "Aplazada": 1
       },

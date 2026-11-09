@@ -37,7 +37,9 @@ final class ConversationRefreshTests: XCTestCase {
           for name in ('runs.list', 'runs.get', 'sessions.messages'):
             handler = service.server._handlers[name]
             async def read(params, handler=handler, name=name):
-              queries.append({'method': name, 'session_id': params['session_id'], 'temporary': params.get('temporary', False)})
+              queries.append({'method': name, 'session_id': params['session_id'],
+                              'temporary': params.get('temporary', False),
+                              'foreground_only': params.get('foreground_only')})
               if name == 'sessions.messages' and params['session_id'] == first.ref.session_id:
                 if mode in ('delay', 'delay-error'):
                   entered.set(); await release.wait()
@@ -116,6 +118,9 @@ final class ConversationRefreshTests: XCTestCase {
             let queries = try XCTUnwrap(trace["queries"].array)
             XCTAssertTrue(queries.allSatisfy { $0["session_id"].string == first.sessionID && $0["temporary"].bool == false })
             XCTAssertTrue(queries.allSatisfy { ["runs.list", "runs.get", "sessions.messages"].contains($0["method"].string ?? "") })
+            let lists = queries.filter { $0["method"].string == "runs.list" }
+            XCTAssertFalse(lists.isEmpty)
+            XCTAssertTrue(lists.allSatisfy { $0["foreground_only"].bool == true })
             XCTAssertEqual(trace["model_calls"].integer, 1)
         }
     }

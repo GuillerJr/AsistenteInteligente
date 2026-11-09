@@ -63,6 +63,7 @@ public final class ConversationReader: Sendable {
         var runsComplete = false
         for _ in 0..<20 {
             var params = scope.params; params["offset"] = .number(Double(offset))
+            params["foreground_only"] = .bool(true)
             let result = try await transport.call("runs.list", params: params)
             guard let rows = result["runs"].array, rows.count <= 100,
                   let more = result["has_more"].bool, let next = result["next_offset"].integer else { throw RPCFailure.invalidResponse }

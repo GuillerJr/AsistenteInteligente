@@ -91,6 +91,7 @@ public struct DelegationSnapshot: Identifiable, Equatable, Sendable {
     public let maxSteps: Int
     public let reservedSteps: Int
     public let timeoutSeconds: Int
+    public let background: Bool
     public let parentSettled: Bool
     public let parentOutcome: String
     public let children: [DelegatedChildSnapshot]
@@ -127,6 +128,12 @@ public struct DelegationSnapshot: Identifiable, Equatable, Sendable {
         self.id = id; parentRunID = run; scope = expectedScope; self.objective = objective; self.status = status
         maxSteps = steps; reservedSteps = reserved; timeoutSeconds = timeout; self.parentSettled = parentSettled
         self.parentOutcome = parentOutcome
+        if let background = value.object?["background"] {
+            guard let flag = background.bool else { throw RPCFailure.invalidResponse }
+            self.background = flag
+        } else {
+            background = false
+        }
         errorCode = value["error_code"].string
         guard let truncated = value["snapshot_truncated"].bool else { throw RPCFailure.invalidResponse }
         snapshotTruncated = truncated
@@ -140,6 +147,7 @@ public struct DelegationSnapshot: Identifiable, Equatable, Sendable {
         id == previous.id && scope == previous.scope && parentRunID == previous.parentRunID
         && objective == previous.objective && maxSteps == previous.maxSteps
         && reservedSteps == previous.reservedSteps && timeoutSeconds == previous.timeoutSeconds
+        && background == previous.background
         && (!previous.parentSettled || (parentSettled && parentOutcome == previous.parentOutcome))
         && (!previous.settled || (settled && status == previous.status)) && previous.children.allSatisfy { prior in
             children.contains { $0.runID == prior.runID && $0.sessionID == prior.sessionID

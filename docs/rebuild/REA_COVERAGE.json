@@ -8301,6 +8301,35 @@
         }
       ],
       "semantic_unknowns": 598
+    },
+    {
+      "id": "OC-38A",
+      "topic": "Espera acotada e identidad del colector de tareas delegadas",
+      "partition_sha256": "39ca15759c477d47f760786b1cdaa0e38d4cb7a6dd909889d3ca194d23fa3082",
+      "parent_evidence_id": "ev_49b349c8ef84475131ded1ccecc3d16c3cbc7eb1121eaaf0a1d1e8fb457705a2",
+      "summary_evidence_id": "ev_1bc9f6c8453b20511072c511b2d16ba9d16d20c5d9744af1c1a4dd1468d99a1e",
+      "source_paths": [
+        "src/agents/tools/agents-wait-tool.ts",
+        "src/agents/subagents/swarm/swarm-collector-capability.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_BACKLOG.md",
+      "execution_observed": false,
+      "coverage": "Dos archivos TypeScript analizados como texto inerte. Grafo parcial, sin ejecución de la referencia.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/agents-wait-tool.ts",
+          "bytes": 18218,
+          "sha256": "65ec98e51030ad6125a7a5602d0eac342af5d01d0d4787c082b0e07355abf42a"
+        },
+        {
+          "path": "src/agents/subagents/swarm/swarm-collector-capability.ts",
+          "bytes": 10185,
+          "sha256": "91476b280730c5f1e9458bb16fbaff8aedafd7ed10068e455f614a239a7ed9f7"
+        }
+      ],
+      "semantic_unknowns": 736
     }
   ],
   "remaining_parts": [
@@ -8443,7 +8472,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 322,
+  "rea_parsed_unique_source_files": 323,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -8590,6 +8619,7 @@
     "src/agents/sessions/steering-message-identity.ts",
     "src/agents/subagents/registry/subagent-control-scope.ts",
     "src/agents/subagents/registry/subagent-registry-restart-recovery-helpers.ts",
+    "src/agents/subagents/swarm/swarm-collector-capability.ts",
     "src/agents/subagents/swarm/swarm-collector.ts",
     "src/agents/tool-catalog.ts",
     "src/agents/tool-display-exec.ts",

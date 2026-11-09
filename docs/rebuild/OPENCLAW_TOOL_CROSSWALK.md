@@ -19,7 +19,7 @@ hardware, cuentas o TCC. Los lotes enlazan fuentes y huellas estáticas en
 | ID de referencia | REA | Estado | Entrada de Jarvis y límite |
 | --- | --- | --- | --- |
 | `agents_list` | OC-36B | Disponible | `agents_available` devuelve perfiles, IDs y revisiones para delegación. |
-| `agents_wait` | OC-36B | Parcial | `agents_delegate` espera a sus hijos y conserva recibos; el dueño puede esperar un objetivo por IPC `delegations.wait`. Espera asíncrona genérica desde otros turnos pendiente. |
+| `agents_wait` | OC-36B, OC-38A | Disponible | El dueño firmado puede esperar un objetivo exacto desde otro turno del mismo chat privado y persistente. `agents_delegate` admite segundo plano con aprobación exacta. El plazo y la cancelación terminan la espera, y la tarea conserva su ejecución y recibos. |
 | `apply_patch` | OC-22A | Disponible | `workspace_patch`, diff UTF-8 con huellas y aprobación; parches binarios y cambios de modo no admitidos. |
 | `ask_user` | OC-36G | Disponible | `request_user_input` abre una pregunta nativa estructurada; respuesta efímera sin permiso implícito. |
 | `automations` | OC-25A/B/C, OC-36G | Parcial | Panel de Automatización y métodos firmados `automation.*`, horarios, eventos, flujos y pausas; configuración corresponde al dueño. |

@@ -38,11 +38,11 @@ delegadas, lectura de citas de memoria, objetivos por chat, terminal aislada,
 envío directo por Telegram y verificación de credenciales de GitHub mediante
 un campo seguro. El cruce recoge el alcance de cada recorrido.
 
-## Las 25 herramientas parciales
+## Las 25 herramientas parciales en el punto de partida
 
 | # | Herramienta | Pendiente concreto |
 | ---: | --- | --- |
-| 1 | `agents_wait` | Esperar de forma asíncrona desde otro turno y recuperar el resultado de una delegación previa. |
+| 1 | `agents_wait` | Implementada la espera desde otro turno del mismo chat privado y persistente, con permisos, plazo y cancelación de la espera. Su validación se registra en el punto de reanudación. |
 | 2 | `automations` | Ampliar el control desde el agente para programar continuaciones y rearmar trabajos. El dueño ya administra horarios, eventos, flujos y pausas desde el panel. |
 | 3 | `browser` | Ampliar acciones como cargar archivos en formularios, gestionar diálogos y ejecutar lotes de acciones. |
 | 4 | `canvas` | Mostrar, navegar y controlar un canvas remoto en un nodo. Jarvis ya tiene paneles locales. |
@@ -150,10 +150,23 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
 
 ## Punto de reanudación
 
-- **Activo**. Por seleccionar.
-- **Siguiente al continuar sin otra indicación**. `agents_wait`, punto 1.
-  Revisar la delegación durable y definir cómo verificar que otro turno puede
-  esperar por una tarea admitida y leer su resultado correlacionado.
+- **Activo**. `agents_wait`, punto 1. El turno del dueño en el mismo chat
+  privado y persistente espera un objetivo admitido y recupera su resultado
+  correlacionado. La consulta no vuelve a iniciar la tarea.
+- **Referencia**. OC-38A analizó dos fuentes TypeScript fijadas. REA observó
+  la estructura del colector, la selección por identidad y la espera acotada.
+  Las relaciones con módulos externos a esa selección y el comportamiento del
+  runtime de OpenClaw quedan fuera de la evidencia.
+  [Registro REA](REA_COVERAGE.json)
+- **Implementación y aceptación**. `agents_delegate` admite `background: true`
+  bajo aprobación exacta y con un objetivo de segundo plano por chat.
+  `agents_wait` consulta o espera el par exacto `parent_run_id` y `goal_id`
+  hasta 25 segundos. El resultado se conserva en el registro de la delegación.
+  El plazo, la cancelación y una consulta rechazada conservan la ejecución
+  del objetivo.
+  [Casos de integración](../../tests/test_agents_wait.py)
+- **Validación**. CI remota del cambio de producto pendiente de registrar.
+- **Siguiente tras aprobar ese cambio**. `automations`, punto 2.
 - **Último corte de producto comprobado**. `0f5692a`, con CI enlazada arriba.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
