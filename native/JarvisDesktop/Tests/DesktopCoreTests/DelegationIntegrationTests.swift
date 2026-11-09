@@ -187,6 +187,12 @@ final class DelegationIntegrationTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(10))
         }
         await store.cancel()
+        // An invalidated polling read can still be returning when cancel() finishes.
+        // Wait for the current snapshot while the fixture deliberately retains cleanup.
+        let cancellationDeadline = ContinuousClock.now.advanced(by: .seconds(5))
+        while store.goal?.status != "cancelling", ContinuousClock.now < cancellationDeadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
         let blocked = try XCTUnwrap(store.goal)
         XCTAssertFalse(blocked.settled); XCTAssertTrue(store.blocksInteraction)
         XCTAssertEqual(blocked.status, "cancelling")
