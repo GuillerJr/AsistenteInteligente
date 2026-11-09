@@ -507,6 +507,9 @@ public final class BrowserAutomationExecutor {
             "external_unverified": .bool(true), "succeeded": .bool(succeeded), "verified": .bool(succeeded),
             "effect_status": .string("known")]
         if !succeeded { receipt["error"] = .string(review.error ?? "browser_dialog_not_seen") }
+        if let mismatch = review.mismatch, policy.testOrigins.contains(origin) {
+            receipt["dialog_mismatch_reason"] = .string(mismatch.rawValue)
+        }
         return .object(receipt)
     }
 
@@ -647,6 +650,12 @@ private final class BrowserAutomationTab {
 
 private enum BrowserDialogKind: String { case alert, confirm, prompt }
 
+private enum BrowserDialogMismatch: String {
+    case additional, kind, message, frame
+    case beginTimeout = "begin_timeout"
+    case signalClosed = "signal_closed"
+}
+
 @MainActor
 private final class BrowserDialogReview {
     let marker = UUID().uuidString
@@ -662,7 +671,9 @@ private final class BrowserDialogReview {
     var seen = false
     var resolved = false
     var error: String?
+    var mismatch: BrowserDialogMismatch?
     var reply: ((Bool, String?) -> Void)?
+    var onBegin: (() -> Void)?
 
     init(kind: BrowserDialogKind, message: String, origin: String, url: String, accept: Bool, prompt: String?,
          checkAuthority: @escaping @MainActor () async throws -> Void) {
@@ -671,10 +682,16 @@ private final class BrowserDialogReview {
     }
 
     func finish(authorized: Bool) {
+        onBegin = nil
         guard let reply else { return }
         self.reply = nil
         resolved = authorized
         reply(authorized && accept, authorized && accept ? prompt : nil)
+    }
+
+    func markMismatch(_ reason: BrowserDialogMismatch) {
+        mismatch = reason
+        error = "browser_dialog_mismatch"
     }
 }
 
@@ -904,8 +921,15 @@ private final class BrowserManagedPage: NSObject, WKNavigationDelegate, WKUIDele
         if value["phase"] == "end" {
             review.clickEnded = true
             review.signaled = false
+            if review.reply != nil {
+                review.markMismatch(.signalClosed)
+                review.finish(authorized: false)
+            }
         } else if value["phase"] == "begin", !review.clickEnded, matchesDialogFrame(signal.frameInfo, review: review) {
             review.signaled = true
+            let onBegin = review.onBegin
+            review.onBegin = nil
+            onBegin?()
         }
     }
 
@@ -921,15 +945,38 @@ private final class BrowserManagedPage: NSObject, WKNavigationDelegate, WKUIDele
         dialogCount &+= 1
         guard let review = dialogReview, !review.clickEnded else { return false }
         let first = !review.seen; review.seen = true
-        // The isolated-world signal is adjacent to the reviewed click. A timer
-        // firing before it, a subframe, or a second dialog cannot use the grant.
-        guard first, review.signaled, review.kind == kind, review.message.utf8.elementsEqual(message.utf8),
-              matchesDialogFrame(frame, review: review) else {
-            review.error = "browser_dialog_mismatch"
+        let mismatch: BrowserDialogMismatch?
+        if !first { mismatch = .additional }
+        else if review.kind != kind { mismatch = .kind }
+        else if review.message != message { mismatch = .message }
+        else if !matchesDialogFrame(frame, review: review) { mismatch = .frame }
+        else { mismatch = nil }
+        if let mismatch {
+            review.markMismatch(mismatch)
             reply(false, nil)
             return true
         }
         review.reply = reply
+        if review.signaled { authorizeReviewedDialog(review, frame: frame) }
+        else {
+            // WebKit can deliver these callbacks through distinct paths. An
+            // unrelated earlier modal blocks main-frame JS before it can
+            // emit the exact begin signal, so the wait cannot admit it.
+            review.onBegin = { [weak self, weak review] in
+                guard let self, let review else { return }
+                authorizeReviewedDialog(review, frame: frame)
+            }
+            Task { @MainActor [weak review] in
+                try? await Task.sleep(for: .milliseconds(250))
+                guard let review, !review.signaled, review.reply != nil else { return }
+                review.markMismatch(.beginTimeout)
+                review.finish(authorized: false)
+            }
+        }
+        return true
+    }
+
+    private func authorizeReviewedDialog(_ review: BrowserDialogReview, frame: WKFrameInfo) {
         Task { @MainActor [weak self, weak review] in
             guard let review else { return }
             do { try await review.checkAuthority() }
@@ -940,7 +987,7 @@ private final class BrowserManagedPage: NSObject, WKNavigationDelegate, WKUIDele
             }
             guard let self, dialogReview === review, review.reply != nil else { return }
             let valid = review.signaled && !review.clickEnded && matchesDialogFrame(frame, review: review)
-            if !valid { review.error = "browser_dialog_mismatch" }
+            if !valid { review.markMismatch(review.clickEnded ? .signalClosed : .frame) }
             review.finish(authorized: valid)
         }
         Task { @MainActor [weak review] in
@@ -949,7 +996,6 @@ private final class BrowserManagedPage: NSObject, WKNavigationDelegate, WKUIDele
             review.error = "browser_dialog_authority_unavailable"
             review.finish(authorized: false)
         }
-        return true
     }
 
     private func showDialog(_ message: String, confirm: Bool, frame: WKFrameInfo,

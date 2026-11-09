@@ -153,6 +153,9 @@ página. La comprobación de autoridad se repite justo antes del efecto.
 - `browser_dialog` liga el clic de la observación y la decisión a una sola
   aprobación. En WebKit propio responde al primer `alert`, `confirm` o
   `prompt` principal que coincide con el mensaje exacto durante ese clic.
+  La comparación admite representaciones canónicas Unicode del mismo texto.
+  El trabajador espera brevemente el marcador aislado si WebKit entrega
+  primero el diálogo. La respuesta sigue ligada al marcador y al permiso.
   `confirm` y `prompt` cierran con rechazo o valor nulo cuando falla la
   comprobación. Un `alert` se libera y registra el desajuste, ya que WebKit
   carece de valor de rechazo para ese tipo. La respuesta del agente a

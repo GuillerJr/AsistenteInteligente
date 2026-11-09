@@ -20,13 +20,14 @@ enum BrowserAutomationScripts {
     const clean=v=>String(v??'').replace(/\s+/g,' ').slice(0,512);
     const secret=e=>e.matches('input[type=password],input[type=hidden]') ||
       /password|one-time-code|cc-/.test(e.getAttribute('autocomplete')||'');
+    const fileInput=e=>e instanceof HTMLInputElement&&e.type==='file';
     const visible=e=>{const r=e.getBoundingClientRect();const c=getComputedStyle(e);
       return r.width>0&&r.height>0&&c.display!=='none'&&c.visibility!=='hidden'&&!e.closest('[inert],[aria-hidden=true]');};
     const describe=e=>({tag:e.tagName.toLowerCase(),role:clean(e.getAttribute('role')||e.tagName.toLowerCase()),
       label:clean(e.getAttribute('aria-label')||e.getAttribute('placeholder')||e.textContent||e.getAttribute('name')),
-      value:secret(e)||e.matches('input[type=file]')?null:typeof e.value==='string'?e.value.slice(0,2048):null,
-      type:clean(e.getAttribute('type')),href:e.tagName==='A'?String(e.href).slice(0,4096):null,
-      form_action:e.matches('input[type=file]')&&e.form?String(e.form.action).slice(0,4096):null,
+      value:secret(e)||fileInput(e)?null:typeof e.value==='string'?e.value.slice(0,2048):null,
+      type:fileInput(e)?'file':clean(e.getAttribute('type')),href:e.tagName==='A'?String(e.href).slice(0,4096):null,
+      form_action:fileInput(e)&&e.form?String(e.form.action).slice(0,4096):null,
       disabled:!!e.disabled||e.getAttribute('aria-disabled')==='true'});
     state.describe=describe;state.visible=visible;state.secret=secret;
     const rows=[];let count=0;let rowBytes=0;const all=document.querySelectorAll('a,button,input,textarea,select,[role=button],[role=link],[contenteditable=true]');

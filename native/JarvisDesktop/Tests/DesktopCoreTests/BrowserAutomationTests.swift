@@ -299,16 +299,22 @@ final class BrowserAutomationTests: XCTestCase {
     func testManagedDialogMatchesTypeAndMessageBeforeResolving() async throws {
         let fixture = try BrowserAutomationFixture()
         let executor = BrowserAutomationExecutor(testOrigins: [fixture.origin], showWindows: false)
+        // The HTML sends precomposed Ó. Authorize the canonically equivalent
+        // decomposed spelling, while requiring every other character to match.
+        let expectedMessage = "CONFIRMACIO\u{301}N JARVIS 6721"
+        func diagnostic(_ receipt: RPCValue) -> String {
+            receipt["dialog_mismatch_reason"].string ?? receipt["error"].string ?? "sin diagnóstico del diálogo"
+        }
         do {
             let opened = try await open(executor, fixture, "/dialogs")
             let confirm = try find(opened, label: "Abrir confirmación")
             let mismatched = try await executor.execute("browser_dialog", arguments: operation(target(opened, fixture).merging([
                 "ref": confirm["ref"], "dialog_type": .string("confirm"),
-                "expected_message": .string("OTRO AVISO"), "accept": .bool(true),
+                "expected_message": .string("CONFIRMACIO\u{301}N JARVIS 6722"), "accept": .bool(true),
             ]) { _, new in new }))
-            XCTAssertEqual(mismatched["succeeded"].bool, false)
-            XCTAssertEqual(mismatched["dialog_resolved"].bool, false)
-            XCTAssertEqual(mismatched["error"].string, "browser_dialog_mismatch")
+            XCTAssertEqual(mismatched["succeeded"].bool, false, diagnostic(mismatched))
+            XCTAssertEqual(mismatched["dialog_resolved"].bool, false, diagnostic(mismatched))
+            XCTAssertEqual(mismatched["error"].string, "browser_dialog_mismatch", diagnostic(mismatched))
             let denied = try await observe(executor, opened, fixture)
             XCTAssertTrue(denied["text"].string?.contains("CONFIRMACIÓN RECHAZADA") == true)
             XCTAssertFalse(denied["text"].string?.contains("CONFIRMACIÓN ACEPTADA") == true)
@@ -321,23 +327,23 @@ final class BrowserAutomationTests: XCTestCase {
             }
             let revoked = try await executor.execute("browser_dialog", arguments: operation(target(denied, fixture).merging([
                 "ref": confirmAgain["ref"], "dialog_type": .string("confirm"),
-                "expected_message": .string("CONFIRMACIÓN JARVIS 6721"), "accept": .bool(true),
+                "expected_message": .string(expectedMessage), "accept": .bool(true),
             ]) { _, new in new }))
             executor.beforeEffect = nil
-            XCTAssertEqual(admissions, 2)
-            XCTAssertEqual(revoked["dialog_resolved"].bool, false)
-            XCTAssertEqual(revoked["error"].string, "browser_dialog_authority_unavailable")
+            XCTAssertEqual(admissions, 2, diagnostic(revoked))
+            XCTAssertEqual(revoked["dialog_resolved"].bool, false, diagnostic(revoked))
+            XCTAssertEqual(revoked["error"].string, "browser_dialog_authority_unavailable", diagnostic(revoked))
             let stillDenied = try await observe(executor, opened, fixture)
             XCTAssertTrue(stillDenied["text"].string?.contains("CONFIRMACIÓN RECHAZADA") == true)
 
             let currentConfirm = try find(stillDenied, label: "Abrir confirmación")
             let accepted = try await executor.execute("browser_dialog", arguments: operation(target(stillDenied, fixture).merging([
                 "ref": currentConfirm["ref"], "dialog_type": .string("confirm"),
-                "expected_message": .string("CONFIRMACIÓN JARVIS 6721"), "accept": .bool(true),
+                "expected_message": .string(expectedMessage), "accept": .bool(true),
             ]) { _, new in new }))
-            XCTAssertEqual(accepted["dialog_resolved"].bool, true)
-            XCTAssertEqual(accepted["dialog_type"].string, "confirm")
-            XCTAssertEqual(accepted["accepted"].bool, true)
+            XCTAssertEqual(accepted["dialog_resolved"].bool, true, diagnostic(accepted))
+            XCTAssertEqual(accepted["dialog_type"].string, "confirm", diagnostic(accepted))
+            XCTAssertEqual(accepted["accepted"].bool, true, diagnostic(accepted))
             let afterConfirm = try await observe(executor, opened, fixture)
             XCTAssertTrue(afterConfirm["text"].string?.contains("CONFIRMACIÓN ACEPTADA") == true)
 
@@ -347,7 +353,7 @@ final class BrowserAutomationTests: XCTestCase {
                 "ref": prompt["ref"], "dialog_type": .string("prompt"),
                 "expected_message": .string("ENTRADA JARVIS 7318"), "accept": .bool(true), "prompt_text": .string(literal),
             ]) { _, new in new }))
-            XCTAssertEqual(entered["dialog_resolved"].bool, true)
+            XCTAssertEqual(entered["dialog_resolved"].bool, true, diagnostic(entered))
             XCTAssertEqual(entered["dialog_type"].string, "prompt")
             let afterPrompt = try await observe(executor, opened, fixture)
             XCTAssertTrue(afterPrompt["text"].string?.contains("ENTRADA " + literal) == true)
@@ -358,7 +364,7 @@ final class BrowserAutomationTests: XCTestCase {
                 "ref": alert["ref"], "dialog_type": .string("alert"),
                 "expected_message": .string("AVISO JARVIS 1184"), "accept": .bool(true),
             ]) { _, new in new }))
-            XCTAssertEqual(acknowledged["dialog_resolved"].bool, true)
+            XCTAssertEqual(acknowledged["dialog_resolved"].bool, true, diagnostic(acknowledged))
             let afterAlert = try await observe(executor, opened, fixture)
             XCTAssertTrue(afterAlert["text"].string?.contains("AVISO CERRADO") == true)
             await executor.reset()
@@ -592,7 +598,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
   elif path.path=='/search':payload=('<html><body>BUSQUEDA '+urllib.parse.parse_qs(path.query).get('q',[''])[0]+'</body></html>').encode();kind='text/html'
   elif path.path in ('/forms','/forms-replace'):
    replace=b"const input=form.elements.fixture;const original=input.files[0];const substitute=new DataTransfer();substitute.items.add(new File([new Uint8Array(original.size)],original.name));input.files=substitute.files;document.querySelector('#marker').textContent='ARCHIVO SUSTITUIDO';return;" if path.path=='/forms-replace' else b''
-   payload=b'''<html><body><form method="POST" action="/upload-result" enctype="multipart/form-data"><input type="file" name="fixture" aria-label="Archivo de prueba" required><button type="submit">Enviar formulario de prueba</button></form><p id="marker"></p><script>const form=document.querySelector('form');form.elements.fixture.addEventListener('change',()=>{REPLACE_FILEdocument.querySelector('#marker').textContent='ARCHIVO SELECCIONADO';});form.addEventListener('submit',event=>{event.preventDefault();fetch(form.action,{method:'POST',body:new FormData(form)});});</script></body></html>'''.replace(b'REPLACE_FILE',replace);kind='text/html'
+   payload=b'''<html><body><form method="POST" action="/upload-result" enctype="multipart/form-data"><input type="FILE" name="fixture" aria-label="Archivo de prueba" required><button type="submit">Enviar formulario de prueba</button></form><p id="marker"></p><script>const form=document.querySelector('form');form.elements.fixture.addEventListener('change',()=>{REPLACE_FILEdocument.querySelector('#marker').textContent='ARCHIVO SELECCIONADO';});form.addEventListener('submit',event=>{event.preventDefault();fetch(form.action,{method:'POST',body:new FormData(form)});});</script></body></html>'''.replace(b'REPLACE_FILE',replace);kind='text/html'
   elif path.path=='/dialogs':
    payload='''<html><body><button onclick="document.querySelector('#out').textContent=confirm('CONFIRMACIÓN JARVIS 6721')?'CONFIRMACIÓN ACEPTADA':'CONFIRMACIÓN RECHAZADA'">Abrir confirmación</button><button onclick="const answer=prompt('ENTRADA JARVIS 7318');document.querySelector('#out').textContent='ENTRADA '+answer+(globalThis.injected?' INJECTION EXECUTED':'')">Abrir entrada de texto</button><button onclick="alert('AVISO JARVIS 1184');document.querySelector('#out').textContent='AVISO CERRADO'">Abrir aviso</button><p id="out"></p></body></html>'''.encode();kind='text/html'
   elif path.path=='/batch':
