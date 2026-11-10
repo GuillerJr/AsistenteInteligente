@@ -54,7 +54,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | 10 | `message` | Cerrada la ampliación de Telegram a destinos admitidos y temas adicionales de sólo salida, con acciones revisadas sobre mensajes observados. Quedan abiertas la cualificación con un bot real y la equivalencia amplia de canales. |
 | 11 | `nodes` | Cerrado el recorrido de cámara, pantalla, ubicación y transferencia de archivos en un nodo Mac vinculado, con revisión en el chat y en el nodo. La cualificación física entre dos Macs sigue abierta. |
 | 12 | `openclaw` | Cerrado el recorrido propio de guía local, configuración revisada de la carpeta predeterminada y diagnóstico y reparación mediante copia. La cualificación en instalación limpia con cuenta real sigue abierta. |
-| 13 | `pdf` | Admitir PDFs desde URL y añadir lectura nativa en otros proveedores cuando se elijan. Los PDFs adjuntos ya tienen un recorrido. |
+| 13 | `pdf` | Cerrado el recorrido de un PDF desde una URL HTTPS pública directa, con aprobación de descarga e inspección separadas. La prueba con un PDF remoto real y los demás proveedores siguen abiertos. |
 | 14 | `plugins` | Completar el catálogo remoto y ampliar los tipos de extensiones que pueden instalarse, configurarse y retirarse. |
 | 15 | `portal` | Crear, listar y cerrar enlaces temporales a un servicio de un entorno o sesión. Las apps MCP ya cubren parte de la experiencia local. |
 | 16 | `screen` | Permitir al agente dividir, enfocar y cerrar paneles, mostrar u ocultar superficies y navegar entre sesiones. |
@@ -411,12 +411,30 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   durables. `14d2205` usa el catálogo del journal durable y añade
   una prueba de exclusión de la aprobación temporal.
   [Diagnóstico del primer intento](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42727443941/job/129536599168)
-- **Activo**. `pdf`, punto 13. OpenClaw `1e3ff30`, selecciones
-  estáticas REA OC-38S/T. Admitir un PDF directo HTTPS con aprobación
-  nueva, límite de bytes, DNS público y TLS fijado. El adjunto conserva
-  URL y SHA-256 en el chat de origen. La inspección de páginas exige
-  una decisión separada. La cualificación con PDF remoto real y el
-  soporte de otros proveedores permanecen abiertos en A-56/A-58.
+- **Cerrado para un PDF de URL pública directa**. `pdf`, punto 13.
+  OpenClaw `1e3ff30`, selecciones estáticas REA OC-38S/T con 11 lecturas
+  de fuentes. `pdf` descarga hasta 16 MiB mediante un GET HTTPS con
+  DNS público y TLS fijado a la dirección admitida y al nombre revisado.
+  Rechaza consultas, redirecciones, respuestas parciales y MIME ajeno.
+  El adjunto conserva la URL aprobada y el SHA-256 en el chat de origen.
+  `media_inspect` exige otra aprobación para leer texto o preparar las
+  vistas de páginas. Los resultados conservan su condición de externos.
+  [Alcance y evidencia REA](PHASE_A_PUBLIC_PDF.md)
+- **Validación de `pdf`**. CI de `d1e1e8dd3aeecf4416c4157a91406a39a18b2108`
+  aprobada. Python registró 4.658 aprobados y 48 omitidos en Ubuntu y
+  4.705 aprobados y uno omitido en macOS. Swift registró 796 casos,
+  una omisión y cero fallos. Pasaron el bundle autocontenido y la
+  instalación aislada de wheel y sdist. La selección focal supervisada
+  pasó 61 casos con un pico de 3,7 MiB y limpieza confirmada. Los
+  fixtures cubren TLS local, direcciones privadas, redirección,
+  procedencia, aislamiento, cancelación, revocación y la inspección
+  firmada por separado. A-56/A-58 conservan la cualificación con un PDF
+  público real y la lectura nativa en otros proveedores.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42734361058)
+- **Siguiente**. `plugins`, punto 14. Estudiar con REA el catálogo remoto
+  y las variantes de instalación, configuración y retirada de OpenClaw.
+  Cruzarlas con los controles de extensiones de Jarvis y delimitar las
+  fuentes y tipos que requieren una elección explícita.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
