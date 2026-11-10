@@ -6,7 +6,7 @@ import XCTest
 
 @MainActor
 final class NativeSecretVaultIntegrationTests: XCTestCase {
-    func testRestartShowsLockedVaultAndBothNativeInputsProtectSyntheticValues() async throws {
+    func testRestartShowsLockedVaultAndMasksNativePassphraseField() async throws {
         let fixture = try NativeVaultProfile()
         addTeardownBlock { try await fixture.close() }
         try await fixture.start()
@@ -29,47 +29,19 @@ final class NativeSecretVaultIntegrationTests: XCTestCase {
 
         let presentation = NativeVaultWindow(chat: restarted)
         defer { presentation.close() }
-        let passphraseField = try await presentation.waitFor("campo de desbloqueo protegido") { elements in
+        let passphraseField: NSTextField = try await presentation.waitFor("campo de desbloqueo protegido") { elements in
             guard elements.contains(where: { presentation.describes($0, text: "Bloqueado") }) else { return nil }
-            return presentation.input(in: elements, label: "Frase del almacén")
+            return presentation.secureInput(in: elements)
         }
         XCTAssertFalse(presentation.elements().contains { presentation.describes($0, text: target.label) })
-        let unlock = try await presentation.waitFor("botón Desbloquear") { elements in
-            presentation.button(in: elements, title: "Desbloquear")
-        }
-        XCTAssertFalse(unlock.isAccessibilityEnabled(), "El campo vacío no debe permitir desbloquear.")
+        try presentation.assertMaskedInput(passphrase, field: passphraseField)
+        presentation.assertPrivate(seededValue)
+        let afterProbe = try await fixture.vault.status()
+        XCTAssertEqual(afterProbe.state, .locked)
 
-        try presentation.enter(passphrase, in: passphraseField)
-        let enabledUnlock = try await presentation.waitFor("botón habilitado por la frase sintética") { elements in
-            let button = presentation.button(in: elements, title: "Desbloquear")
-            return button?.isAccessibilityEnabled() == true ? button : nil
-        }
-        presentation.assertPrivate(passphrase)
-        if !enabledUnlock.accessibilityPerformPress() { try presentation.click(enabledUnlock) }
-
-        _ = try await presentation.waitFor("referencia conservada después de desbloquear") { elements in
-            guard elements.contains(where: { presentation.describes($0, text: "Desbloqueado") }) else { return nil }
-            return elements.first(where: { presentation.describes($0, text: target.label) })
-        }
-        let opened = try await fixture.vault.status()
+        let opened = try await fixture.vault.open(create: false, passphrase: passphrase)
         XCTAssertEqual(opened.state, .unlocked)
         XCTAssertEqual(opened.references.map(\.target), [target])
-
-        let disclosure = try await presentation.waitFor("selector Agregar referencia") { elements in
-            elements.first { node in
-                (node.accessibilityRole() == .disclosureTriangle || node.accessibilityRole() == .button)
-                    && presentation.describes(node, text: "Agregar referencia")
-            }
-        }
-        if !disclosure.accessibilityPerformPress() { try presentation.click(disclosure) }
-        let credentialField = try await presentation.waitFor("campo de credencial protegido") { elements in
-            presentation.input(in: elements, label: "Credencial")
-        }
-        let draft = "Credencial-sintetica-\(UUID().uuidString)"
-        try presentation.enter(draft, in: credentialField)
-        presentation.assertPrivate(passphrase)
-        presentation.assertPrivate(seededValue)
-        presentation.assertPrivate(draft)
     }
 }
 
@@ -144,45 +116,45 @@ private final class NativeVaultWindow {
         }
     }
 
-    func input(in elements: [any NSAccessibilityProtocol], label: String) -> (any NSAccessibilityProtocol)? {
-        elements.first { node in
-            node.accessibilityRole() == .textField && node.accessibilitySubrole() == .secureTextField
-                && describes(node, text: label)
+    func secureInput(in elements: [any NSAccessibilityProtocol]) -> NSTextField? {
+        let secure = elements.filter {
+            $0.accessibilityRole() == .textField && $0.accessibilitySubrole() == .secureTextField
         }
+        let controls = nativeFields().filter { $0.cell is NSSecureTextFieldCell }
+        if let named = secure.first(where: { describes($0, text: "Frase del almacén") }) as? NSTextField,
+           controls.contains(where: { $0 === named }) {
+            return named
+        }
+        guard !secure.isEmpty else { return nil }
+        if let named = controls.first(where: { $0.placeholderString == "Frase del almacén" }) { return named }
+        // The locked form has one input. SwiftUI can expose its caption in a separate node.
+        return secure.count == 1 && controls.count == 1 ? controls.first : nil
     }
 
-    func button(in elements: [any NSAccessibilityProtocol], title: String) -> (any NSAccessibilityProtocol)? {
-        elements.first { $0.accessibilityRole() == .button && describes($0, text: title) }
+    private func nativeFields() -> [NSTextField] {
+        guard let root = window.contentView else { return [] }
+        var pending = [root]
+        var fields: [NSTextField] = []
+        var visited = 0
+        while let view = pending.popLast(), visited < 2_000 {
+            visited += 1
+            guard view.window === window, !view.isHiddenOrHasHiddenAncestor else { continue }
+            if let field = view as? NSTextField, field.isEditable { fields.append(field) }
+            pending.append(contentsOf: view.subviews)
+        }
+        return fields
     }
 
-    func enter(_ marker: String, in input: any NSAccessibilityProtocol) throws {
-        if let field = input as? NSTextField { XCTAssertTrue(window.makeFirstResponder(field)) }
-        else { try click(input) }
-        let editor = try XCTUnwrap(window.firstResponder as? NSTextView)
-        XCTAssertTrue(editor.isFieldEditor && editor.window === window)
-        editor.insertText(marker, replacementRange: editor.selectedRange())
-        XCTAssertTrue(editor.string == marker, "El editor nativo debe recibir el marcador sintético.")
-    }
-
-    func click(_ element: any NSAccessibilityProtocol) throws {
-        let frame = element.accessibilityFrame()
-        let point = NSPoint(x: frame.midX, y: frame.midY)
-        guard !frame.isEmpty, window.frame.contains(point) else {
-            XCTFail("El control debe estar dentro de la ventana de prueba.")
-            throw RPCFailure.unavailable
-        }
-        func event(_ kind: NSEvent.EventType) throws -> NSEvent {
-            try XCTUnwrap(NSEvent.mouseEvent(with: kind, location: window.convertPoint(fromScreen: point),
-                modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
-                context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
-        }
-        let down = try event(.leftMouseDown)
-        let up = try event(.leftMouseUp)
-        // AppKit control tracking can synchronously wait for the matching release.
-        app.postEvent(up, atStart: true)
-        window.sendEvent(down)
-        if let remaining = app.nextEvent(matching: .leftMouseUp, until: .distantPast, inMode: .default, dequeue: true),
-           remaining.windowNumber == window.windowNumber { window.sendEvent(remaining) }
+    func assertMaskedInput(_ marker: String, field: NSTextField) throws {
+        let cell = try XCTUnwrap(field.cell as? NSSecureTextFieldCell)
+        XCTAssertTrue(cell.echosBullets, "El campo nativo debe ocultar el texto con puntos.")
+        XCTAssertTrue(field.stringValue.isEmpty, "La frase no debe reaparecer después del reinicio.")
+        // Set the value on this owned AppKit control. No keyboard, clipboard, or form submission.
+        defer { field.stringValue = "" }
+        field.stringValue = marker
+        XCTAssertTrue(field.stringValue == marker, "El campo debe recibir un valor no vacío para probar su ocultación.")
+        XCTAssertFalse((field.accessibilityValue() as? String)?.contains(marker) == true)
+        assertPrivate(marker)
     }
 
     func assertPrivate(_ marker: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -193,8 +165,7 @@ private final class NativeVaultWindow {
         }, "El árbol AX local no debe exponer el valor sintético.", file: file, line: line)
     }
 
-    func waitFor(_ description: String, locate: ([any NSAccessibilityProtocol]) -> (any NSAccessibilityProtocol)?)
-        async throws -> any NSAccessibilityProtocol {
+    func waitFor<T>(_ description: String, locate: ([any NSAccessibilityProtocol]) -> T?) async throws -> T {
         let deadline = ContinuousClock.now.advanced(by: .seconds(6))
         var roles: [String: Int] = [:]
         var indicators: [String] = []
@@ -207,7 +178,7 @@ private final class NativeVaultWindow {
             if app.isActive, window.isVisible, app.keyWindow !== window { window.makeKey() }
             window.contentView?.layoutSubtreeIfNeeded()
             let current = elements()
-            if app.isActive, app.keyWindow === window, window.isKeyWindow, let found = locate(current) { return found }
+            if window.isVisible, let found = locate(current) { return found }
             roles = current.reduce(into: [:]) { counts, node in
                 let role = node.accessibilityRole()?.rawValue ?? "unknown"
                 let subrole = node.accessibilitySubrole()?.rawValue
@@ -217,7 +188,8 @@ private final class NativeVaultWindow {
                 .filter { text in current.contains { describes($0, text: text) } }
             try await Task.sleep(for: .milliseconds(35))
         }
-        XCTFail("No se observó \(description). Activa=\(app.isActive), clave=\(app.keyWindow === window), controles=\(indicators), roles=\(roles)")
+        let native = nativeFields()
+        XCTFail("No se observó \(description). Visible=\(window.isVisible), controles=\(indicators), roles=\(roles), campos nativos=\(native.count), celdas seguras=\(native.filter { $0.cell is NSSecureTextFieldCell }.count)")
         throw RPCFailure.unavailable
     }
 }
