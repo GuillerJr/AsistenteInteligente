@@ -61,7 +61,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | 17 | `secrets` | Añadir un almacén general de secretos y más adaptadores. El campo seguro actual cubre la verificación de credenciales de GitHub. |
 | 18 | `sessions` | Cerrado el alcance de fijación y agrupación en lote, catálogo de grupos y asignación de responsabilidad con revisión firmada. Quedan abiertos otros campos y la cualificación con Codex real. |
 | 19 | `sessions_send` | Cerrado el alcance de inicio, guía y continuación de un turno privado vinculado al envío. Quedan abiertas la pausa del proveedor y la cualificación con Codex real. |
-| 20 | `sessions_yield` | Ceder y reanudar un turno mediante una herramienta independiente, conservando el contexto y el destino. |
+| 20 | `sessions_yield` | Cerrado el recorrido local de cesión confirmada y continuación única por el chat autorizado. Quedan abiertos el despertar automático y la cualificación con Codex real. |
 | 21 | `skill_workshop` | Crear, archivar y restaurar habilidades, y editar sus archivos de recursos desde el taller. Jarvis ya permite revisar y cambiar el manifiesto activo. |
 | 22 | `subagents` | Ampliar los controles de coordinación del agente sobre sus hijos y cubrir la delegación recursiva. Los trabajadores remotos requieren una decisión de alcance. |
 | 23 | `theme` | Gestionar e importar temas completos de perfil mediante una herramienta. Ya se puede dar tema a un panel. |
@@ -571,9 +571,34 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   proveedor sintético. La continuación parte de una ejecución asentada.
   Quedan abiertas la pausa del proveedor, la cualificación con Codex
   real y los destinos externos.
-- **Siguiente**. `sessions_yield`, punto 20. Revisar con REA el contrato
-  de cesión y reanudación del turno por separado. Probar la custodia del
-  contexto, el destino y la recepción de la continuación tras la cesión.
+- **Cerrado para la cesión y continuación entre chats privados**.
+  `sessions_yield`, punto 20. OpenClaw `1e3ff30`, lotes estáticos REA
+  OC-39G/H. Jarvis congela el contexto textual del chat, la entrada
+  original, las correcciones aceptadas y los metadatos de efectos.
+  Termina el turno cuando el proveedor confirma la interrupción exacta.
+  El recibo nativo identifica la cesión y el chat autorizado. Ese chat
+  puede consumirla una vez, tras aprobación nueva, y abrir un sucesor
+  sin herramientas en el chat que cedió. Se conserva el resultado de la
+  ejecución exacta. El origen y el controlador se revalidan junto con el
+  plazo y el corte de contexto. [Alcance y evidencia REA](PHASE_A_SESSIONS_YIELD.md)
+- **Validación de `sessions_yield`**. CI de `113b6f1bd80cd5b6767e11efc255bfe93c90fe26`
+  aprobada. Python registró 4.914 aprobados y 48 omitidos en Ubuntu y
+  4.961 aprobados y uno omitido en macOS. Swift registró 838 casos, una
+  omisión y cero fallos, con los cuatro casos nuevos aprobados. Pasaron
+  el bundle autocontenido y la instalación aislada de wheel y sdist.
+  La selección focal pasó 60 casos, con un pico de 4,6 MiB y limpieza
+  confirmada. Cubrió cierre exacto, acuse sin cierre, cancelación,
+  aislamiento, caducidad, reinicio y consumo único. El cliente oficial
+  de Jarvis se probó contra un servidor de protocolo sintético.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42836287552)
+- **Límites de `sessions_yield`**. La continuación usa un hilo nuevo del
+  proveedor con el contexto conservado. Quedan abiertos la suspensión
+  del mismo turno remoto, el despertar automático por tareas hijas y
+  la comprobación con Codex real.
+- **Siguiente**. `skill_workshop`, punto 21. Revisar con REA la creación,
+  el archivado, la restauración y la edición de archivos de recursos.
+  Cruzar esos recorridos con las revisiones y huellas del taller de
+  Jarvis y probar aprobación, conflicto y reversión.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
