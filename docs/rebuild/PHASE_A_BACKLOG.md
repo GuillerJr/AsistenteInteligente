@@ -455,10 +455,31 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
 - **Límites de `plugins`**. La cualificación usó TLS y perfiles sintéticos.
   Quedan abiertos el recorrido con un catálogo público real y la equivalencia
   amplia de A-42/A-43, que incluye ClawHub, npm y extensiones ejecutables.
-- **Siguiente**. `portal`, punto 15. Estudiar con REA la creación, consulta,
-  caducidad y cierre de enlaces temporales a un servicio de una sesión.
-  Cruzar los límites de destino y autorización con el gateway y las
-  superficies ya implementadas, y verificar el cierre sin afectar otros enlaces.
+- **Cerrado para enlaces HTTP locales por chat**. `portal`, punto 15.
+  OpenClaw `1e3ff30`, lotes estáticos REA OC-38W/X. Jarvis abre,
+  lista y cierra enlaces temporales a un puerto y una ruta exactos
+  de `127.0.0.1`. La apertura y el cierre requieren revisión.
+  El panel nativo recupera la URL privada sólo por acción explícita
+  del dueño en el chat de origen. El plazo de 15 a 900 segundos,
+  la revocación, el archivado y el borrado cierran las conexiones
+  de ese enlace. El servicio de origen y los otros enlaces siguen
+  funcionando. [Alcance y evidencia REA](PHASE_A_PORTAL.md)
+- **Validación de `portal`**. CI de `1c0b827e4df36e66b3ee6282516acf1b8909662d`
+  aprobada. Python registró 4.783 aprobados y 48 omitidos en Ubuntu y
+  4.830 aprobados y uno omitido en macOS. Swift registró 805 casos,
+  una omisión y cero fallos, con los seis casos de portales aprobados.
+  Pasaron el bundle autocontenido y la instalación aislada de wheel y
+  sdist. La selección focal pasó 73 casos, con un pico de 3,6 MiB
+  y limpieza confirmada. Los fixtures usaron sockets de loopback,
+  IPC firmado, sesiones y servicios sintéticos.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42746045261)
+- **Límites de `portal`**. La cualificación amplia de A-62 y los recorridos
+  con navegador y servicios reales, WebSocket, subrecursos, LAN e
+  ingress o nodos remotos quedan abiertos.
+- **Siguiente**. `screen`, punto 16. Estudiar con REA los contratos para
+  dividir, enfocar y cerrar paneles, mostrar u ocultar superficies y
+  navegar entre sesiones. Cruzarlos con el estado y la autorización
+  de las ventanas nativas de Jarvis y verificar el aislamiento entre chats.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
