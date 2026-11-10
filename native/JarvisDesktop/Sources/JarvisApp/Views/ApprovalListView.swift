@@ -26,8 +26,10 @@ private struct ApprovalCard: View {
         let sequence = DesktopSequenceReview(operation)
         let github = operation.toolName == "github_publish"
             ? GitHubPublicationReview(argumentsJSON: operation.argumentsJSON) : nil
+        let portal = operation.toolName == PortalToolReview.toolName
+            ? PortalToolReview(argumentsJSON: operation.argumentsJSON) : nil
         let isPDFDownload = operation.toolName == PDFDownloadReview.toolName
-        let reviewTitle = sequence?.title ?? github?.title ?? gatewayReview?.title
+        let reviewTitle = sequence?.title ?? github?.title ?? gatewayReview?.title ?? portal?.title
             ?? telegramMessageTitle ?? operation.nodeDestination.map { NodeApprovalDetails.title($0.command) }
             ?? (isPDFDownload ? "Descargar un PDF público" : operation.toolName)
         let canApprove = DesktopSequenceReview.supports(operation.toolName)
@@ -83,7 +85,9 @@ private struct ApprovalCard: View {
                         .font(.callout)
                 }
                 if let sequence { DesktopSequencePlanView(review: sequence) }
-                if operation.pdfDownloadReview != nil {
+                if let portal {
+                    Text(verbatim: portal.detail).font(.caption).textSelection(.enabled)
+                } else if operation.pdfDownloadReview != nil {
                     Text("URL exacta de descarga").font(.caption).foregroundStyle(.secondary)
                     exactArguments
                     Text("Jarvis descargará hasta 16 MiB por HTTPS desde esta dirección y adjuntará el PDF a este chat. Para inspeccionarlo pedirá otra aprobación.")
@@ -133,6 +137,9 @@ private struct ApprovalCard: View {
         if operation.toolName == PDFDownloadReview.toolName {
             return "La URL de descarga no se puede confirmar. Pide una solicitud nueva con una dirección HTTPS pública."
         }
+        if operation.toolName == PortalToolReview.toolName {
+            return "No se pudo confirmar el destino o la duración del enlace. Solicita una revisión nueva."
+        }
         return "Archivo o destino sin confirmar. La autorización sigue desactivada."
     }
 
@@ -176,6 +183,24 @@ private struct ApprovalCard: View {
         case "pin": "Fijar mensaje sin notificar"
         case "unpin": "Desfijar mensaje"
         default: nil
+        }
+    }
+}
+
+private extension PortalToolReview {
+    var title: String {
+        switch self {
+        case .open: return "Crear enlace temporal"
+        case .close: return "Cerrar enlace temporal"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .open(let target):
+            return "\(target.label)\nGET http://127.0.0.1:\(target.port)\(target.path)\nDuración de \(target.lifetimeSeconds) segundos. El enlace sólo funciona en este equipo."
+        case .close(let id):
+            return "Enlace \(id)\nEl servicio local seguirá en marcha."
         }
     }
 }

@@ -166,6 +166,8 @@ import SwiftUI
                         Button("Plugins") { inspector.selection = "plugins"; inspector.isPresented = true }
                         Button("Programador") { inspector.selection = "schedules"; inspector.isPresented = true }
                         Button("Procesos") { inspector.selection = "processes"; inspector.isPresented = true }
+                        Button("Portales") { inspector.selection = "portals"; inspector.isPresented = true }
+                            .disabled(store.selected == nil)
                         Button("Telegram") { inspector.selection = "telegram"; inspector.isPresented = true }
                     }.disabled(!store.ready)
                 }
@@ -217,6 +219,7 @@ import SwiftUI
                         Text("Plugins").tag("plugins")
                         Text("Programador").tag("schedules")
                         Text("Procesos").tag("processes")
+                        Text("Portales").tag("portals")
                         Text("Telegram").tag("telegram")
                     }.pickerStyle(.menu)
                     Button { inspector.isPresented = false } label: { Image(systemName: "xmark") }
@@ -267,6 +270,11 @@ import SwiftUI
                 else if inspector.selection == "plugins" { PluginsView(store: store) }
                 else if inspector.selection == "schedules" { SchedulesView(store: store) }
                 else if inspector.selection == "processes" { ProcessesView(store: store) }
+                else if inspector.selection == "portals" {
+                    SessionPortalsView(chat: store,
+                        isPresented: { inspector.isPresented && inspector.selection == "portals" })
+                        .id(store.mcpSelectionKey)
+                }
                 else if inspector.selection == "telegram" { TelegramView(store: store) }
                 else { CapabilitiesView(store: store) }
             }

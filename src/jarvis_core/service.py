@@ -80,6 +80,12 @@ from jarvis_core.parent_lifetime import ParentLifetime, ParentLifetimeError
 from jarvis_core.pdf_tools import PDF_TOOL, PdfTools, pdf_download_allowed
 from jarvis_core.plugin_packages import PluginError
 from jarvis_core.plugins import PluginsStore
+from jarvis_core.portal_tools import (
+    PORTAL_MODEL_TOOLS,
+    PORTAL_TOOL,
+    PortalTools,
+    portal_tools_allowed,
+)
 from jarvis_core.private_json import PrivateJsonError
 from jarvis_core.processes import (
     TERMINAL_FRESH_APPROVALS,
@@ -128,6 +134,7 @@ from jarvis_core.session_goal_tools import (
     SessionGoalTools,
     session_goal_tools_allowed,
 )
+from jarvis_core.session_portals import PORTAL_READ_RPCS, PortalError, SessionPortals
 from jarvis_core.setup_assistant import SETUP_RPCS, SetupAssistant, setup_tool_allowed
 from jarvis_core.setup_assistant import TOOL as SETUP_TOOL
 from jarvis_core.skills import SkillError, SkillsStore
@@ -374,6 +381,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.initialize_automation_events(directory)
         self.initialize_media()
         self.pdf_tools = PdfTools(self)
+        self.portals = SessionPortals(self)
+        self.portal_tools = PortalTools(self)
         from jarvis_core.mcp_product import McpProduct
         self.mcp_product = McpProduct(self)
         self.mcp.app_result_handler = self.mcp_product.capture_tool_result
@@ -394,7 +403,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             directory, self.handlers(), max_frame_bytes=1024 * 1024,
             client_authority=self.client_authority,
             # Owner-only: these reach the provider SDK even though they mutate nothing.
-            read_methods=READ_RPCS - OWNER_READS - SETUP_RPCS - {
+            read_methods=READ_RPCS - OWNER_READS - SETUP_RPCS - PORTAL_READ_RPCS - {
                 "service.status", "provider.models", "provider.limits", "clients.status",
                 "channels.status",
             },
@@ -419,7 +428,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     @staticmethod
     def _fresh_approval_required(name):
         return (name in {"telegram_send_attachment", AUTOMATIONS_TOOL, DASHBOARD_TOOL, PDF_TOOL,
-                         GITHUB_PUBLISH_TOOL}
+                         GITHUB_PUBLISH_TOOL, PORTAL_TOOL}
                 or name in _TELEGRAM_APPROVAL_TOOLS
                 or name in SCOPED_FRESH_APPROVALS
                 or name in DEVICE_FRESH_APPROVAL_TOOLS or name in TERMINAL_FRESH_APPROVALS
@@ -472,6 +481,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         specs.extend(self.web_tools.specs())
         definitions.extend(self.pdf_tools.definitions())
         specs.extend(self.pdf_tools.specs())
+        definitions.extend(self.portal_tools.definitions())
+        specs.extend(self.portal_tools.specs())
         definitions.extend(self.delegation_tools.definitions())
         specs.extend(self.delegation_tools.specs())
         self.product_tools = ProductTools(self)
@@ -562,6 +573,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.mcp_product.client_revoked(client_id)
         self.mcp_network_client_revoked(client_id)
         self.device_management.client_revoked(client_id)
+        self.portals.client_revoked(client_id)
         if getattr(self, "_scheduler_owner", None) == client_id:
             self.scheduler._stop.set()
             self.scheduler._wake.set()
@@ -744,6 +756,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 continue
             if name == PDF_TOOL and not pdf_download_allowed(self, run_id):
                 continue
+            if name in PORTAL_MODEL_TOOLS and not portal_tools_allowed(self, run_id):
+                continue
             if name in DESKTOP_SEQUENCE_TOOLS and self._desktop_sequence_ref(run_id) is None:
                 continue
             if name in TERMINAL_MODEL_TOOLS and not terminal_model_tools_allowed(self, run_id):
@@ -910,6 +924,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         methods.update(self.mcp_network_handlers())
         methods.update(self.device_management.handlers())
         methods.update(self.setup_assistant.handlers())
+        methods.update(self.portals.handlers())
 
         def safe(name, callback, *, closing=False):
             async def invoke(params):
@@ -959,6 +974,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                     raise RpcError(-32010, error.code) from None
                 except (ProductInteractionError, CoordinationError, ProjectError) as error:
                     raise RpcError(-32041, error.code) from None
+                except PortalError:
+                    raise RpcError(-32011, "El cierre del portal sigue pendiente.") from None
                 except CodexError as error:
                     raise RpcError(-32020, str(error)) from None
                 except TelegramError as error:
@@ -1684,6 +1701,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         record = self.store.update_session(
             ref, title=params.get("title"), archived=params.get("archived")
         )
+        if record.archived:
+            await self.portals.close_session(ref)
         return {"session": _session(record)}
 
     async def delete_session(self, params: dict) -> dict:
@@ -1706,6 +1725,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self._retiring_sessions.add(ref)
         cleanup_uncertain = False
         try:
+            await self.portals.close_session(ref)
             managers = {id(item.processes): item.processes
                         for item in self._product_workspaces.values()}
             if self._default_process_tools:
@@ -2067,7 +2087,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             and not self._close_task.cancelled()
             and isinstance(
                 self._close_task.exception(),
-                (McpRegistryError, CodexError, TelegramError, SchedulerError,
+                (McpRegistryError, CodexError, TelegramError, SchedulerError, PortalError,
                  AutomationFlowError, TimeoutError),
             )
             and str(self._close_task.exception()) in {
@@ -2076,6 +2096,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 "scheduler_cleanup_incomplete", "maintenance_cleanup_incomplete",
                 "memory_cleanup_incomplete",
                 "automation_cleanup_pending",
+                "portal_cleanup_incomplete",
             }
         ):
             # An explicit new close may finish resources retained after a
@@ -2087,6 +2108,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
 
     async def _close(self) -> None:
         self._closing = True
+        self.portals.revoke_all()
         self._media_cancel_uploads()
         self.profile_gate.begin_close()
         await self.setup_assistant.aclose()
@@ -2160,6 +2182,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             self.process_tools.aclose if self.process_tools else None,
             self.web_tools.aclose,
             self.pdf_tools.aclose,
+            self.portals.aclose,
             self.provider.aclose if not provider_close_attempted else None,
             self.mcp.aclose,
             self.mcp_product.aclose,

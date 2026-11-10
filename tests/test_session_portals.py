@@ -1,0 +1,325 @@
+"""Signed IPC and model approvals over actual synthetic loopback HTTP services."""
+
+import asyncio
+import json
+from urllib.parse import urlsplit
+
+import pytest
+from test_pdf_tools import choice, pending
+from test_portal_transport import MARKER, fetch, request, response
+from test_portal_transport import service as upstream
+from test_service import session, settled
+from test_service_media import admit
+from test_service_media import media_service as media_service
+
+from jarvis_core import session_portals
+from jarvis_core.client_identity import ClientIdentity
+from jarvis_core.portal_transport import PortalListener, PortalTransportError
+from jarvis_core.protocol import LocalRpcClient, RpcError
+from jarvis_core.workspace import WorkspaceError
+
+
+def open_args(port, **options):
+    return {"action": "open", "label": "Vista sintética", "target_port": port,
+            "path": "/vista", "ttl_seconds": 300, **options}
+
+
+async def review(client, ref, args):
+    return (await client.call("portal.review", {**ref, **args}))["review"]
+
+
+async def decide(client, ref, ticket, allow=True, **overrides):
+    return await client.call("portal.decide", {
+        **ref, "review_id": ticket["review_id"], "digest": ticket["digest"],
+        "allow": allow, **overrides,
+    })
+
+
+async def opened(client, ref, port, **options):
+    ticket = await review(client, ref, open_args(port, **options))
+    return (await decide(client, ref, ticket))["portal"]
+
+
+async def link(client, ref, row):
+    result = await client.call("portal.link", {**ref, "portal_id": row["portal_id"]})
+    assert result["portal"] == row
+    parts = urlsplit(result["url"])
+    assert parts.scheme == "http" and parts.hostname == "127.0.0.1"
+    return parts.port, parts.path
+
+
+async def read_portal(address):
+    port, path = address
+    return await fetch(port, request(port, route=path))
+
+
+@pytest.mark.parametrize("temporary", [False, True])
+async def test_portal_is_exact_review_then_explicit_private_link(media_service, temporary):
+    core, client, _, root = media_service
+    await client.call("product.initialize", {"temporary": temporary})
+    ref = await session(client, temporary=temporary)
+    other = await session(client)
+    async with upstream(response()) as (port, requests):
+        args = open_args(port)
+        ticket = await review(client, ref, args)
+        assert ticket["target"] == {key: args[key] for key in args if key != "action"}
+        assert not core.portals.blockers and not requests
+        with pytest.raises(RpcError):
+            await decide(client, other, ticket)
+        ticket = await review(client, ref, args)
+        with pytest.raises(RpcError):
+            await decide(client, ref, ticket, digest="0" * 64)
+        assert not core.portals.blockers and not requests
+        ticket = await review(client, ref, args)
+        assert await decide(client, ref, ticket, False) == {"denied": True}
+        with pytest.raises(RpcError):
+            await decide(client, ref, ticket)
+        row = await opened(client, ref, port)
+        assert not requests  # Allocation is independent from upstream reachability.
+        assert (await client.call("portal.list", ref))["portals"] == [row]
+        assert not (await client.call("portal.list", other))["portals"]
+        with pytest.raises(RpcError):
+            await link(client, other, row)
+        address = await link(client, ref, row)
+        assert MARKER in await read_portal(address)
+        assert len(requests) == 1 and requests[0].startswith(b"GET /vista HTTP/1.1\r\n")
+        token = address[1].split("/")[-1].encode()
+        assert token not in json.dumps(row).encode()
+        assert not any(token in file.read_bytes() for file in root.rglob("*") if file.is_file())
+        close = await review(client, ref, {"action": "close", "portal_id": row["portal_id"]})
+        assert close["portal"] == row
+        assert await decide(client, ref, close, False) == {"denied": True}
+        assert MARKER in await read_portal(address)
+        close = await review(client, ref, {"action": "close", "portal_id": row["portal_id"]})
+        assert await decide(client, ref, close) == {"closed": True, "portal_id": row["portal_id"]}
+        assert not core.portals.blockers
+        with pytest.raises(OSError):
+            await read_portal(address)
+        assert MARKER in await fetch(port)  # Closing a portal keeps the service running.
+
+
+@pytest.mark.parametrize("changes", [
+    {"target_port": 80}, {"target_port": True}, {"path": "//localhost/control"},
+    {"path": "/vista?privado=1"}, {"ttl_seconds": 14}, {"ttl_seconds": 901},
+    {"label": " "}, {"label": "\u200foculto"}, {"label": "á" * 61}, {"host": "example.org"},
+])
+async def test_invalid_target_fails_before_review_or_listener(media_service, changes):
+    core, client, _, _ = media_service
+    ref = await session(client)
+    with pytest.raises(RpcError) as error:
+        await review(client, ref, open_args(8123, **changes))
+    assert error.value.code == -32602
+    assert not core.portals.blockers and not core.portals._reviews
+
+
+async def test_portal_expires_during_read_without_stopping_other_chat(media_service, monkeypatch):
+    core, client, _, _ = media_service
+    monkeypatch.setattr(session_portals, "PORTAL_MIN_TTL", 2)
+    ref, other = await session(client), await session(client, temporary=True)
+    entered, disconnected = asyncio.Event(), asyncio.Event()
+
+    async def blocked(reader, _):
+        entered.set()
+        assert await reader.read() == b""
+        disconnected.set()
+
+    async with upstream(blocked) as (port, requests), upstream(response()) as (other_port, _):
+        row = await opened(client, ref, port, ttl_seconds=2)
+        address = await link(client, ref, row)
+        survivor = await opened(client, other, other_port)
+        survivor_address = await link(client, other, survivor)
+        active_read = asyncio.create_task(read_portal(address))
+        async with asyncio.timeout(5):
+            await entered.wait()
+            assert await active_read == b""
+            await disconnected.wait()
+        assert len(requests) == 1
+        assert not (await client.call("portal.list", ref))["portals"]
+        with pytest.raises(RpcError):
+            await link(client, ref, row)
+        with pytest.raises(OSError):
+            await read_portal(address)
+        assert MARKER in await read_portal(survivor_address)
+        assert row["portal_id"] not in core.portals._entries
+
+
+@pytest.mark.parametrize("operation", ["archive", "delete", "revoke", "shutdown"])
+async def test_session_or_owner_retirement_cuts_access(media_service, operation):
+    core, admin, _, root = media_service
+    ref = await session(admin)
+    async with upstream(response()) as (port, _):
+        if operation == "revoke":
+            identity = ClientIdentity.generate()
+            await admit(admin, identity)
+            async with LocalRpcClient(root / "profile", identity=identity) as owner:
+                row = await opened(owner, ref, port)
+                address = await link(owner, ref, row)
+                assert not (await admin.call("portal.list", ref))["portals"]
+                with pytest.raises(RpcError):
+                    await link(admin, ref, row)
+                await admin.call("clients.revoke", {"client_id": identity.client_id,
+                                                   "expected_revision": 2})
+        else:
+            row = await opened(admin, ref, port)
+            address = await link(admin, ref, row)
+            if operation == "archive":
+                await admin.call("sessions.update", {**ref, "archived": True})
+            elif operation == "delete":
+                await admin.call("sessions.delete", ref)
+            else:
+                await core.aclose()
+        with pytest.raises(OSError):
+            await read_portal(address)
+        assert MARKER in await fetch(port)
+
+
+async def test_portal_capacity_and_no_targeting_another_link(media_service):
+    core, client, _, _ = media_service
+    ref, other = await session(client), await session(client)
+    async with upstream(response()) as (port, _):
+        row = await opened(client, ref, port)
+        address = await link(client, ref, row)
+        ticket = await review(client, other, open_args(address[0], path=address[1]))
+        with pytest.raises(RpcError):
+            await decide(client, other, ticket)
+        assert not (await client.call("portal.list", other))["portals"]
+        for _ in range(3):
+            await opened(client, ref, port)
+        ticket = await review(client, ref, open_args(port))
+        with pytest.raises(RpcError):
+            await decide(client, ref, ticket)
+        assert len(core.portals._entries) == 4
+        assert MARKER in await read_portal(address)
+
+
+async def test_binding_change_retires_the_link_before_egress(media_service, monkeypatch):
+    core, client, _, _ = media_service
+    ref = await session(client)
+    async with upstream(response()) as (port, requests):
+        row = await opened(client, ref, port)
+        address = await link(client, ref, row)
+
+        def changed():
+            raise WorkspaceError("workspace_identity_changed")
+
+        monkeypatch.setattr(core, "_assert_workspace_current", changed)
+        assert await read_portal(address) == b""
+        async with asyncio.timeout(3):
+            while core.portals.blockers:
+                await asyncio.sleep(0.002)
+        assert not requests
+        with pytest.raises(OSError):
+            await read_portal(address)
+
+
+async def test_read_client_cannot_use_any_portal_endpoint(media_service):
+    _, admin, _, root = media_service
+    ref = await session(admin)
+    identity = ClientIdentity.generate()
+    ticket = await admin.call("clients.review", {
+        "public_key": identity.public_key, "scope": "read", "expected_revision": 1,
+    })
+    await admin.call("clients.admit", {key: ticket[key] for key in ("review_id", "review_digest")})
+    async with LocalRpcClient(root / "profile", identity=identity) as reader:
+        assert await reader.call("sessions.list")
+        for method, fields in (
+            ("portal.list", {}),
+            ("portal.link", {"portal_id": "0" * 32}),
+            ("portal.review", open_args(8123)),
+            ("portal.decide", {"review_id": "0" * 32, "digest": "0" * 64, "allow": True}),
+        ):
+            with pytest.raises(RpcError) as error:
+                await reader.call(method, {**ref, **fields})
+            assert error.value.code == -32003
+
+
+async def test_model_needs_fresh_approval_and_never_receives_the_link(media_service):
+    core, client, model, _ = media_service
+    ref = await session(client)
+    async with upstream(response()) as (port, requests):
+        run_id, card = await pending(client, model, ref, "portal", open_args(port),
+                                     "Abrir enlace de prueba")
+        assert not core.portals.blockers and not requests
+        for remember in ("session", "always"):
+            with pytest.raises(RpcError):
+                await client.call("approvals.decide", choice(ref, card, remember=remember))
+        assert (await client.call("approvals.decide", choice(ref, card)))["accepted"]
+        result = await settled(client, ref, run_id)
+        [receipt] = result["action_receipts"]
+        payload = json.loads(receipt["output"])
+        row = payload["portal"]
+        assert receipt["succeeded"] and payload["reachability"] == "not_checked"
+        address = await link(client, ref, row)
+        assert address[1] not in json.dumps(result) and address[1] not in json.dumps(model.replies)
+        model.plans["Listar portales"] = [("portal_list", {})]
+        run_id = (await client.call("runs.start", {**ref, "message": "Listar portales"}))["run_id"]
+        [receipt] = (await settled(client, ref, run_id))["action_receipts"]
+        assert json.loads(receipt["output"]) == {"portals": [row]}
+        assert MARKER in await read_portal(address)
+        run_id, card = await pending(client, model, ref, "portal",
+                                     {"action": "close", "portal_id": row["portal_id"]},
+                                     "Cerrar enlace de prueba")
+        assert (await client.call("approvals.decide", choice(ref, card)))["accepted"]
+        [receipt] = (await settled(client, ref, run_id))["action_receipts"]
+        assert json.loads(receipt["output"]) == {"closed": True, "portal_id": row["portal_id"]}
+        with pytest.raises(OSError):
+            await read_portal(address)
+
+
+async def test_cancelled_model_allocation_never_leaves_a_listener(media_service, monkeypatch):
+    core, client, model, _ = media_service
+    ref = await session(client)
+    entered, stopped = asyncio.Event(), asyncio.Event()
+
+    async def delayed(**kwargs):
+        kwargs["guard"]()
+        entered.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            stopped.set()
+
+    monkeypatch.setattr(PortalListener, "start", delayed)
+    run_id, card = await pending(client, model, ref, "portal", open_args(8123))
+    assert (await client.call("approvals.decide", choice(ref, card)))["accepted"]
+    async with asyncio.timeout(5):
+        await entered.wait()
+        assert (await client.call("runs.cancel", {**ref, "run_id": run_id}))["accepted"]
+        await stopped.wait()
+    assert (await settled(client, ref, run_id))["status"] == "cancelled"
+    assert not core.portals.blockers and not (await client.call("portal.list", ref))["portals"]
+
+
+async def test_unconfirmed_startup_cleanup_is_retained_and_never_published(
+    media_service, monkeypatch
+):
+    core, client, model, _ = media_service
+    ref = await session(client)
+
+    class PartialListener:
+        port = 8472
+        revoked = False
+        close_attempts = 0
+
+        def revoke(self):
+            self.revoked = True
+
+        async def aclose(self):
+            self.close_attempts += 1
+            if self.close_attempts == 1:
+                raise PortalTransportError("portal_cleanup_incomplete")
+
+    listener = PartialListener()
+
+    async def failed(**_):
+        raise PortalTransportError("portal_cleanup_incomplete", listener=listener)
+
+    monkeypatch.setattr(PortalListener, "start", failed)
+    run_id, card = await pending(client, model, ref, "portal", open_args(8123))
+    assert (await client.call("approvals.decide", choice(ref, card)))["accepted"]
+    [receipt] = (await settled(client, ref, run_id))["action_receipts"]
+    assert receipt["effect_status"] == "unknown" and not receipt["succeeded"]
+    assert listener.revoked and listener.close_attempts == 1
+    assert core.portals.blockers and not (await client.call("portal.list", ref))["portals"]
+    await core.portals.aclose()
+    assert listener.close_attempts == 2 and not core.portals.blockers

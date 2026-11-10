@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 98 lotes REA con 419 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 100 lotes REA con 431 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -2529,6 +2529,10 @@
         {
           "progress_id": "P-REMOTE-NODES",
           "scope": "Ventana WebKit aislada para canvas HTTPS público, con control por revisión desde el dueño. La cualificación de la familia amplia sigue abierta."
+        },
+        {
+          "progress_id": "P-PRODUCT-COORDINATION",
+          "scope": "El punto 15 añade enlaces locales por sesión con destino HTTP exacto, autorización de apertura y cierre, caducidad y revocación. Alcance y límites en PHASE_A_PORTAL.md."
         }
       ],
       "acceptance": {
@@ -2543,7 +2547,23 @@
         "E093",
         "E094"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_analysis": [
+        {
+          "batch_id": "OC-38W",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_a82d4bd2796b50b61dab02578e4087b73e6cb8f86735e35dc7eaf8b0109b4a49",
+          "summary_evidence_id": "ev_50762277268172717bd1996e2488f78151e76a5734eb07c31a914c9d4e45555a",
+          "scope": "Contratos de portal del dueño y por sesión, autoridad vigente y alcance del entorno."
+        },
+        {
+          "batch_id": "OC-38X",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_f81db7a0b5dd8a65e3786e9875f1b258de067c63b17a01ea91b3633d775f0925",
+          "summary_evidence_id": "ev_5c485317e6e31f57a4678510624ccb42d9c9c4d4b70616cd0eb1be19dde1d4cf",
+          "scope": "Origen, autenticación, proxy HTTP/WS, retirada y alcance del navegador. Runtime sin ejecutar."
+        }
+      ]
     },
     {
       "id": "A-63",
@@ -16241,8 +16261,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 98,
-      "unique_typescript_paths_in_completed_batches": 417,
+      "static_batches": 100,
+      "unique_typescript_paths_in_completed_batches": 429,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16344,10 +16364,12 @@
         "OC-38S",
         "OC-38T",
         "OC-38U",
-        "OC-38V"
+        "OC-38V",
+        "OC-38W",
+        "OC-38X"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 419,
+      "unique_ts_js_paths_in_completed_batches": 431,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -16446,7 +16468,8 @@
         "Aplazada": 1
       },
       "reference_runtime_executed": false
-    }
+    },
+    "portal_increment_file": "PHASE_A_PORTAL.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

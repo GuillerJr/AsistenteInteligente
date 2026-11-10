@@ -9393,6 +9393,131 @@
         }
       ],
       "semantic_unknowns": 1733
+    },
+    {
+      "id": "OC-38W",
+      "topic": "Portales por sesión, autoridad, esquema y selección de entorno",
+      "partition_sha256": "3b917ec666a071d34901f342a8f3ba7c9e7c1e8626f93240dbcc2b690ba45325",
+      "parent_evidence_id": "ev_a82d4bd2796b50b61dab02578e4087b73e6cb8f86735e35dc7eaf8b0109b4a49",
+      "summary_evidence_id": "ev_50762277268172717bd1996e2488f78151e76a5734eb07c31a914c9d4e45555a",
+      "source_paths": [
+        "packages/gateway-protocol/src/schema/portals.ts",
+        "src/agents/tools/portal-tool.ts",
+        "src/agents/tools/portal-tool-contract.ts",
+        "src/gateway/server-methods/portals.ts",
+        "src/gateway/server-methods/portals.session.ts",
+        "src/gateway/worker-environments/session-portal-target.ts",
+        "src/gateway/worker-environments/worker-portal-tool-executor.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_PORTAL.md",
+      "execution_observed": false,
+      "coverage": "7 fuentes TS inertes, 28250 bytes, 0 fallos de análisis, 2948 nodos AST y 122 hallazgos. Contratos de herramienta y RPC, alcance del dueño, selección de sesión y entorno. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "packages/gateway-protocol/src/schema/portals.ts",
+          "bytes": 3129,
+          "sha256": "b4d1a544e8f8f06931daa143fa30498d922d36df5ebfb2d1f9a46e4780250344",
+          "git_blob_sha1": "31e45bab3d43d87ec9271aae999fe4e05c4555b7"
+        },
+        {
+          "path": "src/agents/tools/portal-tool.ts",
+          "bytes": 6899,
+          "sha256": "933af03237d4bcb81c97e407b309e0334b344f532c5b5799761cb5ae85049a65",
+          "git_blob_sha1": "5f14beb259442a6dcce18d74205a91fb8e145cb7"
+        },
+        {
+          "path": "src/agents/tools/portal-tool-contract.ts",
+          "bytes": 3047,
+          "sha256": "3a9867eee725966aae9987a8c753b404e52f8deedcdff85097d5206af54ae01e",
+          "git_blob_sha1": "bf99cf31b2cd38e692b96a5664c6370e95b0f426"
+        },
+        {
+          "path": "src/gateway/server-methods/portals.ts",
+          "bytes": 5146,
+          "sha256": "d3d7593112f4ea5f8b842b9ab7114799f9add8b99c3b7bd0ad096a04e2240c11",
+          "git_blob_sha1": "418ccbce766e8b2006b84350e3f500329568ee90"
+        },
+        {
+          "path": "src/gateway/server-methods/portals.session.ts",
+          "bytes": 4683,
+          "sha256": "a1562bc783e6994b67c79208564050a5efa3873d6a97f9fac4e28255a498a7a7",
+          "git_blob_sha1": "bf885c8c6197d3f6764aac28d2c6ec82dbf27494"
+        },
+        {
+          "path": "src/gateway/worker-environments/session-portal-target.ts",
+          "bytes": 1419,
+          "sha256": "92c32546defca72731dd48ff9620efe15efe02d957718bf04f53b7648758316a",
+          "git_blob_sha1": "75a1cd5ba3cc7140d0ffa573fd5341e04f404def"
+        },
+        {
+          "path": "src/gateway/worker-environments/worker-portal-tool-executor.ts",
+          "bytes": 3927,
+          "sha256": "2b76572b33095db5190766876dc3efc8cba05ee717bca964d19c0f54f1e5b177",
+          "git_blob_sha1": "dd760cef31068ee1e44ff687bcd990f2f146628a"
+        }
+      ],
+      "semantic_unknowns": 612
+    },
+    {
+      "id": "OC-38X",
+      "topic": "Origen, proxy de portales, custodia, retiro y alcance del navegador",
+      "partition_sha256": "1bb3efa7145860bd13e744b2622d0926fbdcc35946f3de7aa78dbaf1ef1f09e9",
+      "parent_evidence_id": "ev_f81db7a0b5dd8a65e3786e9875f1b258de067c63b17a01ea91b3633d775f0925",
+      "summary_evidence_id": "ev_5c485317e6e31f57a4678510624ccb42d9c9c4d4b70616cd0eb1be19dde1d4cf",
+      "source_paths": [
+        "src/gateway/portals/portal-service.ts",
+        "src/gateway/portals/portal-http-proxy.ts",
+        "src/gateway/portals/portal-tls-hostname.ts",
+        "src/config/gateway-portal-ingress.ts",
+        "src/gateway/worker-environments/portal-node-carrier.ts",
+        "ui/src/pages/portals/portal-reachability.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_PORTAL.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS inertes, 59365 bytes, 0 fallos de análisis, 7527 nodos AST y 97 hallazgos. Origen separado, autenticación, ciclo de retiro, transporte de nodo y alcance del navegador. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/gateway/portals/portal-service.ts",
+          "bytes": 26958,
+          "sha256": "a0955c95c51d97c452d8a4c6a0b9e45cefd0b86e7d49e3bc5e11a87e68c8181e",
+          "git_blob_sha1": "675444214461dfb82a63732c48fc5672e4edf2e9"
+        },
+        {
+          "path": "src/gateway/portals/portal-http-proxy.ts",
+          "bytes": 19227,
+          "sha256": "f03fe81fa4b5726c1c485e728bdac1e8a981d4fae6f1575cb1aa42337b8c8d20",
+          "git_blob_sha1": "cf45df29e660e388eab4c7d6addd0e5bd615c5c7"
+        },
+        {
+          "path": "src/gateway/portals/portal-tls-hostname.ts",
+          "bytes": 1614,
+          "sha256": "e42710ab210c8ece03be058e80068285d9f83e949a374480be412ff3891ae7ba",
+          "git_blob_sha1": "ab6f9b821f7915304a7237f13daf37996e5c0042"
+        },
+        {
+          "path": "src/config/gateway-portal-ingress.ts",
+          "bytes": 931,
+          "sha256": "ad09f962bc2f54e5a51a958618b311bd7c4ec82e660b53dbb8c2089820e319e4",
+          "git_blob_sha1": "431663c3ecaa2c27662ddfb4afbb4c3d87174cc8"
+        },
+        {
+          "path": "src/gateway/worker-environments/portal-node-carrier.ts",
+          "bytes": 9009,
+          "sha256": "aaee4b94ae790d7129299d9110da60ec4b5f3866955d0eab888ffded8c84c1f5",
+          "git_blob_sha1": "af119231958a2689ba0ba68634f3548ad73ed330"
+        },
+        {
+          "path": "ui/src/pages/portals/portal-reachability.ts",
+          "bytes": 1626,
+          "sha256": "90c79a375ac2d943b84af42d7c617f07efb8c1159e43e44b5f3aa104e0e51cd4",
+          "git_blob_sha1": "f6146fbc94fab703512a8b452eb586ad4b94aea2"
+        }
+      ],
+      "semantic_unknowns": 1530
     }
   ],
   "remaining_parts": [
@@ -9424,9 +9549,11 @@
         "OC-38J",
         "OC-38K",
         "OC-38L",
-        "OC-38Q"
+        "OC-38Q",
+        "OC-38W",
+        "OC-38X"
       ],
-      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime."
+      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos."
     },
     {
       "id": "SCOPE-03",
@@ -9500,9 +9627,10 @@
         "OC-22B2",
         "OC-22C",
         "OC-28A",
-        "OC-38H"
+        "OC-38H",
+        "OC-38X"
       ],
-      "remaining_note": "Selected requesting-client presentation and observation identity sources are static evidence. They do not qualify the complete UI, client runtime or platform event/state behavior. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38H añade el contrato seleccionado de operaciones de layout y foco de pestañas; los efectos del cliente y el runtime de la referencia quedan sin ejecutar."
+      "remaining_note": "Selected requesting-client presentation and observation identity sources are static evidence. They do not qualify the complete UI, client runtime or platform event/state behavior. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38H añade el contrato seleccionado de operaciones de layout y foco de pestañas; los efectos del cliente y el runtime de la referencia quedan sin ejecutar. OC-38X registra la distinción estática entre un enlace asignado y el alcance desde el navegador solicitante."
     },
     {
       "id": "SCOPE-09",
@@ -9550,7 +9678,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 419,
+  "rea_parsed_unique_source_files": 431,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -9688,6 +9816,7 @@
     "gateway-shutdown-budget.mjs",
     "packages/gateway-protocol/src/schema/board.ts",
     "packages/gateway-protocol/src/schema/desktop.ts",
+    "packages/gateway-protocol/src/schema/portals.ts",
     "packages/gateway-protocol/src/schema/session-github-publication.ts",
     "packages/memory-host-sdk/src/host/memory-schema-base.ts",
     "packages/memory-host-sdk/src/host/memory-schema-provenance.ts",
@@ -9774,6 +9903,7 @@
     "src/agents/tools/pdf-tool.ts",
     "src/agents/tools/personal-instructions-tool.ts",
     "src/agents/tools/plugins-tool.ts",
+    "src/agents/tools/portal-tool-contract.ts",
     "src/agents/tools/portal-tool.ts",
     "src/agents/tools/progress-card-tool.ts",
     "src/agents/tools/screen-tool.ts",
@@ -9818,6 +9948,7 @@
     "src/commands/backup-sqlite.ts",
     "src/commands/backup-verify.ts",
     "src/commands/doctor-sqlite-maintenance-lock.ts",
+    "src/config/gateway-portal-ingress.ts",
     "src/config/sessions/session-parent-fork.ts",
     "src/cron/active-hours.ts",
     "src/cron/schedule.ts",
@@ -9847,6 +9978,9 @@
     "src/gateway/node-registry.invoke-stream.ts",
     "src/gateway/node-registry.presence.ts",
     "src/gateway/origin-check.ts",
+    "src/gateway/portals/portal-http-proxy.ts",
+    "src/gateway/portals/portal-service.ts",
+    "src/gateway/portals/portal-tls-hostname.ts",
     "src/gateway/server-close.ts",
     "src/gateway/server-discovery-runtime.ts",
     "src/gateway/server-methods/board.ts",
@@ -9861,6 +9995,8 @@
     "src/gateway/server-methods/nodes.permission-missing.ts",
     "src/gateway/server-methods/plugins-mutations.ts",
     "src/gateway/server-methods/plugins.ts",
+    "src/gateway/server-methods/portals.session.ts",
+    "src/gateway/server-methods/portals.ts",
     "src/gateway/server-methods/presence.ts",
     "src/gateway/server-methods/projects-session-store.ts",
     "src/gateway/server-methods/projects.ts",
@@ -9882,6 +10018,9 @@
     "src/gateway/server/hooks-request-handler.ts",
     "src/gateway/session-observer.ts",
     "src/gateway/terminal/session-manager.ts",
+    "src/gateway/worker-environments/portal-node-carrier.ts",
+    "src/gateway/worker-environments/session-portal-target.ts",
+    "src/gateway/worker-environments/worker-portal-tool-executor.ts",
     "src/hooks/internal-hooks.ts",
     "src/hooks/policy.ts",
     "src/infra/backup-tar-walk.ts",
@@ -9971,7 +10110,8 @@
     "src/web-fetch/runtime.ts",
     "ui/src/app/canvas-surface-lease.runtime.ts",
     "ui/src/app/gateway-canvas-surface.ts",
-    "ui/src/components/board/board-tabs.tsx"
+    "ui/src/components/board/board-tabs.tsx",
+    "ui/src/pages/portals/portal-reachability.ts"
   ],
   "unique_source_count_method": "Union of parsed TypeScript/JavaScript paths in the completed static batches, excluding manifests and deduplicating overlapping selections.",
   "jarvis_implementation_checkpoint": {

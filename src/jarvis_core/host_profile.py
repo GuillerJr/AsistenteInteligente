@@ -1033,6 +1033,9 @@ def service_blockers(service):
     product = getattr(service, "mcp_product", None)
     if product is not None:
         codes.update(product.blockers)
+    portals = getattr(service, "portals", None)
+    if portals is not None:
+        codes.update(portals.blockers)
     owned_product = getattr(service, "product", None)
     if owned_product is not None:
         projects = getattr(owned_product, "projects", None)
@@ -1105,6 +1108,7 @@ READ_RPCS = frozenset({
     "plugins.list", "plugins.inspect", "plugins.review", "plugins.versions",
     "plugins.catalog", "plugins.resource", "plugins.mcp.review",
     "plugins.remote.review", "plugins.remote.decide",
+    "portal.list", "portal.review", "portal.link",
     "skills.metadata", "skills.versions", "skills.resource", "skills.invoke",
     "skills.inspect_library", "mcp.catalog", "mcp.content.result", "mcp.apps.document",
     "mcp.apps.poll", "mcp.oauth.status", "mcp.oauth.discover", "mcp.relay.status",
