@@ -21,9 +21,9 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path, PurePosixPath
 from uuid import uuid4
 
+from jarvis_core.maintenance_journal import DURABLE_MAINTENANCE_PURPOSES
 from jarvis_core.recovery import RecoveryContext, canonical
 from jarvis_core.recovery_fs import FileIdentity
-from jarvis_core.tools import HostPurpose
 
 FORMAT = "jarvis-local-release/1"
 INSTALL_FORMAT = "jarvis-local-installation/1"
@@ -31,7 +31,7 @@ _HASH = re.compile(r"[a-f0-9]{64}\Z")
 _KEY = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}\Z")
 _UUID = re.compile(r"[a-f0-9]{32}\Z")
 _ROLES = {"state", "memory", "schedules"}
-_MAINTENANCE_PURPOSES = frozenset(purpose.value for purpose in HostPurpose)
+_MAINTENANCE_PURPOSES = DURABLE_MAINTENANCE_PURPOSES
 _JOURNAL_SOURCE = "python/jarvis_core/maintenance_journal.py"
 _MAINTENANCE_SOURCE_LIMIT = 262144
 _FORBIDDEN = {

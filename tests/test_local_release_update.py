@@ -13,9 +13,9 @@ from uuid import uuid4
 import pytest
 
 from jarvis_core import local_release_update as release
+from jarvis_core.maintenance_journal import DURABLE_MAINTENANCE_PURPOSES
 from jarvis_core.recovery import RecoveryContext, canonical
 from jarvis_core.recovery_fs import FileIdentity
-from jarvis_core.tools import HostPurpose
 
 
 def context(check=None):
@@ -42,7 +42,7 @@ def profile_pin():
 
 def artifact(root, version="v1", schemas=None):
     root.mkdir(mode=0o700)
-    purposes = sorted(purpose.value for purpose in HostPurpose)
+    purposes = sorted(DURABLE_MAINTENANCE_PURPOSES)
     resources = {
         "python/jarvis_core/__init__.py": (b"# own synthetic package\n", False),
         "python/jarvis_core/service.py": (b"raise RuntimeError('MUST NEVER EXECUTE')\n", False),
@@ -110,6 +110,12 @@ def setup(tmp_path):
     target = tmp_path / "dedicated-install"
     target.mkdir(mode=0o700)
     return artifact(tmp_path / "own-artifact"), target
+
+
+def test_transient_setup_approval_is_not_a_release_maintenance_receipt():
+    source = b"_PURPOSES = {'backup.create', 'setup.workspace.set'}\n"
+    with pytest.raises(release.ReleaseError, match="release_maintenance_source_invalid"):
+        release.source_maintenance_purposes(source)
 
 
 def test_install_update_rollback_select_coherent_source_and_native_without_launch(setup, tmp_path):
