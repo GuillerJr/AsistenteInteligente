@@ -1,0 +1,369 @@
+import AppKit
+import DesktopCore
+import Foundation
+import SwiftUI
+import XCTest
+@testable import JarvisApp
+
+@MainActor
+final class NativeScreenIntegrationTests: XCTestCase {
+    func testSignedScreenActionsRenderInTheExactKeyWindow() async throws {
+        let service = try ScreenTestService()
+        addTeardownBlock { try await service.close() }
+        try await service.start()
+        let client = service.client
+        let rows = try await client.call("fixture.screen.sessions")
+        let first = try XCTUnwrap(ChatSession(rows["first"]))
+        let second = try XCTUnwrap(ChatSession(rows["second"]))
+        let store = ChatStore(request: { try await client.call($0, params: $1) })
+        store.sessions = [first, second]
+        store.selectedID = first.id
+        store.messages = [ChatMessage(id: "first-message", role: "assistant", text: "Transcripción de A")]
+        store.ready = true
+        store.automation.configure(service.worker)
+        addTeardownBlock {
+            let stopped = await store.automation.stop()
+            XCTAssertTrue(stopped, "El trabajador debe confirmar su cierre.")
+            store.runtime.retire()
+        }
+        await store.automation.start()
+        XCTAssertTrue(store.automation.connected, store.automation.errorMessage ?? "Trabajador desconectado.")
+
+        let application = NSApplication.shared
+        let previousPolicy = application.activationPolicy()
+        let hosting = NSHostingView(rootView: ContentView(store: store))
+        let window = Self.makeWindow(title: "Jarvis · conversación de prueba", content: hosting)
+        let other = Self.makeWindow(title: "Jarvis · ventana de control", content: NSView())
+        defer {
+            other.close()
+            window.close()
+            window.contentView = nil
+            application.setActivationPolicy(previousPolicy)
+        }
+        XCTAssertTrue(application.setActivationPolicy(.regular))
+        application.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        try await waitFor("ventana de conversación activa") {
+            store.screen.isCurrentWindow && store.screen.primary == first.scope
+        }
+
+        let status = try await invoke(client, source: first.scope, args: ["action": .string("status")])
+        let viewID = try XCTUnwrap(store.screen.viewID)
+        assertLayout(status, viewID: viewID, revision: store.screen.revision, primary: first.scope,
+                     secondary: nil, focused: .primary)
+        try await waitFor("una transcripción en la ventana original") {
+            Self.transcriptFrames(in: hosting).count == 1
+        }
+
+        let split = try await invoke(client, source: first.scope, args: command("split_down", screen: store.screen,
+            fields: ["target_session_id": .string(second.id), "target_temporary": .bool(second.temporary)]))
+        assertLayout(split, viewID: viewID, revision: store.screen.revision, primary: first.scope,
+                     secondary: second.scope, focused: .secondary)
+        XCTAssertEqual(store.screen.secondary?.messages.map(\.text), ["Transcripción de B"])
+        try await waitFor("dos transcripciones apiladas en la ventana original") {
+            Self.hasStackedTranscripts(in: hosting)
+        }
+
+        let focus = try command("focus", screen: store.screen, fields: ["pane": .string("primary")])
+        other.makeKeyAndOrderFront(nil)
+        try await waitFor("ventana ajena activa con la original visible") {
+            application.isActive && application.keyWindow === other && window.isVisible
+        }
+        let rejected = try await invoke(client, source: first.scope, args: focus, error: "screen_window_unavailable")
+        XCTAssertEqual(rejected, .null)
+        XCTAssertEqual(store.screen.focusedPane, .secondary)
+        XCTAssertEqual(store.screen.viewID, viewID)
+        XCTAssertEqual(store.screen.revision, focus["expected_revision"]?.integer)
+
+        window.makeKeyAndOrderFront(nil)
+        try await waitFor("restauración de la ventana exacta") { store.screen.isCurrentWindow }
+        let focused = try await invoke(client, source: first.scope, args: focus)
+        assertLayout(focused, viewID: viewID, revision: store.screen.revision, primary: first.scope,
+                     secondary: second.scope, focused: .primary)
+        XCTAssertEqual(store.screen.focusedPane, .primary)
+
+        let primary = try await invoke(client, source: first.scope, args: command("navigate", screen: store.screen,
+            fields: ["pane": .string("primary"), "target_session_id": .string(second.id),
+                     "target_temporary": .bool(second.temporary)]))
+        assertLayout(primary, viewID: viewID, revision: store.screen.revision, primary: second.scope,
+                     secondary: second.scope, focused: .primary)
+        XCTAssertEqual(store.selected?.scope, second.scope)
+        XCTAssertEqual(store.messages.map(\.text), ["Transcripción de B"])
+
+        let secondary = try await invoke(client, source: second.scope, args: command("navigate", screen: store.screen,
+            fields: ["pane": .string("secondary"), "target_session_id": .string(first.id),
+                     "target_temporary": .bool(first.temporary)]))
+        assertLayout(secondary, viewID: viewID, revision: store.screen.revision, primary: second.scope,
+                     secondary: first.scope, focused: .secondary)
+        XCTAssertEqual(store.screen.secondary?.messages.first?.text, "Transcripción de A")
+        XCTAssertEqual(store.selected?.scope, second.scope)
+        try await waitFor("ambas transcripciones después de cambiar de chat") {
+            Self.hasStackedTranscripts(in: hosting)
+        }
+
+        let closed = try await invoke(client, source: second.scope, args: command("close_pane", screen: store.screen,
+            fields: ["pane": .string("secondary")]))
+        assertLayout(closed, viewID: viewID, revision: store.screen.revision, primary: second.scope,
+                     secondary: nil, focused: .primary)
+        try await waitFor("una sola transcripción después del cierre") {
+            Self.transcriptFrames(in: hosting).count == 1
+        }
+    }
+
+    private func command(_ action: String, screen: ScreenPresentation,
+                         fields: [String: RPCValue]) throws -> [String: RPCValue] {
+        var args = fields
+        args["action"] = .string(action)
+        args["view_id"] = .string(try XCTUnwrap(screen.viewID))
+        args["expected_revision"] = .number(Double(screen.revision))
+        return args
+    }
+
+    private func invoke(_ client: LocalRPCClient, source: SessionScope, args: [String: RPCValue],
+                        error: String? = nil) async throws -> RPCValue {
+        let message = String(decoding: try JSONEncoder().encode(RPCValue.object(args)), as: UTF8.self)
+        var start = source.params
+        start["message"] = .string(message)
+        let started = try await client.call("runs.start", params: start)
+        var query = source.params
+        query["run_id"] = .string(try XCTUnwrap(started["run_id"].string))
+        let approval = try await poll("revisión de screen") {
+            let value = try await client.call("approvals.list", params: query)
+            return value["approvals"].array?.first
+        }
+        XCTAssertEqual(approval["tool_name"].string, "screen")
+        XCTAssertEqual(approval["arguments"], .object(args))
+        var decision = source.params
+        decision["approval_id"] = approval["approval_id"]
+        decision["digest"] = approval["digest"]
+        decision["allow"] = .bool(true)
+        let approved = try await client.call("approvals.decide", params: decision)
+        XCTAssertEqual(approved["accepted"], .bool(true))
+        let receipt = try await poll("recibo asentado de screen") {
+            let value = try await client.call("runs.get", params: query)
+            let run = value["run"]
+            guard ["completed", "failed", "cancelled", "interrupted"].contains(run["status"].string ?? "")
+            else { return nil }
+            return try XCTUnwrap(run["action_receipts"].array?.first)
+        }
+        XCTAssertEqual(receipt["succeeded"], .bool(error == nil))
+        XCTAssertEqual(receipt["verified"], .bool(error == nil))
+        XCTAssertEqual(receipt["effect_status"], .string("known"))
+        XCTAssertEqual(receipt["error"].string, error)
+        let operation = try XCTUnwrap(receipt["operation_id"].string)
+        let trace = try await client.call("fixture.screen.receipt", params: ["operation_id": .string(operation)])
+        XCTAssertEqual(trace["ack"]["accepted"], .bool(true))
+        XCTAssertEqual(trace["ack"]["operation_id"], .string(operation))
+        XCTAssertEqual(trace["ack"]["permits_replay"], .bool(false))
+        XCTAssertEqual(trace["ack"]["result_sha256"], trace["result_sha256"])
+        XCTAssertTrue(ManagementValidation.hash(trace["result_sha256"].string ?? ""))
+        if error == nil {
+            XCTAssertEqual(trace["result"]["action"], args["action"])
+            let returned = try XCTUnwrap(trace["peer_output"].string)
+            XCTAssertEqual(receipt["output_sha256"], .string(ManagementValidation.digest(returned)))
+            let output = try JSONDecoder().decode(RPCValue.self, from: Data(returned.utf8))
+            XCTAssertEqual(output["screen"], trace["result"]["screen"])
+        } else {
+            XCTAssertEqual(trace["result"]["error"].string, error)
+        }
+        return trace["result"]["screen"]
+    }
+
+    private func assertLayout(_ layout: RPCValue, viewID: String, revision: Int, primary: SessionScope,
+                              secondary: SessionScope?, focused: ScreenPane,
+                              file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(layout["view_id"].string, viewID, file: file, line: line)
+        XCTAssertEqual(layout["revision"].integer, revision, file: file, line: line)
+        XCTAssertEqual(layout["primary"], .object(primary.params), file: file, line: line)
+        XCTAssertEqual(layout["secondary"], secondary.map { .object($0.params) } ?? .null, file: file, line: line)
+        XCTAssertEqual(layout["split"], secondary == nil ? .null : .string("down"), file: file, line: line)
+        XCTAssertEqual(layout["focused_pane"].string, focused.rawValue, file: file, line: line)
+    }
+
+    private func waitFor(_ description: String, condition: () -> Bool) async throws {
+        _ = try await poll(description) { condition() ? true : nil }
+    }
+
+    private func poll<T>(_ description: String, value: () async throws -> T?) async throws -> T {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(8))
+        while ContinuousClock.now < deadline {
+            if let current = try await value() { return current }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        XCTFail("No se observó \(description).")
+        throw RPCFailure.unavailable
+    }
+
+    private static func makeWindow(title: String, content: NSView) -> NSWindow {
+        let window = NSWindow(contentRect: NSRect(x: 45, y: 65, width: 1040, height: 720),
+            styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.title = title
+        window.contentView = content
+        return window
+    }
+
+    private static func transcriptFrames(in root: NSView) -> [NSRect] {
+        root.layoutSubtreeIfNeeded()
+        var pending = [root]
+        var result: [NSRect] = []
+        while let view = pending.popLast() {
+            guard !view.isHidden else { continue }
+            if let scroll = view as? NSScrollView {
+                let frame = root.convert(scroll.bounds, from: scroll)
+                // The sidebar and composer are narrower or shorter than a transcript.
+                if frame.width > root.bounds.width * 0.55 && frame.height > 120 { result.append(frame) }
+            }
+            pending.append(contentsOf: view.subviews)
+        }
+        return result
+    }
+
+    private static func hasStackedTranscripts(in hosting: NSView) -> Bool {
+        let frames = transcriptFrames(in: hosting).sorted { $0.minY < $1.minY }
+        guard frames.count == 2 else { return false }
+        return abs(frames[0].minX - frames[1].minX) < 3
+            && abs(frames[0].width - frames[1].width) < 3
+            && frames[0].maxY <= frames[1].minY + 1
+    }
+}
+
+@MainActor
+private final class ScreenTestService {
+    let client: LocalRPCClient
+    let worker: LocalRPCClient
+    private let process = Process()
+    private let directory: URL
+    private let state: String
+    private var launched = false
+
+    init() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let python = environment["JARVIS_DESKTOP_PYTHON"],
+              let source = environment["JARVIS_DESKTOP_SOURCE"],
+              let publicKey = environment["JARVIS_RPC_BOOTSTRAP_PUBLIC_KEY"],
+              environment["JARVIS_RPC_CLIENT_KEY_FILE"] != nil else {
+            throw XCTSkip("Ejecuta el caso con el supervisor Swift y su identidad sintética.")
+        }
+        directory = URL(fileURLWithPath: "/private/tmp", isDirectory: true)
+            .appendingPathComponent("jarvis-screen-" + UUID().uuidString.prefix(8), isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false,
+            attributes: [.posixPermissions: 0o700])
+        state = directory.appendingPathComponent("profile").path
+        client = LocalRPCClient(stateDirectory: state, timeout: 4)
+        worker = LocalRPCClient(stateDirectory: state, timeout: 4)
+        process.executableURL = URL(fileURLWithPath: python)
+        process.arguments = ["-c", Self.script, state]
+        process.environment = [
+            "PATH": "/usr/bin:/bin", "HOME": directory.path, "TMPDIR": directory.path,
+            "PYTHONPATH": [source, environment["JARVIS_DESKTOP_DEPENDENCIES"]].compactMap { $0 }.joined(separator: ":"),
+            "PYTHONNOUSERSITE": "1", "PYTHONDONTWRITEBYTECODE": "1",
+            "JARVIS_RPC_BOOTSTRAP_PUBLIC_KEY": publicKey,
+        ]
+    }
+
+    func start() async throws {
+        try process.run()
+        launched = true
+        try await ServiceBootstrap.waitForHealth(stateDirectory: state, timeout: 8) { process.isRunning }
+    }
+
+    func close() async throws {
+        await client.close()
+        await worker.close()
+        if launched {
+            if process.isRunning { process.terminate() }
+            let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+            while process.isRunning, ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(25))
+            }
+            guard !process.isRunning else {
+                XCTFail("El servicio sintético no confirmó su cierre.")
+                return
+            }
+            XCTAssertEqual(process.terminationStatus, 0)
+        }
+        try FileManager.default.removeItem(at: directory)
+    }
+
+    private static let script = #"""
+import asyncio
+import hashlib
+import json
+import pathlib
+import signal
+import sys
+from uuid import uuid4
+
+from jarvis_core.service import JarvisService
+from jarvis_core.tools import canonical_arguments
+
+
+class ScreenPeer:
+    def __init__(self):
+        self.output = {}
+
+    async def account_status(self):
+        return {"connected": True, "mode": "chatgpt"}
+
+    async def chat(self, message, *, on_tool_call, on_thread, **options):
+        on_thread(options.get("thread_id") or "screen_test_" + uuid4().hex)
+        result = await on_tool_call("screen", json.loads(message))
+        receipt = json.loads(result["contentItems"][0]["text"])
+        if receipt["succeeded"]:
+            self.output[receipt["operation_id"]] = receipt["output"]
+        return {"answer": "Acción de pantalla de prueba"}
+
+    async def aclose(self):
+        pass
+
+
+async def main():
+    peer = ScreenPeer()
+    service = JarvisService(pathlib.Path(sys.argv[1]), peer)
+    first = service.store.create_session("Conversación de prueba A")
+    second = service.store.create_session("Conversación de prueba B")
+    service.store.append_message(first.ref, "assistant", "Transcripción de A")
+    service.store.append_message(second.ref, "assistant", "Transcripción de B")
+    completed = {}
+    handler = service.server._handlers["automation.complete"]
+
+    async def sessions(_):
+        return {
+            "first": {"session_id": first.ref.session_id, "temporary": first.ref.temporary,
+                      "title": first.title, "agent_id": first.agent_id},
+            "second": {"session_id": second.ref.session_id, "temporary": second.ref.temporary,
+                       "title": second.title, "agent_id": second.agent_id},
+        }
+
+    async def complete(value):
+        ack = await handler(value)
+        result = value["result"]
+        completed[value["operation_id"]] = {
+            "ack": ack,
+            "result": result,
+            "result_sha256": hashlib.sha256(canonical_arguments(result).encode()).hexdigest(),
+        }
+        return ack
+
+    async def receipt(value):
+        operation = value["operation_id"]
+        return {**completed[operation], "peer_output": peer.output.get(operation)}
+
+    service.server._handlers.update({
+        "automation.complete": complete,
+        "fixture.screen.sessions": sessions,
+        "fixture.screen.receipt": receipt,
+    })
+    done = asyncio.Event()
+    asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, done.set)
+    try:
+        await service.start()
+        await done.wait()
+    finally:
+        await service.aclose()
+
+
+asyncio.run(main())
+"""#
+}

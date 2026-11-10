@@ -1,6 +1,7 @@
 """Screen layout authority through signed IPC and a synthetic native worker."""
 
 import asyncio
+import hashlib
 import json
 from uuid import uuid4
 
@@ -13,6 +14,7 @@ from test_service_media import media_service as media_service
 
 from jarvis_core.client_identity import ClientIdentity
 from jarvis_core.protocol import LocalRpcClient, RpcError
+from jarvis_core.tools import canonical_arguments
 
 VIEW = "c" * 32
 HOST = "d" * 32
@@ -65,8 +67,13 @@ async def dispatch(client, ref, card):
 
 async def complete(client, ref, run_id, params, result):
     ack = await client.call("automation.complete", {**params, "result": result})
-    assert ack["accepted"] and ack["permits_replay"] is False
+    assert ack == {
+        "accepted": True, "operation_id": params["operation_id"],
+        "result_sha256": hashlib.sha256(canonical_arguments(result).encode()).hexdigest(),
+        "permits_replay": False,
+    }
     [action] = (await settled(client, ref, run_id))["action_receipts"]
+    assert action["operation_id"] == params["operation_id"]
     return action
 
 
@@ -107,6 +114,7 @@ async def test_status_and_mutations_are_exact_one_time_and_session_bound(screen_
         assert json.loads(action["output"]) == {"action": args["action"]}
         reply = json.loads(model.replies[-1]["contentItems"][0]["text"])
         assert json.loads(reply["output"]) == {"action": args["action"], "screen": current}
+        assert action["output_sha256"] == hashlib.sha256(reply["output"].encode()).hexdigest()
         with pytest.raises(RpcError):
             await client.call("automation.claim", params)
     assert not (await client.call("sessions.messages", other))["messages"]
@@ -192,6 +200,33 @@ async def test_retired_destination_cannot_be_claimed_by_the_worker(screen_servic
         await client.call("automation.claim", native_request(HOST, work))
     [action] = (await settled(client, ref, run_id))["action_receipts"]
     assert not action["succeeded"] and action["effect_status"] == "known"
+
+
+async def test_approved_navigation_cannot_target_another_owners_private_chat(screen_service):
+    _, client, model, root = screen_service
+    await client.call("product.initialize", {})
+    ref = await session(client)
+    identity = ClientIdentity.generate()
+    await admit(client, identity)
+    workspace = root / "other-owner-workspace"
+    workspace.mkdir(mode=0o700)
+    async with LocalRpcClient(root / "profile", identity=identity) as other:
+        await other.call("product.initialize", {
+            "workspace_path": str(workspace), "workspace_name": "Trabajo de otro dueño",
+        })
+        private = await session(other)
+        assert (await other.call("sessions.messages", private))["messages"] == []
+        with pytest.raises(RpcError):
+            await client.call("sessions.messages", private)
+
+        args = change("navigate", pane="primary", **target(private))
+        run_id, card = await begin(client, model, ref, args)
+        assert (await client.call("approvals.decide", choice(ref, card)))["accepted"]
+        [action] = (await settled(client, ref, run_id))["action_receipts"]
+        assert action["error"] == "screen_context_unavailable"
+        assert not action["succeeded"] and action["effect_status"] == "known"
+        assert not (await client.call("automation.poll", {"host_id": HOST}))["tasks"]
+        assert (await other.call("sessions.messages", private))["messages"] == []
 
 
 async def test_screen_denial_and_cancellation_never_dispatch(screen_service):

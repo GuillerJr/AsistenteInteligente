@@ -251,6 +251,10 @@ final class ChatStore {
         self.voice.onPlaybackCompletion = { [weak self] in self?.talk.playbackCompleted($0) }
         mcp.onRunStarted = { [weak self] run, scope in self?.observeMCPRun(run, scope: scope) }
         plugins.onRunStarted = { [weak self] run, scope in self?.observeMCPRun(run, scope: scope) }
+        automation.screenDispatcher = { [weak self] work, authorize in
+            guard let self else { throw RPCFailure.disconnected }
+            return try await self.executeScreen(work, authorize: authorize)
+        }
         maintenance.waitForSupervisionIdle = { [weak self] in
             guard let self else { throw RPCFailure.configuration }
             try await self.waitForMonitorSettlement()
@@ -460,10 +464,6 @@ final class ChatStore {
         automation.mediaTranscriber = { [weak self] data, name, mime, sha, locale in
             guard let self else { throw RPCFailure.disconnected }
             return try await self.fileTranscriber.transcribe(data: data, name: name, mimeType: mime, localeIdentifier: locale, expectedSHA256: sha)
-        }
-        automation.screenDispatcher = { [weak self] work, authorize in
-            guard let self else { throw RPCFailure.disconnected }
-            return try await self.executeScreen(work, authorize: authorize)
         }
         access.configure(client: LocalRPCClient(stateDirectory: options.state, runtime: runtime))
         mcp.configure(client: LocalRPCClient(stateDirectory: options.state, runtime: runtime))
