@@ -411,10 +411,12 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   durables. `14d2205` usa el catálogo del journal durable y añade
   una prueba de exclusión de la aprobación temporal.
   [Diagnóstico del primer intento](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42727443941/job/129536599168)
-- **Siguiente**. `pdf`, punto 13. Estudiar con REA el recorrido de PDF
-  desde URL y cruzarlo con la descarga pública aprobada y la inspección
-  de adjuntos que ya tiene Jarvis. Los demás proveedores requieren
-  elección explícita.
+- **Activo**. `pdf`, punto 13. OpenClaw `1e3ff30`, selecciones
+  estáticas REA OC-38S/T. Admitir un PDF directo HTTPS con aprobación
+  nueva, límite de bytes, DNS público y TLS fijado. El adjunto conserva
+  URL y SHA-256 en el chat de origen. La inspección de páginas exige
+  una decisión separada. La cualificación con PDF remoto real y el
+  soporte de otros proveedores permanecen abiertos en A-56/A-58.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 

@@ -87,6 +87,11 @@ struct AttachmentComposerView: View {
                             HStack {
                                 Toggle(file.name, isOn: Binding(get: { store.attachments.selectedIDs.contains(file.id) }, set: { _ in store.attachments.toggle(file) }))
                                     .toggleStyle(.button).help("\(file.bytes) bytes · \(file.sha256)")
+                                if let url = file.sourceURL {
+                                    Label("PDF web", systemImage: "globe")
+                                        .font(.caption2).foregroundStyle(.secondary)
+                                        .help(url)
+                                }
                                 Button("Vista previa", systemImage: "eye") { Task { await store.attachments.openPreview(file) } }.labelStyle(.iconOnly)
                                 Button("Retirar", systemImage: "xmark.circle") { Task { await store.attachments.revoke(file) } }.labelStyle(.iconOnly)
                             }.padding(6).background(.quaternary, in: .rect(cornerRadius: 8))
@@ -133,6 +138,10 @@ struct MediaPreviewView: View {
             HStack { Text(preview.attachment.name).font(.headline); Spacer(); Button("Cerrar") { dismiss() } }
             Text("Original · \(preview.attachment.mime) · \(preview.attachment.bytes) bytes\nSHA-256: \(preview.attachment.sha256)")
                 .font(.caption.monospaced()).textSelection(.enabled)
+            if let url = preview.attachment.sourceURL {
+                Text(verbatim: url).font(.caption).textSelection(.enabled)
+                    .accessibilityLabel("Origen de la descarga \(url)")
+            }
             if let metadata, metadata.isDerived {
                 Text("Reproducción local derivada · \(metadata.playbackMIME) · \(metadata.playbackBytes) bytes\nSHA-256: \(metadata.playbackSHA256)")
                     .font(.caption.monospaced()).textSelection(.enabled)

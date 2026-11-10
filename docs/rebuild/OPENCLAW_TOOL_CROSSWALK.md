@@ -49,7 +49,7 @@ hardware, cuentas o TCC. Los lotes enlazan fuentes y huellas estáticas en
 | `music_generate` | OC-36I | Decisión | A-57. La reproducción de audio local cubre adjuntos, generación pendiente de proveedor. |
 | `nodes` | OC-32A/B, OC-37E, OC-38O, OC-38P | Parcial | `nodes_status` lista nodos y `node_describe` devuelve destinos opacos para una sesión conectada. `nodes` usa esos destinos para una foto, un fotograma, ubicación y archivos en ambos sentidos. Cada orden exige aprobación en el chat y en el nodo. `node_notify` conserva su recorrido. TCC y los efectos en dos Macs físicos siguen sin cualificar. |
 | `openclaw` | OC-36B, OC-38Q, OC-38R | Parcial | `jarvis_setup` guía al dueño desde el chat al Asistente del sistema de Jarvis. La carpeta de trabajo predeterminada exige aprobación firmada. Doctor y Recuperación diagnostican y preparan una copia reparada con revisión propia. La instalación limpia con una cuenta real y las variantes amplias de A-69 siguen pendientes. |
-| `pdf` | OC-26C, OC-36H | Parcial | `media_inspect` para texto embebido o páginas raster de adjuntos; Y acredita dos páginas con Codex real. PDF nativo en otros proveedores y URL remotas quedan fuera del recorrido actual. |
+| `pdf` | OC-26C, OC-36H, OC-38S, OC-38T | Parcial | `pdf` descarga un PDF desde una URL HTTPS pública exacta con aprobación nueva y guarda su identidad en el chat. `media_inspect` revisa por separado el texto embebido o las páginas raster. Y acredita dos páginas de un adjunto local con Codex real. La cualificación con URL real y el PDF nativo en otros proveedores siguen abiertos. |
 | `personal_instructions` | OC-36E | Disponible | Instrucciones del agente visibles en Ajustes; `personal_instructions` aplica un reemplazo con revisión exacta y aprobación nueva. |
 | `plugins` | OC24E/F, OC-36E | Parcial | Panel y RPC `plugins.*` para inspección, revisión, instalación, configuración y retirada seleccionadas. Catálogo remoto completo pendiente. |
 | `portal` | OC24C, OC-36F | Parcial | Apps MCP y superficies nativas admitidas con identidad de instancia y operaciones acotadas. |
@@ -123,6 +123,7 @@ Si eso no basta, también omite esquemas MCP de mayor tamaño hasta ajustar el t
   [objetivos del chat](../../tests/test_session_goal_tools.py).
   Comprueban la autoridad por conversación y el control exacto de las transiciones.
 - [Cualificación previa de medios](PHASE_A_MEDIA_VISUAL.md#caso-nativo-y),
+  [PDF desde URL pública](PHASE_A_PUBLIC_PDF.md),
   [producto y GitHub](PHASE_A_PRODUCT_COORDINATION.md), y
   [acceso remoto y nodos](PHASE_A_REMOTE_NODES.md). Conservan sus casos y límites
   propios. La revisión de una familia amplia requiere verificar los recorridos

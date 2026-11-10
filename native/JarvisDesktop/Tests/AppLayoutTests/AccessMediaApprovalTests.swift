@@ -72,7 +72,7 @@ final class AccessMediaApprovalTests: XCTestCase {
             if mode == "voice" { expected += "\nAntes del envío se comprobará Opus y el límite de 120 segundos; si no cumple, no se enviará." }
             expected += "\nTexto adjunto literal: «MARCADOR 6421\nTexto literal Ω»"
             expected += "\nDestino fijado: Telegram supergroup, chat -10073, tema 8, respuesta al mensaje 42.\nSe enviarán los bytes de este archivo; una respuesta de Telegram no acredita su lectura por el destinatario."
-            XCTAssertEqual(store.mediaApprovalDetails[operation.id], expected); XCTAssertTrue(store.mayApprove(operation))
+            XCTAssertEqual(store.mediaApprovalDetails[operation.id]?.text, expected); XCTAssertTrue(store.mayApprove(operation))
             await store.decide(operation, allow: true)
             let decisions = await wire.decisionSnapshot()
             XCTAssertEqual(decisions, [operation.decision(allow: true)])
@@ -117,8 +117,8 @@ final class AccessMediaApprovalTests: XCTestCase {
         await store.decide(replacement, allow: true, remember: "session")
         await store.decide(replacement, allow: true, remember: "always")
         let decisions = await wire.decisionSnapshot(); XCTAssertTrue(decisions.isEmpty)
-        XCTAssertTrue(store.mediaApprovalDetails[replacement.id]?.contains("«TEXTO B»") == true)
-        XCTAssertFalse(store.mediaApprovalDetails[replacement.id]?.contains("TEXTO A") == true)
+        XCTAssertTrue(store.mediaApprovalDetails[replacement.id]?.text.contains("«TEXTO B»") == true)
+        XCTAssertFalse(store.mediaApprovalDetails[replacement.id]?.text.contains("TEXTO A") == true)
     }
 
     @MainActor func testChangedDestinationAtOwnerClickCannotApproveTheOldVoiceOperation() async throws {

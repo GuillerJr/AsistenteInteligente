@@ -9,7 +9,9 @@ import json
 import re
 import time
 from collections.abc import Mapping
+from dataclasses import replace
 
+from jarvis_core.media_attachments import PUBLIC_PDF_SOURCE
 from jarvis_core.media_documents import (
     VISUAL_EXTRACTION_POLICY,
     MediaError,
@@ -18,6 +20,7 @@ from jarvis_core.media_documents import (
     rebind_derived_audio,
 )
 from jarvis_core.runtime import ToolDefinition, ToolResult
+from jarvis_core.state import StateError
 from jarvis_core.tools import (
     ToolError,
     ToolSpec,
@@ -127,6 +130,21 @@ class MediaTools:
 
     def clear_run(self, run_id):
         self.frames = {k: v for k, v in self.frames.items() if v[0] != run_id}
+
+    def inspection_requires_fresh_approval(self, operation):
+        service = self.service
+        try:
+            args = json.loads(operation.arguments_json)
+            self.validate("media_inspect", args)
+            ref = service._refs[operation.run_id]
+            rows = service._media_store().list(
+                service._media_scope(ref), guard=service._assert_workspace_current,
+            )
+            source = next((row for row in rows if row.attachment_id == args["attachment_id"]
+                           and row.sha256 == args["sha256"] and not row.revoked), None)
+        except (KeyError, StateError, ValueError):
+            return True
+        return source is None or source.source == PUBLIC_PDF_SOURCE
 
     async def execute(self, name, args, cancellation):
         self.validate(name, args)
@@ -301,6 +319,11 @@ class MediaTools:
                 check_tool_authority(name, args, commit=True)
             guard()
             revalidate_committed_tool_authority(name, args)
+            if source.manifest.source_url is not None:
+                document = replace(document, metadata={
+                    **document.metadata, "source_url": source.manifest.source_url,
+                    "source_url_verified": False,
+                })
             return ToolResult(name, True, True, output=document.as_model_text())
         except MediaError as error:
             return ToolResult(

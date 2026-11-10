@@ -1,0 +1,49 @@
+import Foundation
+
+/// Review only the exact, canonical request approved by the service.
+/// DNS and address pinning belong to the worker, never the review card.
+public struct PDFDownloadReview: Equatable, Sendable {
+    public static let toolName = "pdf"
+    public static let attachmentSource = "public_pdf"
+    private static let nonPublicSuffixes = [
+        ".localhost", ".local", ".internal", ".lan", ".home", ".home.arpa",
+        ".onion", ".invalid", ".test", ".example",
+    ]
+
+    public let url: String
+
+    init?(arguments: [String: Any]) {
+        guard arguments.count == 1, let url = arguments["url"] as? String else { return nil }
+        self.init(url: url)
+    }
+
+    init?(url raw: String) {
+        guard raw.utf8.count <= 2048, raw.hasPrefix("https://"),
+              raw.utf8.allSatisfy({ (33...126).contains($0) }),
+              !raw.contains("\\"),
+              let parts = URLComponents(string: raw), parts.string == raw,
+              parts.host != nil, parts.user == nil, parts.password == nil,
+              parts.port == nil, parts.query == nil, parts.fragment == nil,
+              parts.percentEncodedPath.hasPrefix("/")
+        else { return nil }
+        let authority = String(raw.dropFirst(8).prefix { $0 != "/" })
+        guard Self.isPublicAuthority(authority) else { return nil }
+        self.url = raw
+    }
+
+    private static func isPublicAuthority(_ authority: String) -> Bool {
+        guard authority == authority.lowercased() else { return false }
+        if authority.hasPrefix("["), authority.hasSuffix("]") {
+            let address = String(authority.dropFirst().dropLast())
+            return address.contains(":") && BrowserAutomationPolicy.publicAddress(address)
+        }
+        if authority.allSatisfy({ $0.isNumber || $0 == "." }) {
+            return BrowserAutomationPolicy.publicAddress(authority)
+        }
+        return authority.utf8.count <= 253
+            && authority.contains(".")
+            && !nonPublicSuffixes.contains { authority.hasSuffix($0) }
+            && authority.range(of: #"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$"#,
+                               options: .regularExpression) != nil
+    }
+}

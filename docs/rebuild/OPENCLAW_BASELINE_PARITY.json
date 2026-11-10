@@ -2252,6 +2252,10 @@
         {
           "progress_id": "P-DOCUMENTS-MEDIA",
           "scope": "Caso Y de 842e20c con CI remota completa 42423151572. Codex oficial identificó dos páginas raster sin capa de texto y tres muestras de vídeo con citas exactas en chats separados. Una operación aprobada y un recibo conocido por chat. Alcance y custodia en qa/media-visual-native-20261107-y/SNAPSHOT.json."
+        },
+        {
+          "progress_id": "P-DOCUMENTS-MEDIA",
+          "scope": "El punto 13 añade descarga revisada de PDF HTTPS público e inspección del adjunto por separado con el flujo nativo de páginas. El contrato conserva la URL y el SHA-256 del archivo. Alcance en PHASE_A_PUBLIC_PDF.md. Quedan la cualificación remota real y los proveedores nativos adicionales."
         }
       ],
       "acceptance": {
@@ -2267,7 +2271,9 @@
         "E089",
         "E090",
         "E091",
-        "ev_4dccb9ad08b367a570843daffa09d4a5333b6b5c58fc38c38c90a4c8958983c7"
+        "ev_4dccb9ad08b367a570843daffa09d4a5333b6b5c58fc38c38c90a4c8958983c7",
+        "ev_f45234ff02036fea588d85b5f4dcda914f52058c3ddf567a7aaa06d8a8970da5",
+        "ev_811120febbfcbd61703e6a508f2b1e2f249c040448bf62b732ebbe44a2d96e99"
       ],
       "closure_status": "pendiente_equivalencia_productiva"
     },
@@ -2304,6 +2310,10 @@
         {
           "progress_id": "P-DOCUMENTS-MEDIA",
           "scope": "Incremento elegido de reproducción local cualificado: WAV/Ogg y vídeo propios en memoria, identidad original/derivada separada, reproducción/pausa/búsqueda, selección de las dos salidas físicas observadas y retirada real sin fallback. Recorridos dbad498 y complemento del reproductor conservados; CI 450621f completa. No se afirma medición acústica independiente de cada clip, todas las salidas posibles ni acceso remoto/URLs caducadas. No cierra la familia amplia."
+        },
+        {
+          "progress_id": "P-DOCUMENTS-MEDIA",
+          "scope": "El punto 13 añade acceso a un PDF en una URL HTTPS pública exacta, con aprobación nueva, límites, identidad de adjunto y procedencia. Alcance en PHASE_A_PUBLIC_PDF.md. El recorrido remoto real y otros tipos de recursos siguen pendientes."
         }
       ],
       "acceptance": {
@@ -2318,7 +2328,9 @@
         "E088",
         "E089",
         "E090",
-        "E091"
+        "E091",
+        "ev_f45234ff02036fea588d85b5f4dcda914f52058c3ddf567a7aaa06d8a8970da5",
+        "ev_811120febbfcbd61703e6a508f2b1e2f249c040448bf62b732ebbe44a2d96e99"
       ],
       "closure_status": "pendiente_equivalencia_productiva"
     },
@@ -16217,8 +16229,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 94,
-      "unique_typescript_paths_in_completed_batches": 398,
+      "static_batches": 96,
+      "unique_typescript_paths_in_completed_batches": 406,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16316,10 +16328,12 @@
         "OC-38O",
         "OC-38P",
         "OC-38Q",
-        "OC-38R"
+        "OC-38R",
+        "OC-38S",
+        "OC-38T"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 400,
+      "unique_ts_js_paths_in_completed_batches": 408,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

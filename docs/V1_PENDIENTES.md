@@ -55,6 +55,11 @@ La [CI completa de `842e20c`](https://github.com/GuillerJr/AsistenteInteligente/
 aprobó Ubuntu y macOS. El [registro visual](rebuild/PHASE_A_MEDIA_VISUAL.md#caso-nativo-y)
 delimita el alcance observado.
 
+El [incremento de PDF desde una URL pública](rebuild/PHASE_A_PUBLIC_PDF.md)
+separa la aprobación de la descarga HTTPS exacta y la revisión del adjunto
+para extraer texto o preparar vistas de páginas. A-56 y A-58 conservan
+pendiente la cualificación del recorrido remoto real y las demás variantes.
+
 Seguimiento del 4 de noviembre: la [CI completa de `46c10a1`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/41890910372)
 terminó **fallida**, con Swift como único paso fallido. Ubuntu aprobó 4062
 pruebas Python (47 omitidas) y macOS 4109. Swift ejecutó 725 casos, una omisión

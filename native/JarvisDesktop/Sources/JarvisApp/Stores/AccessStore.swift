@@ -7,7 +7,11 @@ import Observation
 final class AccessStore {
     var tools: [ToolDescriptor] = []
     var approvals: [ApprovalOperation] = []
-    var mediaApprovalDetails: [String: String] = [:]
+    struct MediaApprovalDetail: Equatable {
+        let text: String
+        let isPublicPDFInspection: Bool
+    }
+    private(set) var mediaApprovalDetails: [String: MediaApprovalDetail] = [:]
     var workspacePath: String?
     var workspacePrivateDefault = false
     var workspaceAvailable = false
@@ -112,7 +116,7 @@ final class AccessStore {
         guard let values = result["approvals"].array else { throw RPCFailure.invalidResponse }
         let operations = try values.map { try ApprovalOperation($0, expectedScope: scope, expectedRunID: runID) }
         guard Set(operations.map(\.id)).count == operations.count else { throw RPCFailure.invalidResponse }
-        var details: [String: String] = [:]
+        var details: [String: MediaApprovalDetail] = [:]
         for operation in operations where ["media_inspect", "telegram_send_attachment"].contains(operation.toolName) {
             if let detail = try? await attachmentApprovalDetail(operation) { details[operation.id] = detail }
         }
@@ -124,12 +128,13 @@ final class AccessStore {
     func mayApprove(_ operation: ApprovalOperation) -> Bool {
         if operation.isTelegramConversation { return operation.telegramDestination != nil }
         if operation.toolName == "nodes" { return operation.nodeDestination != nil }
+        if operation.toolName == PDFDownloadReview.toolName { return operation.pdfDownloadReview != nil }
         if DesktopSequenceReview.supports(operation.toolName) { return DesktopSequenceReview(operation) != nil }
         return !["media_inspect", "telegram_send_attachment"].contains(operation.toolName)
             || mediaApprovalDetails[operation.id] != nil
     }
 
-    private func attachmentApprovalDetail(_ operation: ApprovalOperation) async throws -> String {
+    private func attachmentApprovalDetail(_ operation: ApprovalOperation) async throws -> MediaApprovalDetail {
         let args = try JSONDecoder().decode(RPCValue.self, from: Data(operation.argumentsJSON.utf8))
         guard let id = args["attachment_id"].string, let hash = args["sha256"].string else { throw RPCFailure.invalidResponse }
         let response = try await rpc("media.list", operation.scope.params)
@@ -137,6 +142,7 @@ final class AccessStore {
         let attachments = try rows.map(MediaAttachment.init)
         guard let file = attachments.first(where: { $0.id == id && $0.sha256 == hash && $0.scope == operation.scope && !$0.revoked }) else { throw RPCFailure.invalidResponse }
         var detail = "Archivo: \(file.name) · \(file.bytes) bytes\nSHA-256: \(file.sha256)"
+        if let source = file.sourceURL { detail += "\nDescargado de \(source)" }
         if operation.toolName == "telegram_send_attachment" {
             guard let arguments = args.object,
                   Set(arguments.keys).isSubset(of: ["attachment_id", "sha256", "caption", "delivery"]),
@@ -168,30 +174,42 @@ final class AccessStore {
         } else {
             detail += "\nJarvis prepara el archivo en este Mac. El texto embebido y las vistas de páginas, imágenes o fotogramas podrán enviarse a Codex para su interpretación. No usa OCR local ni envía audio para transcribir. No ejecuta macros o enlaces ni verifica la veracidad del contenido."
         }
-        return detail
+        return MediaApprovalDetail(text: detail,
+                                   isPublicPDFInspection: operation.toolName == "media_inspect" && file.sourceURL != nil)
     }
 
     static func requiresFreshApproval(_ name: String) -> Bool {
-        ["telegram_send_attachment", "conversations_send", "conversations_turn", "message", "node_notify", "sessions_create",
+        if name == PDFDownloadReview.toolName { return true }
+        return ["telegram_send_attachment", "conversations_send", "conversations_turn", "message", "node_notify", "sessions_create",
          "personal_instructions", "skill_workshop", "create_goal", "update_goal", "automations",
          "browser_upload", "browser_dialog", "browser_action_batch", "nodes", "canvas", "dashboard", "gateway", "github_publish",
          "desktop_sequence", "desktop_record_action",
          "terminal_open", "terminal_input", "terminal_resize", "terminal_close"].contains(name)
     }
 
+    func requiresFreshApproval(_ operation: ApprovalOperation) -> Bool {
+        Self.requiresFreshApproval(operation.toolName) || mediaApprovalDetails[operation.id]?.isPublicPDFInspection == true
+    }
+
     func decide(_ operation: ApprovalOperation, allow: Bool, remember: String = "operation") async {
         guard context == operation.scope, !decidingIDs.contains(operation.id) else { return }
         if allow && (operation.isTelegramConversation || operation.toolName == "nodes"
+                     || operation.toolName == PDFDownloadReview.toolName
                      || DesktopSequenceReview.supports(operation.toolName))
             && !mayApprove(operation) { return }
         if allow && ["media_inspect", "telegram_send_attachment"].contains(operation.toolName) {
+            let reviewed = mediaApprovalDetails[operation.id]
             guard let detail = try? await attachmentApprovalDetail(operation),
                   context == operation.scope, approvals.contains(operation) else {
                 errorMessage = "No se pudo confirmar el archivo o destino actual. No se autorizó la operación."; return
             }
             mediaApprovalDetails[operation.id] = detail
+            if (detail.isPublicPDFInspection || reviewed?.isPublicPDFInspection == true), reviewed != detail {
+                errorMessage = "Cambió la información del PDF. Revisa el origen que muestra la solicitud."
+                return
+            }
         }
-        if Self.requiresFreshApproval(operation.toolName) && remember != "operation" { return }
+        if requiresFreshApproval(operation) && remember != "operation" { return }
         guard approvals.contains(operation) else {
             errorMessage = "La solicitud cambió o ya no está pendiente. No se envió la decisión."
             return

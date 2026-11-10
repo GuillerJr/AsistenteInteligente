@@ -26,14 +26,16 @@ private struct ApprovalCard: View {
         let sequence = DesktopSequenceReview(operation)
         let github = operation.toolName == "github_publish"
             ? GitHubPublicationReview(argumentsJSON: operation.argumentsJSON) : nil
+        let isPDFDownload = operation.toolName == PDFDownloadReview.toolName
         let reviewTitle = sequence?.title ?? github?.title ?? gatewayReview?.title
             ?? telegramMessageTitle ?? operation.nodeDestination.map { NodeApprovalDetails.title($0.command) }
-            ?? operation.toolName
+            ?? (isPDFDownload ? "Descargar un PDF público" : operation.toolName)
         let canApprove = DesktopSequenceReview.supports(operation.toolName)
             ? sequence != nil : access.mayApprove(operation)
         let waitsForTelegram = operation.telegramDestination?.timeoutSeconds != nil
         let buttonTitle = waitsForTelegram ? "Enviar y esperar respuesta"
-            : (sequence?.isReplay == true ? "Reproducir secuencia" : "Permitir esta operación")
+            : (sequence?.isReplay == true ? "Reproducir secuencia"
+                : isPDFDownload ? "Descargar PDF" : "Permitir esta operación")
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             let expired = operation.isExpired(at: timeline.date)
             VStack(alignment: .leading, spacing: 10) {
@@ -71,7 +73,7 @@ private struct ApprovalCard: View {
                 } else if let destination = operation.nodeDestination {
                     NodeApprovalDetails(destination: destination)
                 } else if let detail = access.mediaApprovalDetails[operation.id] {
-                    Text(detail).font(.caption).textSelection(.enabled)
+                    Text(verbatim: detail.text).font(.caption).textSelection(.enabled)
                 } else if !canApprove {
                     Text(unavailableReview)
                         .font(.caption).foregroundStyle(.red)
@@ -81,10 +83,15 @@ private struct ApprovalCard: View {
                         .font(.callout)
                 }
                 if let sequence { DesktopSequencePlanView(review: sequence) }
-                if sequence?.isReplay == true || operation.nodeDestination != nil {
+                if operation.pdfDownloadReview != nil {
+                    Text("URL exacta de descarga").font(.caption).foregroundStyle(.secondary)
+                    exactArguments
+                    Text("Jarvis descargará hasta 16 MiB por HTTPS desde esta dirección y adjuntará el PDF a este chat. Para inspeccionarlo pedirá otra aprobación.")
+                        .font(.caption)
+                } else if sequence?.isReplay == true || operation.nodeDestination != nil {
                     DisclosureGroup("Identidad y argumentos exactos") { exactArguments }
                         .font(.caption)
-                } else {
+                } else if !isPDFDownload {
                     Text(telegramText == nil
                          ? "Argumentos exactos de la operación" : "Texto exacto que recibirá el chat")
                         .font(.caption).foregroundStyle(.secondary)
@@ -106,7 +113,7 @@ private struct ApprovalCard: View {
                         if !operation.scope.temporary {
                             Button("Siempre para este destino") { Task { await access.decide(operation, allow: true, remember: "always") } }
                         }
-                    }.disabled(expired || AccessStore.requiresFreshApproval(operation.toolName)
+                    }.disabled(expired || access.requiresFreshApproval(operation)
                         || !canApprove || access.decidingIDs.contains(operation.id))
                 }
             }
@@ -122,6 +129,9 @@ private struct ApprovalCard: View {
         }
         if operation.toolName == "nodes" {
             return "El nodo, la sesión o el archivo cambiaron o ya no están disponibles. Revisa una solicitud nueva."
+        }
+        if operation.toolName == PDFDownloadReview.toolName {
+            return "La URL de descarga no se puede confirmar. Pide una solicitud nueva con una dirección HTTPS pública."
         }
         return "Archivo o destino sin confirmar. La autorización sigue desactivada."
     }
@@ -143,7 +153,7 @@ private struct ApprovalCard: View {
 
     private var exactArguments: some View {
         ScrollView([.horizontal, .vertical]) {
-            Text(telegramText ?? operation.argumentsJSON)
+            Text(verbatim: operation.pdfDownloadReview?.url ?? telegramText ?? operation.argumentsJSON)
                 .font(.system(.caption, design: .monospaced))
                 .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
         }.frame(maxHeight: 130)

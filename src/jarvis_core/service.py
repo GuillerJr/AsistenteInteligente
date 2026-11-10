@@ -77,6 +77,7 @@ from jarvis_core.native_tools import (
     NativeAutomationTools,
 )
 from jarvis_core.parent_lifetime import ParentLifetime, ParentLifetimeError
+from jarvis_core.pdf_tools import PDF_TOOL, PdfTools, pdf_download_allowed
 from jarvis_core.plugin_packages import PluginError
 from jarvis_core.plugins import PluginsStore
 from jarvis_core.private_json import PrivateJsonError
@@ -372,6 +373,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.extension_hooks = ExtensionHooks(self)
         self.initialize_automation_events(directory)
         self.initialize_media()
+        self.pdf_tools = PdfTools(self)
         from jarvis_core.mcp_product import McpProduct
         self.mcp_product = McpProduct(self)
         self.mcp.app_result_handler = self.mcp_product.capture_tool_result
@@ -416,13 +418,18 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
 
     @staticmethod
     def _fresh_approval_required(name):
-        return (name in {"telegram_send_attachment", AUTOMATIONS_TOOL, DASHBOARD_TOOL,
+        return (name in {"telegram_send_attachment", AUTOMATIONS_TOOL, DASHBOARD_TOOL, PDF_TOOL,
                          GITHUB_PUBLISH_TOOL}
                 or name in _TELEGRAM_APPROVAL_TOOLS
                 or name in SCOPED_FRESH_APPROVALS
                 or name in DEVICE_FRESH_APPROVAL_TOOLS or name in TERMINAL_FRESH_APPROVALS
                 or name in SESSION_GOAL_FRESH_APPROVALS or name in BROWSER_FRESH_APPROVALS
                 or name in DESKTOP_SEQUENCE_TOOLS)
+
+    def _operation_requires_fresh_approval(self, operation):
+        return (self._fresh_approval_required(operation.tool_name)
+                or (operation.tool_name == "media_inspect"
+                    and self.media_tools.inspection_requires_fresh_approval(operation)))
 
     def _desktop_sequence_ref(self, run_id):
         if (not scoped_tools_allowed(self, run_id) or self.host_tools.get(run_id) is not None
@@ -463,6 +470,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         specs = list(memory_tools.specs())
         definitions.extend(self.web_tools.definitions())
         specs.extend(self.web_tools.specs())
+        definitions.extend(self.pdf_tools.definitions())
+        specs.extend(self.pdf_tools.specs())
         definitions.extend(self.delegation_tools.definitions())
         specs.extend(self.delegation_tools.specs())
         self.product_tools = ProductTools(self)
@@ -673,7 +682,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 metadata.pop(private_field)
                 preview = json.dumps(metadata, ensure_ascii=False, separators=(",", ":")).encode()
         # Retain the exact work and attachment identities in the durable log.
-        limit = {NODES_TOOL: 768}.get(
+        limit = {NODES_TOOL: 768, PDF_TOOL: 3072}.get(
             result.tool_name, 1536 if result.tool_name in BROWSER_FRESH_APPROVALS else 512)
         return {
             **asdict(result),
@@ -732,6 +741,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             if name == NODES_TOOL and not node_effects_allowed(self, run_id):
                 continue
             if name == SETUP_TOOL and not setup_tool_allowed(self, run_id):
+                continue
+            if name == PDF_TOOL and not pdf_download_allowed(self, run_id):
                 continue
             if name in DESKTOP_SEQUENCE_TOOLS and self._desktop_sequence_ref(run_id) is None:
                 continue
@@ -1351,14 +1362,17 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 or (not params["allow"] and mode != "operation")):
             raise RpcError(-32602, "El alcance del permiso no es válido.")
         context = self._permission_context(item) if item is not None else None
-        if item is not None and mode != "operation" and self._fresh_approval_required(
-                item.tool_name):
+        if item is not None and mode != "operation" and self._operation_requires_fresh_approval(
+                item):
             message = ("Enviar un adjunto a Telegram exige una aprobación nueva."
                        if item.tool_name == "telegram_send_attachment"
                        else "Esta herramienta exige una aprobación nueva.")
             raise RpcError(-32602, message)
         if mode != "operation" and (context is None or (ref.temporary and mode == "always")):
             raise RpcError(-32602, "Este permiso requiere una conversación local durable.")
+        if (item is not None and item.tool_name == PDF_TOOL and params["allow"]
+                and authenticated_client.get() != self._run_clients.get(item.run_id)):
+            raise RpcError(-32003, "La descarga requiere el dueño que inició este turno.")
         reviewed = params.get("destination_digest")
         review_field = None
         if item is not None:
@@ -2145,6 +2159,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             self.native_broker.aclose,
             self.process_tools.aclose if self.process_tools else None,
             self.web_tools.aclose,
+            self.pdf_tools.aclose,
             self.provider.aclose if not provider_close_attempted else None,
             self.mcp.aclose,
             self.mcp_product.aclose,

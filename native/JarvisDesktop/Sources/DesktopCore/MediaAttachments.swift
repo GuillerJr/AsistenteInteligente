@@ -19,12 +19,15 @@ public struct MediaAttachment: Identifiable, Equatable, Sendable {
     public let catalogSequence: Int?
     public let ingressRunID: String?
     public let sourceKind: String?
+    public let sourceURL: String?
     public init(_ value: RPCValue) throws {
         let legacyKeys: Set<String> = ["format", "attachment_id", "session_id", "workspace_id", "temporary", "name", "mime", "kind", "byte_length", "sha256", "source", "revoked"]
         let catalogKeys: Set<String> = ["imported_at_unix_ms", "catalog_sequence", "ingress_run_id", "source_kind"]
+        let publicPDF = value["source"] == .string(PDFDownloadReview.attachmentSource)
+        let currentKeys = legacyKeys.union(catalogKeys).union(publicPDF ? ["source_url"] : [])
         guard let row = value.object,
-              (value["format"] == .string("jarvis-attachment/1") && Set(row.keys) == legacyKeys)
-                || (value["format"] == .string("jarvis-attachment/2") && Set(row.keys) == legacyKeys.union(catalogKeys)),
+              (value["format"] == .string("jarvis-attachment/1") && !publicPDF && Set(row.keys) == legacyKeys)
+                || (value["format"] == .string("jarvis-attachment/2") && Set(row.keys) == currentKeys),
               let id = value["attachment_id"].string, ManagementValidation.identifier(id),
               let session = value["session_id"].string, ManagementValidation.identifier(session),
               let temporary = value["temporary"].bool,
@@ -49,6 +52,14 @@ public struct MediaAttachment: Identifiable, Equatable, Sendable {
         } else {
             importedAtUnixMilliseconds = nil; catalogSequence = nil
             ingressRunID = nil; sourceKind = nil
+        }
+        if publicPDF {
+            guard kind == "pdf", mime == "application/pdf", sourceKind == "document", ingressRunID != nil,
+                  let url = value["source_url"].string.flatMap({ PDFDownloadReview(url: $0) })
+            else { throw RPCFailure.invalidResponse }
+            sourceURL = url.url
+        } else {
+            sourceURL = nil
         }
     }
     /// Arrival sequence is scoped to one conversation. Timestamps and UUIDs do

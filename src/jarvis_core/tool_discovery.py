@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from jarvis_core.codex import MAX_DYNAMIC_TOOL_BYTES, MAX_DYNAMIC_TOOLS, USER_INPUT_WIRE_NAME
 from jarvis_core.device_node_effects import NODES_TOOL
 from jarvis_core.native_tools import DESKTOP_SEQUENCE_TOOLS
+from jarvis_core.pdf_tools import PDF_TOOL
 from jarvis_core.product_tools import DASHBOARD_READ_TOOL, DASHBOARD_TOOL
 from jarvis_core.runtime import ToolDefinition, ToolResult
 from jarvis_core.setup_assistant import TOOL as SETUP_TOOL
@@ -33,7 +34,7 @@ _INVOCATION_ALIASES = {"request_user_input": USER_INPUT_WIRE_NAME}
 # additions only when the provider's envelope cannot include them all.
 _SHEDDABLE = (
     "gateway_status", "session_status", "sessions_search", "desktop_sequence", "canvas", "gateway",
-    NODES_TOOL, SETUP_TOOL, "nodes_status", DASHBOARD_TOOL, "github_publication_files",
+    NODES_TOOL, SETUP_TOOL, PDF_TOOL, "nodes_status", DASHBOARD_TOOL, "github_publication_files",
     "skills_search", "agents_wait", "automations", "browser_action_batch", "browser_dialog",
     "browser_upload",
     "terminal_resize", "gateway_config", "goals_status", "sessions_list", "skill_workshop",

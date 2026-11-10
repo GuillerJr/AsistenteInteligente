@@ -144,6 +144,7 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
     public let requesterClientID: String?
     public let telegramDestination: TelegramApprovalDestination?
     public let nodeDestination: NodeApprovalDestination?
+    public let pdfDownloadReview: PDFDownloadReview?
     public var isTelegramConversation: Bool { TelegramApprovalDestination.tools.contains(toolName) }
 
     public init(_ value: RPCValue, expectedScope: SessionScope, expectedRunID: String?) throws {
@@ -175,6 +176,8 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
             : nil
         nodeDestination = name == "nodes"
             ? (try? NodeApprovalDestination(value["node_destination"], arguments: decoded)) : nil
+        pdfDownloadReview = name == PDFDownloadReview.toolName
+            ? PDFDownloadReview(arguments: decoded) : nil
         if value["requester_client_id"] == .null { requesterClientID = nil }
         else {
             guard let requester = value["requester_client_id"].string,

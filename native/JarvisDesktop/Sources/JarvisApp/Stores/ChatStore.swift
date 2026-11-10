@@ -1094,6 +1094,11 @@ final class ChatStore {
                     if !receipt.active {
                         try await self.refreshMessages(session)
                         guard self.runViewIsCurrent(watchID, runID: runID, scope: session.scope) else { return }
+                        if self.attachments.scope == session.scope,
+                           receipt.receipts.contains(where: { $0.toolName == PDFDownloadReview.toolName && $0.succeeded }) {
+                            await self.attachments.refresh()
+                            guard self.runViewIsCurrent(watchID, runID: runID, scope: session.scope) else { return }
+                        }
                         if let error = receipt.errorCode, !error.isEmpty { self.errorMessage = RunPresentation.errorMessage(error) }
                         self.streamingText = ""; self.activeRunID = nil; self.pendingSubmission = nil; self.activeSession = nil
                         self.parkedSubmissions.removeValue(forKey: session.scope)

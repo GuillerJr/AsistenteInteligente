@@ -9175,6 +9175,106 @@
         }
       ],
       "semantic_unknowns": 1880
+    },
+    {
+      "id": "OC-38S",
+      "topic": "Descarga de medios, resolución fijada, política por redirección y límites de lectura",
+      "partition_sha256": "65d592d28a1173815c65ee0abd503967cc97d3d39c82226f925efa9d2374faf2",
+      "parent_evidence_id": "ev_f45234ff02036fea588d85b5f4dcda914f52058c3ddf567a7aaa06d8a8970da5",
+      "summary_evidence_id": "ev_13d42e124d786592e4a08308ae5504394b0c97ec71881750cd30a8d870a3ac68",
+      "source_paths": [
+        "src/media/web-media.ts",
+        "src/media/fetch.ts",
+        "src/infra/net/fetch-guard.ts",
+        "src/infra/net/ssrf.ts",
+        "src/infra/http-response-body.ts",
+        "src/infra/http-response-body-timeout.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_PUBLIC_PDF.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS inertes, 116823 bytes, 0 fallos de análisis, 13322 nodos AST y 309 hallazgos. Descarga remota acotada, política SSRF por destino, resolución fijada y plazos de lectura. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/media/web-media.ts",
+          "bytes": 29427,
+          "sha256": "08f3c98da0338ab143fc2c1fb53f622a6d0088449fd2e024c544045d4b70d227"
+        },
+        {
+          "path": "src/media/fetch.ts",
+          "bytes": 23612,
+          "sha256": "08438236158397ef3dee8df6878ff09003dfe10839f34c32e1a2192ba954ef2b"
+        },
+        {
+          "path": "src/infra/net/fetch-guard.ts",
+          "bytes": 30931,
+          "sha256": "02ebb334645b1635dc0b9b903ea8ce889fae8a25aaca728891e7c23725509fb1"
+        },
+        {
+          "path": "src/infra/net/ssrf.ts",
+          "bytes": 23858,
+          "sha256": "55672237725d4294850fd6ddd720c74258d2aa733b7775d5d1469cbda2f56aea"
+        },
+        {
+          "path": "src/infra/http-response-body.ts",
+          "bytes": 5293,
+          "sha256": "7a4640af9c9a0b299c3e6f37122bbd0c45d67d0d4e8620cb279724d8f1b42f04"
+        },
+        {
+          "path": "src/infra/http-response-body-timeout.ts",
+          "bytes": 3702,
+          "sha256": "881d2a303cb0b482cf21fac07c60877e5a1961b76053ee37bd06d556e6df5a48"
+        }
+      ],
+      "semantic_unknowns": 2377
+    },
+    {
+      "id": "OC-38T",
+      "topic": "Admisión de PDF, extracción de páginas y despacho según el proveedor",
+      "partition_sha256": "a1b2cba4d2376849c259c97e666d5aa029704f2a08ceebc28dd087c092621f46",
+      "parent_evidence_id": "ev_811120febbfcbd61703e6a508f2b1e2f249c040448bf62b732ebbe44a2d96e99",
+      "summary_evidence_id": "ev_b4df350faae1f92b5358b4aef548f9b669edab8c3f41e2ce3854e89c292be391",
+      "source_paths": [
+        "src/agents/tools/pdf-tool.ts",
+        "src/agents/tools/pdf-tool.helpers.ts",
+        "src/media/pdf-extract.ts",
+        "src/agents/tools/pdf-native-providers.ts",
+        "extensions/document-extract/document-extractor.runtime.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_PUBLIC_PDF.md",
+      "execution_observed": false,
+      "coverage": "5 fuentes TS inertes, 48588 bytes, 0 fallos de análisis, 5804 nodos AST y 175 hallazgos. Validación de formato, selección de páginas, contexto externo y despacho PDF nativo por proveedor. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/pdf-tool.ts",
+          "bytes": 23360,
+          "sha256": "e617f710a147e4b5d08055c5cfb3527aa0c4d7917acab1ac6735b4d046e99763"
+        },
+        {
+          "path": "src/agents/tools/pdf-tool.helpers.ts",
+          "bytes": 4954,
+          "sha256": "6f6897ad7cca300c8718f69c7e53913367a49bbc91b01fe606f54876a7d326c2"
+        },
+        {
+          "path": "src/media/pdf-extract.ts",
+          "bytes": 4354,
+          "sha256": "684c1f53ee79cf171fb19678fb52fddbb84a4bc4cd80200a153437b59cbb6841"
+        },
+        {
+          "path": "src/agents/tools/pdf-native-providers.ts",
+          "bytes": 9083,
+          "sha256": "aef844c00283da0f34422ce3d7da28e7f690ceff74f5576b57339c880699e28a"
+        },
+        {
+          "path": "extensions/document-extract/document-extractor.runtime.ts",
+          "bytes": 6837,
+          "sha256": "c3130b2b9a2f25c10acaee673a802142ef53dff1ee2981dd0273a88be89eac0f"
+        }
+      ],
+      "semantic_unknowns": 1183
     }
   ],
   "remaining_parts": [
@@ -9330,7 +9430,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 400,
+  "rea_parsed_unique_source_files": 408,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -9413,6 +9513,7 @@
     "extensions/cua-computer/src/frame.ts",
     "extensions/cua-computer/src/recording-actions.test.ts",
     "extensions/cua-computer/src/recording-actions.ts",
+    "extensions/document-extract/document-extractor.runtime.ts",
     "extensions/file-transfer/src/node-host/file-write.ts",
     "extensions/file-transfer/src/shared/node-invoke-policy-approval.ts",
     "extensions/file-transfer/src/shared/node-invoke-policy-params.ts",
@@ -9548,6 +9649,8 @@
     "src/agents/tools/nodes-tool-media.ts",
     "src/agents/tools/nodes-tool.ts",
     "src/agents/tools/openclaw-delegate-tool.ts",
+    "src/agents/tools/pdf-native-providers.ts",
+    "src/agents/tools/pdf-tool.helpers.ts",
     "src/agents/tools/pdf-tool.ts",
     "src/agents/tools/personal-instructions-tool.ts",
     "src/agents/tools/plugins-tool.ts",
@@ -9663,6 +9766,9 @@
     "src/infra/device-identity.ts",
     "src/infra/ed25519-signature.ts",
     "src/infra/gateway-lock-recovery.ts",
+    "src/infra/http-response-body-timeout.ts",
+    "src/infra/http-response-body.ts",
+    "src/infra/net/fetch-guard.ts",
     "src/infra/net/ssrf.pinning.test.ts",
     "src/infra/net/ssrf.ts",
     "src/infra/package-update-activation-immutable-pointer.ts",
@@ -9687,9 +9793,11 @@
     "src/media-understanding/local-audio.ts",
     "src/media/attachment-processor.ts",
     "src/media/audio.ts",
+    "src/media/fetch.ts",
     "src/media/image-processor.ts",
     "src/media/input-files.ts",
     "src/media/pdf-extract.ts",
+    "src/media/web-media.ts",
     "src/plugin-sdk/memory-core-host-engine-schema.ts",
     "src/plugin-sdk/memory-core-host-engine-storage.ts",
     "src/plugins/hooks.ts",

@@ -23,11 +23,13 @@ from uuid import uuid4
 
 from .media_documents import MediaError, MediaLimits, checkpoint, media_name, sniff_media
 from .media_sources import read_media_source
+from .pdf_transport import parse_pdf_url
 from .workspace import WorkspaceError, WorkspaceTools, _fingerprint
 
 DIRECTORY = ".jarvis-attachments"
 LEGACY_FORMAT = "jarvis-attachment/1"
 FORMAT = "jarvis-attachment/2"
+PUBLIC_PDF_SOURCE = "public_pdf"
 _MAX_SAFE_INTEGER = 9007199254740991
 _ID = re.compile(r"[a-f0-9]{32}")
 _HASH = re.compile(r"[a-f0-9]{64}")
@@ -102,6 +104,7 @@ class AttachmentManifest:
     catalog_sequence: int | None = None
     ingress_run_id: str | None = None
     source_kind: str | None = None
+    source_url: str | None = None
 
     def public(self):
         value = {
@@ -110,6 +113,8 @@ class AttachmentManifest:
         }
         if self.catalog_sequence is not None:
             value.update({key: getattr(self, key) for key in _CATALOG_KEYS})
+            if self.source_url is not None:
+                value["source_url"] = self.source_url
         return value
 
 
@@ -276,7 +281,10 @@ class AttachmentStore:
             not isinstance(value, dict)
             or not (
                 (set(value) == _MANIFEST_KEYS and value["format"] == LEGACY_FORMAT)
-                or (set(value) == _MANIFEST_KEYS | _CATALOG_KEYS and value["format"] == FORMAT)
+                or (value.get("format") == FORMAT and set(value) in (
+                    _MANIFEST_KEYS | _CATALOG_KEYS,
+                    _MANIFEST_KEYS | _CATALOG_KEYS | {"source_url"},
+                ))
             )
             or value["attachment_id"] != attachment_id
             or value["session_id"] != scope.session_id
@@ -299,6 +307,10 @@ class AttachmentStore:
             ):
                 raise MediaError("media_manifest_invalid")
             self._provenance(value["ingress_run_id"], value["source_kind"])
+        if ("source_url" in value) != (value["source"] == PUBLIC_PDF_SOURCE):
+            raise MediaError("media_source_invalid")
+        self._source_url(value["source"], value.get("source_url"), value["mime"], value["kind"],
+                         value.get("ingress_run_id"), value.get("source_kind"))
         media_name(value["name"])
         _identity(value["sha256"], _HASH)
         manifest = AttachmentManifest(**{k: v for k, v in value.items() if k != "format"})
@@ -326,6 +338,19 @@ class AttachmentStore:
         if source_kind is not None and (
             not isinstance(source_kind, str) or source_kind not in _SOURCE_KINDS
         ):
+            raise MediaError("media_source_invalid")
+
+    @staticmethod
+    def _source_url(source, url, mime, kind, ingress_run_id, source_kind):
+        if source == PUBLIC_PDF_SOURCE:
+            if (mime != "application/pdf" or kind != "pdf"
+                    or ingress_run_id is None or source_kind != "document"):
+                raise MediaError("media_source_invalid")
+            try:
+                parse_pdf_url(url)
+            except ValueError:
+                raise MediaError("media_source_invalid") from None
+        elif url is not None:
             raise MediaError("media_source_invalid")
 
     @staticmethod
@@ -363,7 +388,7 @@ class AttachmentStore:
         if any(
             getattr(previous, key) != getattr(candidate, key)
             for key in _MANIFEST_KEYS - {"format"}
-        ):
+        ) or previous.source_url != candidate.source_url:
             return False
         # A repeated import must retain its first publication time/order. A
         # legacy original remains legacy instead of inventing old provenance.
@@ -479,6 +504,7 @@ class AttachmentStore:
         source="composer",
         ingress_run_id=None,
         source_kind=None,
+        source_url=None,
     ):
         with self._mutex:
             self._guard(scope, guard, cancellation, deadline)
@@ -487,6 +513,7 @@ class AttachmentStore:
             if not isinstance(source, str) or re.fullmatch(r"[a-z][a-z0-9_]{0,31}", source) is None:
                 raise MediaError("media_source_invalid")
             self._provenance(ingress_run_id, source_kind)
+            self._source_url(source, source_url, kind.mime, kind.kind, ingress_run_id, source_kind)
             row = AttachmentManifest(
                 attachment_id,
                 scope.session_id,
@@ -500,6 +527,7 @@ class AttachmentStore:
                 source,
                 ingress_run_id=ingress_run_id,
                 source_kind=source_kind,
+                source_url=source_url,
             )
             if scope.temporary:
                 key = (scope.session_id, attachment_id)

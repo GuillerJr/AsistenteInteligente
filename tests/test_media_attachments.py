@@ -13,6 +13,7 @@ import pytest
 
 from jarvis_core.media_attachments import (
     DIRECTORY,
+    PUBLIC_PDF_SOURCE,
     AttachmentScope,
     AttachmentStore,
 )
@@ -73,6 +74,27 @@ def test_identical_request_is_idempotent_but_argument_change_is_a_conflict(attac
     assert before == after
     with pytest.raises(MediaError, match="media_attachment_conflict"):
         ingest(store, scope, payload=b"CAMBIO")
+
+
+def test_public_pdf_origin_survives_reopen_and_is_part_of_import_identity(attachments):
+    root, store, scope = attachments
+    url = "https://example.com/paper.pdf"
+    data = b"%PDF-1.7\n%%EOF\n"
+    identity = {"attachment_id": ATTACHMENT, "guard": lambda: None, "source": PUBLIC_PDF_SOURCE,
+                "ingress_run_id": "1" * 32, "source_kind": "document"}
+    row = store.ingest_bytes(scope, data, "publico.pdf", source_url=url, **identity)
+    store.close()
+    fresh = AttachmentStore(WorkspaceTools(root), WORKSPACE)
+    assert fresh.list(scope) == (row,)
+    assert row.public()["source_url"] == url
+    assert fresh.ingest_bytes(scope, data, "publico.pdf", source_url=url, **identity) == row
+    with pytest.raises(MediaError, match="media_attachment_conflict"):
+        fresh.ingest_bytes(
+            scope, data, "publico.pdf", source_url="https://example.com/otro.pdf", **identity)
+    metadata = root / DIRECTORY / SESSION / (ATTACHMENT + ".json")
+    metadata.write_text(json.dumps({**row.public(), "source_url": url + "?secret=falso"}))
+    with pytest.raises(MediaError, match="media_source_invalid"):
+        fresh.list(scope)
 
 
 def test_temporary_attachments_remain_ram_only_and_close_or_clear_withdraws_them(attachments):
