@@ -2,6 +2,8 @@ import SwiftUI
 
 struct ComposerView: View {
     @Bindable var store: ChatStore
+    var focusOnAppear = true
+    var onFocus: () -> Void = {}
     @FocusState private var focused: Bool
 
     private var phaseLabel: String {
@@ -98,6 +100,7 @@ struct ComposerView: View {
                 }.font(.caption)
             }
         }
-        .onAppear { focused = true }
+        .onAppear { if focusOnAppear { focused = true } }
+        .onChange(of: focused) { _, active in if active { onFocus() } }
     }
 }

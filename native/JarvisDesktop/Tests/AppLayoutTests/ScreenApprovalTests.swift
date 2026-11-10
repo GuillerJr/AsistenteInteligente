@@ -1,0 +1,52 @@
+import DesktopCore
+import XCTest
+@testable import JarvisApp
+
+final class ScreenApprovalTests: XCTestCase {
+    private let view = String(repeating: "a", count: 32)
+    private let target = String(repeating: "b", count: 32)
+
+    @MainActor func testScreenApprovalUsesOneDecisionAndStatusHasNoExtraScope() {
+        XCTAssertTrue(AccessStore.requiresFreshApproval(ScreenLayoutRequest.toolName))
+        let status = ScreenLayoutRequest(argumentsJSON: #"{"action":"status"}"#)
+        XCTAssertEqual(status?.action, .status)
+        XCTAssertNil(status?.target)
+        XCTAssertNil(status?.viewID)
+        XCTAssertNil(ScreenLayoutRequest(argumentsJSON: """
+            {"action":"status","target_session_id":"\(target)","target_temporary":false}
+            """))
+    }
+
+    func testSplitAndNavigationPreserveExactTarget() throws {
+        let current = "\"view_id\":\"\(view)\",\"expected_revision\":7"
+        let split = try XCTUnwrap(ScreenLayoutRequest(argumentsJSON: """
+            {"action":"split_down",\(current),"target_session_id":"\(target)","target_temporary":true}
+            """))
+        XCTAssertEqual(split.action, .splitDown)
+        XCTAssertEqual(split.viewID, view)
+        XCTAssertEqual(split.expectedRevision, 7)
+        XCTAssertEqual(split.target, SessionScope(sessionID: target, temporary: true))
+        XCTAssertNil(ScreenLayoutRequest(argumentsJSON: """
+            {"action":"split_down",\(current),"target_session_id":"\(target)"}
+            """))
+        XCTAssertNil(ScreenLayoutRequest(argumentsJSON: """
+            {"action":"navigate",\(current),"pane":"secondary","target_temporary":true}
+            """))
+    }
+
+    func testReviewRefusesUnsupportedPanelAndUnusableRevisions() {
+        let current = "\"view_id\":\"\(view)\",\"expected_revision\":1"
+        XCTAssertNil(ScreenLayoutRequest(argumentsJSON: """
+            {"action":"close_pane",\(current),"pane":"primary"}
+            """))
+        XCTAssertNil(ScreenLayoutRequest(argumentsJSON: """
+            {"action":"show_surface",\(current),"surface":"settings"}
+            """))
+        XCTAssertNil(ScreenLayoutRequest(argumentsJSON: """
+            {"action":"focus","view_id":"\(view)","expected_revision":9007199254740991,"pane":"primary"}
+            """))
+        XCTAssertEqual(ScreenLayoutRequest(argumentsJSON: """
+            {"action":"hide_surface",\(current),"surface":"portal"}
+            """)?.surface, .portal)
+    }
+}

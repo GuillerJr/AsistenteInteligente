@@ -6,8 +6,13 @@ enum MemoryPanelPage: Hashable { case notes, intelligence }
 /// Window-local presentation, independent of service data and permissions.
 @MainActor @Observable
 final class InspectorPresentation {
-    var isPresented: Bool
-    var selection: String
+    var isPresented: Bool {
+        didSet { if isPresented != oldValue { onScreenChange?() } }
+    }
+    var selection: String {
+        didSet { if selection != oldValue { onScreenChange?() } }
+    }
+    @ObservationIgnored var onScreenChange: (() -> Void)?
     var memoryPage: MemoryPanelPage
     private var storedWidth: CGFloat = 420
     var width: CGFloat {

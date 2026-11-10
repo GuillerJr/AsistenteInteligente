@@ -1,0 +1,263 @@
+"""Screen layout authority through signed IPC and a synthetic native worker."""
+
+import asyncio
+import json
+from uuid import uuid4
+
+import pytest
+from test_media_tools import native_request, native_work
+from test_pdf_tools import choice, pending
+from test_service import session, settled
+from test_service_media import admit
+from test_service_media import media_service as media_service
+
+from jarvis_core.client_identity import ClientIdentity
+from jarvis_core.protocol import LocalRpcClient, RpcError
+
+VIEW = "c" * 32
+HOST = "d" * 32
+
+
+@pytest.fixture
+async def screen_service(media_service):
+    _, client, _, _ = media_service
+    await client.call("automation.attach", {"host_id": HOST, "capabilities": ["screen"]})
+    return media_service
+
+
+def change(action, revision=1, **fields):
+    return {"action": action, "view_id": VIEW, "expected_revision": revision, **fields}
+
+
+def target(ref):
+    return {"target_session_id": ref["session_id"], "target_temporary": ref["temporary"]}
+
+
+def layout(ref, **fields):
+    return {
+        "view_id": VIEW, "revision": 1, "primary": ref, "secondary": None, "split": None,
+        "focused_pane": "primary", "sidebar_visible": True, "surface": None, **fields,
+    }
+
+
+def receipt(args, state):
+    return {"schema": "jarvis.screen.v1", "succeeded": True, "verified": True,
+            "effect_status": "known", "action": args["action"], "screen": state}
+
+
+async def begin(client, model, ref, args):
+    return await pending(client, model, ref, "screen", args, "Operación " + uuid4().hex)
+
+
+async def dispatch(client, ref, card):
+    assert (await client.call("approvals.decide", choice(ref, card)))["accepted"]
+    work = await native_work(client, HOST)
+    params = native_request(HOST, work)
+    assert work["command"] == "screen.layout"
+    assert work["arguments"] == {
+        **card["arguments"], "operation_id": params["operation_id"],
+        "source_session_id": ref["session_id"], "source_temporary": ref["temporary"],
+    }
+    assert (await client.call("automation.claim", params))["claimed"]
+    assert (await client.call("automation.check", params))["checked"]
+    return params
+
+
+async def complete(client, ref, run_id, params, result):
+    ack = await client.call("automation.complete", {**params, "result": result})
+    assert ack["accepted"] and ack["permits_replay"] is False
+    [action] = (await settled(client, ref, run_id))["action_receipts"]
+    return action
+
+
+async def test_status_and_mutations_are_exact_one_time_and_session_bound(screen_service):
+    _, client, model, _ = screen_service
+    ref = await session(client)
+    other = await session(client, temporary=True)
+    current = layout(ref)
+    expected = [
+        ({"action": "status"}, {}),
+        (change("split_right", 1, **target(other)), {"secondary": other, "split": "right"}),
+        (change("focus", 2, pane="secondary"), {"focused_pane": "secondary"}),
+        (change("navigate", 3, pane="secondary", **target(ref)), {"secondary": ref}),
+        (change("close_pane", 4, pane="secondary"),
+         {"secondary": None, "split": None, "focused_pane": "primary"}),
+        (change("split_down", 5), {"secondary": ref, "split": "down"}),
+        (change("hide_surface", 6, surface="sidebar"), {"sidebar_visible": False}),
+        (change("show_surface", 7, surface="terminal"), {"surface": "terminal"}),
+        (change("hide_surface", 8, surface="terminal"), {"surface": None}),
+        (change("show_surface", 9, surface="browser"), {"surface": "browser"}),
+        (change("show_surface", 10, surface="desktop"), {"surface": "desktop"}),
+        (change("show_surface", 11, surface="portal"), {"surface": "portal"}),
+        (change("navigate", 12, pane="primary", **target(other)), {"primary": other}),
+    ]
+    for args, changes in expected:
+        run_id, card = await begin(client, model, ref, args)
+        assert card["arguments"] == args
+        assert not (await client.call("automation.poll", {"host_id": HOST}))["tasks"]
+        for remember in ("session", "always"):
+            with pytest.raises(RpcError):
+                await client.call("approvals.decide", choice(ref, card, remember=remember))
+        assert not (await client.call("approvals.decide", choice(other, card)))["accepted"]
+        params = await dispatch(client, ref, card)
+        if args["action"] != "status":
+            current = {**current, **changes, "revision": current["revision"] + 1}
+        action = await complete(client, ref, run_id, params, receipt(args, current))
+        assert action["succeeded"] and action["verified"] and action["effect_status"] == "known"
+        assert json.loads(action["output"]) == {"action": args["action"]}
+        reply = json.loads(model.replies[-1]["contentItems"][0]["text"])
+        assert json.loads(reply["output"]) == {"action": args["action"], "screen": current}
+        with pytest.raises(RpcError):
+            await client.call("automation.claim", params)
+    assert not (await client.call("sessions.messages", other))["messages"]
+
+
+@pytest.mark.parametrize("args", [
+    {"action": "status", "source_session_id": "a" * 32},
+    change("split_right", target_session_id="a" * 32),
+    change("split_down", revision=True),
+    change("focus", pane=[]),
+    change("close_pane", pane="primary"),
+    change("show_surface", surface="other_application"),
+    change("hide_surface", surface="sidebar", url="https://example.org/"),
+    change("navigate", pane="primary", target_session_id="a" * 32, target_temporary=1),
+])
+async def test_invalid_screen_request_never_reaches_approval(screen_service, args):
+    _, client, model, _ = screen_service
+    ref = await session(client)
+    message = "Operación inválida"
+    model.plans[message] = [("screen", args)]
+    run_id = (await client.call("runs.start", {**ref, "message": message}))["run_id"]
+    result = await settled(client, ref, run_id)
+    assert (result["status"], result["error"]) == ("failed", "invalid_arguments")
+    assert not (await client.call("approvals.list", ref))["approvals"]
+    assert not (await client.call("automation.poll", {"host_id": HOST}))["tasks"]
+
+
+@pytest.mark.parametrize("bad_state", ["view_id", "revision", "primary", "secondary", "split",
+                                       "sidebar", "extra", "verified"])
+async def test_malformed_or_wrong_screen_ack_is_unknown_and_never_replayed(screen_service,
+                                                                          bad_state):
+    _, client, model, _ = screen_service
+    ref = await session(client)
+    args = change("split_down")
+    run_id, card = await begin(client, model, ref, args)
+    params = await dispatch(client, ref, card)
+    state = layout(ref, revision=2, split="down", secondary=ref)
+    result = receipt(args, state)
+    if bad_state == "verified":
+        result["verified"] = False
+    else:
+        field, value = {
+            "view_id": ("view_id", "e" * 32), "revision": ("revision", 3),
+            "primary": ("primary", {"session_id": "a" * 32, "temporary": False}),
+            "secondary": ("secondary", None), "split": ("split", "right"),
+            "sidebar": ("sidebar_visible", 1), "extra": ("private", "MARKER SYNTHETIC 7319"),
+        }[bad_state]
+        state[field] = value
+    action = await complete(client, ref, run_id, params, result)
+    assert action["effect_status"] == "unknown" and not action["succeeded"]
+    assert action["error"] == "screen_operation_unconfirmed"
+    assert "MARKER SYNTHETIC" not in json.dumps(model.replies)
+    assert not (await client.call("automation.poll", {"host_id": HOST}))["tasks"]
+
+
+async def test_native_rejects_stale_view_without_effect_or_automatic_retry(screen_service):
+    _, client, model, _ = screen_service
+    ref = await session(client)
+    args = change("show_surface", surface="portal")
+    run_id, card = await begin(client, model, ref, args)
+    params = await dispatch(client, ref, card)
+    result = {"schema": "jarvis.screen.v1", "succeeded": False, "verified": False,
+              "effect_status": "known", "error": "screen_context_changed"}
+    action = await complete(client, ref, run_id, params, result)
+    assert action["effect_status"] == "known" and not action["succeeded"]
+    assert action["error"] == "screen_context_changed"
+    assert not (await client.call("automation.poll", {"host_id": HOST}))["tasks"]
+
+
+@pytest.mark.parametrize("retire", ["delete", "archive"])
+async def test_retired_destination_cannot_be_claimed_by_the_worker(screen_service, retire):
+    _, client, model, _ = screen_service
+    ref, other = await session(client), await session(client)
+    run_id, card = await begin(client, model, ref, change("navigate", pane="primary",
+                                                         **target(other)))
+    assert (await client.call("approvals.decide", choice(ref, card)))["accepted"]
+    work = await native_work(client, HOST)
+    if retire == "delete":
+        await client.call("sessions.delete", other)
+    else:
+        await client.call("sessions.update", {**other, "archived": True})
+    with pytest.raises(RpcError):
+        await client.call("automation.claim", native_request(HOST, work))
+    [action] = (await settled(client, ref, run_id))["action_receipts"]
+    assert not action["succeeded"] and action["effect_status"] == "known"
+
+
+async def test_screen_denial_and_cancellation_never_dispatch(screen_service):
+    _, client, model, _ = screen_service
+    ref = await session(client)
+    run_id, card = await begin(client, model, ref, {"action": "status"})
+    assert (await client.call("approvals.decide", choice(ref, card, allow=False)))["accepted"]
+    assert (await settled(client, ref, run_id))["error"] == "approval_denied"
+    assert not (await client.call("automation.poll", {"host_id": HOST}))["tasks"]
+    run_id, card = await begin(client, model, ref, change("hide_surface", surface="sidebar"))
+    assert (await client.call("approvals.decide", choice(ref, card)))["accepted"]
+    work = await native_work(client, HOST)
+    assert (await client.call("runs.cancel", {**ref, "run_id": run_id}))["accepted"]
+    with pytest.raises(RpcError):
+        await client.call("automation.claim", native_request(HOST, work))
+    assert (await settled(client, ref, run_id))["status"] == "cancelled"
+
+
+async def test_only_the_attached_owner_is_offered_screen_and_can_poll(screen_service):
+    _, client, model, root = screen_service
+    identity = ClientIdentity.generate()
+    await admit(client, identity)
+    owner_ref = await session(client)
+    owner_run, card = await begin(client, model, owner_ref, {"action": "status"})
+    async with LocalRpcClient(root / "profile", identity=identity) as other:
+        ref = await session(other)
+        assert not (await other.call("approvals.list", owner_ref))["approvals"]
+        with pytest.raises(RpcError) as error:
+            await other.call("approvals.decide", choice(owner_ref, card))
+        assert error.value.code == -32003
+        with pytest.raises(RpcError):
+            await other.call("automation.poll", {"host_id": HOST})
+        message = "Cliente diferente"
+        model.plans[message] = [("screen", {"action": "status"})]
+        run_id = (await other.call("runs.start", {**ref, "message": message}))["run_id"]
+        result = await settled(other, ref, run_id)
+        assert result["status"] == "failed" and not result["action_receipts"]
+    assert (await client.call("approvals.decide", choice(owner_ref, card, allow=False)))["accepted"]
+    assert (await settled(client, owner_ref, owner_run))["error"] == "approval_denied"
+    assert not (await client.call("automation.poll", {"host_id": HOST}))["tasks"]
+
+
+async def test_reconnecting_the_worker_invalidates_old_status_approval(screen_service):
+    _, client, model, _ = screen_service
+    ref = await session(client)
+    run_id, card = await begin(client, model, ref, {"action": "status"})
+    await client.call("automation.detach", {"host_id": HOST, "cleanup_confirmed": True})
+    await client.call("automation.attach", {"host_id": HOST, "capabilities": ["screen"]})
+    assert (await client.call("approvals.decide", choice(ref, card)))["accepted"]
+    [action] = (await settled(client, ref, run_id))["action_receipts"]
+    assert not action["succeeded"] and action["effect_status"] == "known"
+    assert not (await client.call("automation.poll", {"host_id": HOST}))["tasks"]
+
+
+async def test_revocation_after_claim_blocks_the_final_native_check(screen_service):
+    _, client, model, _ = screen_service
+    ref = await session(client)
+    run_id, card = await begin(client, model, ref, change("split_right"))
+    params = await dispatch(client, ref, card)
+    await client.call("approvals.revoke", ref)
+    with pytest.raises(RpcError):
+        await client.call("automation.check", params)
+    await client.call("automation.complete", {
+        **params, "result": {"succeeded": False, "verified": False,
+                              "effect_status": "unknown", "error": "screen_context_changed"},
+    })
+    async with asyncio.timeout(4):
+        [action] = (await settled(client, ref, run_id))["action_receipts"]
+    assert not action["succeeded"] and action["effect_status"] == "unknown"

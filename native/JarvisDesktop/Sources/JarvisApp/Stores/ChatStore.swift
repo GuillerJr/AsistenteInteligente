@@ -5,8 +5,16 @@ import Observation
 
 @MainActor @Observable
 final class ChatStore {
-    var sessions: [ChatSession] = []
-    var selectedID: String?
+    let screen = ScreenPresentation()
+    var sessions: [ChatSession] = [] {
+        didSet {
+            screen.synchronizePrimary(selected?.scope)
+            screen.retainReference(in: sessions)
+        }
+    }
+    var selectedID: String? {
+        didSet { screen.synchronizePrimary(selected?.scope) }
+    }
     var messages: [ChatMessage] = []
     var activities: [RunActivity] = []
     var receipts: [ActionReceipt] = []
@@ -30,7 +38,9 @@ final class ChatStore {
     var providerLimitsLoading = false
     var providerLimitsLoaded = false
     @ObservationIgnored private var providerAccountRevision = UUID()
-    var ready = false
+    var ready = false {
+        didSet { if oldValue && !ready { screen.resetForConnection() } }
+    }
     var busy = false
     var starting = false
     var activeRunID: String?
@@ -421,6 +431,7 @@ final class ChatStore {
     }
 
     private func configureConnections(_ options: LaunchOptions) {
+        screen.resetForConnection()
         let connection = LocalRPCClient(stateDirectory: options.state, runtime: runtime)
         client = connection
         macDevices?.stop()
@@ -432,6 +443,10 @@ final class ChatStore {
         automation.mediaTranscriber = { [weak self] data, name, mime, sha, locale in
             guard let self else { throw RPCFailure.disconnected }
             return try await self.fileTranscriber.transcribe(data: data, name: name, mimeType: mime, localeIdentifier: locale, expectedSHA256: sha)
+        }
+        automation.screenDispatcher = { [weak self] work, authorize in
+            guard let self else { throw RPCFailure.disconnected }
+            return try await self.executeScreen(work, authorize: authorize)
         }
         access.configure(client: LocalRPCClient(stateDirectory: options.state, runtime: runtime))
         mcp.configure(client: LocalRPCClient(stateDirectory: options.state, runtime: runtime))
@@ -768,37 +783,163 @@ final class ChatStore {
     private func selectSession(_ id: String, duringStartup: Bool) async {
         guard duringStartup ? canInitializeSession : canNavigateSession,
               let session = sessions.first(where: { $0.id == id }) else { return }
-        conversationRefresh?.setScope(nil)
-        stopVoice(); dictationNotice = nil
-        parkSelectedRun()
-        busy = true
-        defer { busy = false; restoreTrackedSelection(); synchronizeProductContext(); conversationRefresh?.setScope(selected?.scope) }
+        beginSessionSelection()
+        defer { finishSessionSelection() }
         do {
             let transcript = try decodeMessages(try await fetchMessages(session), scope: session.scope)
             await mcp.setContext(session.scope)
             guard mcp.context == session.scope, !mcp.appCleanupUnconfirmed else { throw RPCFailure.unavailable }
-            // Publish the selected chat and its visible state in the same actor turn.
-            selectedID = id
-            messages = transcript
-            activities = []; streamingText = ""; errorMessage = nil
-            receipts = []
-            access.setContext(session.scope)
-            management.setContext(session.scope)
-            sessionCore.setScope(session.scope)
-            delegation.setScope(session.scope)
-            synchronizeProductContext()
-            synchronizeMemoryIntelligenceContext()
-
-            await attachments.setScope(session.scope)
-            try await access.refreshCatalog()
-            synchronizeMemoryIntelligenceContext()
-            try await access.refreshApprovals(runID: nil)
-            try await recoverLatestRun(session)
-            await delegation.reloadCatalogue()
-            if let goal = delegation.goal, goal.scope == session.scope, goal.background, !goal.settled {
-                delegation.resumePolling()
-            }
+            publishSessionSelection(session, transcript: transcript)
+            try await refreshSessionSelection(session)
         } catch { report(error) }
+    }
+
+    private func beginSessionSelection() {
+        conversationRefresh?.setScope(nil)
+        stopVoice(); dictationNotice = nil
+        parkSelectedRun()
+        busy = true
+    }
+
+    private func finishSessionSelection() {
+        busy = false; restoreTrackedSelection(); synchronizeProductContext()
+        conversationRefresh?.setScope(selected?.scope)
+    }
+
+    private func publishSessionSelection(_ session: ChatSession, transcript: [ChatMessage]) {
+        // Publish the selected chat and its visible state in the same actor turn.
+        selectedID = session.id
+        messages = transcript
+        activities = []; streamingText = ""; errorMessage = nil
+        receipts = []
+        access.setContext(session.scope)
+        management.setContext(session.scope)
+        sessionCore.setScope(session.scope)
+        delegation.setScope(session.scope)
+        synchronizeProductContext()
+        synchronizeMemoryIntelligenceContext()
+    }
+
+    private func refreshSessionSelection(_ session: ChatSession) async throws {
+        await attachments.setScope(session.scope)
+        try await access.refreshCatalog()
+        synchronizeMemoryIntelligenceContext()
+        try await access.refreshApprovals(runID: nil)
+        try await recoverLatestRun(session)
+        await delegation.reloadCatalogue()
+        if let goal = delegation.goal, goal.scope == session.scope, goal.background, !goal.settled {
+            delegation.resumePolling()
+        }
+    }
+
+    private var screenAvailable: Bool {
+        runtime.isActive && !lifecycleBlocksInteraction && !isRecoveryOnly && ready && !busy && !handoffPreparing
+    }
+
+    private func executeScreen(_ work: NativeAutomationWork,
+                               authorize: @escaping @MainActor () async throws -> Void) async throws -> RPCValue {
+        do {
+            guard screenAvailable else { throw ScreenIssue.layoutBusy }
+            guard screen.isCurrentWindow else { throw ScreenIssue.windowUnavailable }
+            var arguments = work.arguments
+            guard arguments.removeValue(forKey: "operation_id")?.string == work.id,
+                  let sourceID = arguments.removeValue(forKey: "source_session_id")?.string,
+                  ManagementValidation.identifier(sourceID),
+                  let temporary = arguments.removeValue(forKey: "source_temporary")?.bool,
+                  let request = try? ScreenLayoutRequest(.object(arguments)) else {
+                throw ScreenIssue.invalidOperation
+            }
+            let source = SessionScope(sessionID: sourceID, temporary: temporary)
+            let context = mcpSelectionKey
+            guard selected?.scope == source, selected?.archived == false else { throw ScreenIssue.contextChanged }
+            return try await screen.execute(request, source: source, authorize: {
+                try await authorize()
+                guard self.screenAvailable, self.screen.isCurrentWindow,
+                      self.selected?.scope == source, self.selected?.archived == false,
+                      self.mcpSelectionKey == context else { throw ScreenIssue.contextChanged }
+                if let target = request.target { _ = try self.screenSession(target) }
+            }, read: { try await self.readScreenReference($0) }, navigate: { target, check in
+                try await self.navigateScreenPrimary(target, beforePublish: check)
+            })
+        } catch let issue as ScreenIssue {
+            return issue.receipt
+        }
+    }
+
+    private func screenSession(_ scope: SessionScope) throws -> ChatSession {
+        guard let session = sessions.first(where: { $0.scope == scope && !$0.archived }) else {
+            throw ScreenIssue.targetUnavailable
+        }
+        return session
+    }
+
+    private func readScreenReference(_ target: SessionScope) async throws -> ScreenReference {
+        let session = try screenSession(target)
+        do {
+            let response = try await rpc("sessions.messages", target.params)
+            guard let rows = response["messages"].array, rows.count <= 50,
+                  let truncated = response["has_more"].bool else { throw RPCFailure.invalidResponse }
+            let messages = try decodeMessages(rows, scope: target)
+            guard Set(messages.map(\.id)).count == messages.count else { throw RPCFailure.invalidResponse }
+            return ScreenReference(scope: target, title: session.title, messages: messages, truncated: truncated)
+        } catch is CancellationError { throw CancellationError() }
+        catch { throw ScreenIssue.targetUnavailable }
+    }
+
+    func navigateScreenPrimary(_ target: SessionScope,
+                               beforePublish: @MainActor () async throws -> Void) async throws {
+        if !access.decidingIDs.isEmpty {
+            // A signed worker claim can arrive while the decision UI is still
+            // reconciling the accepted response. Let that exact wait settle.
+            let deadline = ContinuousClock.now.advanced(by: .seconds(1))
+            while !access.decidingIDs.isEmpty && ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(25))
+            }
+            try await beforePublish()
+        }
+        guard canNavigateSession else { throw ScreenIssue.layoutBusy }
+        let session = try screenSession(target)
+        let transcript: [ChatMessage]
+        do { transcript = try decodeMessages(try await fetchMessages(session), scope: target) }
+        catch is CancellationError { throw CancellationError() }
+        catch { throw ScreenIssue.targetUnavailable }
+        try await beforePublish()
+        guard canNavigateSession, mcp.setIdleContext(target) else { throw ScreenIssue.layoutBusy }
+        // There is no suspension between the signed recheck and publishing the
+        // new selection. Existing MCP apps require the ordinary user switch.
+        beginSessionSelection()
+        defer { finishSessionSelection() }
+        publishSessionSelection(session, transcript: transcript)
+        do { try await refreshSessionSelection(session) } catch { report(error) }
+    }
+
+    func splitScreen(_ split: ScreenSplit) async {
+        guard let source = selected?.scope else { return }
+        if let reference = screen.secondary, screenAvailable {
+            screen.showReference(reference, split: split)
+        } else {
+            await updateScreenReference(source, split: split)
+        }
+    }
+
+    func navigateScreenReference(_ scope: SessionScope) async {
+        guard let split = screen.split else { return }
+        await updateScreenReference(scope, split: split)
+    }
+
+    private func updateScreenReference(_ scope: SessionScope, split: ScreenSplit) async {
+        guard screenAvailable, let view = screen.viewID else { return }
+        let revision = screen.revision, context = mcpSelectionKey
+        do {
+            let reference = try await readScreenReference(scope)
+            guard screenAvailable, screen.viewID == view, screen.revision == revision,
+                  mcpSelectionKey == context, !Task.isCancelled else { return }
+            _ = try screenSession(scope)
+            screen.showReference(reference, split: split)
+        } catch {
+            guard screen.viewID == view, screen.revision == revision, !Task.isCancelled else { return }
+            errorMessage = "No se pudo consultar el chat para el panel de referencia."
+        }
     }
 
     private func scope(_ session: ChatSession) -> [String: RPCValue] {

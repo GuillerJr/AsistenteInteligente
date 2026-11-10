@@ -9518,6 +9518,124 @@
         }
       ],
       "semantic_unknowns": 1530
+    },
+    {
+      "id": "OC-38Y",
+      "topic": "Autoridad del cliente solicitante, comando de pantalla y recibo de presentación",
+      "partition_sha256": "5ab68b347ff6b86ed96a1210cd3670b954de486d8c9700f7c2040262fc7f3dfa",
+      "parent_evidence_id": "ev_2c289fcd00b02046b47d5923cf8267e85bbdd568d181c0e2d5f98f54238abfd2",
+      "summary_evidence_id": "ev_3b51372cffebe77eef51047bf3b4faf8d03734486237d3c04996fbdbf7a27ae1",
+      "source_paths": [
+        "src/agents/tools/screen-tool.ts",
+        "packages/gateway-protocol/src/schema/ui-command.ts",
+        "src/gateway/server-methods/ui-command.ts",
+        "src/gateway/ui-command-target.ts",
+        "src/gateway/server-methods/chat-send-user-turn.ts",
+        "src/gateway/server-methods/agent-runtime-authority.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_SCREEN.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS inertes, 42384 bytes, 0 fallos de análisis, 4715 nodos AST y 157 hallazgos. Contrato de herramienta y RPC, captura del cliente solicitante, revalidación, entrega y diagnóstico de portal. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/screen-tool.ts",
+          "bytes": 7183,
+          "sha256": "9dbe25a9cb298e4e6ab1eea207e005fb72ef5d0284a343585479df268c67e220",
+          "git_blob_sha1": "199a2b384aa55331f3d83099a1e11c695e21494a"
+        },
+        {
+          "path": "packages/gateway-protocol/src/schema/ui-command.ts",
+          "bytes": 3539,
+          "sha256": "709dce8fc0631eedc785e3e7f2b61c5cfba8e01a510e73f3c43759c808cd4580",
+          "git_blob_sha1": "e82f447e3081761e3dca91235a087bd512141257"
+        },
+        {
+          "path": "src/gateway/server-methods/ui-command.ts",
+          "bytes": 8274,
+          "sha256": "714d1e8052564a9c22a66d1a61d81da1d093a394055c37f49986a8523b1958ee",
+          "git_blob_sha1": "467e73c43f55090e367ff08fc5129c2cbb8d185b"
+        },
+        {
+          "path": "src/gateway/ui-command-target.ts",
+          "bytes": 807,
+          "sha256": "28188cb5762346d6e369bccd07a82551ebef838ce84f8560c3a8e36e49f2213b",
+          "git_blob_sha1": "f5ec9bd9f39cb550654abb20dde977c77ce94212"
+        },
+        {
+          "path": "src/gateway/server-methods/chat-send-user-turn.ts",
+          "bytes": 20156,
+          "sha256": "e10d1022ca812cb031c49453b8d6b587a961ac0e10f33600f9f05bdc0b70870d",
+          "git_blob_sha1": "e96003524015348987f15d9049fc6e4cb9b7dad0"
+        },
+        {
+          "path": "src/gateway/server-methods/agent-runtime-authority.ts",
+          "bytes": 2425,
+          "sha256": "4e809960880fe8658b2e9c904752a34f7225544a71585489ca6ea8860f3c1803",
+          "git_blob_sha1": "9d47db075ac0fd81e8bf883ac5f118325e0dae0c"
+        }
+      ],
+      "semantic_unknowns": 914
+    },
+    {
+      "id": "OC-38Z",
+      "topic": "División, foco y cierre de paneles, navegación y superficies por sesión",
+      "partition_sha256": "09b59ef0131fe4b7f29b7b875ac02bff8033804e1c0e11c422f5e10094634c3f",
+      "parent_evidence_id": "ev_07008d529b3050038975d7031a7bace3c4af6ab9c4394feb98229b424a294d5c",
+      "summary_evidence_id": "ev_f30a85b2882989f5566730393563bfca5912ee35fe2c4c6e75c8b9f6ba6154c3",
+      "source_paths": [
+        "ui/src/app/app-shell-gateway.ts",
+        "ui/src/pages/chat/chat-page-state.ts",
+        "ui/src/pages/chat/split-layout.ts",
+        "ui/src/pages/chat/split-layout-persistence.ts",
+        "ui/src/components/session-panel-toggle-buffer.ts",
+        "ui/src/pages/chat/chat-pane-session-panel-toggle.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_SCREEN.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS inertes, 79401 bytes, 0 fallos de análisis, 10646 nodos AST y 223 hallazgos. Adaptador del cliente, reducer de paneles, foco y navegación, persistencia de disposición y control de superficies por sesión. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "ui/src/app/app-shell-gateway.ts",
+          "bytes": 25876,
+          "sha256": "8ba22952f91c07a0545286b4b73b79c1430aab107c1c8b7c443dc6642e529775",
+          "git_blob_sha1": "52007eea38cb2d1929c772d2d029a5e2dd063eb0"
+        },
+        {
+          "path": "ui/src/pages/chat/chat-page-state.ts",
+          "bytes": 27542,
+          "sha256": "6084028a0d7a4fc53b7babc6c86a030b69630ec6942bc6c98ba159be94b7f168",
+          "git_blob_sha1": "a2b67277980dbc7972b1192ee181b3751834ce27"
+        },
+        {
+          "path": "ui/src/pages/chat/split-layout.ts",
+          "bytes": 7856,
+          "sha256": "7d4706b2d80265de8d85b78f844a3b29d3c25551e32af7a9686fa8843319a7f5",
+          "git_blob_sha1": "d9b1e939e111140f258b0d5043efef97f30fa87f"
+        },
+        {
+          "path": "ui/src/pages/chat/split-layout-persistence.ts",
+          "bytes": 4234,
+          "sha256": "d5eccd7711adae5b8b70b9f1979d1c3eeda4f139a5f6d1ae30eca3a08684db43",
+          "git_blob_sha1": "356240ea8773ec3e3cacbd95422cad288de733d1"
+        },
+        {
+          "path": "ui/src/components/session-panel-toggle-buffer.ts",
+          "bytes": 3070,
+          "sha256": "739a98e10c3b0c3c0717b14de98342bb94c5e06d5c4c5ec49b7972e7aea72bea",
+          "git_blob_sha1": "b54b2b1d943f74594a1813726839e240f4a26e7f"
+        },
+        {
+          "path": "ui/src/pages/chat/chat-pane-session-panel-toggle.ts",
+          "bytes": 10823,
+          "sha256": "ee8409da43eb1eb16b64961bf23091c8132513f080cf141d2be33374961bbd50",
+          "git_blob_sha1": "b6590b849f6496adf9f44c6a69be002dfb6a9b30"
+        }
+      ],
+      "semantic_unknowns": 2150
     }
   ],
   "remaining_parts": [
@@ -9551,9 +9669,10 @@
         "OC-38L",
         "OC-38Q",
         "OC-38W",
-        "OC-38X"
+        "OC-38X",
+        "OC-38Y"
       ],
-      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos."
+      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta."
     },
     {
       "id": "SCOPE-03",
@@ -9628,9 +9747,11 @@
         "OC-22C",
         "OC-28A",
         "OC-38H",
-        "OC-38X"
+        "OC-38X",
+        "OC-38Y",
+        "OC-38Z"
       ],
-      "remaining_note": "Selected requesting-client presentation and observation identity sources are static evidence. They do not qualify the complete UI, client runtime or platform event/state behavior. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38H añade el contrato seleccionado de operaciones de layout y foco de pestañas; los efectos del cliente y el runtime de la referencia quedan sin ejecutar. OC-38X registra la distinción estática entre un enlace asignado y el alcance desde el navegador solicitante."
+      "remaining_note": "Selected requesting-client presentation and observation identity sources are static evidence. They do not qualify the complete UI, client runtime or platform event/state behavior. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38H añade el contrato seleccionado de operaciones de layout y foco de pestañas; los efectos del cliente y el runtime de la referencia quedan sin ejecutar. OC-38X registra la distinción estática entre un enlace asignado y el alcance desde el navegador solicitante. OC-38Y/Z añaden comandos tipados, aplicación a paneles, navegación y superficies acotadas por sesión. El runtime y las variantes nativas de la referencia quedan abiertos."
     },
     {
       "id": "SCOPE-09",
@@ -9678,7 +9799,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 431,
+  "rea_parsed_unique_source_files": 442,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -9818,6 +9939,7 @@
     "packages/gateway-protocol/src/schema/desktop.ts",
     "packages/gateway-protocol/src/schema/portals.ts",
     "packages/gateway-protocol/src/schema/session-github-publication.ts",
+    "packages/gateway-protocol/src/schema/ui-command.ts",
     "packages/memory-host-sdk/src/host/memory-schema-base.ts",
     "packages/memory-host-sdk/src/host/memory-schema-provenance.ts",
     "packages/memory-host-sdk/src/host/memory-schema-storage-migration.ts",
@@ -9983,9 +10105,11 @@
     "src/gateway/portals/portal-tls-hostname.ts",
     "src/gateway/server-close.ts",
     "src/gateway/server-discovery-runtime.ts",
+    "src/gateway/server-methods/agent-runtime-authority.ts",
     "src/gateway/server-methods/board.ts",
     "src/gateway/server-methods/canvas.ts",
     "src/gateway/server-methods/channels.ts",
+    "src/gateway/server-methods/chat-send-user-turn.ts",
     "src/gateway/server-methods/chat.ts",
     "src/gateway/server-methods/config.ts",
     "src/gateway/server-methods/cron-wake.ts",
@@ -10008,6 +10132,7 @@
     "src/gateway/server-methods/system-agent-approval.ts",
     "src/gateway/server-methods/system-agent-session-owner.ts",
     "src/gateway/server-methods/terminal.ts",
+    "src/gateway/server-methods/ui-command.ts",
     "src/gateway/server-methods/update-cleanup.ts",
     "src/gateway/server-methods/update.ts",
     "src/gateway/server-methods/worktrees.ts",
@@ -10018,6 +10143,7 @@
     "src/gateway/server/hooks-request-handler.ts",
     "src/gateway/session-observer.ts",
     "src/gateway/terminal/session-manager.ts",
+    "src/gateway/ui-command-target.ts",
     "src/gateway/worker-environments/portal-node-carrier.ts",
     "src/gateway/worker-environments/session-portal-target.ts",
     "src/gateway/worker-environments/worker-portal-tool-executor.ts",
@@ -10108,9 +10234,15 @@
     "src/tts/speech-text.ts",
     "src/web-fetch/content-extractors.runtime.ts",
     "src/web-fetch/runtime.ts",
+    "ui/src/app/app-shell-gateway.ts",
     "ui/src/app/canvas-surface-lease.runtime.ts",
     "ui/src/app/gateway-canvas-surface.ts",
     "ui/src/components/board/board-tabs.tsx",
+    "ui/src/components/session-panel-toggle-buffer.ts",
+    "ui/src/pages/chat/chat-page-state.ts",
+    "ui/src/pages/chat/chat-pane-session-panel-toggle.ts",
+    "ui/src/pages/chat/split-layout-persistence.ts",
+    "ui/src/pages/chat/split-layout.ts",
     "ui/src/pages/portals/portal-reachability.ts"
   ],
   "unique_source_count_method": "Union of parsed TypeScript/JavaScript paths in the completed static batches, excluding manifests and deduplicating overlapping selections.",

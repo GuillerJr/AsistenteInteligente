@@ -5,6 +5,10 @@ import SwiftUI
 @MainActor struct ContentView: View {
     @Bindable var store: ChatStore
     @State private var inspector: InspectorPresentation
+    @State private var screenAttachment: UUID?
+    @State private var screenWindow = ScreenWindowReference()
+    @FocusState private var keyboardPane: ScreenPane?
+    @AccessibilityFocusState private var accessibilityPane: ScreenPane?
 
     init(store: ChatStore, inspector: InspectorPresentation? = nil) {
         _store = Bindable(wrappedValue: store)
@@ -26,157 +30,248 @@ import SwiftUI
         }
     }
 
+    private var ownsScreen: Bool {
+        screenAttachment.map(store.screen.isAttached) == true
+    }
+
+    private var sidebarVisibility: Binding<NavigationSplitViewVisibility> {
+        Binding(get: { ownsScreen && !store.screen.sidebarVisible ? .detailOnly : .all },
+                set: { if ownsScreen { store.screen.setSidebarVisible($0 != .detailOnly) } })
+    }
+
     private var navigation: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: sidebarVisibility) {
             SidebarView(store: store, onManage: {
                 inspector.selection = "coordination"; inspector.isPresented = true
             })
                 .navigationSplitViewColumnWidth(min: 200, ideal: 245, max: 320)
         } detail: {
-            VStack(spacing: 0) {
-                HStack(spacing: 8) {
-                    Circle().fill(store.connected ? .green : .secondary).frame(width: 7, height: 7)
-                    Text(store.statusText).font(.callout).foregroundStyle(.secondary)
-                    if store.selected != nil { Text("· \(store.selectedAgentName)").font(.caption).foregroundStyle(.secondary) }
-                    if let selected = store.selected, selected.archived {
-                        Text("Archivada").font(.caption).foregroundStyle(.secondary)
-                        Button("Restaurar") { Task { await store.setArchived(selected, archived: false) } }
-                            .disabled(!store.canChangeSession)
-                    }
-                    Spacer()
-                    if !store.connected {
-                        Button("Conectar ChatGPT") { Task { await store.login() } }.disabled(!store.ready)
-                    }
-                    if !store.ready && !store.starting && !store.isShuttingDown {
-                        Button("Reconectar") { Task { await store.reconnect() } }
-                    }
-                }.padding(.horizontal, 24).padding(.vertical, 12)
-                Divider()
-                if let notice = store.memoryRecallNotice {
-                    HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: "exclamationmark.bubble")
-                        Text(notice)
-                        Spacer(minLength: 8)
-                        Button("Ver memoria") { inspector.selection = "memory"; inspector.isPresented = true }
-                    }
-                    .font(.caption).foregroundStyle(.secondary)
-                    .padding(.horizontal, 24).padding(.vertical, 8)
-                    .background(.quaternary)
-                }
-                MessageListView(messages: store.messages, temporary: store.selected?.temporary ?? false,
-                                streamingText: store.streamingText, canRead: store.canUseVoice && !store.voice.canStopDictation,
-                                onRead: store.readMessage)
-                if store.productInteractions.scope == store.selected?.scope {
-                    if let request = store.productInteractions.credentialRequest {
-                        ProductCredentialRequestView(store: store.productInteractions, request: request)
-                            .id(request.id)
-                    }
-                    if let notice = store.productInteractions.credentialNotice {
-                        HStack {
-                            Text(notice).font(.callout)
-                            Spacer()
-                            Button("Ocultar") { store.productInteractions.dismissCredentialNotice() }
-                        }.padding(.horizontal, 24).padding(.vertical, 8)
-                    }
-                }
-                if store.productInteractions.scope == store.selected?.scope,
-                   !store.productInteractions.pendingQuestions.isEmpty {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text("Jarvis necesita una decisión").font(.headline)
-                            ForEach(store.productInteractions.pendingQuestions) { question in
-                                ProductInteractionQuestionView(store: store.productInteractions, interaction: question)
-                                    .id("\(store.productInteractions.viewIdentity):\(question.id):\(question.revision)")
-                            }
-                        }.padding(.horizontal, 20).padding(.vertical, 12)
-                    }.frame(maxHeight: 300)
-                }
-                if store.ready {
-                    ApprovalListView(access: store.access)
-                    if store.delegation.scope == store.selected?.scope {
-                        DelegatedApprovalsView(coordination: store.delegation)
-                    }
-                }
-                if let goal = store.delegation.goal, goal.scope == store.selected?.scope, !goal.settled {
-                    HStack {
-                        Text("Objetivo: \(goal.objective)").lineLimit(1).font(.caption)
-                        Spacer()
-                        Button("Ver tareas delegadas") { inspector.selection = "delegation"; inspector.isPresented = true }
-                    }.padding(.horizontal, 24).padding(.vertical, 8)
-                }
-                if !store.receipts.isEmpty {
-                    ReceiptListView(receipts: store.receipts)
-                        .padding(.horizontal, 24)
-                }
-                if let error = store.access.errorMessage {
-                    HStack(alignment: .top) {
-                        Image(systemName: "exclamationmark.triangle")
-                        Text(error).textSelection(.enabled)
-                        Spacer()
-                        Button("Ocultar") { store.access.errorMessage = nil }
-                    }.font(.callout).foregroundStyle(.red).padding(12)
-                }
-                if let error = store.management.errorMessage {
-                    HStack {
-                        Text(error).textSelection(.enabled)
-                        Spacer()
-                        Button("Ocultar") { store.management.errorMessage = nil }
-                    }.font(.callout).foregroundStyle(.red).padding(12)
-                }
-                if let error = store.errorMessage {
-                    HStack(alignment: .top) {
-                        Image(systemName: "exclamationmark.triangle")
-                        Text(error).textSelection(.enabled)
-                        Spacer()
-                        Button("Ocultar") { store.errorMessage = nil }
-                    }
-                    .font(.callout).foregroundStyle(.red)
-                    .padding(12).background(.quaternary, in: .rect(cornerRadius: 10))
-                    .padding(.horizontal, 24)
-                }
-                if store.lostTemporaryRun {
-                    Button("Entendido: dejar el resultado sin confirmar") { store.acknowledgeLostTemporaryRun() }
-                        .padding(.horizontal, 20)
-                }
-                ComposerView(store: store).padding(20)
-            }
-            .navigationTitle(store.selected?.title ?? "Jarvis")
-            .toolbar {
-                ToolbarItemGroup {
-                    Button("Herramientas", systemImage: "wrench.and.screwdriver") {
-                        inspector.selection = "tools"; inspector.isPresented = true
-                    }.disabled(!store.ready)
-                    Button("MCP", systemImage: "puzzlepiece.extension") {
-                        inspector.selection = "mcp"; inspector.isPresented = true
-                    }.disabled(!store.ready)
-                    Button("Memoria", systemImage: "tray") {
-                        inspector.selection = "memory"; inspector.isPresented = true
-                    }.disabled(!store.ready || store.selected == nil)
-                    Menu("Gestionar", systemImage: "slider.horizontal.3") {
-                        Button("Mac y navegador") { inspector.selection = "automation"; inspector.isPresented = true }
-                        Button("Actividad y panel") { inspector.selection = "product"; inspector.isPresented = true }
-                        Button("Conversaciones y colaboración") { inspector.selection = "coordination"; inspector.isPresented = true }
-                        Button("Proyectos y GitHub") { inspector.selection = "projects"; inspector.isPresented = true }
-                        Button("Contexto y ramas") { inspector.selection = "sessionCore"; inspector.isPresented = true }
-                        Button("Clientes locales") { inspector.selection = "clients"; inspector.isPresented = true }
-                        Button("Delegación y objetivos") { inspector.selection = "delegation"; inspector.isPresented = true }
-                        Button("Turno y cola") { inspector.selection = "runInput"; inspector.isPresented = true }
-                        Button("Agentes") { inspector.selection = "agents"; inspector.isPresented = true }
-                        Button("Skills") { inspector.selection = "skills"; inspector.isPresented = true }
-                        Button("Plugins") { inspector.selection = "plugins"; inspector.isPresented = true }
-                        Button("Programador") { inspector.selection = "schedules"; inspector.isPresented = true }
-                        Button("Procesos") { inspector.selection = "processes"; inspector.isPresented = true }
-                        Button("Portales") { inspector.selection = "portals"; inspector.isPresented = true }
-                            .disabled(store.selected == nil)
-                        Button("Telegram") { inspector.selection = "telegram"; inspector.isPresented = true }
-                    }.disabled(!store.ready)
-                }
-                ToolbarItem {
-                    if store.busy || store.starting { ProgressView().controlSize(.small) }
-                }
-            }
+            splitChat
+                .navigationTitle(store.selected?.title ?? "Jarvis")
+                .toolbar { chatToolbar }
         }
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+    }
+
+    @ViewBuilder private var splitChat: some View {
+        if ownsScreen, let reference = store.screen.secondary, let direction = store.screen.split {
+            GeometryReader { geometry in
+                if direction == .right {
+                    let width = max(geometry.size.width, 580)
+                    let referenceWidth = min(360, (width - 1) * 0.39)
+                    // A narrow window can pan to the focused panel without changing its orientation.
+                    ScrollViewReader { proxy in
+                        ScrollView(.horizontal) {
+                            HStack(spacing: 0) {
+                                primaryChat
+                                    .frame(width: width - referenceWidth - 1)
+                                    .id(ScreenPane.primary)
+                                Divider()
+                                referencePane(reference)
+                                    .frame(width: referenceWidth)
+                                    .id(ScreenPane.secondary)
+                            }.frame(width: width, height: geometry.size.height)
+                        }
+                        .onChange(of: store.screen.focusRequest, initial: true) {
+                            let pane = store.screen.focusedPane
+                            proxy.scrollTo(pane, anchor: pane == .primary ? .leading : .trailing)
+                        }
+                    }
+                } else {
+                    VStack(spacing: 0) {
+                        primaryChat.frame(maxHeight: .infinity)
+                        Divider()
+                        referencePane(reference)
+                            .frame(height: min(300, max(140, geometry.size.height * 0.36)))
+                    }
+                }
+            }
+        } else { primaryChat }
+    }
+
+    private func referencePane(_ reference: ScreenReference) -> some View {
+        ScreenReferencePane(reference: reference, sessions: store.sessions,
+            isFocused: store.screen.focusedPane == .secondary,
+            canNavigate: store.canNavigateSession,
+            navigate: { scope in Task { await store.navigateScreenReference(scope) } },
+            close: { store.screen.closeSecondary() })
+            .focusable()
+            .focused($keyboardPane, equals: .secondary)
+            .accessibilityFocused($accessibilityPane, equals: .secondary)
+    }
+
+    private var primaryChat: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Circle().fill(store.connected ? .green : .secondary).frame(width: 7, height: 7)
+                Text(store.statusText).font(.callout).foregroundStyle(.secondary)
+                if store.selected != nil { Text("· \(store.selectedAgentName)").font(.caption).foregroundStyle(.secondary) }
+                if let selected = store.selected, selected.archived {
+                    Text("Archivada").font(.caption).foregroundStyle(.secondary)
+                    Button("Restaurar") { Task { await store.setArchived(selected, archived: false) } }
+                        .disabled(!store.canChangeSession)
+                }
+                Spacer()
+                if !store.connected {
+                    Button("Conectar ChatGPT") { Task { await store.login() } }.disabled(!store.ready)
+                }
+                if !store.ready && !store.starting && !store.isShuttingDown {
+                    Button("Reconectar") { Task { await store.reconnect() } }
+                }
+            }
+            .padding(.horizontal, 24).padding(.vertical, 12)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Panel principal")
+            .accessibilityIdentifier("jarvis.screen.primary")
+            .focusable()
+            .focused($keyboardPane, equals: .primary)
+            .accessibilityFocused($accessibilityPane, equals: .primary)
+            Divider()
+            if let notice = store.memoryRecallNotice {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "exclamationmark.bubble")
+                    Text(notice)
+                    Spacer(minLength: 8)
+                    Button("Ver memoria") { inspector.selection = "memory"; inspector.isPresented = true }
+                }
+                .font(.caption).foregroundStyle(.secondary)
+                .padding(.horizontal, 24).padding(.vertical, 8)
+                .background(.quaternary)
+            }
+            MessageListView(messages: store.messages, temporary: store.selected?.temporary ?? false,
+                            streamingText: store.streamingText, canRead: store.canUseVoice && !store.voice.canStopDictation,
+                            onRead: store.readMessage)
+            if store.productInteractions.scope == store.selected?.scope {
+                if let request = store.productInteractions.credentialRequest {
+                    ProductCredentialRequestView(store: store.productInteractions, request: request)
+                        .id(request.id)
+                }
+                if let notice = store.productInteractions.credentialNotice {
+                    HStack {
+                        Text(notice).font(.callout)
+                        Spacer()
+                        Button("Ocultar") { store.productInteractions.dismissCredentialNotice() }
+                    }.padding(.horizontal, 24).padding(.vertical, 8)
+                }
+            }
+            if store.productInteractions.scope == store.selected?.scope,
+               !store.productInteractions.pendingQuestions.isEmpty {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Jarvis necesita una decisión").font(.headline)
+                        ForEach(store.productInteractions.pendingQuestions) { question in
+                            ProductInteractionQuestionView(store: store.productInteractions, interaction: question)
+                                .id("\(store.productInteractions.viewIdentity):\(question.id):\(question.revision)")
+                        }
+                    }.padding(.horizontal, 20).padding(.vertical, 12)
+                }.frame(maxHeight: 300)
+            }
+            if store.ready {
+                ApprovalListView(access: store.access)
+                if store.delegation.scope == store.selected?.scope {
+                    DelegatedApprovalsView(coordination: store.delegation)
+                }
+            }
+            if let goal = store.delegation.goal, goal.scope == store.selected?.scope, !goal.settled {
+                HStack {
+                    Text("Objetivo: \(goal.objective)").lineLimit(1).font(.caption)
+                    Spacer()
+                    Button("Ver tareas delegadas") { inspector.selection = "delegation"; inspector.isPresented = true }
+                }.padding(.horizontal, 24).padding(.vertical, 8)
+            }
+            if !store.receipts.isEmpty {
+                ReceiptListView(receipts: store.receipts)
+                    .padding(.horizontal, 24)
+            }
+            if let error = store.access.errorMessage {
+                HStack(alignment: .top) {
+                    Image(systemName: "exclamationmark.triangle")
+                    Text(error).textSelection(.enabled)
+                    Spacer()
+                    Button("Ocultar") { store.access.errorMessage = nil }
+                }.font(.callout).foregroundStyle(.red).padding(12)
+            }
+            if let error = store.management.errorMessage {
+                HStack {
+                    Text(error).textSelection(.enabled)
+                    Spacer()
+                    Button("Ocultar") { store.management.errorMessage = nil }
+                }.font(.callout).foregroundStyle(.red).padding(12)
+            }
+            if let error = store.errorMessage {
+                HStack(alignment: .top) {
+                    Image(systemName: "exclamationmark.triangle")
+                    Text(error).textSelection(.enabled)
+                    Spacer()
+                    Button("Ocultar") { store.errorMessage = nil }
+                }
+                .font(.callout).foregroundStyle(.red)
+                .padding(12).background(.quaternary, in: .rect(cornerRadius: 10))
+                .padding(.horizontal, 24)
+            }
+            if store.lostTemporaryRun {
+                Button("Entendido: dejar el resultado sin confirmar") { store.acknowledgeLostTemporaryRun() }
+                    .padding(.horizontal, 20)
+            }
+            ComposerView(store: store,
+                         focusOnAppear: !ownsScreen || store.screen.focusedPane == .primary,
+                         onFocus: {
+                if ownsScreen { store.screen.observeFocus(.primary) }
+            }).padding(20)
+        }
+        .overlay(alignment: .top) {
+            if ownsScreen && store.screen.secondary != nil && store.screen.focusedPane == .primary {
+                Rectangle().fill(Color.accentColor).frame(height: 2).allowsHitTesting(false)
+            }
+        }
+    }
+
+    @ToolbarContentBuilder private var chatToolbar: some ToolbarContent {
+        ToolbarItemGroup {
+            Button("Herramientas", systemImage: "wrench.and.screwdriver") {
+                inspector.selection = "tools"; inspector.isPresented = true
+            }.disabled(!store.ready)
+            Button("MCP", systemImage: "puzzlepiece.extension") {
+                inspector.selection = "mcp"; inspector.isPresented = true
+            }.disabled(!store.ready)
+            Button("Memoria", systemImage: "tray") {
+                inspector.selection = "memory"; inspector.isPresented = true
+            }.disabled(!store.ready || store.selected == nil)
+            Menu("Paneles", systemImage: "rectangle.split.2x1") {
+                Button("Dividir a la derecha") { Task { await store.splitScreen(.right) } }
+                    .disabled(!store.canNavigateSession)
+                Button("Dividir hacia abajo") { Task { await store.splitScreen(.down) } }
+                    .disabled(!store.canNavigateSession)
+                if store.screen.secondary != nil {
+                    Divider()
+                    Button("Enfocar panel principal") { store.screen.focus(.primary) }
+                    Button("Enfocar panel secundario") { store.screen.focus(.secondary) }
+                    Button("Cerrar panel secundario") { store.screen.closeSecondary() }
+                }
+            }.disabled(!ownsScreen || store.selected == nil || !store.ready)
+            Menu("Gestionar", systemImage: "slider.horizontal.3") {
+                Button("Mac y navegador") { inspector.selection = "automation"; inspector.isPresented = true }
+                Button("Pestañas del navegador") { inspector.selection = "screenBrowser"; inspector.isPresented = true }
+                Button("Actividad y panel") { inspector.selection = "product"; inspector.isPresented = true }
+                Button("Conversaciones y colaboración") { inspector.selection = "coordination"; inspector.isPresented = true }
+                Button("Proyectos y GitHub") { inspector.selection = "projects"; inspector.isPresented = true }
+                Button("Contexto y ramas") { inspector.selection = "sessionCore"; inspector.isPresented = true }
+                Button("Clientes locales") { inspector.selection = "clients"; inspector.isPresented = true }
+                Button("Delegación y objetivos") { inspector.selection = "delegation"; inspector.isPresented = true }
+                Button("Turno y cola") { inspector.selection = "runInput"; inspector.isPresented = true }
+                Button("Agentes") { inspector.selection = "agents"; inspector.isPresented = true }
+                Button("Skills") { inspector.selection = "skills"; inspector.isPresented = true }
+                Button("Plugins") { inspector.selection = "plugins"; inspector.isPresented = true }
+                Button("Programador") { inspector.selection = "schedules"; inspector.isPresented = true }
+                Button("Procesos") { inspector.selection = "processes"; inspector.isPresented = true }
+                Button("Portales") { inspector.selection = "portals"; inspector.isPresented = true }
+                    .disabled(store.selected == nil)
+                Button("Telegram") { inspector.selection = "telegram"; inspector.isPresented = true }
+            }.disabled(!store.ready)
+        }
+        ToolbarItem {
+            if store.busy || store.starting { ProgressView().controlSize(.small) }
+        }
     }
 
     private var chatBody: some View {
@@ -189,13 +284,53 @@ import SwiftUI
         }
         .coordinateSpace(name: "jarvis.chat.layout")
         .frame(minWidth: 720, minHeight: 520)
-        .onDisappear { store.stopVoice() }
-        .onChange(of: store.selected?.scope) { _, _ in store.stopVoice() }
+        .background { ScreenWindowProbe(didMove: bindScreenWindow) }
+        .onAppear { attachScreen() }
+        .onDisappear {
+            store.stopVoice()
+            detachScreen()
+        }
+        .onChange(of: store.selected?.scope) { _, scope in
+            store.stopVoice()
+            if ownsScreen { store.screen.synchronizePrimary(scope) }
+        }
+        .onChange(of: store.screen.focusRequest) {
+            guard ownsScreen else { return }
+            keyboardPane = store.screen.focusedPane
+            accessibilityPane = store.screen.focusedPane
+        }
+        .onChange(of: keyboardPane) { _, pane in
+            guard ownsScreen, let pane else { return }
+            store.screen.observeFocus(pane)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
+            if (notification.object as? NSWindow) === screenWindow.window { attachScreen() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { notification in
             if (notification.object as? NSWindow)?.identifier?.rawValue == "jarvis.main" {
                 store.stopVoice(); store.telegram.clearSecretInput()
             }
+            if (notification.object as? NSWindow) === screenWindow.window { detachScreen() }
         }
+    }
+
+    private func bindScreenWindow(_ window: NSWindow?) {
+        if screenWindow.window !== window { detachScreen() }
+        screenWindow.window = window
+        attachScreen()
+    }
+
+    private func attachScreen() {
+        guard let window = screenWindow.window, window.isKeyWindow, !ownsScreen else { return }
+        let token = store.screen.attach(inspector: inspector, primary: store.selected?.scope)
+        store.screen.bindWindow(window, to: token)
+        screenAttachment = token
+    }
+
+    private func detachScreen() {
+        guard let screenAttachment else { return }
+        store.screen.detach(screenAttachment)
+        self.screenAttachment = nil
     }
 
     private var inspectorPanel: some View {
@@ -204,6 +339,7 @@ import SwiftUI
                 HStack {
                     Picker("Panel", selection: $inspector.selection) {
                         Text("Mac y navegador").tag("automation")
+                        Text("Pestañas del navegador").tag("screenBrowser")
                         Text("Actividad y panel").tag("product")
                         Text("Conversaciones y colaboración").tag("coordination")
                         Text("Proyectos y GitHub").tag("projects")
@@ -227,6 +363,7 @@ import SwiftUI
                 }.padding()
                 Divider()
                 if inspector.selection == "automation" { AutomationControlView(store: store) }
+                else if inspector.selection == "screenBrowser" { ScreenBrowserStatusView(host: store.automation) }
                 else if inspector.selection == "product" {
                     VStack(spacing: 0) {
                         HStack {
@@ -284,4 +421,32 @@ import SwiftUI
         }
     }
 
+}
+
+@MainActor private final class ScreenWindowReference {
+    weak var window: NSWindow?
+}
+
+@MainActor private struct ScreenWindowProbe: NSViewRepresentable {
+    let didMove: (NSWindow?) -> Void
+
+    func makeNSView(context: Context) -> WindowView {
+        let view = WindowView()
+        view.didMove = didMove
+        return view
+    }
+
+    func updateNSView(_ view: WindowView, context: Context) { view.didMove = didMove }
+    static func dismantleNSView(_ view: WindowView, coordinator: ()) { view.didMove = nil }
+
+    final class WindowView: NSView {
+        var didMove: ((NSWindow?) -> Void)?
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                didMove?(window)
+            }
+        }
+    }
 }

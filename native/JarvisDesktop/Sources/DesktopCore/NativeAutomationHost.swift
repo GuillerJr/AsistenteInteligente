@@ -35,7 +35,7 @@ public struct NativeAutomationWork: Sendable {
     public static let commands: Set<String> = ["desktop.resolve", "desktop.windows", "desktop.observe", "desktop.action", "desktop.sequence",
         "browser_open", "browser_attach", "browser_observe", "browser_action", "browser_navigate",
         "browser_history", "browser_close", "browser_search", "browser_download", "browser_upload",
-        "browser_dialog", "browser_action_batch", "media.inspect"]
+        "browser_dialog", "browser_action_batch", "media.inspect", "screen.layout"]
     public static func maximumSeconds(_ command: String) -> Double { command == "media.inspect" ? 180 : 24 }
     public func params(hostID: String) -> [String: RPCValue] {
         ["host_id": .string(hostID), "operation_id": .string(id), "nonce": .string(nonce), "digest": .string(digest)]
@@ -50,6 +50,10 @@ private extension RPCValue {
 /// No model callback reaches these executors without a claim by the sole host
 /// authority. A lost claim/result reply is never an instruction to dispatch again.
 @MainActor @Observable public final class NativeAutomationHost {
+    public typealias ScreenDispatcher = @MainActor (
+        NativeAutomationWork, @escaping @MainActor () async throws -> Void
+    ) async throws -> RPCValue
+
     public private(set) var connected = false
     public private(set) var statusText = "Automatización local sin conectar"
     public private(set) var errorMessage: String?
@@ -58,6 +62,7 @@ private extension RPCValue {
     public private(set) var permissions: RPCValue = .null
     public var searchTemplate = ""
     @ObservationIgnored public var mediaTranscriber: (@MainActor (Data, String, String, String, String) async throws -> LocalAudioTranscript)?
+    @ObservationIgnored public var screenDispatcher: ScreenDispatcher?
     public private(set) var testMode = false
     public private(set) var lifecycleBusy = false
     private enum Lifecycle { case starting, stopping, reconnecting }
@@ -140,8 +145,10 @@ private extension RPCValue {
         let epoch = generation
         hostID = Self.identifier(); submitted.removeAll()
         do {
+            var capabilities: [RPCValue] = [.string("desktop"), .string("browser"), .string("media")]
+            if screenDispatcher != nil { capabilities.append(.string("screen")) }
             let reply = try await request("automation.attach", ["host_id": .string(hostID),
-                "capabilities": .array([.string("desktop"), .string("browser"), .string("media")])])
+                "capabilities": .array(capabilities)])
             guard epoch == generation, reply["attached"].bool == true,
                   reply["host_id"].string == hostID, reply["permits_replay"].bool == false
             else { throw RPCFailure.invalidResponse }
@@ -198,7 +205,17 @@ private extension RPCValue {
                   remaining <= NativeAutomationWork.maximumSeconds(item.command),
                   connected, !stopping, epoch == generation else { throw RPCFailure.invalidResponse }
             admitted[item.id] = item
-            if item.command == "media.inspect" {
+            if item.command == "screen.layout" {
+                guard let screenDispatcher else { throw RPCFailure.unavailable }
+                result = try await screenDispatcher(item) { [weak self] in
+                    guard let self, self.generation == epoch else { throw RPCFailure.disconnected }
+                    try Task.checkCancellation()
+                    try await self.checkEffect(item.id)
+                    guard self.generation == epoch,
+                          self.admitted[item.id]?.digest == item.digest else { throw RPCFailure.disconnected }
+                    try Task.checkCancellation()
+                }
+            } else if item.command == "media.inspect" {
                 result = try await media.execute(item.command, arguments: item.arguments)
             } else if item.command.hasPrefix("desktop.") {
                 result = try await desktop.execute(item.command, arguments: item.arguments)

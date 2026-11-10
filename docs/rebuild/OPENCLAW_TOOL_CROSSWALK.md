@@ -57,7 +57,7 @@ hardware, cuentas o TCC. Los lotes enlazan fuentes y huellas estáticas en
 | `process` | OC-22A, OC-37B | Disponible | `process_poll`, `process_send`, `process_stop`, `process_resize` y `process_signal` en el ámbito del proceso. |
 | `progress_card` | OC-28A, OC-36G | Disponible | `report_progress` publica progreso y estado del run; la vista nativa conserva revisiones y terminalidad. |
 | `read` | OC-37A | Disponible | `workspace_read` lee UTF-8 de la carpeta admitida con límites de tamaño e identidad. |
-| `screen` | OC-34A/B, OC-37F | Parcial | Paneles SwiftUI y controles de monitor/ventana. `desktop_observe` captura la superficie admitida; quedan variantes de navegación y disposición de la referencia. |
+| `screen` | OC-34A, OC-38Y, OC-38Z | Parcial | `screen` consulta y dispone la ventana nativa vinculada al chat. Divide en dos paneles, enfoca y cierra el secundario, navega entre sesiones admitidas y muestra u oculta las superficies nativas. Los cambios requieren aprobación nueva y acuse del controlador vinculado. La disposición multipanel y la cualificación productiva amplia de A-60 quedan abiertas. |
 | `secrets` | OC-36E | Parcial | `request_github_credential` abre un campo seguro del chat. El adaptador usa el token una vez en el destino fijado y entrega sólo el estado. El almacén genérico y otros adaptadores quedan pendientes. |
 | `session_status` | OC-36C | Disponible | `session_status` muestra el estado y la revisión del agente del chat actual, y metadatos acotados de hijas admisibles. |
 | `sessions` | OC-36D | Parcial | `sessions.*` por IPC firmado, gestión nativa y herramientas de sesión acotadas al modelo. |

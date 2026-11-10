@@ -70,6 +70,7 @@ class NativeAutomationBroker:
         self.timeout, self.clock = timeout, clock
         self.assert_owner = assert_owner
         self.host_client = self.host_id = None
+        self.attachment_generation = 0
         self.capabilities: set[str] = set()
         self._recording_key = secrets.token_bytes(32)
         self.work: dict[str, _NativeWork] = {}
@@ -133,8 +134,8 @@ class NativeAutomationBroker:
             not _id(value["host_id"])
             or not isinstance(value["capabilities"], list)
             or not value["capabilities"]
-            or len(value["capabilities"]) > 3
-            or set(value["capabilities"]) - {"desktop", "browser", "media"}
+            or len(value["capabilities"]) > 4
+            or set(value["capabilities"]) - {"desktop", "browser", "media", "screen"}
             or len(set(value["capabilities"])) != len(value["capabilities"])
         ):
             raise RpcError(-32602, "El trabajador nativo no es válido.")
@@ -143,8 +144,11 @@ class NativeAutomationBroker:
             and (owner, value["host_id"]) != (self.host_client, self.host_id)
         ):
             raise RpcError(-32042, "Cierra primero el trabajador nativo anterior.")
+        capabilities = set(value["capabilities"])
+        if self.host_id is None or capabilities != self.capabilities:
+            self.attachment_generation += 1
         self.host_client, self.host_id = owner, value["host_id"]
-        self.capabilities = set(value["capabilities"])
+        self.capabilities = capabilities
         self.last_seen = self.clock()
         return {"attached": True, "host_id": self.host_id, "permits_replay": False}
 

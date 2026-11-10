@@ -132,6 +132,9 @@ final class AccessStore {
         if operation.toolName == PortalToolReview.toolName {
             return PortalToolReview(argumentsJSON: operation.argumentsJSON) != nil
         }
+        if operation.toolName == ScreenLayoutRequest.toolName {
+            return ScreenLayoutRequest(argumentsJSON: operation.argumentsJSON) != nil
+        }
         if DesktopSequenceReview.supports(operation.toolName) { return DesktopSequenceReview(operation) != nil }
         return !["media_inspect", "telegram_send_attachment"].contains(operation.toolName)
             || mediaApprovalDetails[operation.id] != nil
@@ -182,7 +185,8 @@ final class AccessStore {
     }
 
     static func requiresFreshApproval(_ name: String) -> Bool {
-        if name == PDFDownloadReview.toolName || name == PortalToolReview.toolName { return true }
+        if [PDFDownloadReview.toolName, PortalToolReview.toolName,
+            ScreenLayoutRequest.toolName].contains(name) { return true }
         return ["telegram_send_attachment", "conversations_send", "conversations_turn", "message", "node_notify", "sessions_create",
          "personal_instructions", "skill_workshop", "create_goal", "update_goal", "automations",
          "browser_upload", "browser_dialog", "browser_action_batch", "nodes", "canvas", "dashboard", "gateway", "github_publish",
@@ -199,6 +203,7 @@ final class AccessStore {
         if allow && (operation.isTelegramConversation || operation.toolName == "nodes"
                      || operation.toolName == PDFDownloadReview.toolName
                      || operation.toolName == PortalToolReview.toolName
+                     || operation.toolName == ScreenLayoutRequest.toolName
                      || DesktopSequenceReview.supports(operation.toolName))
             && !mayApprove(operation) { return }
         if allow && ["media_inspect", "telegram_send_attachment"].contains(operation.toolName) {

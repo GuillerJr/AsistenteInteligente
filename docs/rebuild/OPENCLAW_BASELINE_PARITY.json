@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 100 lotes REA con 431 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 102 lotes REA con 442 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -2457,6 +2457,10 @@
         {
           "progress_id": "P-BROWSER-AUTOMATION",
           "scope": "Implementación propia y pruebas de componentes del bloque Mac/navegador; GUI/TCC y gates globales se registran separadamente. No cierra la familia amplia."
+        },
+        {
+          "progress_id": "P-PRODUCT-COORDINATION",
+          "scope": "El punto 16 añade control de presentación del chat por herramienta y ventana nativa. Cambios de panel, foco, superficie y navegación exigen aprobación de uso único y acuse del controlador vinculado. Alcance y límites en PHASE_A_SCREEN.md."
         }
       ],
       "acceptance": {
@@ -2474,7 +2478,23 @@
         "ev_c52b7b4f29b8e20a45d473d7e54b24a8b964f6e719578f6a6060c1a1a8dda907",
         "ev_3c7e85f98d2003f2c62bf8ddd2c7391d57822db6e0cfa4b98c74ac78a1cc2355"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_analysis": [
+        {
+          "batch_id": "OC-38Y",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_2c289fcd00b02046b47d5923cf8267e85bbdd568d181c0e2d5f98f54238abfd2",
+          "summary_evidence_id": "ev_3b51372cffebe77eef51047bf3b4faf8d03734486237d3c04996fbdbf7a27ae1",
+          "scope": "Herramienta, esquema, cliente solicitante, autoridad y diagnóstico correlacionado de portal."
+        },
+        {
+          "batch_id": "OC-38Z",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_07008d529b3050038975d7031a7bace3c4af6ab9c4394feb98229b424a294d5c",
+          "summary_evidence_id": "ev_f30a85b2882989f5566730393563bfca5912ee35fe2c4c6e75c8b9f6ba6154c3",
+          "scope": "Aplicación del comando en el cliente, disposición dividida y superficies ligadas a la sesión. Runtime de referencia sin ejecutar."
+        }
+      ]
     },
     {
       "id": "A-61",
@@ -16261,8 +16281,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 100,
-      "unique_typescript_paths_in_completed_batches": 429,
+      "static_batches": 102,
+      "unique_typescript_paths_in_completed_batches": 440,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16366,10 +16386,12 @@
         "OC-38U",
         "OC-38V",
         "OC-38W",
-        "OC-38X"
+        "OC-38X",
+        "OC-38Y",
+        "OC-38Z"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 431,
+      "unique_ts_js_paths_in_completed_batches": 442,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -16469,7 +16491,8 @@
       },
       "reference_runtime_executed": false
     },
-    "portal_increment_file": "PHASE_A_PORTAL.md"
+    "portal_increment_file": "PHASE_A_PORTAL.md",
+    "screen_increment_file": "PHASE_A_SCREEN.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

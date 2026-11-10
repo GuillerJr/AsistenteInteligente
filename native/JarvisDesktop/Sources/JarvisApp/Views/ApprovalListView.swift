@@ -28,9 +28,11 @@ private struct ApprovalCard: View {
             ? GitHubPublicationReview(argumentsJSON: operation.argumentsJSON) : nil
         let portal = operation.toolName == PortalToolReview.toolName
             ? PortalToolReview(argumentsJSON: operation.argumentsJSON) : nil
+        let screen = operation.toolName == ScreenLayoutRequest.toolName
+            ? ScreenLayoutRequest(argumentsJSON: operation.argumentsJSON) : nil
         let isPDFDownload = operation.toolName == PDFDownloadReview.toolName
-        let reviewTitle = sequence?.title ?? github?.title ?? gatewayReview?.title ?? portal?.title
-            ?? telegramMessageTitle ?? operation.nodeDestination.map { NodeApprovalDetails.title($0.command) }
+        let reviewedTitle = sequence?.title ?? github?.title ?? gatewayReview?.title ?? portal?.title ?? screen?.title
+        let reviewTitle = reviewedTitle ?? telegramMessageTitle ?? operation.nodeDestination.map { NodeApprovalDetails.title($0.command) }
             ?? (isPDFDownload ? "Descargar un PDF público" : operation.toolName)
         let canApprove = DesktopSequenceReview.supports(operation.toolName)
             ? sequence != nil : access.mayApprove(operation)
@@ -87,6 +89,10 @@ private struct ApprovalCard: View {
                 if let sequence { DesktopSequencePlanView(review: sequence) }
                 if let portal {
                     Text(verbatim: portal.detail).font(.caption).textSelection(.enabled)
+                } else if let screen {
+                    Text(verbatim: screen.detail(source: operation.scope))
+                        .font(.caption).textSelection(.enabled)
+                    DisclosureGroup("Argumentos exactos") { exactArguments }.font(.caption)
                 } else if operation.pdfDownloadReview != nil {
                     Text("URL exacta de descarga").font(.caption).foregroundStyle(.secondary)
                     exactArguments
@@ -140,6 +146,9 @@ private struct ApprovalCard: View {
         if operation.toolName == PortalToolReview.toolName {
             return "No se pudo confirmar el destino o la duración del enlace. Solicita una revisión nueva."
         }
+        if operation.toolName == ScreenLayoutRequest.toolName {
+            return "No se pudo confirmar el panel y el destino de la operación. Solicita una revisión nueva."
+        }
         return "Archivo o destino sin confirmar. La autorización sigue desactivada."
     }
 
@@ -184,6 +193,50 @@ private struct ApprovalCard: View {
         case "unpin": "Desfijar mensaje"
         default: nil
         }
+    }
+}
+
+private extension ScreenLayoutRequest {
+    var title: String {
+        switch action {
+        case .status: "Consultar disposición de Jarvis"
+        case .splitRight: "Dividir hacia la derecha"
+        case .splitDown: "Dividir hacia abajo"
+        case .focus: "Enfocar panel"
+        case .closePane: "Cerrar panel secundario"
+        case .navigate: "Cambiar de conversación"
+        case .showSurface: "Mostrar superficie"
+        case .hideSurface: "Ocultar superficie"
+        }
+    }
+
+    func detail(source: SessionScope) -> String {
+        var lines = ["Origen · \(Self.chat(source))"]
+        if let pane { lines.append(pane == .primary ? "Panel principal" : "Panel secundario") }
+        if let surface {
+            let title = switch surface {
+            case .sidebar: "Barra lateral"
+            case .terminal: "Procesos y terminal"
+            case .browser: "Navegador"
+            case .desktop: "Controles del Mac"
+            case .portal: "Portales"
+            }
+            lines.append(title)
+        }
+        if let target { lines.append("Destino · \(Self.chat(target))") }
+        if action == .splitRight || action == .splitDown {
+            if target == nil { lines.append("Destino · chat de origen") }
+            lines.append("El panel secundario muestra los mensajes en modo lectura.")
+        }
+        if action == .status { lines.append("Devuelve sólo la distribución y las identidades de los paneles.") }
+        if let viewID, let expectedRevision {
+            lines.append("Ventana \(viewID) · revisión \(expectedRevision)")
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    private static func chat(_ scope: SessionScope) -> String {
+        "\(scope.sessionID) · \(scope.temporary ? "temporal" : "guardado")"
     }
 }
 

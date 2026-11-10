@@ -12,6 +12,22 @@ import Foundation
         generation += 1; contentTask?.cancel(); contentTask = nil
         await closeApplication()
         guard !appCleanupUnconfirmed else { return }
+        publishContext(value, bindingKey: bindingKey)
+    }
+
+    /// The screen worker may switch an idle viewer after its final signed
+    /// check. Closing a live App MCP belongs to the ordinary user switch.
+    func setIdleContext(_ value: SessionScope) -> Bool {
+        guard !blocksContextChanges, app == nil, appRenderer == nil, !pendingAppOpen,
+              pendingAppCloseIDs.isEmpty, !appCloseInProgress else { return false }
+        if value != context {
+            generation += 1; contentTask?.cancel(); contentTask = nil
+            publishContext(value, bindingKey: nil)
+        }
+        return true
+    }
+
+    private func publishContext(_ value: SessionScope?, bindingKey: String?) {
         context = value; contextBindingKey = bindingKey; contentPreview = nil
         pendingContentRunID = nil; pendingContentServer = nil; pendingContentCatalog = nil
     }

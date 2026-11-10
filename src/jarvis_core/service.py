@@ -122,6 +122,7 @@ from jarvis_core.scoped_tools import (
     ScopedTools,
     scoped_tools_allowed,
 )
+from jarvis_core.screen_tools import SCREEN_TOOL, ScreenTools, screen_tools_allowed
 from jarvis_core.secure_credentials import (
     GITHUB_CREDENTIAL_TOOL,
     SecureCredentialTools,
@@ -383,6 +384,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.pdf_tools = PdfTools(self)
         self.portals = SessionPortals(self)
         self.portal_tools = PortalTools(self)
+        self.screen_tools = ScreenTools(self)
         from jarvis_core.mcp_product import McpProduct
         self.mcp_product = McpProduct(self)
         self.mcp.app_result_handler = self.mcp_product.capture_tool_result
@@ -428,7 +430,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     @staticmethod
     def _fresh_approval_required(name):
         return (name in {"telegram_send_attachment", AUTOMATIONS_TOOL, DASHBOARD_TOOL, PDF_TOOL,
-                         GITHUB_PUBLISH_TOOL, PORTAL_TOOL}
+                         GITHUB_PUBLISH_TOOL, PORTAL_TOOL, SCREEN_TOOL}
                 or name in _TELEGRAM_APPROVAL_TOOLS
                 or name in SCOPED_FRESH_APPROVALS
                 or name in DEVICE_FRESH_APPROVAL_TOOLS or name in TERMINAL_FRESH_APPROVALS
@@ -483,6 +485,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         specs.extend(self.pdf_tools.specs())
         definitions.extend(self.portal_tools.definitions())
         specs.extend(self.portal_tools.specs())
+        definitions.extend(self.screen_tools.definitions())
+        specs.extend(self.screen_tools.specs())
         definitions.extend(self.delegation_tools.definitions())
         specs.extend(self.delegation_tools.specs())
         self.product_tools = ProductTools(self)
@@ -682,7 +686,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     def _receipt(result: ToolResult) -> dict:
         raw = result.output.encode()
         preview = raw
-        private_field = {"desktop_sequence": "plan", TURN_NAME: "reply_text"}.get(result.tool_name)
+        private_field = {"desktop_sequence": "plan", TURN_NAME: "reply_text",
+                         SCREEN_TOOL: "screen"}.get(result.tool_name)
         if private_field is not None and raw:
             try:
                 metadata = json.loads(raw)
@@ -757,6 +762,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             if name == PDF_TOOL and not pdf_download_allowed(self, run_id):
                 continue
             if name in PORTAL_MODEL_TOOLS and not portal_tools_allowed(self, run_id):
+                continue
+            if name == SCREEN_TOOL and not screen_tools_allowed(self, run_id):
                 continue
             if name in DESKTOP_SEQUENCE_TOOLS and self._desktop_sequence_ref(run_id) is None:
                 continue
@@ -1341,6 +1348,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 for item in entries
                 if self._refs.get(item.run_id) == ref
                 and ("run_id" not in params or params["run_id"] == item.run_id)
+                and (item.tool_name != SCREEN_TOOL
+                     or authenticated_client.get() == self._run_clients.get(item.run_id))
             ]
         }
 
@@ -1390,6 +1399,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if (item is not None and item.tool_name == PDF_TOOL and params["allow"]
                 and authenticated_client.get() != self._run_clients.get(item.run_id)):
             raise RpcError(-32003, "La descarga requiere el dueño que inició este turno.")
+        if (item is not None and item.tool_name == SCREEN_TOOL
+                and authenticated_client.get() != self._run_clients.get(item.run_id)):
+            raise RpcError(-32003, "La revisión de pantalla pertenece a quien inició este turno.")
         reviewed = params.get("destination_digest")
         review_field = None
         if item is not None:
@@ -1893,6 +1905,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self._refs[record.run_id] = ref
         self._provider_epochs[record.run_id] = provider_epoch
         self.host_tools.attach(record.run_id)
+        self.screen_tools.run_started(record.run_id)
         offered = self._run_offered_tools.get()
         if self.host_tools.get(record.run_id) is None:
             specs = fit_model_tool_specs(self._model_tool_specs(record.run_id, offered),
@@ -1999,6 +2012,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             self._run_fingerprints.pop(handle.run_id, None)
             self._provider_epochs.pop(handle.run_id, None)
             self._run_clients.pop(handle.run_id, None)
+            self.screen_tools.run_finished(handle.run_id)
             self._run_workspaces.pop(handle.run_id, None)
             self.product.usage.pop(handle.run_id, None)
             self.product.final_usage.discard(handle.run_id)
