@@ -60,7 +60,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | 16 | `screen` | Permitir al agente dividir, enfocar y cerrar paneles, mostrar u ocultar superficies y navegar entre sesiones. |
 | 17 | `secrets` | Añadir un almacén general de secretos y más adaptadores. El campo seguro actual cubre la verificación de credenciales de GitHub. |
 | 18 | `sessions` | Cerrado el alcance de fijación y agrupación en lote, catálogo de grupos y asignación de responsabilidad con revisión firmada. Quedan abiertos otros campos y la cualificación con Codex real. |
-| 19 | `sessions_send` | Añadir los modos de envío que inician, guían o reanudan un turno en la sesión de destino. El envío local aprobado ya existe. |
+| 19 | `sessions_send` | Cerrado el alcance de inicio, guía y continuación de un turno privado vinculado al envío. Quedan abiertas la pausa del proveedor y la cualificación con Codex real. |
 | 20 | `sessions_yield` | Ceder y reanudar un turno mediante una herramienta independiente, conservando el contexto y el destino. |
 | 21 | `skill_workshop` | Crear, archivar y restaurar habilidades, y editar sus archivos de recursos desde el taller. Jarvis ya permite revisar y cambiar el manifiesto activo. |
 | 22 | `subagents` | Ampliar los controles de coordinación del agente sobre sus hijos y cubrir la delegación recursiva. Los trabajadores remotos requieren una decisión de alcance. |
@@ -548,10 +548,32 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   campos de configuración y el orden y los valores predeterminados del
   catálogo de referencia. El almacén anterior se abre y migra a v2.
   Un ejecutable anterior requiere una copia de coordinación compatible.
-- **Siguiente**. `sessions_send`, punto 19. Revisar con REA cómo iniciar,
-  guiar o reanudar un turno en la sesión destinataria y cómo vincular su
-  resultado al envío local aprobado. Probar la identidad y los permisos
-  del destino, el plazo y los casos de cancelación y efecto incierto.
+- **Cerrado para turnos vinculados entre chats privados**. `sessions_send`,
+  punto 19. OpenClaw `1e3ff30`, lotes estáticos REA OC-39E/F. Jarvis
+  inicia un turno sin herramientas, guía un turno activo exacto o abre
+  un sucesor de un envío ya asentado. La reanudación consume ese
+  antecedente una vez. Cada llamada exige aprobación nueva. El registro
+  vincula el envío con origen, destino y ejecución, separa el acuse de
+  guía de la respuesta y conserva los resultados inciertos sin repetirlos.
+  El plazo de hasta 30 segundos permite cancelar el turno iniciado por
+  el envío. Un turno preexistente conserva su control independiente.
+  [Alcance y evidencia REA](PHASE_A_SESSIONS_SEND.md)
+- **Validación de `sessions_send`**. CI de `6f4f59960cce89df1aa02d3bb6a8ae9714493120`
+  aprobada. Python registró 4.882 aprobados y 48 omitidos en Ubuntu y
+  4.929 aprobados y uno omitido en macOS. Swift registró 834 casos,
+  una omisión y cero fallos. Pasaron el bundle autocontenido y la
+  instalación aislada de wheel y sdist. La selección focal pasó 50 casos
+  con un pico de 5 MiB y limpieza confirmada. Cubrió aislamiento,
+  rechazo, destino obsoleto, reanudación única, cancelación, plazo y
+  revocación mientras la escritura al proveedor esperaba.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42829585609)
+- **Límites de `sessions_send`**. Se usaron clientes firmados y un
+  proveedor sintético. La continuación parte de una ejecución asentada.
+  Quedan abiertas la pausa del proveedor, la cualificación con Codex
+  real y los destinos externos.
+- **Siguiente**. `sessions_yield`, punto 20. Revisar con REA el contrato
+  de cesión y reanudación del turno por separado. Probar la custodia del
+  contexto, el destino y la recepción de la continuación tras la cesión.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
