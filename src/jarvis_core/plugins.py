@@ -29,7 +29,25 @@ from jarvis_core.plugin_packages import (
 from jarvis_core.private_json import PrivateJsonDocument, PrivateJsonError
 from jarvis_core.profiles import ProfileError, agent_identity
 
-_ACTIONS = {"install", "update", "rollback", "enable", "disable", "remove", "retire_history"}
+_ACTIONS = {"install", "update", "rollback", "enable", "disable", "remove", "retire_history",
+            "configure"}
+CONTRIBUTION_TYPES = frozenset({"skills", "prompts", "hooks", "mcp"})
+
+
+def disabled_contributions(value):
+    if (type(value) is not list or len(value) > len(CONTRIBUTION_TYPES)
+            or any(type(item) is not str or item not in CONTRIBUTION_TYPES for item in value)
+            or len(set(value)) != len(value)):
+        raise PluginError("plugin_contributions_invalid")
+    return tuple(sorted(value))
+
+
+def _available_hooks(manifest, disabled):
+    if "hooks" in disabled:
+        return []
+    return [hook for hook in manifest["hooks"]
+            if ("prompt_id" in hook and "prompts" not in disabled)
+            or ("mcp_server_id" in hook and "mcp" not in disabled)]
 
 
 def _agent(value):
@@ -75,11 +93,16 @@ def _validate(value):
     packages = set()
     for plugin_id, row in value["plugins"].items():
         _identity(plugin_id)
-        if (not isinstance(row, dict) or set(row) != {"agent_id", "revision", "enabled",
-                "current", "history", "created_ns", "updated_ns"}
+        required = {"agent_id", "revision", "enabled", "current", "history",
+                    "created_ns", "updated_ns"}
+        if (not isinstance(row, dict) or set(row) not in (
+                required, required | {"disabled_contributions"})
                 or type(row["enabled"]) is not bool
                 or not isinstance(row["history"], list) or len(row["history"]) > 2):
             raise PluginError("plugin_registry_invalid")
+        disabled = row.get("disabled_contributions", [])
+        if disabled_contributions(disabled) != tuple(disabled):
+            raise PluginError("plugin_contributions_invalid")
         _agent(row["agent_id"])
         _revision(row["revision"])
         if (type(row["created_ns"]) is not int or type(row["updated_ns"]) is not int
@@ -122,6 +145,8 @@ class PluginRecord:
     source_verified: bool
     created_ns: int
     updated_ns: int
+    disabled_contributions: tuple[str, ...] = ()
+    remote_source: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -137,14 +162,18 @@ class PluginReview:
     package: PackagePreview | None = field(repr=False)
     digest: str
     expires_ns: int
+    disabled_contributions: tuple[str, ...] | None = None
 
     def public(self):
-        return {"review_id": self.review_id, "action": self.action, "agent_id": self.agent_id,
+        result = {"review_id": self.review_id, "action": self.action, "agent_id": self.agent_id,
                 "plugin_id": self.plugin_id, "configuration_hash": self.configuration_hash,
                 "expected_revision": self.expected_revision,
                 "expected_sha256": self.expected_sha256, "target_version": self.target_version,
                 "package": self.package.public() if self.package else None,
                 "digest": self.digest, "expires_ns": self.expires_ns}
+        if self.disabled_contributions is not None:
+            result["disabled_contributions"] = list(self.disabled_contributions)
+        return result
 
 
 class PluginsStore:
@@ -176,7 +205,9 @@ class PluginsStore:
                             row["current"]["sha256"], row["enabled"], len(manifest["skills"]),
                             len(manifest["files"]), len(manifest["hooks"]), len(manifest["mcp"]),
                             manifest["source_uri"], manifest["publisher"], False,
-                            row["created_ns"], row["updated_ns"])
+                            row["created_ns"], row["updated_ns"],
+                            tuple(row.get("disabled_contributions", ())),
+                            row["current"].get("remote_source"))
 
     @staticmethod
     def _row(value, agent_id, plugin_id):
@@ -220,7 +251,8 @@ class PluginsStore:
             raise PluginError("plugin_revision_conflict")
 
     def review(self, action, agent_id, *, plugin_id=None, package=None,
-               expected_revision=None, expected_sha256=None, target_version=None):
+               expected_revision=None, expected_sha256=None, target_version=None,
+               disabled=None):
         self._ready()
         _agent(agent_id)
         if action not in _ACTIONS:
@@ -244,10 +276,16 @@ class PluginsStore:
             version(target_version)
         elif target_version is not None:
             raise PluginError("plugin_review_invalid")
+        if action == "configure":
+            disabled = disabled_contributions(disabled)
+            if disabled == tuple(row.get("disabled_contributions", ())):
+                raise PluginError("plugin_configuration_unchanged")
+        elif disabled is not None:
+            raise PluginError("plugin_review_invalid")
         now = time.time_ns()
         review = PluginReview(uuid4().hex, action, agent_id, plugin_id, _hash(value),
                               expected_revision, expected_sha256, target_version, package, "",
-                              now + 120_000_000_000)
+                              now + 120_000_000_000, disabled)
         digest_value = _review_hash(review)
         # Exercise every conflict check before presenting an actionable review.
         proposed = self._mutate(json.loads(json.dumps(value)), review, now)
@@ -293,6 +331,8 @@ class PluginsStore:
                     row.update(current=previous, enabled=False)
             elif review.action in {"enable", "disable"}:
                 row["enabled"] = review.action == "enable"
+            elif review.action == "configure":
+                row["disabled_contributions"] = list(review.disabled_contributions)
             elif review.action == "remove":
                 del rows[review.plugin_id]
             if review.action != "remove":
@@ -325,11 +365,15 @@ class PluginsStore:
             if review.package is not None:
                 validate_snapshot(review.package.snapshot())
                 manifest = review.package.snapshot()["manifest"]
+                disabled = (self._row(value, review.agent_id, review.plugin_id)
+                            .get("disabled_contributions", ()) if review.action == "update" else ())
             else:
                 selected = self._row(value, review.agent_id, review.plugin_id)
                 manifest = selected["current"]["manifest"]
+                disabled = selected.get("disabled_contributions", ())
             receipt["lifecycle"] = {"event": review.action, "hooks": [
-                item for item in manifest["hooks"] if item["event"] == review.action],
+                item for item in _available_hooks(manifest, disabled)
+                if item["event"] == review.action],
                 "dispatch_required": "separate_host_authority"}
             return self._mutate(value, review, time.time_ns())
 
@@ -369,19 +413,22 @@ class PluginsStore:
             if row["agent_id"] != agent_id or not row["enabled"]:
                 continue
             snapshot, manifest = row["current"], row["current"]["manifest"]
+            disabled = row.get("disabled_contributions", ())
             files = {key: base64.b64decode(raw, validate=True)
                      for key, raw in snapshot["files"].items()}
             skills = [{**item, "text": files[item["path"]].decode()}
-                      for item in manifest["skills"]]
+                      for item in manifest["skills"]] if "skills" not in disabled else []
             prompts = [{**item, "text": files[item["path"]].decode()}
-                       for item in manifest["prompts"]]
-            hooks = [item for item in manifest["hooks"] if event is None or item["event"] == event]
+                       for item in manifest["prompts"]] if "prompts" not in disabled else []
+            hooks = [item for item in _available_hooks(manifest, disabled)
+                     if event is None or item["event"] == event]
             result.append({"plugin_id": plugin_id, "revision": row["revision"],
                            "version": manifest["version"], "sha256": snapshot["sha256"],
                            "resources": [{**item, "content_base64": snapshot["files"][item["path"]]}
                                          for item in manifest["files"]],
                            "skills": skills, "prompts": prompts, "hooks": hooks,
-                           "mcp": manifest["mcp"], "source_verified": False})
+                           "mcp": manifest["mcp"] if "mcp" not in disabled else [],
+                           "source_verified": False})
         return {"registry_revision": value["revision"], "fingerprint": _hash(result),
                 "plugins": result}
 

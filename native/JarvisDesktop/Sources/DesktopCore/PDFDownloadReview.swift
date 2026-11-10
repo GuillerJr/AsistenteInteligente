@@ -5,11 +5,6 @@ import Foundation
 public struct PDFDownloadReview: Equatable, Sendable {
     public static let toolName = "pdf"
     public static let attachmentSource = "public_pdf"
-    private static let nonPublicSuffixes = [
-        ".localhost", ".local", ".internal", ".lan", ".home", ".home.arpa",
-        ".onion", ".invalid", ".test", ".example",
-    ]
-
     public let url: String
 
     init?(arguments: [String: Any]) {
@@ -18,6 +13,18 @@ public struct PDFDownloadReview: Equatable, Sendable {
     }
 
     init?(url raw: String) {
+        guard ReviewedPublicHTTPSURL.authority(raw) != nil else { return nil }
+        self.url = raw
+    }
+}
+
+enum ReviewedPublicHTTPSURL {
+    private static let nonPublicSuffixes = [
+        ".localhost", ".local", ".internal", ".lan", ".home", ".home.arpa",
+        ".onion", ".invalid", ".test", ".example",
+    ]
+
+    static func authority(_ raw: String) -> String? {
         guard raw.utf8.count <= 2048, raw.hasPrefix("https://"),
               raw.utf8.allSatisfy({ (33...126).contains($0) }),
               !raw.contains("\\"),
@@ -27,8 +34,7 @@ public struct PDFDownloadReview: Equatable, Sendable {
               parts.percentEncodedPath.hasPrefix("/")
         else { return nil }
         let authority = String(raw.dropFirst(8).prefix { $0 != "/" })
-        guard Self.isPublicAuthority(authority) else { return nil }
-        self.url = raw
+        return isPublicAuthority(authority) ? authority : nil
     }
 
     private static func isPublicAuthority(_ authority: String) -> Bool {

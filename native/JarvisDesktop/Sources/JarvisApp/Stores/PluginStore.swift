@@ -4,6 +4,7 @@ import Foundation
 import Observation
 
 @MainActor @Observable final class PluginStore {
+    typealias Confirmation = @MainActor (String, String, String, () -> Bool) -> Bool
     var plugins: [PluginDescriptor] = []
     var selectedAgentID = "jarvis"
     var isChanging = false
@@ -14,21 +15,35 @@ import Observation
     var resource: ExtensionResource?
     var lastReceipt: RPCValue?
     var cleanupReceipt: RPCValue?
+    private(set) var remoteCatalog: PluginRemoteCatalog?
+    private(set) var remoteDownload: PluginRemoteDownload?
     @ObservationIgnored private var client: PluginManagementClient?
     @ObservationIgnored private var runtimeIsActive: @Sendable () -> Bool = { false }
     @ObservationIgnored private var generation = 0
+    @ObservationIgnored private let confirmReview: Confirmation
     @ObservationIgnored var onRunStarted: (@MainActor (String, SessionScope) -> Void)?
+
+    init(confirmReview: @escaping Confirmation = { title, action, detail, current in
+        OwnerManagementReview.confirm(title: title, action: action, detail: detail, isCurrent: current)
+    }) {
+        self.confirmReview = confirmReview
+    }
 
     func configure(_ transport: LocalRPCClient) {
         configure(PluginManagementClient(transport: transport), runtimeIsActive: { transport.isActive })
     }
     func configure(_ client: PluginManagementClient, runtimeIsActive: @escaping @Sendable () -> Bool) {
         generation += 1; self.client = client; self.runtimeIsActive = runtimeIsActive
+        remoteCatalog = nil; remoteDownload = nil
     }
-    func close() async { generation += 1; await client?.close() }
+    func close() async {
+        generation += 1; remoteCatalog = nil; remoteDownload = nil
+        await client?.close()
+    }
     func selectAgent(_ agent: String) {
         guard !isChanging, agent != selectedAgentID else { return }
         generation += 1; selectedAgentID = agent; plugins = []; versions = [:]; catalogs = [:]; resource = nil
+        remoteCatalog = nil; remoteDownload = nil
     }
     func refresh() async {
         guard runtimeIsActive(), !isChanging, !isLoading, let client else { return }
@@ -47,10 +62,61 @@ import Observation
         do { let preview = try await client.inspect(path: path); return version == generation ? preview : nil }
         catch { if version == generation { report(error) }; return nil }
     }
+    func loadRemoteCatalog(url: String, hash: String) async {
+        guard PluginRemoteCatalog.validSource(url, hash: hash) else { return }
+        _ = await resolveRemote(.load(url: url, hash: hash),
+            title: "Consultar catálogo remoto", action: "Consultar este catálogo",
+            detail: "Se consultará esta URL pública y se comparará el SHA-256.\n\nURL\n\(url)\n\nSHA-256\n\(hash)")
+    }
+    func downloadRemoteRelease(_ release: PluginRemoteRelease) async -> PluginRemoteDownload? {
+        guard let catalog = remoteCatalog, catalog.releases.contains(release) else { return nil }
+        let result = await resolveRemote(.download(catalog: catalog, release: release),
+            title: "Descargar paquete para inspección", action: "Descargar este paquete",
+            detail: "Jarvis inspeccionará el archivo en memoria. Podrás revisar la instalación por separado.\n\nPaquete\n\(release.packageID) · \(release.version)\n\nURL\n\(release.archiveURL)\n\nSHA-256 del paquete\n\(release.archiveHash)\n\nCatálogo\n\(catalog.url)\n\nSHA-256 del catálogo\n\(catalog.hash)")
+        guard case .download(let download) = result else { return nil }
+        return download
+    }
+    private func resolveRemote(_ request: PluginRemoteRequest, title: String, action: String,
+                               detail: String) async -> PluginRemoteDecision? {
+        guard runtimeIsActive(), !isChanging, let client else { return nil }
+        let agent = selectedAgentID, version = generation
+        isChanging = true; errorMessage = nil
+        defer { isChanging = false }
+        let current = {
+            self.runtimeIsActive() && !Task.isCancelled && self.generation == version && self.selectedAgentID == agent
+        }
+        do {
+            let review = try await client.reviewRemote(agent: agent, request: request)
+            let reviewIsCurrent = { current() && review.expiresAt > Date() }
+            guard reviewIsCurrent() else { return nil }
+            let allow = confirmReview(title, action, detail, reviewIsCurrent)
+            guard reviewIsCurrent() else { return nil }
+            let decision = try await client.decideRemote(review, allow: allow)
+            guard current() else { return nil }
+            switch decision {
+            case .denied: break
+            case .catalog(let catalog): remoteCatalog = catalog; remoteDownload = nil
+            case .download(let download): remoteDownload = download
+            }
+            return decision
+        } catch {
+            if current() {
+                switch request {
+                case .load:
+                    errorMessage = "No se pudo consultar el catálogo. Comprueba la URL pública y el SHA-256."
+                case .download:
+                    errorMessage = "No se pudo preparar el paquete. Vuelve a consultar el catálogo y comprueba la versión."
+                }
+            }
+            return nil
+        }
+    }
     func change(_ action: String, plugin: PluginDescriptor? = nil, path: String? = nil,
-                package: PluginPackagePreview? = nil, target: String? = nil) async -> Bool {
+                package: PluginPackagePreview? = nil, target: String? = nil,
+                download: PluginRemoteDownload? = nil, disabled: Set<PluginContribution>? = nil) async -> Bool {
         guard runtimeIsActive(), !isChanging, let client,
-              plugin == nil || plugins.contains(plugin!) else { return false }
+              plugin.map(plugins.contains) ?? true,
+              download.map({ remoteDownload == $0 && package == $0.package && path == nil }) ?? true else { return false }
         isChanging = true; generation += 1; errorMessage = nil
         let agent = selectedAgentID, version = generation
         defer { isChanging = false }
@@ -59,17 +125,26 @@ import Observation
         if let path { fields["path"] = .string(path) }
         if let package { fields["package_sha256"] = .string(package.hash) }
         if let target { fields["target_version"] = .string(target) }
+        if let download { fields["download_id"] = .string(download.id) }
+        if let disabled { fields["disabled_contributions"] = PluginContribution.wireValue(disabled) }
         var succeeded = false
+        var decided = false
         do {
             let review = try await client.review(action: action, agent: agent, fields: fields)
-            let stillCurrent = { self.runtimeIsActive() && version == self.generation && agent == self.selectedAgentID
-                && review.expiresAt > Date() && (plugin == nil || self.plugins.contains(plugin!)) }
+            if let download, review.value["package"] != download.package.value { throw RPCFailure.invalidResponse }
+            let current = { self.runtimeIsActive() && !Task.isCancelled && version == self.generation && agent == self.selectedAgentID }
+            let stillCurrent = { current() && review.expiresAt > Date() && (plugin.map(self.plugins.contains) ?? true) }
             guard stillCurrent() else { return false }
-            let allow = OwnerManagementReview.confirm(title: "Revisar \(Self.actionTitle(action))", action: "Autorizar esta operación",
-                detail: "Los archivos y declaraciones del paquete son contenido externo sin verificación. Instalar o actualizar conserva la extensión deshabilitada. Los descriptores MCP no conectan programas automáticamente; cada efecto de una herramienta requiere su autorización.\n\n"
-                    + ManagementValidation.json(review.value), isCurrent: stillCurrent)
+            let detail = action == "configure"
+                ? "Se aplicará la selección de contribuciones a este agente. Las configuraciones MCP registradas por separado se gestionan en su propio panel.\n\n"
+                : "Los archivos y declaraciones del paquete son contenido externo sin verificación. Instalar o actualizar conserva la extensión deshabilitada. Los descriptores MCP se conectan por separado, con su propia aprobación.\n\n"
+            let allow = confirmReview("Revisar \(Self.actionTitle(action))", "Autorizar esta operación",
+                                      detail + ManagementValidation.json(review.value), stillCurrent)
+            guard stillCurrent() else { return false }
+            decided = true
             let result = try await client.decide(review, allow: allow)
-            guard version == generation, agent == selectedAgentID else { return false }
+            if version == generation { remoteCatalog = nil; remoteDownload = nil }
+            guard current() else { return false }
             if let receipt = result.object?["receipt"] {
                 guard receipt.object != nil, try JSONEncoder().encode(receipt).count <= 65536 else { throw RPCFailure.invalidResponse }
                 lastReceipt = receipt
@@ -79,17 +154,22 @@ import Observation
                     errorMessage = "La publicación quedó sin confirmar. Se conserva el recibo; consulta el estado sin reenviar la operación."
                 } else if result["plugin"].object != nil {
                     let installed = try PluginDescriptor(result["plugin"])
-                    guard installed.agentID == agent, installed.id == review.value["plugin_id"].string else { throw RPCFailure.invalidResponse }
+                    guard installed.agentID == agent, installed.id == review.value["plugin_id"].string,
+                          disabled.map({ installed.disabledContributions == $0 }) ?? true,
+                          download.map({ installed.remoteSource == $0.package.remoteSource && installed.hash == $0.package.hash }) ?? true else {
+                        throw RPCFailure.invalidResponse
+                    }
                     succeeded = true
                 } else if result["removed"].bool == true { succeeded = true }
                 else { throw RPCFailure.invalidResponse }
             } else if result["denied"].bool != true { throw RPCFailure.invalidResponse }
             let rows = try await client.list(agent: agent)
-            guard version == generation, agent == selectedAgentID else { return false }
+            guard current() else { return false }
             plugins = rows
             versions = [:]; catalogs = [:]; resource = nil
         } catch {
             if version == generation {
+                if decided { remoteCatalog = nil; remoteDownload = nil }
                 report(error)
                 // Read-side reconciliation only. Never submit decide again.
                 if let rows = try? await client.list(agent: agent), version == generation { plugins = rows }
@@ -116,20 +196,24 @@ import Observation
         catch { if readIsCurrent(plugin, generation: version) { report(error) } }
     }
     func configureMCP(_ plugin: PluginDescriptor, serverID: String) async {
-        guard let client, runtimeIsActive(), !isChanging, plugins.contains(plugin) else { return }
+        guard let client, runtimeIsActive(), !isChanging, plugins.contains(plugin),
+              !plugin.disabledContributions.contains(.mcp) else { return }
         let version = generation
         isChanging = true
         defer { isChanging = false }
         do {
             let review = try await client.reviewMCP(plugin, serverID: serverID)
             guard case .number(let expires) = review["expires_ns"], expires.isFinite else { throw RPCFailure.invalidResponse }
+            let current = { self.runtimeIsActive() && version == self.generation && self.plugins.contains(plugin)
+                && expires / 1_000_000_000 > Date().timeIntervalSince1970 && !Task.isCancelled }
+            guard current() else { return }
             let allow = OwnerManagementReview.confirm(title: "Configurar contribución MCP del plugin", action: "Guardar configuración sin conectar",
                 detail: "Sólo se registrará esta configuración; no inicia el programa ni abre una conexión. Después conectarás el servidor desde el panel MCP con su propia aprobación.\n\n"
-                    + ManagementValidation.json(review),
-                isCurrent: { self.runtimeIsActive() && version == self.generation && self.plugins.contains(plugin)
-                    && expires / 1_000_000_000 > Date().timeIntervalSince1970 })
+                    + ManagementValidation.json(review), isCurrent: current)
+            guard current() else { return }
+            remoteCatalog = nil; remoteDownload = nil
             let result = try await client.decideMCP(review, allow: allow)
-            guard version == generation else { return }
+            guard version == generation, runtimeIsActive(), !Task.isCancelled else { return }
             if allow {
                 guard result["configured"].bool == true,
                       try MCPConfiguration(spec: result["server"]) == MCPConfiguration(spec: review["configuration"]) else { throw RPCFailure.invalidResponse }
@@ -143,6 +227,7 @@ import Observation
                 detail: "Sólo se completará el cierre de recursos propios retenidos. No se ejecuta otra vez ninguna instalación, actualización o retirada.", isCurrent: runtimeIsActive) else { return }
         isChanging = true
         defer { isChanging = false }
+        remoteCatalog = nil; remoteDownload = nil
         do {
             let result = try await client.cleanup(); cleanupReceipt = result.receipt
             errorMessage = result.closed ? "Los recursos ya están cerrados. La publicación anterior conserva su recibo sin confirmación."
@@ -150,10 +235,12 @@ import Observation
         } catch { report(error) }
     }
     func runHook(_ plugin: PluginDescriptor, hook: PluginHookDescriptor, scope: SessionScope) async {
-        guard runtimeIsActive(), !isChanging, let client, plugins.contains(plugin), plugin.enabled, hook.serverID != nil else { return }
+        guard runtimeIsActive(), !isChanging, let client, plugins.contains(plugin), plugin.enabled, hook.serverID != nil,
+              plugin.disabledContributions.isDisjoint(with: [.hooks, .mcp]) else { return }
         let version = generation, id = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
         isChanging = true
         defer { isChanging = false }
+        remoteCatalog = nil; remoteDownload = nil
         do {
             let result = try await client.runHook(plugin, hook: hook, scope: scope, requestID: id)
             guard version == generation, let run = result["run_id"].string, ManagementValidation.identifier(run) else { throw RPCFailure.invalidResponse }
@@ -166,7 +253,8 @@ import Observation
         }
     }
     func promptContext(_ plugin: PluginDescriptor, path: String) async -> String? {
-        guard runtimeIsActive(), !isChanging, let client, plugins.contains(plugin) else { return nil }
+        guard runtimeIsActive(), !isChanging, let client, plugins.contains(plugin),
+              plugin.disabledContributions.isDisjoint(with: [.hooks, .prompts]) else { return nil }
         let version = generation
         do {
             let resource = try await client.resource(plugin, path: path)
@@ -183,7 +271,7 @@ import Observation
     static func actionTitle(_ action: String) -> String {
         ["install": "instalación de plugin", "update": "actualización de plugin", "rollback": "rollback de plugin",
          "enable": "activación de plugin", "disable": "desactivación de plugin", "remove": "retirada de plugin",
-         "retire_history": "retiro de versión anterior"][action] ?? "operación de plugin"
+         "retire_history": "retiro de versión anterior", "configure": "configuración de contribuciones"][action] ?? "operación de plugin"
     }
     private func report(_ error: Error) {
         errorMessage = "La operación de la extensión no se confirmó. Actualiza su estado; no se repetirá automáticamente."

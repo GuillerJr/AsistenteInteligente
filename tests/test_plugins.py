@@ -14,7 +14,12 @@ from dataclasses import replace
 
 import pytest
 
-from jarvis_core.plugin_packages import PluginError, inspect_package
+from jarvis_core.plugin_packages import (
+    PluginError,
+    RemotePluginSource,
+    inspect_package,
+    inspect_remote_package,
+)
 from jarvis_core.plugins import PluginsStore
 from jarvis_core.private_json import PrivateJsonError
 
@@ -117,6 +122,90 @@ def test_install_enable_context_resources_and_mcp_are_independent_host_effects(s
     restarted = PluginsStore(store.document.directory)
     assert restarted.context("jarvis") == context
     assert restarted.observe_lifecycle("jarvis", "before_turn")["hooks"][0]["prompt_id"] == "start"
+
+
+def test_configure_contribution_types_filter_context_and_hooks_without_removing_resources(
+    store, tmp_path
+):
+    row = install(store, package(tmp_path))
+    change(store, row, "enable")
+    row = store.get(row.agent_id, row.plugin_id)
+    original = store.context(row.agent_id)
+    for disabled, skills, prompts, mcp, hooks in (
+        (["skills"], False, True, True, 2),
+        (["prompts"], True, False, True, 1),
+        (["mcp"], True, True, False, 1),
+        (["hooks"], True, True, True, 0),
+        ([], True, True, True, 2),
+    ):
+        receipt = change(store, row, "configure", disabled=disabled)
+        assert not receipt["connected_mcp"] and not receipt["executed_package_code"]
+        assert receipt["lifecycle"]["hooks"] == []
+        row = store.get(row.agent_id, row.plugin_id)
+        active = store.contributions(row.agent_id)["plugins"][0]
+        assert bool(active["skills"]) == skills and bool(active["prompts"]) == prompts
+        assert bool(active["mcp"]) == mcp and len(active["hooks"]) == hooks
+        assert len(active["resources"]) == 3
+        context = store.context(row.agent_id)
+        assert ("Explica con un ejemplo" in context["text"]) == skills
+        assert ("Contexto sintético" in context["text"]) == (prompts and "hooks" not in disabled)
+        assert context["fingerprint"] != original["fingerprint"]
+    assert row.revision == 7 and row.disabled_contributions == ()
+    with pytest.raises(PluginError, match="plugin_configuration_unchanged"):
+        change(store, row, "configure", disabled=[])
+    for invalid in (None, ["hooks", "hooks"], ["unknown"], [{"mcp": True}], "mcp"):
+        with pytest.raises(PluginError, match="plugin_contributions_invalid"):
+            change(store, row, "configure", disabled=invalid)
+
+
+@pytest.mark.parametrize("invalid", ["stdio", "identity", "version", "origin"])
+def test_remote_package_rejects_archive_claims_before_a_review(tmp_path, invalid):
+    def descriptors(manifest, _):
+        if invalid != "stdio":
+            manifest["mcp"] = []
+            manifest["hooks"] = manifest["hooks"][:1]
+
+    raw = package(tmp_path, mutate=descriptors).read_bytes()
+    source = RemotePluginSource("https://example.com/catalog.json", "a" * 64,
+                                "https://example.org/archive.zip" if invalid == "origin"
+                                else "https://example.com/archive.zip")
+    with pytest.raises(PluginError):
+        inspect_remote_package(raw, source=source, expected_sha256=hashlib.sha256(raw).hexdigest(),
+                               package_id="unrelated" if invalid == "identity"
+                               else "jarvis.synthetic",
+                               release_version="2.0.0" if invalid == "version" else "1.0.0")
+
+
+@pytest.mark.parametrize("header_type", [tarfile.XHDTYPE, tarfile.GNUTYPE_SPARSE])
+def test_remote_tar_rejects_extended_headers_before_interpreting_them(header_type, monkeypatch):
+    def unreachable(*_):
+        pytest.fail("untrusted extended header was interpreted")
+
+    monkeypatch.setattr(tarfile.TarInfo, "_proc_pax", unreachable)
+    monkeypatch.setattr(tarfile.TarInfo, "_proc_sparse", unreachable)
+    member = tarfile.TarInfo("synthetic-extended-header")
+    member.type = header_type
+    raw = member.tobuf(format=tarfile.GNU_FORMAT)
+    source = RemotePluginSource("https://example.com/catalog.json", "a" * 64,
+                                "https://example.com/archive.tar")
+    with pytest.raises(PluginError, match="plugin_archive_entry_invalid"):
+        inspect_remote_package(raw, source=source, expected_sha256=hashlib.sha256(raw).hexdigest(),
+                               package_id="jarvis.synthetic", release_version="1.0.0")
+
+
+def test_corrupt_remote_deflate_returns_a_package_error():
+    source = RemotePluginSource("https://example.com/catalog.json", "a" * 64,
+                                "https://example.com/archive.zip")
+    archive = io.BytesIO()
+    name = "jarvis-extension.json"
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as file:
+        file.writestr(name, b"{}")
+    raw = bytearray(archive.getvalue())
+    raw[30 + len(name)] = 255  # Invalid reserved DEFLATE block type.
+    with pytest.raises(PluginError, match="plugin_package_invalid"):
+        inspect_remote_package(bytes(raw), source=source,
+                               expected_sha256=hashlib.sha256(raw).hexdigest(),
+                               package_id="jarvis.synthetic", release_version="1.0.0")
 
 
 def test_versions_rollback_history_retirement_and_remove_preserve_cas(store, tmp_path):

@@ -1,13 +1,18 @@
 """Owner-RPC boundary with real profile admission and tiny synthetic packages."""
 
+import asyncio
 import base64
+import hashlib
+import json
 
 import pytest
 from test_plugins import package
 
+from jarvis_core import extension_management
 from jarvis_core.client_identity import ClientIdentityError
 from jarvis_core.extension_management import EXTENSION_READ_RPCS, ExtensionManagementAPI
 from jarvis_core.host_profile import ProfileLease, ServiceProfileGate
+from jarvis_core.plugin_catalog import parse_plugin_catalog
 from jarvis_core.plugins import PluginsStore
 from jarvis_core.private_json import PrivateJsonError
 from jarvis_core.profiles import ProfilesStore
@@ -79,6 +84,201 @@ async def review(host, path, **options):
 async def decide(host, ticket, allow=True):
     return await host.call("plugins.decide", {"review_id": ticket["review_id"],
                                              "digest": ticket["digest"], "allow": allow})
+
+
+CATALOG_URL = "https://example.com/catalog.json"
+
+
+@pytest.fixture
+def remote(monkeypatch, tmp_path):
+    def descriptors(manifest, _):
+        manifest["mcp"] = [{"server_id": "synthetic", "transport": "streamable_http",
+                            "endpoint": "https://example.org/mcp", "allow_loopback": False,
+                            "protocol_version": "2025-11-25"}]
+
+    archives = {}
+    releases = []
+    for version, kind in (("1.0.0", "zip"), ("2.0.0", "tar")):
+        raw = package(tmp_path, version=version, kind=kind, mutate=descriptors).read_bytes()
+        url = f"https://example.com/archive-{version}.{kind}"
+        archives[url] = raw
+        releases.append({"package_id": "jarvis.synthetic", "version": version,
+                         "archive_url": url, "archive_sha256": hashlib.sha256(raw).hexdigest()})
+    raw = json.dumps({"format": "jarvis-extension-catalog/1", "releases": releases}).encode()
+    catalog = parse_plugin_catalog(raw, CATALOG_URL)
+    requests = []
+
+    async def fetch(url, *, expected_sha256, guard):
+        guard()
+        requests.append(("catalog", url, expected_sha256))
+        assert url == catalog.url and expected_sha256 == catalog.sha256
+        return catalog
+
+    async def download(release, *, guard):
+        guard()
+        requests.append(("archive", release.archive_url, release.archive_sha256))
+        return archives[release.archive_url]
+
+    monkeypatch.setattr(extension_management, "fetch_plugin_catalog", fetch)
+    monkeypatch.setattr(extension_management, "download_plugin_archive", download)
+    return catalog, requests, archives
+
+
+async def remote_review(host, catalog, **options):
+    return (await host.call("plugins.remote.review", {
+        "action": "catalog_load", "agent_id": "jarvis",
+        "url": catalog.url, "sha256": catalog.sha256, **options
+    }))["review"]
+
+
+async def remote_decide(host, ticket, allow=True, **overrides):
+    return await host.call("plugins.remote.decide", {
+        "review_id": ticket["review_id"], "digest": ticket["digest"],
+        "allow": allow, **overrides
+    })
+
+
+async def remote_release(host, catalog, version="1.0.0"):
+    loaded = (await remote_decide(host, await remote_review(host, catalog)))["catalog"]
+    return (await host.call("plugins.remote.review", {
+        "action": "catalog_download", "agent_id": "jarvis", "catalog_id": loaded["catalog_id"],
+        "package_id": "jarvis.synthetic", "version": version
+    }))["review"]
+
+
+def selected(row):
+    return {"agent_id": row["agent_id"], "plugin_id": row["plugin_id"],
+            "expected_revision": row["revision"], "expected_sha256": row["sha256"]}
+
+
+async def remote_install_review(host, downloaded, action, **options):
+    return (await host.call("plugins.review", {
+        "agent_id": "jarvis", "action": action, "download_id": downloaded["download_id"],
+        "package_sha256": downloaded["package"]["sha256"], **options
+    }))["review"]
+
+
+async def test_remote_install_configure_update_rollback_and_remove(host, remote):
+    catalog, requests, _ = remote
+    ticket = await remote_review(host, catalog)
+    assert requests == []
+    assert await remote_decide(host, ticket, False) == {"denied": True}
+    with pytest.raises(RpcError):
+        await remote_decide(host, ticket)
+    assert requests == []
+    release = await remote_release(host, catalog)
+    assert [request[0] for request in requests] == ["catalog"]
+    with pytest.raises(RpcError):
+        await remote_decide(host, release, digest="0" * 64)
+    downloaded = await remote_decide(host, release)
+    provenance = {"catalog_url": catalog.url, "catalog_sha256": catalog.sha256,
+                  "archive_url": release["url"]}
+    assert downloaded["package"]["remote_source"] == provenance
+    assert downloaded["package"]["source_verified"] is False
+    assert not host.plugins.document.path.exists()
+    installed = await decide(host, await remote_install_review(host, downloaded, "install"))
+    row = installed["plugin"]
+    assert installed["receipt"]["status"] == "committed"
+    assert not row["enabled"] and row["remote_source"] == provenance
+    assert not installed["receipt"]["connected_mcp"]
+
+    review = (await host.call("plugins.review", {**selected(row), "action": "configure",
+                    "disabled_contributions": ["prompts", "mcp"]}))["review"]
+    assert review["disabled_contributions"] == ["mcp", "prompts"]
+    assert not host.plugins.get("jarvis", row["plugin_id"]).disabled_contributions
+    row = (await decide(host, review))["plugin"]
+    update = await remote_decide(host, await remote_release(host, catalog, "2.0.0"))
+    row = (await decide(host, await remote_install_review(
+        host, update, "update", **selected(row))))["plugin"]
+    assert row["version"] == "2.0.0" and not row["enabled"]
+    assert tuple(row["disabled_contributions"]) == ("mcp", "prompts")
+    assert row["remote_source"]["archive_url"].endswith(".tar")
+    rollback = (await host.call("plugins.review", {**selected(row), "action": "rollback",
+                        "target_version": "1.0.0"}))["review"]
+    row = (await decide(host, rollback))["plugin"]
+    assert row["remote_source"] == provenance
+    restarted = PluginsStore(host.plugins.document.directory)
+    assert restarted.get("jarvis", row["plugin_id"]).disabled_contributions == ("mcp", "prompts")
+    remove = (await host.call("plugins.review", {**selected(row), "action": "remove"}))["review"]
+    assert (await decide(host, remove))["removed"]
+    assert not host.plugins.list("jarvis")
+    assert [request[0] for request in requests] == ["catalog", "archive", "catalog", "archive"]
+
+
+async def test_remote_rejects_other_owner_and_expired_context_before_network(host, remote):
+    catalog, requests, _ = remote
+    ticket = await remote_review(host, catalog)
+    token = authenticated_client.set(OTHER)
+    try:
+        with pytest.raises(RpcError):
+            await remote_decide(host, ticket)
+    finally:
+        authenticated_client.reset(token)
+    host.workspace_current = False
+    with pytest.raises(RpcError):
+        await remote_decide(host, ticket)
+    host.workspace_current = True
+    host._plugin_remote_reviews[ticket["review_id"]]["expires"] = 0
+    with pytest.raises(RpcError):
+        await remote_decide(host, ticket)
+    assert requests == []
+
+
+async def test_remote_preview_bound_to_owner_and_current_profile(host, remote):
+    catalog, _, _ = remote
+    downloaded = await remote_decide(host, await remote_release(host, catalog))
+    token = authenticated_client.set(OTHER)
+    try:
+        with pytest.raises(RpcError):
+            await remote_install_review(host, downloaded, "install")
+    finally:
+        authenticated_client.reset(token)
+    with host.profile_gate.admit("synthetic-profile-change", mutating=True):
+        pass
+    with pytest.raises(RpcError):
+        await remote_install_review(host, downloaded, "install")
+    assert not host.plugins.list("jarvis")
+
+
+@pytest.mark.parametrize("reason", ["cancelled", "revoked"])
+async def test_remote_approval_is_consumed_during_io_without_publishing_preview(
+    host, remote, monkeypatch, reason
+):
+    catalog, _, _ = remote
+    ticket = await remote_review(host, catalog)
+    started, finish = asyncio.Event(), asyncio.Event()
+
+    async def fetch(url, *, guard, expected_sha256):
+        guard()
+        started.set()
+        await finish.wait()
+        guard()
+        return catalog
+
+    monkeypatch.setattr(extension_management, "fetch_plugin_catalog", fetch)
+    task = asyncio.create_task(remote_decide(host, ticket))
+    await asyncio.wait_for(started.wait(), 2)
+    with pytest.raises(RpcError):
+        await remote_decide(host, ticket)
+    if reason == "cancelled":
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+    else:
+        host.client_authority.revoked.add(CLIENT)
+        finish.set()
+        with pytest.raises(RpcError):
+            await task
+    assert not host._plugin_catalogs and not host._plugin_remote_active
+
+
+async def test_remote_package_bytes_changed_never_create_preview(host, remote):
+    catalog, _, archives = remote
+    ticket = await remote_release(host, catalog)
+    archives[ticket["url"]] += b"changed"
+    with pytest.raises(RpcError):
+        await remote_decide(host, ticket)
+    assert not host._plugin_downloads and not host.plugins.list("jarvis")
 
 
 async def test_review_survives_read_admission_and_owner_applies_exact_package(host, tmp_path):

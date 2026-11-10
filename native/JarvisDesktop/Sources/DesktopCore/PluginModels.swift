@@ -1,6 +1,28 @@
 import CryptoKit
 import Foundation
 
+public enum PluginContribution: String, CaseIterable, Identifiable, Sendable {
+    case skills, prompts, hooks, mcp
+
+    public var id: String { rawValue }
+
+    static func disabled(_ value: RPCValue) throws -> Set<Self> {
+        let contributions = try ManagementValidation.rows(value, limit: allCases.count) { row in
+            guard let text = row.string, let contribution = Self(rawValue: text) else {
+                throw RPCFailure.invalidResponse
+            }
+            return contribution
+        }
+        let result = Set(contributions)
+        guard result.count == contributions.count else { throw RPCFailure.invalidResponse }
+        return result
+    }
+
+    public static func wireValue(_ disabled: Set<Self>) -> RPCValue {
+        .array(disabled.map(\.rawValue).sorted().map(RPCValue.string))
+    }
+}
+
 public struct PluginDescriptor: Identifiable, Equatable, Sendable {
     public let id: String
     public let agentID: String
@@ -17,6 +39,8 @@ public struct PluginDescriptor: Identifiable, Equatable, Sendable {
     public let mcp: Int
     public let source: String
     public let publisher: String
+    public let remoteSource: PluginRemoteSource?
+    public let disabledContributions: Set<PluginContribution>
     public init(_ value: RPCValue) throws {
         guard let id = value["plugin_id"].string, id.range(of: "^plugin_[a-f0-9]{32}$", options: .regularExpression) != nil,
               let agent = value["agent_id"].string, ManagementValidation.identifier(agent, agent: true),
@@ -36,6 +60,12 @@ public struct PluginDescriptor: Identifiable, Equatable, Sendable {
         self.id = id; agentID = agent; packageID = package; self.name = name; self.description = description
         self.version = version; self.revision = revision; self.hash = hash; self.enabled = enabled
         self.skills = skills; self.resources = resources; self.hooks = hooks; self.mcp = mcp; self.source = source; self.publisher = publisher
+        remoteSource = value["remote_source"] == .null ? nil : try PluginRemoteSource(value["remote_source"])
+        if let disabled = value.object?["disabled_contributions"] {
+            disabledContributions = try PluginContribution.disabled(disabled)
+        } else {
+            disabledContributions = []
+        }
     }
     public var revisionParams: [String: RPCValue] {
         ["agent_id": .string(agentID), "plugin_id": .string(id), "expected_revision": .number(Double(revision)), "expected_sha256": .string(hash)]
@@ -75,6 +105,7 @@ public struct PluginPackagePreview: Equatable, Identifiable, Sendable {
     public let name: String
     public let version: String
     public let hash: String
+    public let remoteSource: PluginRemoteSource?
     public let files: [ExtensionFileDescriptor]
     public var id: String { hash }
     public init(_ value: RPCValue) throws {
@@ -86,6 +117,7 @@ public struct PluginPackagePreview: Equatable, Identifiable, Sendable {
         files = try ManagementValidation.rows(value["files"], limit: 512, parse: ExtensionFileDescriptor.init)
         guard Set(files.map(\.path)).count == files.count else { throw RPCFailure.invalidResponse }
         self.value = value; self.name = name; self.version = version; self.hash = hash
+        remoteSource = value["remote_source"] == .null ? nil : try PluginRemoteSource(value["remote_source"])
     }
 }
 public struct PluginReview: Equatable, Sendable {

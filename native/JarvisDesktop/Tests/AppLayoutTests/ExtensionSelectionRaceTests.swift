@@ -98,6 +98,97 @@ private actor ExtensionReadWire {
     }
 }
 
+private actor PluginRemoteWire {
+    static let catalogURL = "https://example.com/catalog.json"
+    static let archiveURL = "https://example.com/fixture.zip"
+    static let catalogID = String(repeating: "c", count: 32)
+    static let downloadID = String(repeating: "d", count: 32)
+    static let catalogHash = ManagementValidation.digest("CATALOG")
+    static let archiveHash = ManagementValidation.digest("ARCHIVE")
+    static let release: RPCValue = .object([
+        "package_id": .string("jarvis.qualification"), "version": .string("1.0.0"),
+        "archive_url": .string(archiveURL), "archive_sha256": .string(archiveHash),
+    ])
+    static let provenance: RPCValue = .object([
+        "catalog_url": .string(catalogURL), "catalog_sha256": .string(catalogHash),
+        "archive_url": .string(archiveURL),
+    ])
+    static let package: RPCValue = .object([
+        "package_id": release["package_id"], "name": .string("Plugin propio"), "version": release["version"],
+        "sha256": .string(archiveHash), "source_verified": .bool(false), "files": .array([]),
+        "remote_source": provenance,
+    ])
+    private let invalidReview: Bool
+    private var calls: [(String, [String: RPCValue])] = []
+    private var review: [String: RPCValue] = [:]
+    private var plugin: [String: RPCValue]?
+    private var gate: (String, ExtensionReadGate)?
+
+    init(invalidReview: Bool = false) { self.invalidReview = invalidReview }
+
+    func hold(_ method: String, _ gate: ExtensionReadGate) { self.gate = (method, gate) }
+    func requests() -> [(String, [String: RPCValue])] { calls }
+    func request(_ method: String, _ params: [String: RPCValue]) async throws -> RPCValue {
+        calls.append((method, params))
+        let result = try respond(method, params)
+        if let (held, gate) = gate, held == method { self.gate = nil; await gate.hold() }
+        return result
+    }
+
+    private func respond(_ method: String, _ params: [String: RPCValue]) throws -> RPCValue {
+        switch method {
+        case "plugins.remote.review", "plugins.review":
+            review = params
+            review["review_id"] = .string(String(repeating: "a", count: 32))
+            review["digest"] = .string(ManagementValidation.digest(method))
+            review["expires_ns"] = .number(Date().addingTimeInterval(120).timeIntervalSince1970 * 1_000_000_000)
+            switch params["action"]?.string {
+            case "catalog_load":
+                if invalidReview { review["url"] = .string("https://example.com/different.json") }
+            case "catalog_download":
+                review["url"] = Self.release["archive_url"]
+                review["sha256"] = Self.release["archive_sha256"]
+            case "install":
+                review["package"] = Self.package
+                review["plugin_id"] = .string(ExtensionReadFixture.pluginID)
+            case "configure": break
+            default: throw RPCFailure.invalidResponse
+            }
+            return .object(["review": .object(review)])
+        case "plugins.remote.decide", "plugins.decide":
+            guard params["review_id"] == review["review_id"], params["digest"] == review["digest"],
+                  let allow = params["allow"]?.bool else { throw RPCFailure.invalidResponse }
+            if !allow { return .object(["denied": .bool(true)]) }
+            switch review["action"]?.string {
+            case "catalog_load":
+                return .object(["catalog": .object([
+                    "catalog_id": .string(Self.catalogID), "url": .string(Self.catalogURL),
+                    "sha256": .string(Self.catalogHash), "source_verified": .bool(false),
+                    "releases": .array([Self.release]),
+                ])])
+            case "catalog_download":
+                return .object(["download_id": .string(Self.downloadID), "package": Self.package])
+            case "install":
+                var row = ExtensionReadFixture.plugin(1).object ?? [:]
+                row["enabled"] = .bool(false)
+                row["sha256"] = .string(Self.archiveHash)
+                row["remote_source"] = Self.provenance
+                plugin = row
+                return .object(["plugin": .object(row), "removed": .bool(false)])
+            case "configure":
+                guard var row = plugin else { throw RPCFailure.invalidResponse }
+                row["disabled_contributions"] = review["disabled_contributions"]
+                row["revision"] = .number(2)
+                plugin = row
+                return .object(["plugin": .object(row), "removed": .bool(false)])
+            default: throw RPCFailure.invalidResponse
+            }
+        case "plugins.list": return .object(["plugins": .array(plugin.map { [.object($0)] } ?? [])])
+        default: throw RPCFailure.invalidResponse
+        }
+    }
+}
+
 final class ExtensionSelectionRaceTests: XCTestCase {
     @MainActor private func withHeldReply<Value: Sendable>(
         _ gate: ExtensionReadGate, pending: Task<Value, Never>,
@@ -115,6 +206,93 @@ final class ExtensionSelectionRaceTests: XCTestCase {
         }
         await gate.release()
         return await pending.value
+    }
+
+    @MainActor func testRemoteCatalogRequiresSeparateDecisionsForLoadDownloadInstallAndConfigure() async throws {
+        let wire = PluginRemoteWire()
+        var allow = false
+        var titles: [String] = []
+        let store = PluginStore(confirmReview: { title, _, _, current in
+            titles.append(title)
+            return current() && allow
+        })
+        store.configure(PluginManagementClient(request: { try await wire.request($0, $1) }), runtimeIsActive: { true })
+        await store.loadRemoteCatalog(url: PluginRemoteWire.catalogURL, hash: PluginRemoteWire.catalogHash)
+        XCTAssertNil(store.remoteCatalog)
+        allow = true
+        await store.loadRemoteCatalog(url: PluginRemoteWire.catalogURL, hash: PluginRemoteWire.catalogHash)
+        let release = try XCTUnwrap(store.remoteCatalog?.releases.first)
+        XCTAssertTrue(store.plugins.isEmpty)
+        allow = false
+        let declined = await store.downloadRemoteRelease(release)
+        XCTAssertNil(declined)
+        XCTAssertNil(store.remoteDownload)
+        allow = true
+        let downloaded = await store.downloadRemoteRelease(release)
+        let download = try XCTUnwrap(downloaded)
+        XCTAssertEqual(download.package.remoteSource?.archiveURL, PluginRemoteWire.archiveURL)
+        XCTAssertTrue(store.plugins.isEmpty)
+        let installed = await store.change("install", package: download.package, download: download)
+        XCTAssertTrue(installed)
+        XCTAssertNil(store.remoteCatalog)
+        XCTAssertNil(store.remoteDownload)
+        let plugin = try XCTUnwrap(store.plugins.first)
+        XCTAssertFalse(plugin.enabled)
+        XCTAssertEqual(plugin.remoteSource, download.package.remoteSource)
+        let configured = await store.change("configure", plugin: plugin, disabled: [.hooks, .mcp])
+        XCTAssertTrue(configured)
+        XCTAssertEqual(store.plugins.first?.disabledContributions, [.hooks, .mcp])
+        XCTAssertEqual(titles, ["Consultar catálogo remoto", "Consultar catálogo remoto",
+            "Descargar paquete para inspección", "Descargar paquete para inspección",
+            "Revisar instalación de plugin", "Revisar configuración de contribuciones"])
+        let requests = await wire.requests()
+        XCTAssertEqual(requests.map(\.0), ["plugins.remote.review", "plugins.remote.decide",
+            "plugins.remote.review", "plugins.remote.decide", "plugins.remote.review", "plugins.remote.decide",
+            "plugins.remote.review", "plugins.remote.decide", "plugins.review", "plugins.decide", "plugins.list",
+            "plugins.review", "plugins.decide", "plugins.list"])
+        XCTAssertEqual(requests.filter { $0.0 == "plugins.remote.decide" }.compactMap { $0.1["allow"]?.bool },
+                       [false, true, false, true])
+        let install = try XCTUnwrap(requests.first { $0.1["action"]?.string == "install" }?.1)
+        XCTAssertEqual(install["download_id"], .string(PluginRemoteWire.downloadID))
+        XCTAssertEqual(install["package_sha256"], .string(PluginRemoteWire.archiveHash))
+        XCTAssertNil(install["path"])
+        let configure = try XCTUnwrap(requests.first { $0.1["action"]?.string == "configure" }?.1)
+        XCTAssertEqual(configure["expected_revision"], .number(1))
+        XCTAssertEqual(configure["expected_sha256"], install["package_sha256"])
+        XCTAssertEqual(configure["disabled_contributions"], .array([.string("hooks"), .string("mcp")]))
+    }
+
+    @MainActor func testSubstitutedRemoteReviewCannotReachDecision() async {
+        let wire = PluginRemoteWire(invalidReview: true)
+        let store = PluginStore(confirmReview: { _, _, _, _ in
+            XCTFail("La revisión no coincide con la URL elegida")
+            return true
+        })
+        store.configure(PluginManagementClient(request: { try await wire.request($0, $1) }), runtimeIsActive: { true })
+        await store.loadRemoteCatalog(url: PluginRemoteWire.catalogURL, hash: PluginRemoteWire.catalogHash)
+        let requests = await wire.requests()
+        XCTAssertEqual(requests.map(\.0), ["plugins.remote.review"])
+        XCTAssertNil(store.remoteCatalog)
+        XCTAssertNotNil(store.errorMessage)
+    }
+
+    @MainActor func testRemoteCatalogReplyCannotOutliveRuntimeReplacement() async throws {
+        for method in ["plugins.remote.review", "plugins.remote.decide"] {
+            let wire = PluginRemoteWire(), gate = ExtensionReadGate()
+            var decisions = 0
+            let store = PluginStore(confirmReview: { _, _, _, current in decisions += 1; return current() })
+            store.configure(PluginManagementClient(request: { try await wire.request($0, $1) }), runtimeIsActive: { true })
+            await wire.hold(method, gate)
+            let pending = Task { @MainActor in
+                await store.loadRemoteCatalog(url: PluginRemoteWire.catalogURL, hash: PluginRemoteWire.catalogHash)
+            }
+            try await withHeldReply(gate, pending: pending) { await store.close() }
+            XCTAssertNil(store.remoteCatalog)
+            XCTAssertNil(store.errorMessage)
+            let requests = await wire.requests()
+            XCTAssertEqual(requests.map(\.0), method == "plugins.remote.review" ? [method] : ["plugins.remote.review", method])
+            XCTAssertEqual(decisions, method == "plugins.remote.review" ? 0 : 1)
+        }
     }
 
     @MainActor func testPluginReadsCannotRepopulateOldVersionAfterUpdate() async throws {

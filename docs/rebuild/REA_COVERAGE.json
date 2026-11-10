@@ -9275,6 +9275,124 @@
         }
       ],
       "semantic_unknowns": 1183
+    },
+    {
+      "id": "OC-38U",
+      "topic": "Catálogo remoto ClawHub, versiones, confianza y marketplaces",
+      "partition_sha256": "32ed975623e1f337ea404b4c327e60afef39819e68ea33798f4729156d8349c9",
+      "parent_evidence_id": "ev_b1d5f4c4708b1405cada5e9c0fdfddc335ff03eca198b8ddb70a82b2d5db6b6d",
+      "summary_evidence_id": "ev_e5b3ff8c9997218d2f936fcd84b02b277242d394fb406f691b339785194e40c1",
+      "source_paths": [
+        "src/cli/plugins-marketplace-list-command.ts",
+        "src/infra/clawhub-client.ts",
+        "src/infra/clawhub-install-trust.ts",
+        "src/infra/clawhub-plugin-catalog.ts",
+        "src/infra/clawhub-plugin-release.ts",
+        "src/plugins/marketplace.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_PLUGIN_CATALOG.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS inertes, 102782 bytes, 0 fallos de análisis, 13715 nodos AST y 207 hallazgos. Contratos de catálogo y detalle de una versión, límites de respuesta, confianza y marketplaces. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/cli/plugins-marketplace-list-command.ts",
+          "bytes": 1963,
+          "sha256": "efc4bc981226977027faba75581f3a247b8ceaadcdce359af183ec6d84cb11dd",
+          "git_blob_sha1": "9fae11578f8b7b04e622f5d5fd559c19d0bc2c8c"
+        },
+        {
+          "path": "src/infra/clawhub-client.ts",
+          "bytes": 17147,
+          "sha256": "314c615390a90aabf9f696a517e8625bfe4e957db95cba7ae3a6b3ae3bc10705",
+          "git_blob_sha1": "84281a78cc4f2db65cdd9989cc6f271ae21b042a"
+        },
+        {
+          "path": "src/infra/clawhub-install-trust.ts",
+          "bytes": 23098,
+          "sha256": "cc23ca574266dcfc416c2626c7f38f8dac17c41835219f84f6b70cfe1e5e2aef",
+          "git_blob_sha1": "06eb207e74050dbf84279d3f92c0805e174df677"
+        },
+        {
+          "path": "src/infra/clawhub-plugin-catalog.ts",
+          "bytes": 22655,
+          "sha256": "ef0cc7909dc4f7362402ff11d466dbec3d339838a8e1eed83c2fa31383e3a3ce",
+          "git_blob_sha1": "bc5744c42602bc3d140b479361bb64637841b8fe"
+        },
+        {
+          "path": "src/infra/clawhub-plugin-release.ts",
+          "bytes": 4802,
+          "sha256": "0a376ec7c2495cc92f1f24c766976cea25e5c4049d3c28b79a3fd320fd6775ae",
+          "git_blob_sha1": "2e6f23bcba0840f648405d73ea8939de420e4e79"
+        },
+        {
+          "path": "src/plugins/marketplace.ts",
+          "bytes": 33117,
+          "sha256": "0dac11c73e546a604414ea0f30e39503cf75fac181cb4342831ed7a1b128f586",
+          "git_blob_sha1": "1ae34131cbb4c5723ca351201b271659f7846139"
+        }
+      ],
+      "semantic_unknowns": 2285
+    },
+    {
+      "id": "OC-38V",
+      "topic": "Ciclo gestionado de extensiones, autoridad, instalación y retirada",
+      "partition_sha256": "8791fe46f96acac913868208d7a5515b3643a94bb39f30110d82d30b3e04343b",
+      "parent_evidence_id": "ev_e87ca219718aab22746caa97e3460dedeffc919536e780d722f0af6f828ee6ea",
+      "summary_evidence_id": "ev_6c0f1eed3c246ccd9843b2f62fb6192848ea81046686437fd8e7dce22d8a724c",
+      "source_paths": [
+        "src/gateway/server-methods/plugins-mutations.ts",
+        "src/gateway/server-methods/plugins.ts",
+        "src/plugins/install-config-mutation.ts",
+        "src/plugins/install-transaction.ts",
+        "src/plugins/management-install.ts",
+        "src/plugins/management-uninstall.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_PLUGIN_CATALOG.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS inertes, 86256 bytes, 0 fallos de análisis, 9658 nodos AST y 310 hallazgos. Consultas del gateway, autorización de mutaciones, instalación, transacción, configuración y retirada. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/gateway/server-methods/plugins-mutations.ts",
+          "bytes": 7513,
+          "sha256": "45ded091c5abd80912661c23e6699c351ea7fd884b6cd52bf37ff03fa302a787",
+          "git_blob_sha1": "c7242475eb39bb8baab4cc46586e21f15c8abdc5"
+        },
+        {
+          "path": "src/gateway/server-methods/plugins.ts",
+          "bytes": 16756,
+          "sha256": "b858f553151e6975b8f7f6c5074ac93c3352c945f7f168aa661470ee77dcb05a",
+          "git_blob_sha1": "953cc1288e42a354f26cec940d3a6d1e523b10f5"
+        },
+        {
+          "path": "src/plugins/install-config-mutation.ts",
+          "bytes": 10475,
+          "sha256": "473a1086f2ef0a35a09befea780f7c95a4ea91028d239e5dd45be8b93c332703",
+          "git_blob_sha1": "e0451025d5c0456c76d179672fdb393e761bcf20"
+        },
+        {
+          "path": "src/plugins/install-transaction.ts",
+          "bytes": 6918,
+          "sha256": "1bc8319d944b83c73be2171fbb10661ab0dc38bc6ab78c8e229b80dfad991e15",
+          "git_blob_sha1": "175d5d60d1a4051abb4641a784e460979105c89f"
+        },
+        {
+          "path": "src/plugins/management-install.ts",
+          "bytes": 23327,
+          "sha256": "d101122bf88f24f738adece290242a35cf1580a716fdb2e5dcbe561b9b2a3719",
+          "git_blob_sha1": "52da31266be38ad77c5cd807ef610fc279406ab2"
+        },
+        {
+          "path": "src/plugins/management-uninstall.ts",
+          "bytes": 21267,
+          "sha256": "3994362f5b4991294616899eed24b5508b048bbe28a93e398d7eb68cf38844fa",
+          "git_blob_sha1": "245e4ac47de7c7a2697114b8ec4a2969a35a0001"
+        }
+      ],
+      "semantic_unknowns": 1733
     }
   ],
   "remaining_parts": [
@@ -9333,9 +9451,11 @@
         "OC-22A",
         "OC-22B1",
         "OC-22B2",
-        "OC-22C"
+        "OC-22C",
+        "OC-38U",
+        "OC-38V"
       ],
-      "remaining_note": "Selected sources inform dedicated admission boundaries and source/target binding only. All execution admission paths, MCP/plugins and dependencies remain open."
+      "remaining_note": "Selected sources inform dedicated admission boundaries and source/target binding only. All execution admission paths, MCP/plugins and dependencies remain open. OC-38U/V añaden selecciones de catálogo remoto, identidad de versión y ciclo gestionado de extensiones. Quedan abiertas las dependencias no seleccionadas, las fuentes adicionales y el runtime de OpenClaw."
     },
     {
       "id": "SCOPE-05",
@@ -9430,7 +9550,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 408,
+  "rea_parsed_unique_source_files": 419,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -9693,6 +9813,7 @@
     "src/channels/plugins/catalog.ts",
     "src/channels/plugins/outbound.types.ts",
     "src/channels/plugins/registry.ts",
+    "src/cli/plugins-marketplace-list-command.ts",
     "src/commands/backup-restore.ts",
     "src/commands/backup-sqlite.ts",
     "src/commands/backup-verify.ts",
@@ -9738,6 +9859,8 @@
     "src/gateway/server-methods/nodes.invoke-authority.ts",
     "src/gateway/server-methods/nodes.invoke.ts",
     "src/gateway/server-methods/nodes.permission-missing.ts",
+    "src/gateway/server-methods/plugins-mutations.ts",
+    "src/gateway/server-methods/plugins.ts",
     "src/gateway/server-methods/presence.ts",
     "src/gateway/server-methods/projects-session-store.ts",
     "src/gateway/server-methods/projects.ts",
@@ -9763,6 +9886,10 @@
     "src/hooks/policy.ts",
     "src/infra/backup-tar-walk.ts",
     "src/infra/bonjour-discovery.ts",
+    "src/infra/clawhub-client.ts",
+    "src/infra/clawhub-install-trust.ts",
+    "src/infra/clawhub-plugin-catalog.ts",
+    "src/infra/clawhub-plugin-release.ts",
     "src/infra/device-identity.ts",
     "src/infra/ed25519-signature.ts",
     "src/infra/gateway-lock-recovery.ts",
@@ -9802,11 +9929,15 @@
     "src/plugin-sdk/memory-core-host-engine-storage.ts",
     "src/plugins/hooks.ts",
     "src/plugins/install-artifact-inspection.ts",
+    "src/plugins/install-config-mutation.ts",
     "src/plugins/install-provenance.ts",
     "src/plugins/install-record-commit.ts",
     "src/plugins/install-transaction.ts",
     "src/plugins/loader-runtime-load.ts",
+    "src/plugins/management-install.ts",
+    "src/plugins/management-uninstall.ts",
     "src/plugins/manifest.ts",
+    "src/plugins/marketplace.ts",
     "src/plugins/registry-lifecycle.ts",
     "src/process/supervisor/adapters/env.ts",
     "src/process/supervisor/cancellation-policy.ts",

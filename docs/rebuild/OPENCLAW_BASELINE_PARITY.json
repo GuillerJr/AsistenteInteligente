@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 94 lotes REA con 400 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 98 lotes REA con 419 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -1687,6 +1687,10 @@
         {
           "progress_id": "P-MCP-EXTENSIONS",
           "scope": "El incremento elegido MCP/extensiones está cualificado con CI remota y recorridos nativos trazables; Ver PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json. Mantiene implementación parcial y cierre amplio pendiente."
+        },
+        {
+          "progress_id": "P-MCP-EXTENSIONS",
+          "scope": "El punto 14 amplía la instalación, actualización, configuración y retirada revisadas de contribuciones declarativas. Los descriptores HTTP/SSE requieren revisión MCP independiente antes de conectar. Alcance y límites en PHASE_A_PLUGIN_CATALOG.md."
         }
       ],
       "acceptance": {
@@ -1699,7 +1703,9 @@
         "E020",
         "E065",
         "E066",
-        "E004"
+        "E004",
+        "ev_b1d5f4c4708b1405cada5e9c0fdfddc335ff03eca198b8ddb70a82b2d5db6b6d",
+        "ev_e87ca219718aab22746caa97e3460dedeffc919536e780d722f0af6f828ee6ea"
       ],
       "closure_status": "pendiente_equivalencia_productiva"
     },
@@ -1713,6 +1719,10 @@
         {
           "progress_id": "P-MCP-EXTENSIONS",
           "scope": "El incremento elegido MCP/extensiones está cualificado con CI remota y recorridos nativos trazables; Ver PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json. Mantiene implementación parcial y cierre amplio pendiente."
+        },
+        {
+          "progress_id": "P-MCP-EXTENSIONS",
+          "scope": "El punto 14 añade catálogo HTTPS explícito y descarga del paquete del mismo origen, cada uno con huella y revisión separada de la instalación. Cobertura sintética y recorrido público real pendiente. Alcance en PHASE_A_PLUGIN_CATALOG.md."
         }
       ],
       "acceptance": {
@@ -1725,7 +1735,9 @@
         "E020",
         "E065",
         "E066",
-        "E004"
+        "E004",
+        "ev_b1d5f4c4708b1405cada5e9c0fdfddc335ff03eca198b8ddb70a82b2d5db6b6d",
+        "ev_e87ca219718aab22746caa97e3460dedeffc919536e780d722f0af6f828ee6ea"
       ],
       "closure_status": "pendiente_equivalencia_productiva"
     },
@@ -16229,8 +16241,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 96,
-      "unique_typescript_paths_in_completed_batches": 406,
+      "static_batches": 98,
+      "unique_typescript_paths_in_completed_batches": 417,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16330,10 +16342,12 @@
         "OC-38Q",
         "OC-38R",
         "OC-38S",
-        "OC-38T"
+        "OC-38T",
+        "OC-38U",
+        "OC-38V"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 408,
+      "unique_ts_js_paths_in_completed_batches": 419,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

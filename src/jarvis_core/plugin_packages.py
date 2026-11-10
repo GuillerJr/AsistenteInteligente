@@ -14,10 +14,12 @@ import tarfile
 import time
 import urllib.parse
 import zipfile
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 
 from jarvis_core.skills import SkillError, SkillsStore, _parse, _resource, _text
+from jarvis_core.web import WebError, parse_url
 
 MAX_ARCHIVE_BYTES = 4 * 1024 * 1024
 MAX_CONTENT_BYTES = 512 * 1024
@@ -99,6 +101,33 @@ def _public_uri(value):
             or parsed.query or parsed.fragment or any(c.isspace() for c in value)):
         raise PluginError("plugin_provenance_invalid")
     return value
+
+
+def parse_plugin_url(value):
+    try:
+        url = parse_url(value)
+    except (WebError, UnicodeError):
+        raise PluginError("plugin_remote_url_invalid") from None
+    if "?" in value or url.canonical != value:
+        raise PluginError("plugin_remote_url_invalid")
+    return url
+
+
+@dataclass(frozen=True)
+class RemotePluginSource:
+    catalog_url: str
+    catalog_sha256: str
+    archive_url: str
+
+    def public(self):
+        return {"catalog_url": self.catalog_url, "catalog_sha256": self.catalog_sha256,
+                "archive_url": self.archive_url}
+
+    def validate(self):
+        digest(self.catalog_sha256)
+        catalog, archive = map(parse_plugin_url, (self.catalog_url, self.archive_url))
+        if catalog.origin != archive.origin or catalog == archive:
+            raise PluginError("plugin_remote_origin_invalid")
 
 
 def _mcp_descriptor(row):
@@ -259,35 +288,52 @@ class PackagePreview:
     files: tuple[tuple[str, str], ...]
     sha256: str
     snapshot_sha256: str
-    source_path: str
-    source_identity: tuple[int, int]
+    source_path: str | None
+    source_identity: tuple[int, int] | None
     archive_bytes: int
+    remote_source: RemotePluginSource | None = None
 
     def snapshot(self):
-        return {"manifest": json.loads(self.manifest_json), "files": dict(self.files),
-                "sha256": self.sha256, "snapshot_sha256": self.snapshot_sha256,
-                "source_path": self.source_path, "archive_bytes": self.archive_bytes}
+        result = {"manifest": json.loads(self.manifest_json), "files": dict(self.files),
+                  "sha256": self.sha256, "snapshot_sha256": self.snapshot_sha256,
+                  "source_path": self.source_path, "archive_bytes": self.archive_bytes}
+        if self.remote_source is not None:
+            result["remote_source"] = self.remote_source.public()
+        return result
 
     def public(self):
         manifest = json.loads(self.manifest_json)
-        return {**{key: manifest[key] for key in ("package_id", "name", "description", "version",
+        result = {**{key: manifest[key] for key in ("package_id", "name", "description", "version",
                                                  "publisher", "source_uri", "files", "skills",
                                                  "prompts", "hooks", "mcp")},
                 "sha256": self.sha256, "snapshot_sha256": self.snapshot_sha256,
                 "archive_bytes": self.archive_bytes, "source_verified": False}
+        if self.remote_source is not None:
+            result["remote_source"] = self.remote_source.public()
+        return result
 
 
 def validate_snapshot(value):
-    _keys(value, {"manifest", "files", "sha256", "snapshot_sha256", "source_path",
-                  "archive_bytes"})
+    required = {"manifest", "files", "sha256", "snapshot_sha256", "source_path", "archive_bytes"}
+    if not isinstance(value, dict) or set(value) not in (required, required | {"remote_source"}):
+        raise PluginError("plugin_snapshot_invalid")
     validate_manifest(value["manifest"])
     digest(value["sha256"])
     digest(value["snapshot_sha256"])
+    source_path = value["source_path"]
+    if "remote_source" in value:
+        source = value["remote_source"]
+        _keys(source, {"catalog_url", "catalog_sha256", "archive_url"})
+        RemotePluginSource(**source).validate()
+        if source_path is not None or any(
+            item["transport"] == "stdio" for item in value["manifest"]["mcp"]
+        ):
+            raise PluginError("plugin_remote_package_unsupported")
+    elif (not isinstance(source_path, str) or not Path(source_path).is_absolute()
+          or len(source_path.encode()) > 4096):
+        raise PluginError("plugin_snapshot_invalid")
     if (type(value["archive_bytes"]) is not int
             or not 1 <= value["archive_bytes"] <= MAX_ARCHIVE_BYTES
-            or not isinstance(value["source_path"], str)
-            or not Path(value["source_path"]).is_absolute()
-            or len(value["source_path"].encode()) > 4096
             or not isinstance(value["files"], dict)
             or set(value["files"]) != {row["path"] for row in value["manifest"]["files"]}):
         raise PluginError("plugin_snapshot_invalid")
@@ -326,7 +372,17 @@ def validate_snapshot(value):
             raise PluginError("plugin_prompt_invalid") from None
 
 
-def _archive_entries(raw, cancellation, deadline):
+class _PlainTarMember(tarfile.TarInfo):
+    @classmethod
+    def frombuf(cls, buf, encoding, errors):
+        member = super().frombuf(buf, encoding, errors)
+        # Reject extended headers before tarfile interprets PAX or sparse data.
+        if member.type not in {tarfile.REGTYPE, tarfile.AREGTYPE}:
+            raise PluginError("plugin_archive_entry_invalid")
+        return member
+
+
+def _archive_entries(raw, cancellation, deadline, *, remote=False):
     entries, total = {}, 0
 
     def accept(name, size, compressed, mode, read):
@@ -368,7 +424,8 @@ def _archive_entries(raw, cancellation, deadline):
     else:
         # Compressed tar is deliberately rejected: ZIP supplies bounded archive
         # compression. Plain tar's entire metadata stream already fits our cap.
-        with tarfile.open(fileobj=stream, mode="r:") as archive:
+        member_type = _PlainTarMember if remote else tarfile.TarInfo
+        with tarfile.open(fileobj=stream, mode="r:", tarinfo=member_type) as archive:
             for entry in archive:
                 if not entry.isfile() or entry.pax_headers or entry.mode & 0o111:
                     raise PluginError("plugin_archive_entry_invalid")
@@ -380,6 +437,49 @@ def _archive_entries(raw, cancellation, deadline):
         if total > max(len(raw), 1) * 100:
             raise PluginError("plugin_content_limit")
     return entries
+
+
+def _inspect_archive(raw, *, cancellation=None, deadline=None, source_path=None,
+                     source_identity=None, remote_source=None):
+    try:
+        checkpoint(cancellation, deadline)
+        entries = _archive_entries(raw, cancellation, deadline, remote=remote_source is not None)
+        manifest_raw = entries.pop(MANIFEST_NAME, None)
+        if manifest_raw is None or len(manifest_raw) > 32768:
+            raise PluginError("plugin_manifest_missing")
+        manifest = json.loads(manifest_raw, object_pairs_hook=_object)
+        files = {key: base64.b64encode(item).decode() for key, item in entries.items()}
+        snapshot_hash = hashlib.sha256(canonical({
+            "manifest": manifest, "files": files,
+        })).hexdigest()
+        preview = PackagePreview(canonical(manifest).decode(), tuple(sorted(files.items())),
+                                 hashlib.sha256(raw).hexdigest(), snapshot_hash, source_path,
+                                 source_identity, len(raw), remote_source)
+        validate_snapshot(preview.snapshot())
+        checkpoint(cancellation, deadline)
+        return preview
+    except PluginError:
+        raise
+    except (OSError, SkillError, ValueError, TypeError, UnicodeError, RecursionError, OverflowError,
+            IndexError, tarfile.TarError, zipfile.BadZipFile, zlib.error, RuntimeError):
+        raise PluginError("plugin_package_invalid") from None
+
+
+def inspect_remote_package(raw, *, source, expected_sha256, package_id, release_version,
+                           deadline=None):
+    digest(expected_sha256)
+    identity(package_id)
+    version(release_version)
+    if (type(raw) is not bytes or not 1 <= len(raw) <= MAX_ARCHIVE_BYTES
+            or hashlib.sha256(raw).hexdigest() != expected_sha256):
+        raise PluginError("plugin_remote_archive_changed")
+    if not isinstance(source, RemotePluginSource):
+        raise PluginError("plugin_remote_source_invalid")
+    preview = _inspect_archive(raw, remote_source=source, deadline=deadline)
+    manifest = json.loads(preview.manifest_json)
+    if (manifest["package_id"], manifest["version"]) != (package_id, release_version):
+        raise PluginError("plugin_remote_release_changed")
+    return preview
 
 
 def inspect_package(path, *, cancellation=None, deadline=None):
@@ -424,20 +524,9 @@ def inspect_package(path, *, cancellation=None, deadline=None):
                 os.close(descriptor)
         finally:
             os.close(parent)
-        entries = _archive_entries(bytes(raw), cancellation, deadline)
-        manifest_raw = entries.pop(MANIFEST_NAME, None)
-        if manifest_raw is None or len(manifest_raw) > 32768:
-            raise PluginError("plugin_manifest_missing")
-        manifest = json.loads(manifest_raw, object_pairs_hook=_object)
-        files = {key: base64.b64encode(item).decode() for key, item in entries.items()}
-        snapshot_hash = hashlib.sha256(canonical({"manifest": manifest,
-                                                  "files": files})).hexdigest()
-        preview = PackagePreview(canonical(manifest).decode(), tuple(sorted(files.items())),
-                                 hashlib.sha256(raw).hexdigest(), snapshot_hash, str(path),
-                                 (opened.st_dev, opened.st_ino), len(raw))
-        validate_snapshot(preview.snapshot())
-        checkpoint(cancellation, deadline)
-        return preview
+        return _inspect_archive(
+            bytes(raw), cancellation=cancellation, deadline=deadline,
+            source_path=str(path), source_identity=(opened.st_dev, opened.st_ino))
     except PluginError:
         raise
     except (OSError, SkillError, ValueError, TypeError, UnicodeError, RecursionError,

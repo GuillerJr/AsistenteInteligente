@@ -887,6 +887,8 @@ class McpProduct:
             or record.sha256 != value["expected_sha256"]
         ):
             raise RpcError(-32011, "La extensión cambió. Vuelve a revisarla.")
+        if "mcp" in record.disabled_contributions:
+            raise RpcError(-32602, "Las contribuciones MCP están desactivadas en esta extensión.")
         registry = self.service.plugins.document.read()
         manifest = registry["plugins"][record.plugin_id]["current"]["manifest"]
         descriptor = next(

@@ -12,10 +12,20 @@ import re
 import time
 from dataclasses import asdict
 from functools import wraps
+from uuid import uuid4
 
 from jarvis_core.client_identity import ClientIdentityError, profile_binding
 from jarvis_core.host_profile import HostProfileError
-from jarvis_core.plugin_packages import PluginError, canonical, digest, inspect_package
+from jarvis_core.plugin_catalog import download_plugin_archive, fetch_plugin_catalog
+from jarvis_core.plugin_packages import (
+    PluginError,
+    RemotePluginSource,
+    canonical,
+    digest,
+    inspect_package,
+    inspect_remote_package,
+    parse_plugin_url,
+)
 from jarvis_core.private_json import PrivateJsonError
 from jarvis_core.profiles import ProfileError
 from jarvis_core.protocol import RpcError, authenticated_client
@@ -24,15 +34,28 @@ from jarvis_core.workspace import WorkspaceError
 
 EXTENSION_READ_RPCS = frozenset({
     "plugins.list", "plugins.inspect", "plugins.review", "plugins.versions", "plugins.catalog",
+    "plugins.remote.review", "plugins.remote.decide",
     "plugins.resource", "skills.metadata", "skills.versions", "skills.resource", "skills.invoke",
     "skills.inspect_library",
 })
+_REMOTE_REVIEW_SECONDS = 120
+_REMOTE_PREVIEW_SECONDS = 600
 
 
 def _params(value, allowed, required=()):
     if (not isinstance(value, dict) or set(value) - set(allowed)
             or set(required) - set(value)):
         raise RpcError(-32602, "Los parámetros de extensiones no son válidos.")
+
+
+def _decision(value):
+    fields = {"review_id", "digest", "allow"}
+    _params(value, fields, fields)
+    if (not isinstance(value["review_id"], str)
+            or not re.fullmatch(r"[a-f0-9]{32}", value["review_id"])
+            or type(value["allow"]) is not bool):
+        raise RpcError(-32602, "La decisión de extensiones no es válida.")
+    digest(value["digest"])
 
 
 def _translate(error):
@@ -71,6 +94,8 @@ class ExtensionManagementAPI:
             "plugins.decide": self.extension_decide_plugin,
             "plugins.versions": self.extension_plugin_versions,
             "plugins.catalog": self.extension_plugin_catalog,
+            "plugins.remote.review": self.extension_review_remote,
+            "plugins.remote.decide": self.extension_decide_remote,
             "plugins.resource": self.extension_plugin_resource,
             "skills.metadata": self.extension_skill_metadata,
             "skills.versions": self.extension_skill_versions,
@@ -123,6 +148,26 @@ class ExtensionManagementAPI:
                                    if entry["expires"] > now}
         return self._extension_reviews
 
+    def _extension_remote_entries(self, name):
+        if not hasattr(self, name):
+            setattr(self, name, {})
+        entries = getattr(self, name)
+        now = time.monotonic()
+        for key in tuple(entries):
+            if entries[key]["expires"] <= now:
+                del entries[key]
+        return entries
+
+    def _extension_remote_entry(self, name, entry_id, agent_id):
+        if not isinstance(entry_id, str) or not re.fullmatch(r"[a-f0-9]{32}", entry_id):
+            raise PluginError("plugin_remote_id_invalid")
+        entry = self._extension_remote_entries(name).get(entry_id)
+        if (entry is None or entry["owner"] != authenticated_client.get()
+                or entry["agent_id"] != agent_id):
+            raise PluginError("plugin_remote_preview_expired")
+        entry["guard"]()
+        return entry
+
     @staticmethod
     def _extension_cas(value):
         fields = {"expected_revision", "expected_sha256"}
@@ -161,28 +206,131 @@ class ExtensionManagementAPI:
         return {"package": package.public()}
 
     @_endpoint
+    async def extension_review_remote(self, value):
+        common = {"action", "agent_id"}
+        _params(value, common | {"url", "sha256", "catalog_id", "package_id", "version"}, common)
+        guard = self._extension_guard(value["agent_id"])
+        owner, action = authenticated_client.get(), value["action"]
+        expires = time.monotonic() + _REMOTE_REVIEW_SECONDS
+        metadata = {"review_id": uuid4().hex, "agent_id": value["agent_id"], "action": action}
+        catalog = release = None
+        if action == "catalog_load":
+            _params(value, common | {"url", "sha256"}, common | {"url", "sha256"})
+            metadata.update(url=parse_plugin_url(value["url"]).canonical,
+                            sha256=digest(value["sha256"]))
+        elif action == "catalog_download":
+            fields = common | {"catalog_id", "package_id", "version"}
+            _params(value, fields, fields)
+            entry = self._extension_remote_entry(
+                "_plugin_catalogs", value["catalog_id"], value["agent_id"])
+            expires = min(expires, entry["expires"])
+            catalog = entry["payload"]
+            release = catalog.select(value["package_id"], value["version"])
+            metadata.update(catalog_id=value["catalog_id"], package_id=release.package_id,
+                            version=release.version, url=release.archive_url,
+                            sha256=release.archive_sha256)
+        else:
+            raise PluginError("plugin_remote_action_invalid")
+        tickets = self._extension_remote_entries("_plugin_remote_reviews")
+        if len(tickets) >= 16:
+            raise PluginError("plugin_review_capacity")
+        metadata["expires_ns"] = time.time_ns() + int((expires - time.monotonic()) * 1_000_000_000)
+        metadata["digest"] = hashlib.sha256(canonical(metadata)).hexdigest()
+        guard()
+        tickets[metadata["review_id"]] = {
+            "metadata": dict(metadata), "owner": owner, "guard": guard,
+            "catalog": catalog, "release": release,
+            "expires": expires,
+        }
+        return {"review": metadata}
+
+    @_endpoint
+    async def extension_decide_remote(self, value):
+        _decision(value)
+        self._extension_guard()
+        tickets = self._extension_remote_entries("_plugin_remote_reviews")
+        ticket = tickets.get(value["review_id"])
+        if ticket is None or ticket["owner"] != authenticated_client.get():
+            raise PluginError("plugin_review_expired_or_changed")
+        metadata = ticket["metadata"]
+        if metadata["digest"] != value["digest"]:
+            raise PluginError("plugin_review_expired_or_changed")
+
+        def guard():
+            ticket["guard"]()
+            if time.monotonic() >= ticket["expires"]:
+                raise PluginError("plugin_review_expired_or_changed")
+
+        guard()
+        if not value["allow"]:
+            tickets.pop(value["review_id"])
+            return {"denied": True}
+        if getattr(self, "_plugin_remote_active", False):
+            raise PluginError("plugin_remote_busy")
+        catalogs = self._extension_remote_entries("_plugin_catalogs")
+        downloads = self._extension_remote_entries("_plugin_downloads")
+        tickets.pop(value["review_id"])
+        self._plugin_remote_active = True
+        try:
+            if metadata["action"] == "catalog_load":
+                payload = await fetch_plugin_catalog(
+                    metadata["url"], expected_sha256=metadata["sha256"], guard=guard)
+                cache = catalogs
+            else:
+                catalog, release = ticket["catalog"], ticket["release"]
+                raw = await download_plugin_archive(release, guard=guard)
+                guard()
+                source = RemotePluginSource(catalog.url, catalog.sha256, release.archive_url)
+                payload = inspect_remote_package(
+                    raw, source=source,
+                    expected_sha256=release.archive_sha256, package_id=release.package_id,
+                    release_version=release.version, deadline=ticket["expires"])
+                cache = downloads
+            guard()
+            entry_id = uuid4().hex
+            if len(cache) >= 4:
+                cache.pop(next(iter(cache)))
+            cache[entry_id] = {"owner": ticket["owner"], "agent_id": metadata["agent_id"],
+                               "guard": ticket["guard"], "payload": payload,
+                               "expires": time.monotonic() + _REMOTE_PREVIEW_SECONDS}
+            if metadata["action"] == "catalog_load":
+                return {"catalog": {"catalog_id": entry_id, **payload.public()}}
+            return {"download_id": entry_id, "package": payload.public()}
+        finally:
+            self._plugin_remote_active = False
+
+    @_endpoint
     async def extension_review_plugin(self, value):
-        _params(value, {"action", "agent_id", "path", "package_sha256", "plugin_id",
-                        "expected_revision", "expected_sha256", "target_version"},
+        _params(value, {"action", "agent_id", "path", "download_id", "package_sha256", "plugin_id",
+                        "expected_revision", "expected_sha256", "target_version",
+                        "disabled_contributions"},
                 {"action", "agent_id"})
         guard = self._extension_guard(value["agent_id"])
         candidate = None
+        sources = {"path", "download_id"} & value.keys()
         if value["action"] in {"install", "update"}:
-            if not {"path", "package_sha256"} <= value.keys():
+            if len(sources) != 1 or "package_sha256" not in value:
                 raise RpcError(-32602, "Selecciona el paquete y su hash revisado.")
             digest(value["package_sha256"])
-            candidate = inspect_package(value["path"], deadline=time.monotonic() + 20)
+            if "path" in sources:
+                candidate = inspect_package(value["path"], deadline=time.monotonic() + 20)
+            else:
+                candidate = self._extension_remote_entry(
+                    "_plugin_downloads", value["download_id"], value["agent_id"])["payload"]
             if candidate.sha256 != value["package_sha256"]:
                 raise PluginError("plugin_source_changed")
-        elif "path" in value or "package_sha256" in value:
+        elif sources or "package_sha256" in value:
             raise RpcError(-32602, "Esta operación no instala un archivo nuevo.")
+        if ("disabled_contributions" in value) != (value["action"] == "configure"):
+            raise RpcError(-32602, "Selecciona las contribuciones para esta configuración.")
         tickets = self._extension_tickets()
         if len(tickets) >= 16:
             raise PluginError("plugin_review_capacity")
         options = {key: value[key] for key in ("plugin_id", "expected_revision",
                                                "expected_sha256", "target_version") if key in value}
         review = self.plugins.review(value["action"], value["agent_id"],
-                                      package=candidate, **options)
+                                      package=candidate,
+                                      disabled=value.get("disabled_contributions"), **options)
         guard()
         tickets[review.review_id] = {"owner": authenticated_client.get(), "review": review,
                                      "guard": guard, "expires": time.monotonic() + 120}
@@ -190,12 +338,7 @@ class ExtensionManagementAPI:
 
     @_endpoint
     async def extension_decide_plugin(self, value):
-        _params(value, {"review_id", "digest", "allow"}, {"review_id", "digest", "allow"})
-        if (not isinstance(value["review_id"], str)
-                or not re.fullmatch(r"[a-f0-9]{32}", value["review_id"])
-                or type(value["allow"]) is not bool):
-            raise RpcError(-32602, "La decisión de extensiones no es válida.")
-        digest(value["digest"])
+        _decision(value)
         self._extension_guard()
         tickets = self._extension_tickets()
         ticket = tickets.get(value["review_id"])

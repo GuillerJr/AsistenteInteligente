@@ -1104,6 +1104,7 @@ READ_RPCS = frozenset({
     "automation.list", "automation.webhook.status",
     "plugins.list", "plugins.inspect", "plugins.review", "plugins.versions",
     "plugins.catalog", "plugins.resource", "plugins.mcp.review",
+    "plugins.remote.review", "plugins.remote.decide",
     "skills.metadata", "skills.versions", "skills.resource", "skills.invoke",
     "skills.inspect_library", "mcp.catalog", "mcp.content.result", "mcp.apps.document",
     "mcp.apps.poll", "mcp.oauth.status", "mcp.oauth.discover", "mcp.relay.status",

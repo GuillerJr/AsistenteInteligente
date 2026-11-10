@@ -25,13 +25,45 @@ public final class PluginManagementClient: Sendable {
         return try PluginPackagePreview(result["package"])
     }
     public func review(action: String, agent: String, fields: [String: RPCValue]) async throws -> PluginReview {
-        guard ["install", "update", "rollback", "enable", "disable", "remove", "retire_history"].contains(action) else { throw RPCFailure.configuration }
+        guard ["install", "update", "rollback", "enable", "disable", "remove", "retire_history", "configure"].contains(action) else { throw RPCFailure.configuration }
         var params = fields; params["action"] = .string(action); params["agent_id"] = .string(agent)
         let result = try await call("plugins.review", params: params)
-        return try PluginReview(result["review"], expectedAgent: agent, expectedAction: action)
+        let review = try PluginReview(result["review"], expectedAgent: agent, expectedAction: action)
+        if action == "configure" {
+            guard review.value["disabled_contributions"] == fields["disabled_contributions"],
+                  review.value["plugin_id"] == fields["plugin_id"],
+                  review.value["expected_revision"] == fields["expected_revision"],
+                  review.value["expected_sha256"] == fields["expected_sha256"] else { throw RPCFailure.invalidResponse }
+        }
+        if fields["download_id"] != nil {
+            guard review.value["package"]["sha256"] == fields["package_sha256"],
+                  let source = review.value["package"]["remote_source"].object, !source.isEmpty else {
+                throw RPCFailure.invalidResponse
+            }
+        }
+        return review
     }
     public func decide(_ review: PluginReview, allow: Bool) async throws -> RPCValue {
         try await call("plugins.decide", params: ["review_id": .string(review.id), "digest": .string(review.digest), "allow": .bool(allow)])
+    }
+    public func reviewRemote(agent: String, request: PluginRemoteRequest) async throws -> PluginRemoteReview {
+        let result = try await call("plugins.remote.review", params: request.parameters(agent: agent))
+        return try PluginRemoteReview(result["review"], agent: agent, request: request)
+    }
+    public func decideRemote(_ remote: PluginRemoteReview, allow: Bool) async throws -> PluginRemoteDecision {
+        let result = try await call("plugins.remote.decide", params: [
+            "review_id": .string(remote.review.id), "digest": .string(remote.review.digest), "allow": .bool(allow),
+        ])
+        if !allow {
+            guard result.object == ["denied": .bool(true)] else { throw RPCFailure.invalidResponse }
+            return .denied
+        }
+        switch remote.request {
+        case let .load(url, hash):
+            return .catalog(try PluginRemoteCatalog(result["catalog"], url: url, hash: hash))
+        case let .download(catalog, release):
+            return .download(try PluginRemoteDownload(result, catalog: catalog, release: release))
+        }
     }
     public func versions(_ plugin: PluginDescriptor) async throws -> [ExtensionVersion] {
         let result = try await call("plugins.versions", params: ["agent_id": .string(plugin.agentID), "plugin_id": .string(plugin.id)])

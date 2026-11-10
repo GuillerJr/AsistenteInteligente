@@ -451,3 +451,15 @@ async def test_plugin_context_and_hook_mcp_share_separate_reviews(connection, mo
     assert (await client.call("plugins.hooks.run", request))["run_id"] == started["run_id"]
     assert len([item for item in wire(root) if item["method"] == "tools/call"]) == 2
     assert len(captured) == 1
+    reviewed = (await client.call("plugins.review", {
+        **selected, "action": "configure", "disabled_contributions": ["mcp"]
+    }))["review"]
+    updated = (await client.call("plugins.decide", {"review_id": reviewed["review_id"],
+                     "digest": reviewed["digest"], "allow": True}))["plugin"]
+    selected["expected_revision"] = updated["revision"]
+    with pytest.raises(RpcError, match="contribuciones MCP están desactivadas"):
+        await client.call("plugins.mcp.review", {**selected, "server_id": "synthetic"})
+    with pytest.raises(RpcError, match="hook no contiene"):
+        await client.call("plugins.hooks.run", {**request, **selected, "request_id": uuid4().hex})
+    assert len([item for item in wire(root) if item["method"] == "tools/call"]) == 2
+    assert any(item["server_id"] == "synthetic" for item in service.config.server_specs)
