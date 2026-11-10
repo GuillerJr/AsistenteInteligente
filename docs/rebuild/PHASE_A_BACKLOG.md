@@ -501,10 +501,33 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
 - **Límites de `screen`**. Se verificaron IPC, permisos y estado nativo
   con fixtures. Quedan pendientes el recorrido visual real, las
   disposiciones de más paneles y la equivalencia amplia de A-60.
-- **Siguiente**. `secrets`, punto 17. Estudiar con REA el almacenamiento
-  y la resolución de referencias a secretos, los adaptadores y la
-  revocación. Cruzarlos con el campo seguro actual de GitHub y probar
-  la separación entre referencias, credenciales y datos del modelo.
+- **Cerrado para la bóveda local y dos adaptadores**. `secrets`, punto 17.
+  OpenClaw `1e3ff30`, lotes estáticos REA OC-39A/B. Jarvis guarda
+  credenciales cifradas por perfil, comienza bloqueado y separa la
+  revisión de escritura de la revisión para conectar. El modelo recibe
+  referencias opacas y metadatos. GitHub y Telegram resuelven cada
+  referencia dentro del adaptador para el repositorio o bot revisado.
+  Bloquear, rotar y revocar invalidan las autorizaciones asociadas.
+  [Alcance y evidencia REA](PHASE_A_SECRETS.md)
+- **Validación de `secrets`**. CI de `c0be625493d4046a355582294b6c92a8fda008ed`
+  aprobada. Python registró 4.839 aprobados y 48 omitidos en Ubuntu y
+  4.886 aprobados y uno omitido en macOS. Swift registró 822 casos,
+  una omisión y cero fallos, con los ocho casos de la bóveda aprobados.
+  Pasaron el bundle autocontenido y la instalación aislada de wheel y
+  sdist. La selección focal pasó 41 casos con un pico de 3,5 MiB y
+  limpieza confirmada. Se verificaron el reinicio bloqueado, el rechazo
+  de destinos y la revocación antes del despacho.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42758351599)
+- **Límites de `secrets`**. Se usaron credenciales y transportes
+  sintéticos. Quedan abiertos la comprobación con cuentas reales,
+  el Llavero de macOS, los orígenes `env`, `file` y `exec`, la salida
+  genérica y la equivalencia productiva amplia de A-38. La revocación
+  retira la autorización local y la credencial conserva su ciclo en
+  el emisor.
+- **Siguiente**. `sessions`, punto 18. Estudiar con REA los cambios de
+  configuración en varias sesiones, los grupos y la asignación de dueño.
+  Cruzar esos contratos con la gestión de sesiones de Jarvis y probar
+  los límites de autorización y aislamiento entre dueños.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
