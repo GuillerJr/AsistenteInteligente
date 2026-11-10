@@ -53,7 +53,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | 9 | `github_publish` | Cerrada la publicación de archivos seleccionados y la gestión revisada de PR del mismo repositorio. La evidencia se enlaza a un commit. La cualificación real de las acciones nuevas sigue abierta. |
 | 10 | `message` | Cerrada la ampliación de Telegram a destinos admitidos y temas adicionales de sólo salida, con acciones revisadas sobre mensajes observados. Quedan abiertas la cualificación con un bot real y la equivalencia amplia de canales. |
 | 11 | `nodes` | Cerrado el recorrido de cámara, pantalla, ubicación y transferencia de archivos en un nodo Mac vinculado, con revisión en el chat y en el nodo. La cualificación física entre dos Macs sigue abierta. |
-| 12 | `openclaw` | Incorporar un asistente de sistema dedicado a configurar y reparar la instalación. Jarvis ya tiene diagnóstico y controles de mantenimiento. |
+| 12 | `openclaw` | Cerrado el recorrido propio de guía local, configuración revisada de la carpeta predeterminada y diagnóstico y reparación mediante copia. La cualificación en instalación limpia con cuenta real sigue abierta. |
 | 13 | `pdf` | Admitir PDFs desde URL y añadir lectura nativa en otros proveedores cuando se elijan. Los PDFs adjuntos ya tienen un recorrido. |
 | 14 | `plugins` | Completar el catálogo remoto y ampliar los tipos de extensiones que pueden instalarse, configurarse y retirarse. |
 | 15 | `portal` | Crear, listar y cerrar enlaces temporales a un servicio de un entorno o sesión. Las apps MCP ya cubren parte de la experiencia local. |
@@ -385,13 +385,36 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   revocación, caducidad, aislamiento y custodia. A-51/A-52/A-53 conservan
   pendiente la comprobación de TCC y efectos físicos entre dos Macs.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42720462855)
-- **Activo**. `openclaw`, punto 12 del cruce. OpenClaw `1e3ff30`,
-  selecciones estáticas REA OC-38Q/R. Implementar el asistente propio
-  de Jarvis con una guía de chat saneada, configuración de la carpeta
-  predeterminada mediante revisión exacta y preparación de una copia
-  reparada con los controles de Recuperación. Acreditar la separación
-  entre guía, decisión y efecto. La prueba de primera instalación y
-  cuenta real permanece separada en A-69.
+- **Cerrado para el asistente propio**. `openclaw`, punto 12 del cruce.
+  OpenClaw `1e3ff30`, selecciones estáticas REA OC-38Q/R con 12 lecturas
+  de fuentes. `jarvis_setup` orienta desde el chat local del dueño.
+  En Mantenimiento, el asistente revisa y cambia la carpeta
+  predeterminada con aprobación del cliente firmante y comprobación de
+  la identidad física y la revisión de configuración. El diagnóstico
+  usa Doctor y guía hacia las reparaciones de Recuperación. Cada
+  reparación admitida genera una copia nueva y conserva el original.
+  [Alcance y evidencia REA](PHASE_A_SYSTEM_ASSISTANT.md)
+- **Validación del asistente**. CI de `14d22054022e6bf072d5c0904cc98dbc68c07912`
+  aprobada. Python registró 4.613 aprobados y 48 omitidos en Ubuntu y
+  4.660 aprobados y uno omitido en macOS. Swift registró 792 casos, una
+  omisión y cero fallos. Pasaron el bundle autocontenido y la instalación
+  aislada de wheel y sdist. La selección focal de la revisión final
+  pasó 73 casos con un pico de 9,7 MiB y limpieza confirmada. Los
+  perfiles sintéticos comprobaron rechazo, caducidad, revocación,
+  sustitución de carpeta, cambio concurrente de configuración,
+  publicación incierta sin reintento y verificación de la copia reparada.
+  A-69 conserva pendiente la prueba de primera instalación con cuenta real.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42729219951)
+- **Ajuste de CI**. En `7a3a0fb` las cinco pruebas Swift del asistente
+  pasaron y la prueba de actualización y rollback falló. El fixture
+  incluyó una aprobación temporal en el manifiesto de recibos
+  durables. `14d2205` usa el catálogo del journal durable y añade
+  una prueba de exclusión de la aprobación temporal.
+  [Diagnóstico del primer intento](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42727443941/job/129536599168)
+- **Siguiente**. `pdf`, punto 13. Estudiar con REA el recorrido de PDF
+  desde URL y cruzarlo con la descarga pública aprobada y la inspección
+  de adjuntos que ya tiene Jarvis. Los demás proveedores requieren
+  elección explícita.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
