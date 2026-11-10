@@ -38,6 +38,7 @@ from typing import Any
 from uuid import uuid4
 
 from jarvis_core.session_context import SessionContextMixin
+from jarvis_core.session_send_records import SESSION_SEND_EVENTS, SessionSendRecords
 
 _APPLICATION_ID = 0x4A525653  # ASCII JRVS, the identity of this SQLite format.
 _SCHEMA_VERSION = 2
@@ -215,7 +216,7 @@ class EventRecord:
     created_ns: int
 
 
-class StateStore(SessionContextMixin):
+class StateStore(SessionContextMixin, SessionSendRecords):
     def __init__(self, path: str | Path, *, limits: StateLimits | None = None) -> None:
         self.path = Path(path)
         if not self.path.is_absolute() or ".." in self.path.parts:
@@ -758,7 +759,7 @@ class StateStore(SessionContextMixin):
 
     def _insert_event(self, connection: sqlite3.Connection, run_id: str, kind: str,
                       payload_json: str, *, terminal: bool = False,
-                      recovery: bool = False) -> EventRecord:
+                      recovery: bool = False, event_id: str | None = None) -> EventRecord:
         # Reserve one slot for settlement/recovery even when an extension fills
         # its event budget. Recovery also records that fact when a host has
         # lowered its budget since the previous run; existing history is retained.
@@ -769,7 +770,8 @@ class StateStore(SessionContextMixin):
         sequence = connection.execute(
             "SELECT coalesce(max(sequence), 0)+1 FROM events WHERE run_id=?", (run_id,),
         ).fetchone()[0]
-        record = EventRecord(uuid4().hex, run_id, sequence, kind, payload_json, time.time_ns())
+        record = EventRecord(event_id or uuid4().hex, run_id, sequence, kind, payload_json,
+                             time.time_ns())
         connection.execute("INSERT INTO events VALUES(?, ?, ?, ?, ?, ?)",
                            tuple(vars(record).values()))
         return record
@@ -782,7 +784,7 @@ class StateStore(SessionContextMixin):
             raise StateError("invalid_event_kind")
         if (kind in {"run_queued", "run_status", "run_settled", "run_interrupted",
                      "run_background_delegation"}
-                or kind in _SESSION_GOAL_EVENTS.values()):
+                or kind in _SESSION_GOAL_EVENTS.values() or kind in SESSION_SEND_EVENTS):
             raise StateError("reserved_event_kind")
         payload_json = self._json(payload)
         with self._transaction(ref.temporary) as connection:

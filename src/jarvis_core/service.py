@@ -143,6 +143,7 @@ from jarvis_core.session_goal_tools import (
     session_goal_tools_allowed,
 )
 from jarvis_core.session_portals import PORTAL_READ_RPCS, PortalError, SessionPortals
+from jarvis_core.session_send import SESSIONS_SEND_TOOL, SessionSendTools
 from jarvis_core.setup_assistant import SETUP_RPCS, SetupAssistant, setup_tool_allowed
 from jarvis_core.setup_assistant import TOOL as SETUP_TOOL
 from jarvis_core.skills import SkillError, SkillsStore
@@ -215,6 +216,11 @@ class _ProviderAdapter:
         token = service._provider_context.set(epoch)
         try:
             service.provider_choice.assert_current(epoch)
+            if context.run_id in service.session_sends.linked_runs:
+                result = await self.bridge.next_step(context)
+                service._assert_run_client(context.run_id)
+                service.provider_choice.assert_current(epoch)
+                return result
             hook = service.extension_hooks.before(context)
             if hook is not None:
                 return hook
@@ -310,6 +316,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.provider_choice = ProviderChoice(directory, self.profile_lease,
                                               self.profile_lease.admission)
         self._provider_context = ContextVar("jarvis_provider_epoch", default=None)
+        self._provider_steer_guard = ContextVar("jarvis_provider_steer_guard", default=None)
         self._provider_epochs = {}
         self._provider_transition = None
         self._memory_run_id = ContextVar("jarvis_memory_run", default=None)
@@ -357,6 +364,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.scheduler = Scheduler(self.schedule_store, self._dispatch_schedule, close_timeout=10)
         self._continuation_runs = {}
         self.continuation_tools = AutomationContinuationTools(self)
+        self.session_sends = SessionSendTools(self)
         self.authority = ApprovalAuthority()
         self.native_broker = NativeAutomationBroker(
             assert_owner=lambda owner: self.client_authority.lookup(owner, scope="owner"))
@@ -439,7 +447,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     @staticmethod
     def _fresh_approval_required(name):
         return (name in {"telegram_send_attachment", AUTOMATIONS_TOOL, DASHBOARD_TOOL, PDF_TOOL,
-                         GITHUB_PUBLISH_TOOL, PORTAL_TOOL, SCREEN_TOOL, SESSIONS_TOOL}
+                         GITHUB_PUBLISH_TOOL, PORTAL_TOOL, SCREEN_TOOL, SESSIONS_TOOL,
+                         SESSIONS_SEND_TOOL}
                 or name in _TELEGRAM_APPROVAL_TOOLS
                 or name in SCOPED_FRESH_APPROVALS
                 or name in DEVICE_FRESH_APPROVAL_TOOLS or name in TERMINAL_FRESH_APPROVALS
@@ -503,7 +512,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         specs.extend(self.product_tools.specs())
         for toolset in (ScopedTools(self), ToolDiscovery(self), self.device_model_tools,
                         self.setup_assistant,
-                        SessionGoalTools(self), SessionAdminTools(self), self.continuation_tools,
+                        SessionGoalTools(self), SessionAdminTools(self), self.session_sends,
+                        self.continuation_tools,
                         self.secure_credentials,
                         self.secrets,
                         self.telegram_conversations, self.telegram_messages):
@@ -703,6 +713,11 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             preview = json.dumps({"action": details["action"],
                                   "session_count": len(details.get("sessions", []))},
                                  separators=(",", ":")).encode()
+        if result.tool_name == SESSIONS_SEND_TOOL and raw:
+            details = json.loads(raw)
+            preview = json.dumps({key: value for key, value in details.items()
+                                  if key not in {"reply", "target"}},
+                                 separators=(",", ":")).encode()
         private_field = {"desktop_sequence": "plan", TURN_NAME: "reply_text",
                          SCREEN_TOOL: "screen", SECRETS_TOOL: "references"}.get(result.tool_name)
         if private_field is not None and raw:
@@ -782,7 +797,10 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 continue
             if name == SCREEN_TOOL and not screen_tools_allowed(self, run_id):
                 continue
-            if name == SESSIONS_TOOL and not sessions_tool_allowed(self, run_id):
+            if (name in {SESSIONS_TOOL, SESSIONS_SEND_TOOL}
+                    and not sessions_tool_allowed(self, run_id)):
+                continue
+            if name == SESSIONS_SEND_TOOL and run_id in self.session_sends.steered_runs:
                 continue
             if name == SECRETS_TOOL and not secrets_tool_allowed(self, run_id):
                 continue
@@ -828,7 +846,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         memory_scope = self._memory_scope(ref)
         client = self._run_clients.get(context.run_id)
         lease = None
-        if client is not None:
+        if client is not None and context.run_id not in self.session_sends.linked_runs:
             lease = await self.memory_intelligence.prepare_recall(context, ref, client)
             self._assert_run_client(context.run_id)
             self.provider_choice.assert_current(self._provider_epochs[context.run_id])
@@ -1372,7 +1390,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 for item in entries
                 if self._refs.get(item.run_id) == ref
                 and ("run_id" not in params or params["run_id"] == item.run_id)
-                and (item.tool_name not in {SCREEN_TOOL, SESSIONS_TOOL}
+                and (item.tool_name not in {SCREEN_TOOL, SESSIONS_TOOL, SESSIONS_SEND_TOOL}
                      or authenticated_client.get() == self._run_clients.get(item.run_id))
             ]
         }
@@ -1426,7 +1444,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if (item is not None and item.tool_name == SCREEN_TOOL
                 and authenticated_client.get() != self._run_clients.get(item.run_id)):
             raise RpcError(-32003, "La revisión de pantalla pertenece a quien inició este turno.")
-        if (item is not None and item.tool_name == SESSIONS_TOOL
+        if (item is not None and item.tool_name in {SESSIONS_TOOL, SESSIONS_SEND_TOOL}
                 and authenticated_client.get() != self._run_clients.get(item.run_id)):
             raise RpcError(-32003, "La revisión de sesiones pertenece a quien inició este turno.")
         reviewed = params.get("destination_digest")
@@ -1555,8 +1573,12 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if owner is not None:
             self.client_authority.lookup(owner, scope="owner")
         self.provider_choice.assert_current(self._provider_context.get())
+        if method == "turn/steer" and (guard := self._provider_steer_guard.get()) is not None:
+            guard()
+        run_id = self._memory_run_id.get()
+        if run_id in self.session_sends.linked_runs:
+            self._assert_run_client(run_id)
         if method == "turn/start":
-            run_id = self._memory_run_id.get()
             lease = self._memory_leases.get(run_id)
             if lease is not None:
                 lease.assert_current()
@@ -2033,6 +2055,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             self.extension_hooks.clear(handle.run_id)
             self._automation_origins.discard(handle.run_id)
             self._automation_run_guards.pop(handle.run_id, None)
+            self.session_sends.finish_run(handle.run_id)
             self._handles.pop(handle.run_id, None)
             self._background_delegations.discard(handle.run_id)
             self._refs.pop(handle.run_id, None)
@@ -2108,12 +2131,22 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 {
                     "sequence": record.sequence,
                     "kind": record.kind,
-                    "payload": json.loads(record.payload_json),
+                    "payload": self._event_payload(record),
                 }
                 for record in records
             ],
             "has_more": len(records) == 50,
         }
+
+    @staticmethod
+    def _event_payload(record):
+        payload = json.loads(record.payload_json)
+        if record.kind.startswith("session_send."):
+            return {key: payload[key] for key in ("send_id", "mode", "status", "steering_status")
+                    if key in payload}
+        if record.kind == "steering.intent" and "session_send" in payload:
+            payload.pop("session_send")
+        return payload
 
     async def start(self) -> None:
         self.authority.bind_host_scope(self.profile_lease.scope)

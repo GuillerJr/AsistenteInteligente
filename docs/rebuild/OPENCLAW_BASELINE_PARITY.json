@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 106 lotes REA con 468 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 108 lotes REA con 479 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -1019,6 +1019,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Colector de resultados con esquema por tarea delegada, validación y recibo. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md. Objetivo durable por chat con transición aprobada y revisión exacta; el presupuesto anotado es informativo. Espera por objetivo exacto entre turnos del mismo chat privado y persistente. La delegación aprobada en segundo plano conserva identidad y recibos. Plazo y cancelación afectan a la espera."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "OC-39E/F. Envío local revisado que inicia, guía o continúa un turno de otro chat privado del mismo dueño y carpeta. Correlación durable con la ejecución exacta, plazo y revocación antes del envío. El sucesor consume una sola vez el antecedente y el acuse de guía se conserva separado. Alcance en PHASE_A_SESSIONS_SEND.md."
         }
       ],
       "acceptance": {
@@ -1033,7 +1037,23 @@
         "E025",
         "E026"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_analysis": [
+        {
+          "batch_id": "OC-39E",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_05c38e3feeecfef5899af4b9cef991a67349877666502ad68747617e88beb87a",
+          "summary_evidence_id": "ev_3b58e40d690016d2ee2ff4b704cf4a28470b9ac1bfb9db3f217766429d833169",
+          "scope": "Fuentes estáticas del envío entre sesiones, selección y guía del turno. El runtime permanece abierto."
+        },
+        {
+          "batch_id": "OC-39F",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_0c73bf418e718c36e60afef16c6131d9ac6a34157bb8264673751d7d30221291",
+          "summary_evidence_id": "ev_64f96a99306465e9e478546224606cf229b225bda1e2a07aa5d159eee2856104",
+          "scope": "Fuentes estáticas de reanudación, espera y retorno de la respuesta exacta. El runtime permanece abierto."
+        }
+      ]
     },
     {
       "id": "A-21",
@@ -16323,8 +16343,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 106,
-      "unique_typescript_paths_in_completed_batches": 466,
+      "static_batches": 108,
+      "unique_typescript_paths_in_completed_batches": 477,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16434,10 +16454,12 @@
         "OC-39A",
         "OC-39B",
         "OC-39C",
-        "OC-39D"
+        "OC-39D",
+        "OC-39E",
+        "OC-39F"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 468,
+      "unique_ts_js_paths_in_completed_batches": 479,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -16540,7 +16562,8 @@
     "portal_increment_file": "PHASE_A_PORTAL.md",
     "screen_increment_file": "PHASE_A_SCREEN.md",
     "secrets_increment_file": "PHASE_A_SECRETS.md",
-    "sessions_increment_file": "PHASE_A_SESSIONS.md"
+    "sessions_increment_file": "PHASE_A_SESSIONS.md",
+    "sessions_send_increment_file": "PHASE_A_SESSIONS_SEND.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

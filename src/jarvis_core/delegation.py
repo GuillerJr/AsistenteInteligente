@@ -755,7 +755,7 @@ class DelegationAPI:
             "run_id": value["child_run_id"], "request_id": value["request_id"],
             "message": value["message"]})
 
-    async def steer_run(self, value):
+    async def steer_run(self, value, *, assert_dispatch_current=None, provenance=None):
         _params(value, {"session_id", "temporary", "run_id", "request_id", "message"},
                 {"session_id", "run_id", "request_id", "message"})
         ref = self._ref(value)
@@ -789,19 +789,26 @@ class DelegationAPI:
             self.provider, "active_turn_id") else None
         if not turn or not hasattr(self.provider, "steer"):
             raise RpcError(-32011, "El proveedor no tiene un turno activo para corregir.")
+        if assert_dispatch_current is not None:
+            assert_dispatch_current()
         self.store.append_event(ref, run_id, "steering.intent", {
             "request_id": identity, "message_sha256": digest, "message": message,
-            "thread_id": thread, "turn_id": turn, "permits_replay": False})
+            "thread_id": thread, "turn_id": turn, "permits_replay": False,
+            **({"session_send": provenance} if provenance is not None else {})})
         status = "unknown"
         token = self._provider_context.set(epoch)
         client_token = authenticated_client.set(self._run_clients.get(run_id))
+        dispatch_token = self._provider_steer_guard.set(assert_dispatch_current)
         try:
+            if assert_dispatch_current is not None:
+                assert_dispatch_current()
             result = await self.provider.steer(thread, turn, message, request_id=identity)
             if result == {"turn_id": turn, "accepted": True}:
                 status = "accepted"
         except Exception:
             pass
         finally:
+            self._provider_steer_guard.reset(dispatch_token)
             authenticated_client.reset(client_token)
             self._provider_context.reset(token)
         # A model can finish while the ACK is in flight. Its immutable terminal

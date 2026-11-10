@@ -30,6 +30,7 @@ private struct ApprovalCard: View {
             ? PortalToolReview(argumentsJSON: operation.argumentsJSON) : nil
         let screen = operation.toolName == ScreenLayoutRequest.toolName
             ? ScreenLayoutRequest(argumentsJSON: operation.argumentsJSON) : nil
+        let send = operation.sessionSendReview
         let isPDFDownload = operation.toolName == PDFDownloadReview.toolName
         let surfaceTitle = portal?.title ?? screen?.title ?? operation.sessionsReview?.title
         let reviewedTitle = sequence?.title ?? github?.title ?? gatewayReview?.title ?? surfaceTitle
@@ -38,15 +39,16 @@ private struct ApprovalCard: View {
         let canApprove = DesktopSequenceReview.supports(operation.toolName)
             ? sequence != nil : access.mayApprove(operation)
         let waitsForTelegram = operation.telegramDestination?.timeoutSeconds != nil
-        let buttonTitle = waitsForTelegram ? "Enviar y esperar respuesta"
+        let standardButtonTitle = waitsForTelegram ? "Enviar y esperar respuesta"
             : (sequence?.isReplay == true ? "Reproducir secuencia"
                 : isPDFDownload ? "Descargar PDF" : "Permitir esta operación")
+        let buttonTitle = send?.mode.buttonTitle ?? standardButtonTitle
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             let expired = operation.isExpired(at: timeline.date)
             VStack(alignment: .leading, spacing: 10) {
                 Label("Tu aprobación es necesaria", systemImage: "hand.raised")
                     .font(.headline)
-                Text(waitsForTelegram ? "Intercambio en Telegram" : reviewTitle)
+                Text(waitsForTelegram ? "Intercambio en Telegram" : (send?.mode.title ?? reviewTitle))
                     .font(.callout.weight(.semibold))
                 if let github { Text(verbatim: github.target).font(.caption).foregroundStyle(.secondary) }
                 if let gatewayReview {
@@ -97,6 +99,8 @@ private struct ApprovalCard: View {
                 } else if let review = operation.sessionsReview {
                     SessionApprovalDetails(review: review, source: operation.scope)
                     DisclosureGroup("Argumentos exactos") { exactArguments }.font(.caption)
+                } else if let send {
+                    SessionSendApprovalDetails(review: send, source: operation.scope)
                 } else if operation.pdfDownloadReview != nil {
                     Text("URL exacta de descarga").font(.caption).foregroundStyle(.secondary)
                     exactArguments
@@ -105,7 +109,7 @@ private struct ApprovalCard: View {
                 } else if sequence?.isReplay == true || operation.nodeDestination != nil {
                     DisclosureGroup("Identidad y argumentos exactos") { exactArguments }
                         .font(.caption)
-                } else if !isPDFDownload && operation.toolName != SessionsToolReview.toolName {
+                } else if !isPDFDownload && ![SessionsToolReview.toolName, SessionSendReview.toolName].contains(operation.toolName) {
                     Text(telegramText == nil
                          ? "Argumentos exactos de la operación" : "Texto exacto que recibirá el chat")
                         .font(.caption).foregroundStyle(.secondary)
@@ -138,7 +142,11 @@ private struct ApprovalCard: View {
     }
 
     private var fallbackTitle: String {
-        operation.toolName == SessionsToolReview.toolName ? "Gestionar conversaciones" : operation.toolName
+        switch operation.toolName {
+        case SessionsToolReview.toolName: "Gestionar conversaciones"
+        case SessionSendReview.toolName: "Comunicar conversaciones"
+        default: operation.toolName
+        }
     }
 
     private var unavailableReview: String {
@@ -159,6 +167,9 @@ private struct ApprovalCard: View {
         }
         if operation.toolName == SessionsToolReview.toolName {
             return "No se pudo confirmar la solicitud de conversaciones. Pide una revisión nueva."
+        }
+        if operation.toolName == SessionSendReview.toolName {
+            return "No se pudo confirmar la solicitud de envío entre conversaciones. Pide una revisión nueva."
         }
         return "Archivo o destino sin confirmar. La autorización sigue desactivada."
     }
@@ -226,6 +237,55 @@ private struct SessionApprovalDetails: View {
                 }
                 .textSelection(.enabled)
                 .accessibilityElement(children: .combine)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+private struct SessionSendApprovalDetails: View {
+    let review: SessionSendReview
+    let source: SessionScope
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: review.mode.effect).font(.callout)
+            Text("Conversación de origen · \(source.sessionID)")
+                .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+            if let destination = review.destination {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Destino · \(destination.displayTitle)").font(.caption.weight(.semibold))
+                    Text(verbatim: destination.id).font(.caption.monospaced())
+                    if let binding = destination.binding {
+                        Text("Carpeta · \(binding.workspaceID)")
+                        Text("Revisión de sesión \(binding.revision) · generación de seguridad \(binding.generation) · revisión de agente \(binding.agentRevision)")
+                    }
+                }
+                .font(.caption).textSelection(.enabled)
+                .accessibilityElement(children: .combine)
+            }
+            if let runID = review.expectedRunID {
+                Text("Turno activo de destino · \(runID)")
+                    .font(.caption).textSelection(.enabled)
+            }
+            if let link = review.link {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Turno de origen del envío · \(link.sourceRunID)")
+                    Text("Envío vinculado · \(link.sendID)")
+                }
+                .font(.caption).textSelection(.enabled)
+                .accessibilityElement(children: .combine)
+            }
+            if let seconds = review.timeoutSeconds {
+                Text("Plazo máximo · \(seconds) segundos").font(.caption).foregroundStyle(.secondary)
+            }
+            if let message = review.displayMessage {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Texto exacto que se enviará").font(.caption.weight(.semibold))
+                    Text(verbatim: message).font(.callout).textSelection(.enabled)
+                }
+                .accessibilityElement(children: .contain)
             }
         }
         .fixedSize(horizontal: false, vertical: true)

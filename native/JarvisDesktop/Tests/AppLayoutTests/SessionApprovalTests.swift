@@ -25,14 +25,47 @@ private enum SessionApprovalFixture {
     }
 
     static func operation(_ arguments: [String: RPCValue], temporary: Bool = false,
-                          requester: String? = client) -> RPCValue {
+                          requester: String? = client, toolName: String = SessionsToolReview.toolName) -> RPCValue {
         let json = ManagementValidation.json(.object(arguments))
         return .object(["approval_id": .string(String(repeating: "f", count: 32)),
                         "session_id": .string(scope.sessionID), "temporary": .bool(temporary),
-                        "run_id": .string(run), "tool_name": .string(SessionsToolReview.toolName),
+                        "run_id": .string(run), "tool_name": .string(toolName),
                         "arguments_json": .string(json), "digest": .string(ManagementValidation.digest(json)),
                         "requester_client_id": requester.map(RPCValue.string) ?? .null,
                         "expires_at": .number(Date().addingTimeInterval(90).timeIntervalSince1970)])
+    }
+}
+
+private enum SessionSendApprovalFixture {
+    static let targetID = String(repeating: "1", count: 32)
+    static let targetRunID = String(repeating: "2", count: 32)
+    static let sourceRunID = String(repeating: "3", count: 32)
+    static let sendID = String(repeating: "4", count: 32)
+    static let title = "Revisión\u{202e} de tareas"
+    static let message = "Primer paso\nSegundo\u{202e} paso"
+
+    static let target: [String: RPCValue] = [
+        "session_id": .string(targetID), "expected_title": .string(title), "expected_revision": .number(7),
+        "workspace_id": .string(SessionApprovalFixture.workspace), "security_generation": .number(2),
+        "agent_revision": .number(9),
+    ]
+    static let link: [String: RPCValue] = ["source_run_id": .string(sourceRunID), "send_id": .string(sendID)]
+
+    static func send(_ mode: String, extra: [String: RPCValue] = [:]) -> [String: RPCValue] {
+        let values: [String: RPCValue] = ["mode": .string(mode), "target": .object(target),
+                                          "message": .string(message), "timeout_seconds": .number(30)]
+        return values.merging(extra) { _, override in override }
+    }
+
+    static func review(_ arguments: [String: RPCValue]) -> SessionSendReview? {
+        SessionSendReview(argumentsJSON: ManagementValidation.json(.object(arguments)),
+                          source: SessionApprovalFixture.scope)
+    }
+
+    static func operation(_ arguments: [String: RPCValue], temporary: Bool = false,
+                          requester: String? = SessionApprovalFixture.client) -> RPCValue {
+        SessionApprovalFixture.operation(arguments, temporary: temporary, requester: requester,
+                                         toolName: SessionSendReview.toolName)
     }
 }
 
@@ -173,6 +206,111 @@ final class SessionApprovalTests: XCTestCase {
         let scope = SessionScope(sessionID: SessionApprovalFixture.scope.sessionID, temporary: true)
         let operation = try ApprovalOperation(card, expectedScope: scope, expectedRunID: SessionApprovalFixture.run)
         XCTAssertNil(operation.sessionsReview)
+    }
+
+    func testSessionSendShowsBoundDestinationDeadlineAndExactMessage() throws {
+        let review = try XCTUnwrap(SessionSendApprovalFixture.review(SessionSendApprovalFixture.send("followup")))
+        let destination = try XCTUnwrap(review.destination)
+        let binding = try XCTUnwrap(destination.binding)
+        XCTAssertEqual(review.mode, .followup)
+        XCTAssertTrue(review.mode.effect.contains("turno sin herramientas"))
+        XCTAssertEqual(destination.id, SessionSendApprovalFixture.targetID)
+        XCTAssertEqual(destination.title, SessionSendApprovalFixture.title)
+        XCTAssertEqual(destination.displayTitle, #"Revisión\u{202e} de tareas"#)
+        XCTAssertEqual(binding.workspaceID, SessionApprovalFixture.workspace)
+        XCTAssertEqual(binding.revision, 7)
+        XCTAssertEqual(binding.generation, 2)
+        XCTAssertEqual(binding.agentRevision, 9)
+        XCTAssertEqual(review.timeoutSeconds, 30)
+        XCTAssertEqual(review.message, SessionSendApprovalFixture.message)
+        XCTAssertEqual(review.displayMessage, "Primer paso\nSegundo\\u{202e} paso")
+    }
+
+    func testSessionSendSteerAndResumeRequireExactRunAndPriorSend() throws {
+        let steer = SessionSendApprovalFixture.send("steer", extra: [
+            "expected_run_id": .string(SessionSendApprovalFixture.targetRunID),
+        ])
+        let guidance = try XCTUnwrap(SessionSendApprovalFixture.review(steer))
+        XCTAssertEqual(guidance.mode, .steer)
+        XCTAssertEqual(guidance.expectedRunID, SessionSendApprovalFixture.targetRunID)
+        XCTAssertTrue(guidance.mode.effect.contains("se mostrarán por separado"))
+        XCTAssertNil(guidance.link)
+        XCTAssertNil(SessionSendApprovalFixture.review(SessionSendApprovalFixture.send("steer")))
+
+        let resume = SessionSendApprovalFixture.send("resume", extra: SessionSendApprovalFixture.link)
+        let successor = try XCTUnwrap(SessionSendApprovalFixture.review(resume))
+        XCTAssertEqual(successor.mode, .resume)
+        XCTAssertEqual(successor.link?.sourceRunID, SessionSendApprovalFixture.sourceRunID)
+        XCTAssertEqual(successor.link?.sendID, SessionSendApprovalFixture.sendID)
+        XCTAssertNil(successor.expectedRunID)
+        XCTAssertNil(SessionSendApprovalFixture.review(SessionSendApprovalFixture.send("resume")))
+    }
+
+    func testSessionSendReadOperationsAreScopedAndHaveNoMessage() throws {
+        let inspect: [String: RPCValue] = ["mode": .string("inspect"), "expected_title": .string("Destino"),
+                                          "session_id": .string(SessionSendApprovalFixture.targetID)]
+        let inspection = try XCTUnwrap(SessionSendApprovalFixture.review(inspect))
+        XCTAssertEqual(inspection.mode, .inspect)
+        XCTAssertEqual(inspection.destination?.id, SessionSendApprovalFixture.targetID)
+        XCTAssertNil(inspection.destination?.binding)
+        XCTAssertNil(inspection.message)
+
+        let status = SessionSendApprovalFixture.link.merging(["mode": .string("status")]) { current, _ in current }
+        let result = try XCTUnwrap(SessionSendApprovalFixture.review(status))
+        XCTAssertEqual(result.mode, .status)
+        XCTAssertEqual(result.link?.sendID, SessionSendApprovalFixture.sendID)
+        XCTAssertNil(result.destination)
+        XCTAssertNil(result.message)
+        XCTAssertNil(SessionSendApprovalFixture.review(status.merging(["message": .string("extra")]) { _, new in new }))
+    }
+
+    func testSessionSendRejectsInvalidDestinationMessageAndDeadline() {
+        let invalidChanges: [[String: RPCValue]] = [
+            ["target": .object(SessionSendApprovalFixture.target.merging(["temporary": .bool(false)]) { _, new in new })],
+            ["target": .object(SessionSendApprovalFixture.target.merging([
+                "session_id": .string(SessionApprovalFixture.scope.sessionID),
+            ]) { _, new in new })],
+            ["target": .object(SessionSendApprovalFixture.target.merging(["agent_revision": .number(0)]) { _, new in new })],
+            ["message": .string(String(repeating: "é", count: 2001))], ["message": .string(" x\0")],
+            ["message": .string("\n ")], ["timeout_seconds": .number(31)], ["timeout_seconds": .bool(true)],
+            ["timeout_seconds": .number(1.5)], ["expected_run_id": .string(SessionSendApprovalFixture.targetRunID)],
+        ]
+        for change in invalidChanges {
+            XCTAssertNil(SessionSendApprovalFixture.review(SessionSendApprovalFixture.send("followup", extra: change)))
+        }
+    }
+
+    @MainActor func testSessionSendApprovalOnlyAllowsAValidOneUseRequest() async throws {
+        let arguments = SessionSendApprovalFixture.send("followup")
+        let (store, wire, operation) = try await fixture(SessionSendApprovalFixture.operation(arguments))
+        XCTAssertTrue(store.requiresFreshApproval(operation))
+        XCTAssertTrue(store.mayApprove(operation))
+        await store.decide(operation, allow: true, remember: "session")
+        await store.decide(operation, allow: true, remember: "always")
+        let remembered = await wire.decisions()
+        XCTAssertTrue(remembered.isEmpty)
+        await store.decide(operation, allow: true)
+        let decisions = await wire.decisions()
+        XCTAssertEqual(decisions, [operation.decision(allow: true)])
+
+        let malformed = SessionSendApprovalFixture.operation(["mode": .string("steer")])
+        let unsigned = SessionSendApprovalFixture.operation(arguments, requester: nil)
+        for card in [malformed, unsigned] {
+            let (rejectedStore, rejectedWire, rejectedOperation) = try await fixture(card)
+            XCTAssertFalse(rejectedStore.mayApprove(rejectedOperation))
+            await rejectedStore.decide(rejectedOperation, allow: true)
+            let approvals = await rejectedWire.decisions()
+            XCTAssertTrue(approvals.isEmpty)
+            await rejectedStore.decide(rejectedOperation, allow: false)
+            let denials = await rejectedWire.decisions()
+            XCTAssertEqual(denials, [rejectedOperation.decision(allow: false)])
+        }
+
+        let temporary = SessionSendApprovalFixture.operation(arguments, temporary: true)
+        let temporaryScope = SessionScope(sessionID: SessionApprovalFixture.scope.sessionID, temporary: true)
+        let temporaryOperation = try ApprovalOperation(temporary, expectedScope: temporaryScope,
+                                                       expectedRunID: SessionApprovalFixture.run)
+        XCTAssertNil(temporaryOperation.sessionSendReview)
     }
 
     @MainActor private func fixture(_ card: RPCValue) async throws

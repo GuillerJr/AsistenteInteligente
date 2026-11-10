@@ -6,7 +6,7 @@ public struct SessionsToolReview: Equatable, Sendable {
         public let id: String
         public let revision: Int
         public let title: String
-        public var displayTitle: String { SessionsToolReview.visibleText(title) }
+        public var displayTitle: String { ManagementValidation.visibleApprovalText(title) }
 
         fileprivate init(_ value: RPCValue) throws {
             guard SessionsToolReview.keys(value, ["session_id", "expected_revision", "expected_title"]),
@@ -135,18 +135,7 @@ public struct SessionsToolReview: Equatable, Sendable {
         guard let name = value.string, ManagementValidation.text(name, limit: 128) else {
             throw RPCFailure.invalidResponse
         }
-        return visibleText(name)
-    }
-
-    private static func visibleText(_ value: String) -> String {
-        value.unicodeScalars.map { scalar in
-            switch scalar.properties.generalCategory {
-            case .control, .format, .lineSeparator, .paragraphSeparator:
-                return "\\u{\(String(scalar.value, radix: 16))}"
-            default:
-                return String(scalar)
-            }
-        }.joined()
+        return ManagementValidation.visibleApprovalText(name)
     }
 
     private static func groupIdentity(_ value: RPCValue) throws -> String {

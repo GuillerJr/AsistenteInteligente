@@ -40,7 +40,7 @@ def test_tool_crosswalk_covers_every_pinned_id_with_traceable_evidence():
     assert len(source_paths) == coverage["rea_parsed_unique_source_files"]
     assert len(source_paths) == rea_snapshot["unique_ts_js_paths_in_completed_batches"]
     referenced = {name for row in rows for name in re.findall(r"OC-3[6-9][A-Z]", row[1])}
-    assert len(referenced) == 47
+    assert len(referenced) == 49
     for name in referenced:
         batch = batches[name]
         assert batch["reference_commit"] == coverage["reference"]["revision"]

@@ -17,6 +17,17 @@ public enum ManagementValidation {
     public static func text(_ value: String, limit: Int, empty: Bool = false) -> Bool {
         value.utf8.count <= limit && !value.contains("\0") && (empty || !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
+    static func visibleApprovalText(_ value: String, preservingLineBreaks: Bool = false) -> String {
+        value.unicodeScalars.map { scalar in
+            if preservingLineBreaks && scalar == "\n" { return "\n" }
+            switch scalar.properties.generalCategory {
+            case .control, .format, .lineSeparator, .paragraphSeparator:
+                return "\\u{\(String(scalar.value, radix: 16))}"
+            default:
+                return String(scalar)
+            }
+        }.joined()
+    }
     public static func rows<T>(_ value: RPCValue, limit: Int, parse: (RPCValue) throws -> T) throws -> [T] {
         guard let rows = value.array, rows.count <= limit else { throw RPCFailure.invalidResponse }
         return try rows.map(parse)
