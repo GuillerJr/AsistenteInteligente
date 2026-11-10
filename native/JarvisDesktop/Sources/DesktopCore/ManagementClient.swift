@@ -113,11 +113,20 @@ public final class ManagementClient: Sendable {
         return requestID
     }
     public func mutate(_ method: String, params: [String: RPCValue], successKey: String? = nil) async throws -> RPCValue {
-        guard ["agents.create", "agents.update", "agents.delete", "skills.import", "skills.update", "skills.enable", "skills.remove", "skills.rollback", "skills.retire_version", "skills.import_library",
+        guard ["agents.create", "agents.update", "agents.delete", "skills.import", "skills.update", "skills.enable", "skills.remove", "skills.archive", "skills.restore", "skills.rollback", "skills.retire_version", "skills.import_library",
                "schedules.create", "schedules.update", "schedules.remove", "schedules.wake", "schedules.cancel", "scheduler.start", "scheduler.stop", "scheduler.suspend", "scheduler.resume"].contains(method) else {
             throw RPCFailure.configuration
         }
         let result = try await call(method, params: params)
+        if ["skills.archive", "skills.restore"].contains(method),
+           result["receipt"]["status"].string != "publication_unknown" {
+            let updated = try SkillDescriptor(result["skill"])
+            guard updated.id == params["skill_id"]?.string, updated.agentID == params["agent_id"]?.string,
+                  updated.hash == params["expected_sha256"]?.string,
+                  let previous = params["expected_revision"]?.integer, updated.revision > previous,
+                  updated.archived == (method == "skills.archive"), !updated.enabled
+            else { throw RPCFailure.invalidResponse }
+        }
         if let successKey, result[successKey].bool != true { throw RPCFailure.invalidResponse }
         return result
     }

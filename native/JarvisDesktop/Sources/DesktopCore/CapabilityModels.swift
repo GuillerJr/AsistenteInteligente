@@ -148,6 +148,7 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
     public let sessionsReview: SessionsToolReview?
     public let sessionSendReview: SessionSendReview?
     public let sessionYieldReview: SessionYieldReview?
+    public let skillWorkshopReview: SkillWorkshopReview?
     public var isTelegramConversation: Bool { TelegramApprovalDestination.tools.contains(toolName) }
 
     public init(_ value: RPCValue, expectedScope: SessionScope, expectedRunID: String?) throws {
@@ -193,6 +194,8 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
             ? SessionSendReview(argumentsJSON: arguments, source: expectedScope) : nil
         sessionYieldReview = name == SessionYieldReview.toolName && requesterClientID != nil
             ? SessionYieldReview(argumentsJSON: arguments, source: expectedScope) : nil
+        skillWorkshopReview = name == SkillWorkshopReview.toolName && requesterClientID != nil
+            ? SkillWorkshopReview(argumentsJSON: arguments, source: expectedScope) : nil
     }
 
     public func isExpired(at now: Date) -> Bool { now >= expiresAt }

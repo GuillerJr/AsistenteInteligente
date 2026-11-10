@@ -184,11 +184,13 @@ final class ManagementStore {
                      title: "Importar skill deshabilitada", action: "Importar esta versión")
     }
     func saveSkill(_ skill: SkillDescriptor, text: String) async -> Bool {
+        guard !skill.archived else { return false }
         guard ManagementValidation.text(text, limit: 32768) else { errorMessage = "El manifiesto no es válido o supera el límite."; return false }
         var params = skill.revisionParams; params["text"] = .string(text)
         return await change("skills.update", params, title: "Revisar nueva versión de «\(skill.name)»", action: "Guardar esta versión")
     }
     func enableSkill(_ skill: SkillDescriptor) async {
+        guard !skill.archived else { return }
         let content: String?
         if !skill.enabled {
             content = await skillText(skill)
@@ -200,6 +202,18 @@ final class ManagementStore {
     }
     func removeSkill(_ skill: SkillDescriptor) async {
         _ = await change("skills.remove", skill.revisionParams, title: "Quitar skill «\(skill.name)»", action: "Quitar skill")
+    }
+    func changeSkillArchive(_ skill: SkillDescriptor) async {
+        guard skillReadIsCurrent(skill, generation: generation) else { return }
+        let name = skill.name
+        let detail = "Agente · \(skill.agentID)\nHabilidad · \(skill.id)\nRevisión \(skill.revision)\nSHA-256 del manifiesto · \(skill.hash)\n\n"
+            + (skill.archived
+               ? "La habilidad volverá deshabilitada y conservará sus recursos e historial."
+               : "Se deshabilitará la habilidad. Se conservarán el manifiesto, los recursos y el historial.")
+        _ = await change(skill.archived ? "skills.restore" : "skills.archive", skill.revisionParams,
+                         title: skill.archived ? "Restaurar «\(name)»" : "Archivar «\(name)»",
+                         action: skill.archived ? "Restaurar deshabilitada" : "Archivar habilidad",
+                         detail: detail)
     }
     func saveSchedule(_ schedule: ScheduleDescriptor?, title: String, prompt: String,
                       agentID: String, spec: RPCValue) async -> Bool {

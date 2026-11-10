@@ -132,6 +132,7 @@ final class AccessStore {
         if operation.toolName == SessionsToolReview.toolName { return operation.sessionsReview != nil }
         if operation.toolName == SessionSendReview.toolName { return operation.sessionSendReview != nil }
         if operation.toolName == SessionYieldReview.toolName { return operation.sessionYieldReview != nil }
+        if operation.toolName == SkillWorkshopReview.toolName { return operation.skillWorkshopReview != nil }
         if operation.toolName == PortalToolReview.toolName {
             return PortalToolReview(argumentsJSON: operation.argumentsJSON) != nil
         }
@@ -190,9 +191,9 @@ final class AccessStore {
     static func requiresFreshApproval(_ name: String) -> Bool {
         if [PDFDownloadReview.toolName, PortalToolReview.toolName, ScreenLayoutRequest.toolName,
             SessionsToolReview.toolName, SessionSendReview.toolName,
-            SessionYieldReview.toolName].contains(name) { return true }
+            SessionYieldReview.toolName, SkillWorkshopReview.toolName].contains(name) { return true }
         return ["telegram_send_attachment", "conversations_send", "conversations_turn", "message", "node_notify", "sessions_create",
-         "personal_instructions", "skill_workshop", "create_goal", "update_goal", "automations",
+         "personal_instructions", "create_goal", "update_goal", "automations",
          "browser_upload", "browser_dialog", "browser_action_batch", "nodes", "canvas", "dashboard", "gateway", "github_publish",
          "desktop_sequence", "desktop_record_action",
          "terminal_open", "terminal_input", "terminal_resize", "terminal_close"].contains(name)
@@ -209,6 +210,7 @@ final class AccessStore {
                      || operation.toolName == SessionsToolReview.toolName
                      || operation.toolName == SessionSendReview.toolName
                      || operation.toolName == SessionYieldReview.toolName
+                     || operation.toolName == SkillWorkshopReview.toolName
                      || operation.toolName == PortalToolReview.toolName
                      || operation.toolName == ScreenLayoutRequest.toolName
                      || DesktopSequenceReview.supports(operation.toolName))

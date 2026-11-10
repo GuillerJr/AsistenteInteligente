@@ -100,6 +100,8 @@ class ExtensionManagementAPI:
             "skills.metadata": self.extension_skill_metadata,
             "skills.versions": self.extension_skill_versions,
             "skills.rollback": self.extension_skill_rollback,
+            "skills.archive": self.extension_skill_archive,
+            "skills.restore": self.extension_skill_restore,
             "skills.retire_version": self.extension_skill_retire,
             "skills.resource": self.extension_skill_resource,
             "skills.invoke": self.extension_skill_invoke,
@@ -453,6 +455,18 @@ class ExtensionManagementAPI:
         fields = {"agent_id", "skill_id", "target_revision", "expected_revision", "expected_sha256"}
         _params(value, fields, fields)
         return self._extension_skill_effect(value, "rollback", self.skills.rollback)
+
+    @_endpoint
+    async def extension_skill_archive(self, value):
+        fields = {"agent_id", "skill_id", "expected_revision", "expected_sha256"}
+        _params(value, fields, fields)
+        return self._extension_skill_effect(value, "archive", self.skills.archive_workshop)
+
+    @_endpoint
+    async def extension_skill_restore(self, value):
+        fields = {"agent_id", "skill_id", "expected_revision", "expected_sha256"}
+        _params(value, fields, fields)
+        return self._extension_skill_effect(value, "restore", self.skills.restore_workshop)
 
     @_endpoint
     async def extension_skill_retire(self, value):

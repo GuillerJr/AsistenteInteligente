@@ -32,6 +32,7 @@ private struct ApprovalCard: View {
             ? ScreenLayoutRequest(argumentsJSON: operation.argumentsJSON) : nil
         let send = operation.sessionSendReview
         let handoff = operation.sessionYieldReview
+        let workshop = operation.skillWorkshopReview
         let sessionActionTitle = handoff?.mode.title ?? send?.mode.title
         let isPDFDownload = operation.toolName == PDFDownloadReview.toolName
         let surfaceTitle = portal?.title ?? screen?.title ?? operation.sessionsReview?.title
@@ -44,13 +45,15 @@ private struct ApprovalCard: View {
         let standardButtonTitle = waitsForTelegram ? "Enviar y esperar respuesta"
             : (sequence?.isReplay == true ? "Reproducir secuencia"
                 : isPDFDownload ? "Descargar PDF" : "Permitir esta operación")
-        let buttonTitle = handoff?.mode.buttonTitle ?? send?.mode.buttonTitle ?? standardButtonTitle
+        let buttonTitle = workshop?.action.buttonTitle
+            ?? handoff?.mode.buttonTitle ?? send?.mode.buttonTitle ?? standardButtonTitle
+        let displayedTitle = workshop?.action.title ?? sessionActionTitle ?? reviewTitle
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             let expired = operation.isExpired(at: timeline.date)
             VStack(alignment: .leading, spacing: 10) {
                 Label("Tu aprobación es necesaria", systemImage: "hand.raised")
                     .font(.headline)
-                Text(waitsForTelegram ? "Intercambio en Telegram" : (sessionActionTitle ?? reviewTitle))
+                Text(waitsForTelegram ? "Intercambio en Telegram" : displayedTitle)
                     .font(.callout.weight(.semibold))
                 if let github { Text(verbatim: github.target).font(.caption).foregroundStyle(.secondary) }
                 if let gatewayReview {
@@ -105,6 +108,8 @@ private struct ApprovalCard: View {
                     SessionSendApprovalDetails(review: send, source: operation.scope)
                 } else if let handoff {
                     SessionYieldApprovalDetails(review: handoff, origin: operation.scope)
+                } else if let workshop {
+                    SkillWorkshopApprovalDetails(review: workshop)
                 } else if operation.pdfDownloadReview != nil {
                     Text("URL exacta de descarga").font(.caption).foregroundStyle(.secondary)
                     exactArguments
@@ -114,7 +119,8 @@ private struct ApprovalCard: View {
                     DisclosureGroup("Identidad y argumentos exactos") { exactArguments }
                         .font(.caption)
                 } else if !isPDFDownload && ![SessionsToolReview.toolName, SessionSendReview.toolName,
-                                               SessionYieldReview.toolName].contains(operation.toolName) {
+                                               SessionYieldReview.toolName,
+                                               SkillWorkshopReview.toolName].contains(operation.toolName) {
                     Text(telegramText == nil
                          ? "Argumentos exactos de la operación" : "Texto exacto que recibirá el chat")
                         .font(.caption).foregroundStyle(.secondary)
@@ -151,6 +157,7 @@ private struct ApprovalCard: View {
         case SessionsToolReview.toolName: "Gestionar conversaciones"
         case SessionSendReview.toolName: "Comunicar conversaciones"
         case SessionYieldReview.toolName: "Gestionar la cesión del turno"
+        case SkillWorkshopReview.toolName: "Gestionar habilidades del agente"
         default: operation.toolName
         }
     }
@@ -179,6 +186,9 @@ private struct ApprovalCard: View {
         }
         if operation.toolName == SessionYieldReview.toolName {
             return "No se pudo confirmar la cesión ni la conversación autorizada. Pide una revisión nueva."
+        }
+        if operation.toolName == SkillWorkshopReview.toolName {
+            return "No se pudo confirmar el cambio o la consulta de la habilidad. Pide una revisión nueva."
         }
         return "Archivo o destino sin confirmar. La autorización sigue desactivada."
     }

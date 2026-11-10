@@ -19,18 +19,21 @@ struct SkillDetailsView: View {
                 if let metadata {
                     Text("Versión declarada: \(metadata.version)").font(.headline)
                     Text(ManagementValidation.json(metadata.metadata)).font(.caption).textSelection(.enabled)
-                    if metadata.userInvocable {
+                    if skill.archived {
+                        Text("Restaura esta habilidad para preparar su contexto o cambiar su versión.").font(.caption)
+                    } else if metadata.userInvocable {
                         Text("Preparar contexto con argumentos").font(.headline)
                         Text(metadata.hint).font(.caption)
                         ForEach(metadata.arguments) { argument in argumentInput(argument) }
                         Button("Preparar contexto para revisión") { prepare(metadata) }
-                            .disabled(!store.canChangeSession || store.management.isChanging)
+                            .disabled(!store.canChangeSession || store.management.isChanging
+                                      || !store.management.skills.contains(skill))
                         Text("Sólo prepara texto y argumentos como datos. No ejecuta scripts, no activa herramientas ni envía un turno.")
                             .font(.caption).foregroundStyle(.secondary)
                     } else { Text("Esta skill no permite invocación manual.").font(.caption) }
                 }
                 if let error = argumentError ?? store.management.errorMessage { Text(error).foregroundStyle(.red) }
-                if let invocation {
+                if let invocation, store.management.skills.contains(skill) {
                     Text("Contexto externo para revisar").font(.headline)
                     Text(invocation.context).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
                     Button("Añadir al borrador como contexto externo") {
@@ -57,7 +60,7 @@ struct SkillDetailsView: View {
                 ForEach(versions) { version in
                     VStack(alignment: .leading, spacing: 6) {
                         Text("\(version.version) · revisión \(version.revision ?? 0)\(version.current ? " · actual" : "")").font(.caption)
-                        if !version.current {
+                        if !skill.archived, !version.current {
                             HStack {
                                 Button("Restaurar deshabilitada…") { change(version, retire: false) }
                                 Button("Retirar esta copia…", role: .destructive) { change(version, retire: true) }

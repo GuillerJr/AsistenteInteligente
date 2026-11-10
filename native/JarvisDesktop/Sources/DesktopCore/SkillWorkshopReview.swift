@@ -1,0 +1,213 @@
+import Foundation
+
+public struct SkillWorkshopReview: Equatable, Sendable {
+    public enum Action: String, Equatable, Sendable {
+        case list, create, view, archive, restore
+        case editManifest = "edit_manifest"
+        case writeFile = "write_file"
+        case removeFile = "remove_file"
+
+        public var title: String {
+            switch self {
+            case .list: "Consultar habilidades del agente"
+            case .create: "Crear habilidad deshabilitada"
+            case .view: "Consultar una habilidad"
+            case .editManifest: "Editar manifiesto de una habilidad"
+            case .archive: "Archivar habilidad"
+            case .restore: "Restaurar habilidad deshabilitada"
+            case .writeFile: "Guardar recurso de una habilidad"
+            case .removeFile: "Retirar recurso de una habilidad"
+            }
+        }
+
+        public var buttonTitle: String {
+            switch self {
+            case .list, .view: "Autorizar consulta"
+            case .create: "Crear habilidad"
+            case .editManifest: "Guardar manifiesto"
+            case .archive: "Archivar habilidad"
+            case .restore: "Restaurar habilidad"
+            case .writeFile: "Guardar recurso"
+            case .removeFile: "Retirar recurso"
+            }
+        }
+    }
+
+    public struct Target: Equatable, Sendable {
+        public let id: String
+        public let name: String?
+        public let revision: Int
+        public let hash: String
+        public var displayName: String? { name.map { ManagementValidation.visibleApprovalText($0) } }
+
+        fileprivate init(_ value: RPCValue, legacy: Bool) throws {
+            guard let id = value["skill_id"].string, id.hasPrefix("skill_"),
+                  ManagementValidation.identifier(String(id.dropFirst(6))),
+                  let revision = value["expected_revision"].integer, revision > 0,
+                  let hash = value["expected_sha256"].string, ManagementValidation.hash(hash)
+            else { throw RPCFailure.invalidResponse }
+            if legacy {
+                name = nil
+            } else {
+                guard let expected = value["expected_name"].string,
+                      ManagementValidation.text(expected, limit: 256) else { throw RPCFailure.invalidResponse }
+                name = expected
+            }
+            self.id = id
+            self.revision = revision
+            self.hash = hash
+        }
+    }
+
+    public static let toolName = "skill_workshop"
+    public let action: Action
+    public let agentID: String?
+    public let agentRevision: Int?
+    public let target: Target?
+    public let resourcePath: String?
+    public let resourceHash: String?
+    public let text: String?
+    public let query: String?
+    public let offset: Int?
+    public let limit: Int?
+
+    public var displayPath: String? { resourcePath.map { ManagementValidation.visibleApprovalText($0) } }
+    public var displayText: String? {
+        text.map { ManagementValidation.visibleApprovalText($0, preservingLineBreaks: true) }
+    }
+    public var displayQuery: String? { query.map { ManagementValidation.visibleApprovalText($0) } }
+
+    public var effect: String {
+        switch action {
+        case .list:
+            "El modelo recibirá los datos de identificación y estado de esta página de habilidades."
+        case .view:
+            resourcePath == nil ? "El modelo podrá leer el manifiesto de la revisión indicada."
+                : "El modelo podrá leer el texto del recurso indicado en esta revisión."
+        case .create:
+            "Jarvis guardará una copia local deshabilitada. Habilitarla requiere otra decisión."
+        case .editManifest:
+            "Jarvis guardará el manifiesto completo como nueva revisión y conservará los recursos."
+        case .archive:
+            "Jarvis deshabilitará la habilidad y conservará su manifiesto, recursos e historial."
+        case .restore:
+            "Jarvis devolverá la habilidad al catálogo deshabilitada y conservará su historial."
+        case .writeFile:
+            "Jarvis guardará el texto en el recurso indicado y conservará la versión anterior."
+        case .removeFile:
+            "Jarvis retirará el archivo de la revisión actual y lo conservará en la versión anterior."
+        }
+    }
+
+    public init?(argumentsJSON: String, source: SessionScope) {
+        guard !source.temporary, argumentsJSON.utf8.count <= 131_072,
+              let value = try? JSONDecoder().decode(RPCValue.self, from: Data(argumentsJSON.utf8)),
+              let review = try? Self(value) else { return nil }
+        self = review
+    }
+
+    private init(_ value: RPCValue) throws {
+        guard let arguments = value.object else { throw RPCFailure.invalidResponse }
+        let keys = Set(arguments.keys)
+        let revisionFields: Set<String> = ["skill_id", "expected_revision", "expected_sha256"]
+        if keys == revisionFields.union(["text"]) {
+            action = .editManifest
+            target = try Target(value, legacy: true)
+            text = try Self.boundedText(value["text"])
+            agentID = nil
+            agentRevision = nil
+            resourcePath = nil
+            resourceHash = nil
+            query = nil
+            offset = nil
+            limit = nil
+            return
+        }
+        let common: Set<String> = ["action", "agent_id", "expected_agent_revision"]
+        guard let raw = value["action"].string, let action = Action(rawValue: raw),
+              let agent = value["agent_id"].string,
+              agent.range(of: #"\A[a-z][a-z0-9_-]{0,63}\z"#, options: .regularExpression) != nil,
+              let revision = value["expected_agent_revision"].integer, revision > 0
+        else { throw RPCFailure.invalidResponse }
+        self.action = action
+        agentID = agent
+        agentRevision = revision
+
+        var selected: Target?
+        var path: String?
+        var hash: String?
+        var contents: String?
+        var filter: String?
+        var start: Int?
+        var count: Int?
+        if action == .list {
+            guard keys.isSubset(of: common.union(["query", "offset", "limit"])) else { throw RPCFailure.invalidResponse }
+            if let query = arguments["query"] {
+                guard let term = query.string, ManagementValidation.text(term, limit: 256, empty: true)
+                else { throw RPCFailure.invalidResponse }
+                filter = term
+            }
+            if let offset = arguments["offset"] {
+                guard let n = offset.integer, (0...32).contains(n) else { throw RPCFailure.invalidResponse }
+                start = n
+            }
+            if let limit = arguments["limit"] {
+                guard let n = limit.integer, (1...16).contains(n) else { throw RPCFailure.invalidResponse }
+                count = n
+            }
+        } else if action == .create {
+            guard keys == common.union(["text"]) else { throw RPCFailure.invalidResponse }
+            contents = try Self.boundedText(value["text"])
+        } else {
+            var required = common.union(revisionFields).union(["expected_name"])
+            if action == .view, arguments["path"] != nil { required.insert("path") }
+            if action == .editManifest { required.insert("text") }
+            if action == .writeFile || action == .removeFile {
+                required.formUnion(["path", "expected_resource_sha256"])
+                if action == .writeFile { required.insert("text") }
+            }
+            guard keys == required else { throw RPCFailure.invalidResponse }
+            selected = try Target(value, legacy: false)
+            if let rawPath = arguments["path"] { path = try Self.checkedPath(rawPath) }
+            if let rawHash = arguments["expected_resource_sha256"] {
+                if action != .writeFile || rawHash != .null {
+                    guard let digest = rawHash.string, ManagementValidation.hash(digest)
+                    else { throw RPCFailure.invalidResponse }
+                    hash = digest
+                }
+            }
+            if let rawText = arguments["text"] {
+                contents = try Self.boundedText(rawText, empty: action == .writeFile)
+            }
+        }
+        target = selected
+        resourcePath = path
+        resourceHash = hash
+        text = contents
+        query = filter
+        offset = start
+        limit = count
+    }
+
+    private static func boundedText(_ value: RPCValue, empty: Bool = false) throws -> String {
+        guard let text = value.string, ManagementValidation.text(text, limit: 8000, empty: empty)
+        else { throw RPCFailure.invalidResponse }
+        return text
+    }
+
+    private static func checkedPath(_ value: RPCValue) throws -> String {
+        let privateNames: Set<String> = ["auth.json", "history.json", "history.jsonl", "credentials.json", ".env"]
+        let forbidden = CharacterSet(charactersIn: "\\:\n\r")
+        let locale = Locale(identifier: "en_US_POSIX")
+        guard let path = value.string, ManagementValidation.text(path, limit: 512),
+              path.folding(options: .caseInsensitive, locale: locale) != "skill.md",
+              path.rangeOfCharacter(from: forbidden) == nil
+        else { throw RPCFailure.invalidResponse }
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count <= 16, parts.allSatisfy({ part in
+            !part.isEmpty && !part.hasPrefix(".")
+                && !privateNames.contains(String(part).folding(options: .caseInsensitive, locale: locale))
+        }) else { throw RPCFailure.invalidResponse }
+        return path
+    }
+}

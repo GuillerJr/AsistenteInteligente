@@ -36,7 +36,7 @@ import Foundation
         catch { if skillReadIsCurrent(skill, generation: version) { errorMessage = "No se pudo leer el recurso conservado de esta versión." }; return nil }
     }
     func invoke(_ skill: SkillDescriptor, arguments: [String: RPCValue]) async -> SkillInvocation? {
-        guard skillReadIsCurrent(skill, generation: generation), let client else { return nil }
+        guard !skill.archived, skillReadIsCurrent(skill, generation: generation), let client else { return nil }
         let version = generation
         do { let result = try await client.skillInvocation(skill, arguments: arguments); return skillReadIsCurrent(skill, generation: version) ? result : nil }
         catch { if skillReadIsCurrent(skill, generation: version) { errorMessage = "Los argumentos o la versión de la skill ya no son válidos. No se ejecutó código." }; return nil }
@@ -57,7 +57,7 @@ import Foundation
                 + library.files.map { "\($0.path) · \($0.bytes) bytes · \($0.hash)" }.joined(separator: "\n"))
     }
     func changeVersion(_ skill: SkillDescriptor, version: ExtensionVersion, retire: Bool) async -> Bool {
-        guard !version.current, let revision = version.revision else { return false }
+        guard !skill.archived, !version.current, let revision = version.revision else { return false }
         var params = skill.revisionParams; params["target_revision"] = .number(Double(revision))
         return await change(retire ? "skills.retire_version" : "skills.rollback", params,
             title: retire ? "Retirar copia histórica de la skill" : "Volver a una versión conservada", action: "Autorizar esta versión",

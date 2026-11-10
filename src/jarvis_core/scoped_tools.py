@@ -7,11 +7,19 @@ import json
 
 from jsonschema import Draft202012Validator, ValidationError
 
+from jarvis_core.private_json import PrivateJsonError
 from jarvis_core.product_interactions import ProductInteractionError
 from jarvis_core.profiles import ProfileError
 from jarvis_core.protocol import RpcError
 from jarvis_core.runtime import ToolDefinition, ToolResult, current_dispatch_operation
 from jarvis_core.session_coordination_types import CoordinationError
+from jarvis_core.skill_workshop import (
+    SKILL_WORKSHOP_TOOL,
+    WORKSHOP_DESCRIPTION,
+    WORKSHOP_SCHEMA,
+    SkillWorkshop,
+    validate_workshop,
+)
 from jarvis_core.skills import SkillError
 from jarvis_core.state import SessionRef, StateError
 from jarvis_core.tools import (
@@ -69,12 +77,6 @@ _CONTRACTS = {
         ("instructions", "expected_revision"),
         "Revisar con el dueño el reemplazo de las instrucciones del agente de este chat.",
     ),
-    "skill_workshop": (
-        {"skill_id": SKILL_ID, "expected_revision": REVISION, "expected_sha256": HASH,
-         "text": _string(8000)},
-        ("skill_id", "expected_revision", "expected_sha256", "text"),
-        "Revisar y aplicar una versión nueva de una habilidad activa del agente actual.",
-    ),
     "dismiss_task": (
         {"suggestion_id": ID, "expected_revision": REVISION},
         ("suggestion_id", "expected_revision"),
@@ -85,8 +87,10 @@ _CONTRACTS = {
         "Consultar el estado del objetivo de delegación de esta ejecución.",
     ),
 }
-SCOPED_TOOL_NAMES = frozenset(_CONTRACTS)
-SCOPED_FRESH_APPROVALS = frozenset({"sessions_create", "personal_instructions", "skill_workshop"})
+SCOPED_TOOL_NAMES = frozenset(_CONTRACTS) | {SKILL_WORKSHOP_TOOL}
+SCOPED_FRESH_APPROVALS = frozenset({
+    "sessions_create", "personal_instructions", SKILL_WORKSHOP_TOOL,
+})
 
 
 def scoped_tools_allowed(service, run_id):
@@ -126,6 +130,8 @@ class ScopedTools:
                         for name, (fields, required, _) in _CONTRACTS.items()}
         self.validators = {name: Draft202012Validator(schema)
                            for name, schema in self.schemas.items()}
+        self.schemas[SKILL_WORKSHOP_TOOL] = WORKSHOP_SCHEMA
+        self.workshop = SkillWorkshop(service)
 
     def definitions(self):
         return tuple(ToolDefinition(
@@ -136,12 +142,17 @@ class ScopedTools:
         ) for name in self.schemas)
 
     def specs(self):
-        return tuple(ToolSpec(name, _CONTRACTS[name][2], schema)
-                     for name, schema in self.schemas.items())
+        return (
+            *(ToolSpec(name, _CONTRACTS[name][2], self.schemas[name]) for name in _CONTRACTS),
+            ToolSpec(SKILL_WORKSHOP_TOOL, WORKSHOP_DESCRIPTION, WORKSHOP_SCHEMA),
+        )
 
     def validate(self, name, arguments):
         try:
             values = dict(arguments)
+            if name == SKILL_WORKSHOP_TOOL:
+                validate_workshop(values)
+                return
             self.validators[name].validate(values)
             for item in values.values():
                 if type(item) is str and ("\0" in item or len(item.encode("utf-8")) > 8192):
@@ -183,7 +194,24 @@ class ScopedTools:
             else:
                 committed_guard = guard
             committed_guard()
-            output = await self._execute(name, values, ref, run_id, owner, committed_guard)
+            if name == SKILL_WORKSHOP_TOOL:
+                agent_id = service.store.get_session(ref).agent_id
+                output = self.workshop.execute(
+                    values, ref, run_id, agent_id, operation.operation_id,
+                    committed_guard, self._assert_agent_idle,
+                )
+            else:
+                output = await self._execute(name, values, ref, run_id, owner, committed_guard)
+        except PrivateJsonError as error:
+            if name != SKILL_WORKSHOP_TOOL:
+                raise
+            code = error.code
+            mutating = values.get("action") not in {"list", "view"}
+            uncertain = mutating and (getattr(error, "owner", None) is not None or code in {
+                "registry_durability_uncertain", "registry_unavailable", "registry_cleanup_pending",
+            })
+            return ToolResult(name, False, False, error=code,
+                              effect_status="unknown" if uncertain else "known")
         except (CoordinationError, StateError, SkillError, ProfileError, ProductInteractionError
                 ) as error:
             return ToolResult(name, False, False, error=error.code)
@@ -212,8 +240,8 @@ class ScopedTools:
             self._assert_agent_idle(ref, run_id, agent_id)
             record = service.agent_profiles.update(agent_id, **values, assert_current=guard)
             return {"agent_id": agent_id, "revision": record.revision, "applies": "next_run"}
-        if name.startswith("skills_") or name == "skill_workshop":
-            return self._skills(name, values, ref, run_id, agent_id, guard)
+        if name.startswith("skills_"):
+            return self._skills(name, values, agent_id)
         if name == "goals_status":
             view = service._goal_snapshot(ref, run_id, values["goal_id"])
             return {key: view[key] for key in ("goal_id", "status", "children", "budget")
@@ -294,7 +322,7 @@ class ScopedTools:
                 for key, other in service._refs.items()):
             raise ToolError("scoped_tool_agent_not_idle")
 
-    def _skills(self, name, values, ref, run_id, agent_id, guard):
+    def _skills(self, name, values, agent_id):
         store = self.service.skills
         if name == "skills_search":
             query = values.get("query", "").strip().casefold()
@@ -305,15 +333,9 @@ class ScopedTools:
         content = store.get(agent_id, values["skill_id"])
         if not content.record.enabled:
             raise ToolError("scoped_tool_skill_unavailable")
-        if name == "skills_read":
-            if (content.record.revision != values["revision"]
-                    or content.record.sha256 != values["sha256"]):
-                raise ToolError("scoped_tool_skill_changed")
-            manifest, clipped = _bounded_text(content.text, 8000)
-            return {"skill": _skill(content.record), "text": manifest, "truncated": clipped,
-                    "source": "installed_skill_context"}
-        self._assert_agent_idle(ref, run_id, agent_id)
-        if content.record.content_bytes > 8000:
-            raise ToolError("scoped_tool_skill_edit_too_large")
-        record = store.update(agent_id, **values, assert_current=guard, preserve_resources=True)
-        return {"skill": _skill(record), "applies": "next_run"}
+        if (content.record.revision != values["revision"]
+                or content.record.sha256 != values["sha256"]):
+            raise ToolError("scoped_tool_skill_changed")
+        manifest, clipped = _bounded_text(content.text, 8000)
+        return {"skill": _skill(content.record), "text": manifest, "truncated": clipped,
+                "source": "installed_skill_context"}

@@ -147,6 +147,7 @@ from jarvis_core.session_send import SESSIONS_SEND_TOOL, SessionSendTools
 from jarvis_core.session_yield import SESSIONS_YIELD_TOOL, SessionYieldTools
 from jarvis_core.setup_assistant import SETUP_RPCS, SetupAssistant, setup_tool_allowed
 from jarvis_core.setup_assistant import TOOL as SETUP_TOOL
+from jarvis_core.skill_workshop import SKILL_WORKSHOP_TOOL, workshop_allowed
 from jarvis_core.skills import SkillError, SkillsStore
 from jarvis_core.state import (
     SessionRecord,
@@ -721,6 +722,16 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             preview = json.dumps({key: value for key, value in details.items()
                                   if key not in {"reply", "target"}},
                                  separators=(",", ":")).encode()
+        if result.tool_name == SKILL_WORKSHOP_TOOL and raw:
+            details = json.loads(raw)
+            if details["action"] == "list":
+                summary = {"action": "list", "skill_count": len(details["skills"])}
+            else:
+                summary = {key: value for key, value in details.items() if key != "text"}
+                if "resource" in summary:
+                    summary["resource"] = {key: value for key, value in summary["resource"].items()
+                                           if key != "text"}
+            preview = json.dumps(summary, ensure_ascii=False, separators=(",", ":")).encode()
         private_field = {"desktop_sequence": "plan", TURN_NAME: "reply_text",
                          SCREEN_TOOL: "screen", SECRETS_TOOL: "references"}.get(result.tool_name)
         if private_field is not None and raw:
@@ -778,6 +789,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                     or not self.mcp.model_visible(name)):
                 continue
             if name in SCOPED_TOOL_NAMES and not scoped_tools_allowed(self, run_id):
+                continue
+            if name == SKILL_WORKSHOP_TOOL and not workshop_allowed(self, run_id):
                 continue
             if name == "agents_wait" and not wait_allowed:
                 continue
@@ -1401,7 +1414,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 if self._refs.get(item.run_id) == ref
                 and ("run_id" not in params or params["run_id"] == item.run_id)
                 and (item.tool_name not in {SCREEN_TOOL, SESSIONS_TOOL, SESSIONS_SEND_TOOL,
-                                            SESSIONS_YIELD_TOOL}
+                                            SESSIONS_YIELD_TOOL, SKILL_WORKSHOP_TOOL}
                      or authenticated_client.get() == self._run_clients.get(item.run_id))
             ]
         }
@@ -1459,6 +1472,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                                                     SESSIONS_YIELD_TOOL}
                 and authenticated_client.get() != self._run_clients.get(item.run_id)):
             raise RpcError(-32003, "La revisión de sesiones pertenece a quien inició este turno.")
+        if (item is not None and item.tool_name == SKILL_WORKSHOP_TOOL
+                and authenticated_client.get() != self._run_clients.get(item.run_id)):
+            raise RpcError(-32003, "La revisión de la habilidad pertenece al dueño de este turno.")
         reviewed = params.get("destination_digest")
         review_field = None
         if item is not None:

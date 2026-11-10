@@ -27,25 +27,33 @@ struct SkillsView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(skill.name).font(.headline)
                         Text(skill.description)
-                        Text("\(skill.enabled ? "Habilitada" : "Deshabilitada") · versión \(skill.revision)")
+                        Text("\(skill.archived ? "Archivada" : skill.enabled ? "Habilitada" : "Deshabilitada") · versión \(skill.revision)")
                             .font(.caption).foregroundStyle(.secondary)
                         DisclosureGroup("Procedencia y recursos declarados") {
                             Text(skill.sourcePath).textSelection(.enabled)
                             Text("SHA-256: \(skill.hash)").font(.system(.caption2, design: .monospaced)).textSelection(.enabled)
                             Text(skill.resources.isEmpty ? "Sin recursos declarados." : skill.resources.joined(separator: "\n"))
                                 .font(.caption).textSelection(.enabled)
-                            Text("La procedencia externa no está verificada. Los recursos son metadatos; no se han leído.")
-                                .font(.caption).foregroundStyle(.secondary)
+                            if skill.sourcePath.hasPrefix("jarvis://skills/") {
+                                Text("Copia creada en el taller de Jarvis.").font(.caption).foregroundStyle(.secondary)
+                            } else {
+                                Text("La procedencia externa no está verificada.").font(.caption).foregroundStyle(.secondary)
+                            }
                         }
                         HStack {
-                            Button(skill.enabled ? "Deshabilitar…" : "Habilitar…") { Task { await management.enableSkill(skill) } }
-                            Button("Editar…") { editing = skill }
-                            Button("Usar, recursos y versiones…") { details = skill }
+                            if !skill.archived {
+                                Button(skill.enabled ? "Deshabilitar…" : "Habilitar…") { Task { await management.enableSkill(skill) } }
+                                Button("Editar…") { editing = skill }
+                            }
+                            Button(skill.archived ? "Recursos y versiones…" : "Usar, recursos y versiones…") { details = skill }
+                            Button(skill.archived ? "Restaurar…" : "Archivar…") {
+                                Task { await management.changeSkillArchive(skill) }
+                            }
                             Button("Quitar…", role: .destructive) { Task { await management.removeSkill(skill) } }
                         }.disabled(!store.canChangeSession)
                     }.padding(14).background(.quaternary, in: .rect(cornerRadius: 10))
                 }
-                if management.skills.isEmpty { Text("No hay skills importadas para este agente.").foregroundStyle(.secondary) }
+                if management.skills.isEmpty { Text("Este agente aún no tiene habilidades.").foregroundStyle(.secondary) }
                 if let error = management.errorMessage { Text(error).foregroundStyle(.red).textSelection(.enabled) }
                 if let receipt = management.lastMutationReceipt {
                     DisclosureGroup("Recibo de la última operación") { Text(ManagementValidation.json(receipt)).font(.system(.caption, design: .monospaced)).textSelection(.enabled) }

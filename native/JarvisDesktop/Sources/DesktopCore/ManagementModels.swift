@@ -66,6 +66,7 @@ public struct SkillDescriptor: Identifiable, Equatable, Sendable {
     public let revision: Int
     public let hash: String
     public let enabled: Bool
+    public let archived: Bool
     public let sourcePath: String
     public let resources: [String]
 
@@ -81,6 +82,10 @@ public struct SkillDescriptor: Identifiable, Equatable, Sendable {
               let source = value["source_path"].string, ManagementValidation.text(source, limit: 4096),
               value["source_verified"].bool == false,
               let resources = value["resources"].array, resources.count <= 128 else { throw RPCFailure.invalidResponse }
+        if let state = value.object?["archived"] {
+            guard let archived = state.bool, !archived || !enabled else { throw RPCFailure.invalidResponse }
+            self.archived = archived
+        } else { archived = false }
         self.resources = try resources.map { item in
             guard let text = item.string, ManagementValidation.text(text, limit: 512) else { throw RPCFailure.invalidResponse }
             return text

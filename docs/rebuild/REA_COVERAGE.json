@@ -10231,6 +10231,162 @@
           "source_path": "src/agents/subagents/registry/subagent-registry-run-recovery.ts"
         }
       ]
+    },
+    {
+      "id": "OC-39I",
+      "topic": "Edición, archivado y restauración de recursos del taller",
+      "partition_sha256": "27b48a23ac5b0ff973b3753b00feb3fb1810e5c2981508b8d8cbbac16031a9b9",
+      "parent_evidence_id": "ev_53699d0651a14b9b33f95a1479c73c208592caf57c82f0bca6c8ce0319e1d77e",
+      "summary_evidence_id": "ev_da99d9e954ee64043ce0d32d4ebf2b839bd38e27aa9596d5c3a335567ee7f4e9",
+      "source_paths": [
+        "src/agents/tools/skill-workshop-tool.ts",
+        "src/agents/tools/skill-workshop-tool-schema.ts",
+        "src/skills/workshop/library.ts",
+        "src/skills/workshop/skill-versions.ts",
+        "src/skills/lifecycle/workspace-skill-write.ts",
+        "src/skills/security/skill-bundle-scan.ts",
+        "src/skills/workshop/skills-root.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_SKILL_WORKSHOP.md",
+      "execution_observed": false,
+      "coverage": "7 fuentes TS inertes, 54432 bytes, 0 fallos de análisis, 6746 nodos AST y 183 hallazgos. Mutaciones del taller, confinamiento de recursos, versionado y publicación. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/skill-workshop-tool.ts",
+          "bytes": 12721,
+          "sha256": "049074d7697fee8e73239e03920dd154f411283e059039cd78fd72f705e01916",
+          "git_blob_sha1": "02bcb3ae56346e594308682ec3e2e386da87b5e9"
+        },
+        {
+          "path": "src/agents/tools/skill-workshop-tool-schema.ts",
+          "bytes": 1527,
+          "sha256": "af11ef129eb370fbf779767e52337d3f199de03abd5e70f7b1926156aaaeaebc",
+          "git_blob_sha1": "e406e8ea7fdee9ba3ad535ff3305923c30dcc3c5"
+        },
+        {
+          "path": "src/skills/workshop/library.ts",
+          "bytes": 26693,
+          "sha256": "5b40e7401bf25c6a5ec4027698186b01ecce8bd3077916ceae5e2c9063302d3e",
+          "git_blob_sha1": "10e3fe5aa05f084211de06a1127317c957cab29e"
+        },
+        {
+          "path": "src/skills/workshop/skill-versions.ts",
+          "bytes": 3934,
+          "sha256": "91363cd762a0ca3f10553bac03e712e6122d5f389a7da559edd84e37f98ad32b",
+          "git_blob_sha1": "f6298cbb753e8440255c0712add54ef00cc5c111"
+        },
+        {
+          "path": "src/skills/lifecycle/workspace-skill-write.ts",
+          "bytes": 7609,
+          "sha256": "951b07c316e103495ee59caa017539146443ead1757ab2bdbe6414215b0357e0",
+          "git_blob_sha1": "ce7e2e7d7dcf1e3a4fc24e71cd9b7ef8f5b4ff6c"
+        },
+        {
+          "path": "src/skills/security/skill-bundle-scan.ts",
+          "bytes": 1558,
+          "sha256": "c62a8a806716cf6fdd9a3b70b7d5648894828f7428bbcad6d51e80123a0b1013",
+          "git_blob_sha1": "d9d3ed31ec86018476508ddbf9a94079c58a4e42"
+        },
+        {
+          "path": "src/skills/workshop/skills-root.ts",
+          "bytes": 390,
+          "sha256": "ce1cf449bc706e80be02cb1c31e67e2b5a43277d8556838c5a028a9c2aa6549d",
+          "git_blob_sha1": "cc80b329ae541fe41723c1a112ed9b01d22c5e1e"
+        }
+      ],
+      "semantic_unknowns": 1438,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_dd4c92108f24915159dbc2c62837537b1ba315bd0f05611b6d5f1bd407726ac0",
+          "node_id": "jag_node_81636221008f89ac754eca4d7df280dbfd7779c2101d11fec1d1e5501eccd64c",
+          "source_path": "src/agents/tools/skill-workshop-tool.ts"
+        },
+        {
+          "evidence_id": "ev_64daf4ccd5145cfd344cfc34a1b39fe6ce9125ee3feb188c56fb01c76fc1a7d4",
+          "node_id": "jag_node_1285a18eaf570fbf97f84dfaaf00dc797a4b39f5ff8ef0512a439c52711e441f",
+          "source_path": "src/skills/workshop/library.ts"
+        }
+      ]
+    },
+    {
+      "id": "OC-39J",
+      "topic": "Admisión, biblioteca personal y registro de cambios del taller",
+      "partition_sha256": "823cbfa5bb7a2d614d98fe6edb43aef2a5c29ea51319bcc34171d8c908b7a2fe",
+      "parent_evidence_id": "ev_6d290703e279f766950b5cd96376dd5385358c79cec7696ef6e12704f1b4bb1a",
+      "summary_evidence_id": "ev_59d978dd07ab5e04522a5d1cdf091587fcc6d5206c6cb0fe0eceed2ef81449e9",
+      "source_paths": [
+        "src/agents/tools/skill-workshop-tool-factory.ts",
+        "src/agents/tools/skill-workshop-tool-library.ts",
+        "packages/gateway-protocol/src/schema/worker-skill-workshop.ts",
+        "src/gateway/server-methods/skills-workshop.ts",
+        "src/gateway/server-methods/skills-workspace-handler.ts",
+        "src/skills/workshop/workshop-list.ts",
+        "src/skills/workshop/changes.kernel.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_SKILL_WORKSHOP.md",
+      "execution_observed": false,
+      "coverage": "7 fuentes TS inertes, 22277 bytes, 0 fallos de análisis, 2476 nodos AST y 120 hallazgos. Selección de ámbito, frontera Gateway, inventario y recibo de cambio. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/skill-workshop-tool-factory.ts",
+          "bytes": 1664,
+          "sha256": "9436912b0d005392f49d4e77fc6a0fede9c489d7e6d36dd00bddbfeef8a4293d",
+          "git_blob_sha1": "a1f88c881fd35aa033c200717e3c72f4b19f8f7c"
+        },
+        {
+          "path": "src/agents/tools/skill-workshop-tool-library.ts",
+          "bytes": 6605,
+          "sha256": "57ac773471c4da38f7bbfa3a73d1b188f1d999674fb4f1efeabf9b7385594073",
+          "git_blob_sha1": "cdcd7c6a5e9b95ffbfc283f75a0754c616fac766"
+        },
+        {
+          "path": "packages/gateway-protocol/src/schema/worker-skill-workshop.ts",
+          "bytes": 1713,
+          "sha256": "d2bd54995526f7511ae5e44e814443271f5ac680888f0a827b467974eda0d01d",
+          "git_blob_sha1": "bde81a4cc6766f88ac8a4ef31b1270cde35fbc29"
+        },
+        {
+          "path": "src/gateway/server-methods/skills-workshop.ts",
+          "bytes": 4207,
+          "sha256": "cc4e759c200d8ff2eb167bf4557cbd5475de1ce9877e2244a2aa8a95591a5919",
+          "git_blob_sha1": "79d6bf1d153fb1b96c6751b77ae122e38e95fd9e"
+        },
+        {
+          "path": "src/gateway/server-methods/skills-workspace-handler.ts",
+          "bytes": 1466,
+          "sha256": "258a78414e4ceeebbada2fe01cd70ff19cb8fd78f0bb28078f9fbfe7cfdeddd6",
+          "git_blob_sha1": "1e1254fba5faea2dc9b4b97add9cc9d8a06f80c2"
+        },
+        {
+          "path": "src/skills/workshop/workshop-list.ts",
+          "bytes": 1445,
+          "sha256": "68699865a6840ee6bae49399c7dea1883deb330f922ea8db31e8137b5eafd42d",
+          "git_blob_sha1": "464396b1504551a9b18a5a9a2dac6234e199e7ad"
+        },
+        {
+          "path": "src/skills/workshop/changes.kernel.ts",
+          "bytes": 5177,
+          "sha256": "40b6dafe2a43554e5d8e7d5a8b50f51921f2ba8adfabd00ae8cca54ba9a5e03f",
+          "git_blob_sha1": "cd78c23b16b65fca134427b1b56e5bcf7108fe31"
+        }
+      ],
+      "semantic_unknowns": 532,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_d2b82f2146b0d8d2b860c6e76e6d72f43a5d56729f84a6abab5b0e388ff7d0c5",
+          "node_id": "jag_node_022f638ec42235033cee1eb8fb23df4f02c080cc7c2825eb4e4b18b273a0fb56",
+          "source_path": "src/gateway/server-methods/skills-workshop.ts"
+        },
+        {
+          "evidence_id": "ev_d0478b6d08cba87cb829b34e62136f4a16c0930d35e4ed03b3094b29e583025a",
+          "node_id": "jag_node_43d3413fcb6930a3b2436bfe600998bf700af910b51fd3b5e17572de77bb349d",
+          "source_path": "src/skills/workshop/changes.kernel.ts"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -10273,9 +10429,10 @@
         "OC-39E",
         "OC-39F",
         "OC-39G",
-        "OC-39H"
+        "OC-39H",
+        "OC-39J"
       ],
-      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia."
+      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos."
     },
     {
       "id": "SCOPE-03",
@@ -10302,9 +10459,11 @@
         "OC-22B2",
         "OC-22C",
         "OC-38U",
-        "OC-38V"
+        "OC-38V",
+        "OC-39I",
+        "OC-39J"
       ],
-      "remaining_note": "Selected sources inform dedicated admission boundaries and source/target binding only. All execution admission paths, MCP/plugins and dependencies remain open. OC-38U/V añaden selecciones de catálogo remoto, identidad de versión y ciclo gestionado de extensiones. Quedan abiertas las dependencias no seleccionadas, las fuentes adicionales y el runtime de OpenClaw."
+      "remaining_note": "Selected sources inform dedicated admission boundaries and source/target binding only. All execution admission paths, MCP/plugins and dependencies remain open. OC-38U/V añaden selecciones de catálogo remoto, identidad de versión y ciclo gestionado de extensiones. Quedan abiertas las dependencias no seleccionadas, las fuentes adicionales y el runtime de OpenClaw. OC-39I/J examinan el ciclo del taller de habilidades, las revisiones y la edición de recursos. Quedan abiertas las rutas de ejecución y las dependencias no seleccionadas."
     },
     {
       "id": "SCOPE-05",
@@ -10404,7 +10563,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 491,
+  "rea_parsed_unique_source_files": 503,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -10547,6 +10706,7 @@
     "packages/gateway-protocol/src/schema/session-github-publication.ts",
     "packages/gateway-protocol/src/schema/sessions-patch.ts",
     "packages/gateway-protocol/src/schema/ui-command.ts",
+    "packages/gateway-protocol/src/schema/worker-skill-workshop.ts",
     "packages/memory-host-sdk/src/host/memory-schema-base.ts",
     "packages/memory-host-sdk/src/host/memory-schema-provenance.ts",
     "packages/memory-host-sdk/src/host/memory-schema-storage-migration.ts",
@@ -10670,6 +10830,9 @@
     "src/agents/tools/sessions-tool-schema.ts",
     "src/agents/tools/sessions-tool.ts",
     "src/agents/tools/sessions-yield-tool.ts",
+    "src/agents/tools/skill-workshop-tool-factory.ts",
+    "src/agents/tools/skill-workshop-tool-library.ts",
+    "src/agents/tools/skill-workshop-tool-schema.ts",
     "src/agents/tools/skill-workshop-tool.ts",
     "src/agents/tools/structured-output-tool.ts",
     "src/agents/tools/subagents-tool.ts",
@@ -10768,6 +10931,8 @@
     "src/gateway/server-methods/sessions-patch-groups.ts",
     "src/gateway/server-methods/sessions-rewind.ts",
     "src/gateway/server-methods/sessions.send-yield-resume.test.ts",
+    "src/gateway/server-methods/skills-workshop.ts",
+    "src/gateway/server-methods/skills-workspace-handler.ts",
     "src/gateway/server-methods/system-agent-approval.ts",
     "src/gateway/server-methods/system-agent-session-owner.ts",
     "src/gateway/server-methods/terminal.ts",
@@ -10871,8 +11036,14 @@
     "src/skills/library/selection-read.kernel.ts",
     "src/skills/library/selection.ts",
     "src/skills/lifecycle/install-extract.ts",
+    "src/skills/lifecycle/workspace-skill-write.ts",
     "src/skills/loading/frontmatter.ts",
+    "src/skills/security/skill-bundle-scan.ts",
+    "src/skills/workshop/changes.kernel.ts",
+    "src/skills/workshop/library.ts",
     "src/skills/workshop/skill-versions.ts",
+    "src/skills/workshop/skills-root.ts",
+    "src/skills/workshop/workshop-list.ts",
     "src/snapshot/local-repository.ts",
     "src/snapshot/openclaw-snapshot-copy.ts",
     "src/system-agent/approval-intent.ts",

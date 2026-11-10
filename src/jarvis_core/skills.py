@@ -25,6 +25,8 @@ _MANIFEST_LIMIT = 32768
 _PRIVATE_NAMES = {"auth.json", "history.json", "history.jsonl", "credentials.json", ".env"}
 _RESOURCE_BYTES = 65536
 _LIBRARY_BYTES = 131072
+_WORKSHOP_BYTES = 8192
+_WORKSHOP_SOURCE = "jarvis://skills/"
 
 
 class SkillError(ValueError):
@@ -119,6 +121,7 @@ class SkillRecord:
     updated_ns: int
     provenance: str
     source_verified: bool = False
+    archived: bool = False
 
 
 @dataclass(frozen=True)
@@ -330,7 +333,8 @@ def _validate(value) -> None:
             "updated_ns",
             "provenance",
         }
-        if not isinstance(row, dict) or set(row) not in (required, required | {"history", "files"}):
+        if not isinstance(row, dict) or set(row) - {"archived"} not in (
+                required, required | {"history", "files"}):
             raise SkillError("skill_registry_invalid")
         _agent(row["agent_id"])
         counts[row["agent_id"]] = counts.get(row["agent_id"], 0) + 1
@@ -363,16 +367,15 @@ def _validate(value) -> None:
         if hashlib.sha256(row["text"].encode()).hexdigest() != row["sha256"]:
             raise SkillError("skill_content_corrupt")
         _revision(row["revision"])
-        if type(row["enabled"]) is not bool:
+        archived = row.get("archived", False)
+        if (type(row["enabled"]) is not bool or type(archived) is not bool
+                or (archived and row["enabled"])):
             raise SkillError("skill_registry_invalid")
         if not isinstance(row["provenance"], str) or row["provenance"] not in {
             "imported_snapshot",
             "edited_snapshot",
         }:
             raise SkillError("skill_registry_invalid")
-        _text(row["source_path"], 4096)
-        if not Path(row["source_path"]).is_absolute() or ".." in Path(row["source_path"]).parts:
-            raise SkillError("skill_source_path_invalid")
         for field in ("source_identity", "source_file_identity"):
             if (
                 not isinstance(row[field], list)
@@ -380,6 +383,13 @@ def _validate(value) -> None:
                 or any(type(item) is not int or item < 0 for item in row[field])
             ):
                 raise SkillError("skill_registry_invalid")
+        source = _text(row["source_path"], 4096)
+        if source == _WORKSHOP_SOURCE + skill_id:
+            if (row["provenance"] != "edited_snapshot" or row["source_identity"] != [0, 0]
+                    or row["source_file_identity"] != [0, 0]):
+                raise SkillError("skill_source_path_invalid")
+        elif not Path(source).is_absolute() or ".." in Path(source).parts:
+            raise SkillError("skill_source_path_invalid")
         if (
             any(type(row[key]) is not int or row[key] < 0 for key in ("created_ns", "updated_ns"))
             or row["updated_ns"] < row["created_ns"]
@@ -610,6 +620,7 @@ class SkillsStore:
             row["created_ns"],
             row["updated_ns"],
             row["provenance"],
+            archived=row.get("archived", False),
         )
 
     def list(self, agent_id: str) -> tuple[SkillRecord, ...]:
@@ -645,36 +656,63 @@ class SkillsStore:
             raise SkillError("skill_source_changed")
         skill_id = "skill_" + uuid4().hex
         now = time.time_ns()
+        return self._insert_snapshot(skill_id, {
+            "agent_id": agent_id,
+            "text": preview.text,
+            "sha256": preview.sha256,
+            "enabled": enabled,
+            "revision": 1,
+            "source_path": preview.source_path,
+            "source_identity": list(preview.source_identity),
+            "source_file_identity": list(preview.source_file_identity),
+            "created_ns": now,
+            "updated_ns": now,
+            "provenance": "imported_snapshot",
+            "history": [],
+            "files": dict(_library.files) if _library is not None else {},
+        }, assert_current)
 
+    def _insert_snapshot(self, skill_id, snapshot, assert_current):
         def change(value):
             rows = value["skills"]
+            if skill_id in rows:
+                raise SkillError("skill_id_conflict")
             if len(rows) >= 128:
                 raise SkillError("skill_limit")
-            own = [item for item in rows.values() if item["agent_id"] == agent_id]
+            own = [item for item in rows.values() if item["agent_id"] == snapshot["agent_id"]]
             if len(own) >= 32:
                 raise SkillError("skill_agent_limit")
-            if any(item["sha256"] == preview.sha256 for item in own):
+            if any(item["sha256"] == snapshot["sha256"] for item in own):
                 raise SkillError("skill_already_imported")
-            rows[skill_id] = {
-                "agent_id": agent_id,
-                "text": preview.text,
-                "sha256": preview.sha256,
-                "enabled": enabled,
-                "revision": 1,
-                "source_path": preview.source_path,
-                "source_identity": list(preview.source_identity),
-                "source_file_identity": list(preview.source_file_identity),
-                "created_ns": now,
-                "updated_ns": now,
-                "provenance": "imported_snapshot",
-                "history": [],
-                "files": dict(_library.files) if _library is not None else {},
-            }
+            rows[skill_id] = snapshot
             return value
 
         assert_current()
         result = self._publish(change, assert_current)
         return self._record(skill_id, result["skills"][skill_id])
+
+    def create_workshop(self, agent_id, *, skill_id, text, assert_current):
+        """Publish a disabled local snapshot without resolving any input path."""
+        _agent(agent_id)
+        _identity(skill_id)
+        _text(text, _WORKSHOP_BYTES)
+        _parse(text)
+        now = time.time_ns()
+        return self._insert_snapshot(skill_id, {
+            "agent_id": agent_id,
+            "text": text,
+            "sha256": hashlib.sha256(text.encode()).hexdigest(),
+            "enabled": False,
+            "revision": 1,
+            "source_path": _WORKSHOP_SOURCE + skill_id,
+            "source_identity": [0, 0],
+            "source_file_identity": [0, 0],
+            "created_ns": now,
+            "updated_ns": now,
+            "provenance": "edited_snapshot",
+            "history": [],
+            "files": {},
+        }, assert_current)
 
     @staticmethod
     def _current(value, agent_id, skill_id, expected_revision, expected_sha256):
@@ -686,7 +724,7 @@ class SkillsStore:
         return row
 
     def _change(self, agent_id, skill_id, expected_revision, expected_sha256, callback,
-                assert_current=lambda: None):
+                assert_current=lambda: None, *, allow_archived=False):
         _agent(agent_id)
         _identity(skill_id)
         _revision(expected_revision)
@@ -694,11 +732,41 @@ class SkillsStore:
 
         def change(value):
             row = self._current(value, agent_id, skill_id, expected_revision, expected_sha256)
+            if not allow_archived and row.get("archived", False):
+                raise SkillError("skill_archived")
             callback(value, row)
             return value
 
         assert_current()
         return self._publish(change, assert_current)
+
+    def _set_workshop_archive(self, agent_id, skill_id, archived, *, expected_revision,
+                              expected_sha256, assert_current):
+        def apply(_value, row):
+            if row.get("archived", False) == archived:
+                raise SkillError("skill_archive_state_conflict")
+            if archived:
+                row["archived"] = True
+            else:
+                row.pop("archived")
+            row.update(enabled=False, revision=row["revision"] + 1,
+                       updated_ns=max(time.time_ns(), row["updated_ns"]))
+
+        result = self._change(agent_id, skill_id, expected_revision, expected_sha256, apply,
+                              assert_current, allow_archived=True)
+        return self._record(skill_id, result["skills"][skill_id])
+
+    def archive_workshop(self, agent_id, skill_id, *, expected_revision, expected_sha256,
+                         assert_current):
+        return self._set_workshop_archive(agent_id, skill_id, True,
+            expected_revision=expected_revision, expected_sha256=expected_sha256,
+            assert_current=assert_current)
+
+    def restore_workshop(self, agent_id, skill_id, *, expected_revision, expected_sha256,
+                         assert_current):
+        return self._set_workshop_archive(agent_id, skill_id, False,
+            expected_revision=expected_revision, expected_sha256=expected_sha256,
+            assert_current=assert_current)
 
     def update(
         self,
@@ -770,7 +838,8 @@ class SkillsStore:
         def apply(value, row):
             del value["skills"][skill_id]
 
-        self._change(agent_id, skill_id, expected_revision, expected_sha256, apply, assert_current)
+        self._change(agent_id, skill_id, expected_revision, expected_sha256, apply, assert_current,
+                     allow_archived=True)
 
     def metadata(self, agent_id, skill_id):
         return skill_metadata(self.get(agent_id, skill_id).text)
@@ -840,6 +909,74 @@ class SkillsStore:
         return {"path": path, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
                 "content_base64": encoded}
 
+    @staticmethod
+    def _workshop_resource(row, path):
+        if path.casefold() == "skill.md" or path not in _parse(row["text"])[3]:
+            raise SkillError("skill_resource_not_declared")
+        encoded = row.get("files", {}).get(path)
+        if encoded is None:
+            return {"path": path, "bytes": 0, "sha256": None, "text": None}
+        raw = base64.b64decode(encoded, validate=True)
+        try:
+            text = raw.decode()
+        except UnicodeError:
+            raise SkillError("skill_workshop_resource_binary") from None
+        if "\0" in text:
+            raise SkillError("skill_workshop_resource_binary")
+        if len(raw) > _WORKSHOP_BYTES:
+            raise SkillError("skill_workshop_resource_too_large")
+        return {"path": path, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                "text": text}
+
+    def workshop_view(self, agent_id, skill_id, *, expected_revision, expected_sha256, path=None):
+        row = self._current(self.document.read(), _agent(agent_id), _identity(skill_id),
+                            _revision(expected_revision), _digest(expected_sha256))
+        record = self._record(skill_id, row)
+        if path is not None:
+            return {"skill": record, "resource": self._workshop_resource(row, _resource(path))}
+        if record.content_bytes > _WORKSHOP_BYTES:
+            raise SkillError("skill_workshop_manifest_too_large")
+        return {"skill": record, "text": row["text"]}
+
+    def _change_workshop_resource(self, agent_id, skill_id, *, path, text, expected_revision,
+                                  expected_sha256, expected_resource_sha256, assert_current):
+        _resource(path)
+        if expected_resource_sha256 is not None:
+            _digest(expected_resource_sha256)
+
+        def apply(_value, row):
+            before = self._workshop_resource(row, path)
+            if before["sha256"] != expected_resource_sha256:
+                raise SkillError("skill_resource_revision_conflict")
+            if before["text"] == text:
+                return
+            self._remember(row)
+            if text is None:
+                del row["files"][path]
+            else:
+                row["files"][path] = base64.b64encode(text.encode()).decode("ascii")
+            row.update(revision=row["revision"] + 1,
+                       updated_ns=max(time.time_ns(), row["updated_ns"]),
+                       provenance="edited_snapshot")
+
+        result = self._change(agent_id, skill_id, expected_revision, expected_sha256, apply,
+                              assert_current)
+        return self._record(skill_id, result["skills"][skill_id])
+
+    def write_workshop_resource(self, agent_id, skill_id, *, path, text, expected_revision,
+                                expected_sha256, expected_resource_sha256, assert_current):
+        _text(text, _WORKSHOP_BYTES, empty=True)
+        return self._change_workshop_resource(agent_id, skill_id, path=path, text=text,
+            expected_revision=expected_revision, expected_sha256=expected_sha256,
+            expected_resource_sha256=expected_resource_sha256, assert_current=assert_current)
+
+    def remove_workshop_resource(self, agent_id, skill_id, *, path, expected_revision,
+                                 expected_sha256, expected_resource_sha256, assert_current):
+        _digest(expected_resource_sha256)
+        return self._change_workshop_resource(agent_id, skill_id, path=path, text=None,
+            expected_revision=expected_revision, expected_sha256=expected_sha256,
+            expected_resource_sha256=expected_resource_sha256, assert_current=assert_current)
+
     def invoke(self, agent_id, skill_id, arguments, *, expected_revision, expected_sha256):
         content = self.get(agent_id, skill_id)
         _revision(expected_revision)
@@ -847,6 +984,8 @@ class SkillsStore:
         if (content.record.revision != expected_revision
                 or content.record.sha256 != expected_sha256):
             raise SkillError("skill_revision_conflict")
+        if content.record.archived:
+            raise SkillError("skill_archived")
         metadata = skill_metadata(content.text)
         if not metadata["user_invocable"]:
             raise SkillError("skill_not_user_invocable")

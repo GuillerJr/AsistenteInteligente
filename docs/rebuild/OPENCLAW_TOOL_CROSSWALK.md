@@ -69,7 +69,7 @@ hardware, cuentas o TCC. Los lotes enlazan fuentes y huellas estáticas en
 | `sessions_spawn` | OC-36D | Disponible | `agents_delegate` ejecuta tareas hijas locales con identidad, presupuesto y recibo por ejecución. Workers remotos requieren otro alcance. |
 | `sessions_yield` | OC-36D, OC-39G, OC-39H | Parcial | `sessions_yield` conserva contexto textual privado y termina un turno sólo con cierre confirmado. El chat controlador revisado puede consumir una vez la cesión y continuar en el chat original. Quedan abiertos el despertar automático por hijos, otros destinos y la cualificación con Codex real. |
 | `show_widget` | OC-28A, OC-36F | Disponible | `publish_panel` admite widgets nativos tipados con ID y fuentes internas. |
-| `skill_workshop` | OC24G, OC-36E | Parcial | `skill_workshop` cambia el manifiesto activo tras revisión exacta y conserva recursos; el dueño gestiona biblioteca y rollback. |
+| `skill_workshop` | OC24G, OC-36E, OC-39I, OC-39J | Parcial | El taller crea, archiva y restaura habilidades del agente actual y edita manifiestos y recursos declarados UTF-8 con aprobación y huellas exactas. Conserva instantáneas para reversión y exige habilitar por separado. Quedan abiertos el trabajo sobre otras carpetas, las variantes de versiones y la prueba con Codex real. |
 | `skills_read` | OC-36E | Disponible | `skills_read` devuelve el manifiesto habilitado del agente actual, con revisión y huella exactas. |
 | `skills_search` | OC-36E | Disponible | `skills_search` consulta metadatos de habilidades habilitadas para el agente actual. |
 | `subagents` | OC-21C, OC-36B | Parcial | `agents_available`, `agents_delegate` y controles de coordinación del dueño; la delegación recursiva y trabajadores externos quedan fuera del recorrido elegido. |
