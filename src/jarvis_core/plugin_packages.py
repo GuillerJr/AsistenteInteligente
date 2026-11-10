@@ -374,12 +374,16 @@ def validate_snapshot(value):
 
 class _PlainTarMember(tarfile.TarInfo):
     @classmethod
-    def frombuf(cls, buf, encoding, errors):
-        member = super().frombuf(buf, encoding, errors)
-        # Reject extended headers before tarfile interprets PAX or sparse data.
-        if member.type not in {tarfile.REGTYPE, tarfile.AREGTYPE}:
+    def fromtarfile(cls, archive):
+        stream = archive.fileobj
+        offset = stream.tell()
+        header = stream.read(tarfile.BLOCKSIZE)
+        stream.seek(offset)
+        # Check the TAR typeflag before any stdlib version dispatches metadata parsing.
+        if (len(header) == tarfile.BLOCKSIZE
+                and header[156:157] not in {tarfile.REGTYPE, tarfile.AREGTYPE}):
             raise PluginError("plugin_archive_entry_invalid")
-        return member
+        return super().fromtarfile(archive)
 
 
 def _archive_entries(raw, cancellation, deadline, *, remote=False):

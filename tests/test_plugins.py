@@ -177,7 +177,10 @@ def test_remote_package_rejects_archive_claims_before_a_review(tmp_path, invalid
 
 
 @pytest.mark.parametrize("header_type", [tarfile.XHDTYPE, tarfile.GNUTYPE_SPARSE])
-def test_remote_tar_rejects_extended_headers_before_interpreting_them(header_type, monkeypatch):
+@pytest.mark.parametrize("after_regular_entry", [False, True])
+def test_remote_tar_rejects_extended_headers_before_interpreting_them(
+    header_type, after_regular_entry, monkeypatch
+):
     def unreachable(*_):
         pytest.fail("untrusted extended header was interpreted")
 
@@ -186,6 +189,8 @@ def test_remote_tar_rejects_extended_headers_before_interpreting_them(header_typ
     member = tarfile.TarInfo("synthetic-extended-header")
     member.type = header_type
     raw = member.tobuf(format=tarfile.GNU_FORMAT)
+    if after_regular_entry:
+        raw = tarfile.TarInfo("plain.txt").tobuf(format=tarfile.USTAR_FORMAT) + raw
     source = RemotePluginSource("https://example.com/catalog.json", "a" * 64,
                                 "https://example.com/archive.tar")
     with pytest.raises(PluginError, match="plugin_archive_entry_invalid"):
