@@ -24,7 +24,7 @@ final class NativeScreenIntegrationTests: XCTestCase {
         addTeardownBlock {
             let stopped = await store.automation.stop()
             XCTAssertTrue(stopped, "El trabajador debe confirmar su cierre.")
-            store.runtime.retire()
+            await MainActor.run { store.runtime.retire() }
         }
         await store.automation.start()
         XCTAssertTrue(store.automation.connected, store.automation.errorMessage ?? "Trabajador desconectado.")
@@ -139,7 +139,7 @@ final class NativeScreenIntegrationTests: XCTestCase {
         decision["allow"] = .bool(true)
         let approved = try await client.call("approvals.decide", params: decision)
         XCTAssertEqual(approved["accepted"], .bool(true))
-        let receipt = try await poll("recibo asentado de screen") {
+        let receipt: RPCValue = try await poll("recibo asentado de screen") {
             let value = try await client.call("runs.get", params: query)
             let run = value["run"]
             guard ["completed", "failed", "cancelled", "interrupted"].contains(run["status"].string ?? "")
