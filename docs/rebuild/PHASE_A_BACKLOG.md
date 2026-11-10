@@ -63,7 +63,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | --- | --- | --- | --- | --- |
 | 1 `agents_wait` | A-20 Subagentes y objetivos | Espera acotada de un objetivo exacto desde el mismo chat privado, con recibo y cancelación. | El recorrido elegido está completo en código. La delegación en segundo plano con presupuesto queda fuera del contrato actual. | Codex real debe observar un objetivo, agotar un plazo y cancelar una espera sin cancelar el trabajo. Acceso oficial si el perfil de QA lo pide. |
 | 2 `automations` | A-46 Automatizaciones, A-47 Flujos relacionada | Continuación única y rearme de la ocurrencia activa con aprobación y limpieza confirmada. El panel ya gestiona programación y pausas. [Automatización](PHASE_A_AUTOMATION.md#continuaciones-y-rearme-desde-el-chat) | El recorrido elegido está completo en código. El control general de tareas por el agente es una variante. | Ejecutar la continuación y el rearme desde Codex, comprobar el vencimiento y la reanudación tras reiniciar. Las pruebas reales anteriores de cron, heartbeat y flujos cubren otros recorridos. Acceso oficial si el perfil lo pide y aprobación de la tarea real. |
-| 3 `browser` | A-34 Navegador administrado, A-35 Navegador existente | Cargas y lotes revisados en WebKit y CDP, y respuesta exacta a diálogos WebKit. Chrome real ya acreditó conexión, lectura, escritura y clic del recorrido anterior. [Navegador](PHASE_A_BROWSER_AUTOMATION.md#archivos-diálogos-y-lotes-revisados) | Falta responder diálogos en la pestaña Chrome/CDP desde la herramienta. Relay por extensión y otros casos de navegación tienen alcance separado. | Carga y lote nuevos en Chrome aislado, con destino propio y comprobación independiente. En WebKit, probar el diálogo desde Codex. El dueño aprueba el envío real y completa el acceso oficial si hace falta. |
+| 3 `browser` | A-34 Navegador administrado, A-35 Navegador existente | Cargas y lotes revisados en WebKit y CDP. Respuesta a diálogos del marco principal en WebKit y en una pestaña Chrome/CDP vinculada, con aprobación nueva. [Diálogos CDP](PHASE_A_BROWSER_AUTOMATION.md#respuesta-a-diálogos-de-chrome-mediante-cdp) | Relay por extensión y otras variantes de navegación conservan su propio alcance. | Desde Codex real, comprobar la tarjeta de aprobación, el diálogo y su efecto independiente en WebKit y Chrome aislados. Quedan por cualificar la carga y el lote desde Codex en Chrome. El dueño aprueba los efectos reales y completa el acceso oficial si hace falta. |
 | 4 `canvas` | A-52 Superficies del nodo, A-62 Portales y vistas, A-61 relacionada | Mostrar, navegar y ocultar HTTPS público en WebKit aislado, con doble revisión. [Canvas remoto](PHASE_A_REMOTE_NODES.md#canvas-remoto) | El recorrido elegido está completo en código. Queda abierta la variante de canvas interactivo con contenido propio y otros destinos. | Dos Macs físicos, con cambios de página, revocación y cierre comprobado. El dueño aporta el segundo Mac, admite el emparejamiento y concede red local si macOS la solicita. |
 | 5 `computer` | A-36 Escritorio, A-37 Superficies | Registro y reproducción de hasta ocho acciones AX verificadas en una ventana. La QA anterior ya acreditó acciones individuales y observación. [Secuencias](PHASE_A_MAC_AUTOMATION.md#secuencias-de-interacción) | El recorrido AX elegido está completo en código. Grabación global o reproducción entre ventanas quedan fuera de ese contrato. | Grabar y reproducir contra otra app de prueba y detenerse tras un cambio de ventana o revocación. El dueño concede Accesibilidad y, si se verifica el fotograma, observación de pantalla. |
 | 6 `conversations_turn` | A-50 Conversaciones externas y A2A | Envío aprobado por Telegram y retorno de una respuesta directa al turno exacto. [Intercambios](PHASE_A_TELEGRAM_VOICE_MEDIA.md#intercambios-correlacionados) | La correlación de Telegram está implementada. Falta el intercambio autenticado entre gateways de la familia amplia, con transporte por elegir. | Bot real, respuesta al mensaje exacto en el mismo chat o tema y descarte de respuestas ajenas o tardías. El dueño introduce el token si falta, autoriza la ruta y participa con la cuenta si la respuesta lo requiere. |
@@ -169,20 +169,20 @@ cierre de cada familia siguen en la [matriz general](OPENCLAW_BASELINE_PARITY.js
 
 ## Punto de reanudación
 
-**Activo para el siguiente incremento de código**. Punto 3, `browser` y
-familia A-35. Delimitar la respuesta aprobada a un diálogo de la pestaña
-Chrome/CDP ya vinculada. Conservar la identidad de pestaña, clic y diálogo
-y probar cancelación, revocación o cambio de destino antes de responder.
-Partir de OC-38C/D y del trabajador actual. Usar REA sobre ese contrato
-puntual si quedan dudas. Se puede preparar en CI sin cuentas ni permisos
-adicionales del dueño. [Contrato vigente](PHASE_A_BROWSER_AUTOMATION.md#archivos-diálogos-y-lotes-revisados)
+**A-35, diálogo CDP implementado**. Se mantiene la aprobación exacta y
+se vuelve a comprobar la autoridad antes del clic y de responder. Queda
+el recorrido en la app con Codex real. La cualificación del relay por
+extensión se mantiene separada. La selección focal de IPC y cruce REA
+aprobó 21 casos, con un pico de 3,43 MiB y limpieza confirmada.
+[Contrato vigente](PHASE_A_BROWSER_AUTOMATION.md#respuesta-a-diálogos-de-chrome-mediante-cdp)
 
-**Primera cualificación sin otra cuenta**. Probar el portal local del punto
-15 con un navegador y servicio HTTP de QA. Agrupar las pruebas de Codex,
-Telegram, GitHub, Tavily y dos Macs cuando estén disponibles sus perfiles,
-credenciales o dispositivos. La tabla identifica qué resultado hay que
-observar y qué evidencia previa se conserva para cada caso. La fase B
-permanece aplazada.
+**Siguiente**. Cualificar el portal local del punto 15 (A-62) con un
+navegador y servicio HTTP de QA. Verificar que el enlace abre sólo el
+destino revisado, el segundo chat no puede recuperar ni cerrar el enlace
+y la caducidad o el cierre cortan el acceso. El recorrido se puede
+preparar sin otra cuenta. Agrupar las pruebas de Codex, Telegram,
+GitHub, Tavily y dos Macs cuando estén disponibles sus perfiles,
+credenciales o dispositivos. La fase B permanece aplazada.
 
 ## Cómo retomar el trabajo
 

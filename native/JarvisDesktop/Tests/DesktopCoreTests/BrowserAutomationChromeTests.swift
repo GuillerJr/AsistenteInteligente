@@ -2,7 +2,8 @@ import Foundation
 import XCTest
 @testable import DesktopCore
 
-/// Opt-in qualification against an actual Chrome process created by this test.
+/// Qualification against an actual Chrome process created by this test.
+/// Remote CI uses only the preinstalled binary. Outside CI this is opt-in.
 /// The owner browser and its profiles/targets are never enumerated or attached.
 @MainActor
 final class BrowserAutomationChromeTests: XCTestCase {
@@ -13,13 +14,21 @@ final class BrowserAutomationChromeTests: XCTestCase {
     }
 
     func testRealChromeExactTargetActionsStaleReferencesAndDetach() async throws {
-        guard ProcessInfo.processInfo.environment["JARVIS_REAL_CHROME"] == "1" else {
+        let environment = ProcessInfo.processInfo.environment
+        let remoteCI = environment["GITHUB_ACTIONS"] == "true"
+            && environment["JARVIS_TEST_GUARD_PROFILE"] == "ci"
+        guard remoteCI || environment["JARVIS_REAL_CHROME"] == "1" else {
             throw XCTSkip("Chrome real es opt-in: JARVIS_REAL_CHROME=1, siempre con perfil sintético nuevo")
         }
-        let executable = ProcessInfo.processInfo.environment["JARVIS_REAL_CHROME_PATH"] ??
-            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+        let chromeApp = "/Applications/Google Chrome.app"
+        let preinstalled = chromeApp + "/Contents/MacOS/Google Chrome"
+        let executable = remoteCI ? preinstalled : environment["JARVIS_REAL_CHROME_PATH"] ?? preinstalled
         guard FileManager.default.isExecutableFile(atPath: executable) else {
             throw XCTSkip("No hay Chrome ejecutable en la ruta de calificación explícita")
+        }
+        if executable == preinstalled,
+           let version = Bundle(path: chromeApp)?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+            print("Chrome de prueba aislado \(version)")
         }
         let fixture = try BrowserRealChromeFixture(chromePath: executable)
         let executor = BrowserAutomationExecutor(testOrigins: [fixture.origin], showWindows: false)
@@ -56,6 +65,7 @@ final class BrowserAutomationChromeTests: XCTestCase {
             let deadline = Date().addingTimeInterval(3)
             while fixture.effects().isEmpty, Date() < deadline { try await Task.sleep(for: .milliseconds(20)) }
             XCTAssertEqual(fixture.effects(), ["JARVIS CHROME REAL 5284"])
+            try await verifyReviewedDialogs(executor, fixture: fixture, tab: tab)
             do {
                 _ = try await executor.execute("browser_observe", arguments: operation([
                     "tab_id": .string(tab), "expected_origin": .string("https://example.com")]))
@@ -78,11 +88,42 @@ final class BrowserAutomationChromeTests: XCTestCase {
             check.close()
             XCTAssertEqual(info["targetInfo"]["targetId"].string, created)
             XCTAssertEqual(info["targetInfo"]["url"].string, fixture.origin + "/next")
-            XCTAssertEqual(fixture.effects().count, 1)
+            XCTAssertEqual(fixture.effects().count, 4)
             let stopped = await fixture.stop()
             XCTAssertEqual(stopped.chrome, .stopped)
             XCTAssertEqual(stopped.http, .stopped)
         } catch { await executor.reset(); _ = await fixture.stop(); throw error }
+    }
+
+    private func verifyReviewedDialogs(_ executor: BrowserAutomationExecutor,
+                                       fixture: BrowserRealChromeFixture, tab: String) async throws {
+        let cases: [(kind: String, label: String, message: String, accept: Bool, prompt: String?, effect: String)] = [
+            ("alert", "Avisar en Chrome", "Aviso exacto", true, nil, "alert:ok"),
+            ("confirm", "Confirmar en Chrome", "Confirma la prueba", false, nil, "confirm:false"),
+            ("prompt", "Preguntar en Chrome", "Escribe el marcador", true, "LITERAL 5284", "prompt:LITERAL 5284"),
+        ]
+        var effects = ["JARVIS CHROME REAL 5284"]
+        for scenario in cases {
+            let scope: [String: RPCValue] = ["tab_id": .string(tab), "expected_origin": .string(fixture.origin)]
+            let observed = try await executor.execute("browser_observe", arguments: operation(scope))
+            let button = try XCTUnwrap(observed["elements"].array?.first { $0["label"].string == scenario.label })
+            var arguments = scope
+            arguments["snapshot_id"] = observed["snapshot_id"]
+            arguments["ref"] = button["ref"]
+            arguments["dialog_type"] = .string(scenario.kind)
+            arguments["expected_message"] = .string(scenario.message)
+            arguments["accept"] = .bool(scenario.accept)
+            if let prompt = scenario.prompt { arguments["prompt_text"] = .string(prompt) }
+            let receipt = try await executor.execute("browser_dialog", arguments: operation(arguments))
+            XCTAssertEqual(receipt["dialog_resolved"].bool, true, "\(scenario.kind): \(receipt)")
+            XCTAssertEqual(receipt["accepted"].bool, scenario.accept)
+            effects.append(scenario.effect)
+            let deadline = Date().addingTimeInterval(3)
+            while fixture.effects().count < effects.count, Date() < deadline {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            XCTAssertEqual(fixture.effects(), effects)
+        }
     }
 }
 
@@ -97,7 +138,8 @@ private final class BrowserRealChromeFixture {
     private var browserSocketPath: String?
 
     init(chromePath: String) throws {
-        directory = URL(fileURLWithPath: "/private/tmp/jarvis-real-chrome-" + UUID().uuidString)
+        directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("jarvis-real-chrome-" + UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false,
             attributes: [.posixPermissions: 0o700])
         let server = Process(), output = Pipe()
@@ -211,7 +253,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
  def do_GET(self):
   if self.path=='/page':
    (root/'page-loaded').write_text('owned')
-   payload=b'''<html><body><h1>CHROME REAL JARVIS</h1><input aria-label="Entrada Chrome propia"><button onclick="fetch('/effect',{method:'POST',body:document.querySelector('input').value})">Aplicar Chrome</button></body></html>'''
+   payload=b'''<html><body><h1>CHROME REAL JARVIS</h1>
+   <script>function record(value){fetch('/effect',{method:'POST',body:value})}</script>
+   <input aria-label="Entrada Chrome propia">
+   <button onclick="record(document.querySelector('input').value)">Aplicar Chrome</button>
+   <button onclick="alert('Aviso exacto');record('alert:ok')">Avisar en Chrome</button>
+   <button onclick="record('confirm:'+confirm('Confirma la prueba'))">Confirmar en Chrome</button>
+   <button onclick="record('prompt:'+prompt('Escribe el marcador'))">Preguntar en Chrome</button>
+   </body></html>'''
   elif self.path=='/next':payload=b'<html><body>SEGUNDA PAGINA PROPIA</body></html>'
   else:payload=b'OWNED FIXTURE'
   self.send_response(200);self.send_header('Content-Type','text/html;charset=utf-8');self.send_header('Content-Length',str(len(payload)));self.end_headers();self.wfile.write(payload)

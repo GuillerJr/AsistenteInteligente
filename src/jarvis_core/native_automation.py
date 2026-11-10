@@ -463,11 +463,13 @@ class NativeAutomationBroker:
                 except (RpcError, ValueError):
                     if command == "browser_action_batch":
                         error = "browser_batch_authority_revoked"
+                    elif command == "browser_dialog":
+                        error = "browser_dialog_authority_revoked"
                     elif command == "desktop.sequence" and args.get("action") == "replay":
                         error = "native_replay_authority_revoked"
                     else:
                         raise
-                    # Preserve the worker's confirmed prefix after revocation.
+                    # Preserve bounded progress evidence after revocation.
                     # This does not allow another check or another dispatch.
                     result = {**result, **self._unknown(error)}
             if command == SPEECH_COMMAND:

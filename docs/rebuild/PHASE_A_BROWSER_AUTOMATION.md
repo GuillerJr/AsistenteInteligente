@@ -158,8 +158,7 @@ página. La comprobación de autoridad se repite justo antes del efecto.
   primero el diálogo. La respuesta sigue ligada al marcador y al permiso.
   `confirm` y `prompt` cierran con rechazo o valor nulo cuando falla la
   comprobación. Un `alert` se libera y registra el desajuste, ya que WebKit
-  carece de valor de rechazo para ese tipo. La respuesta del agente a
-  diálogos de pestañas CDP queda fuera de este recorrido.
+  carece de valor de rechazo para ese tipo.
 - `browser_action_batch` aplica de una a ocho acciones en orden sobre las
   referencias de la observación original. Cada paso revalida el permiso,
   la pestaña, el documento y la huella del control. Si un paso invalida los
@@ -167,6 +166,57 @@ página. La comprobación de autoridad se repite justo antes del efecto.
   los despachos confirmados y el índice donde paró. Se admite en WebKit y CDP.
   El recibo diferencia despacho, verificación
   y efecto incierto. La continuación requiere una operación nueva y revisada.
+
+### Respuesta a diálogos de Chrome mediante CDP
+
+REA analizó siete fuentes del commit fijado en dos lotes estáticos.
+
+| Lote | Selección | Evidence ID padre |
+| --- | --- | --- |
+| OC-39S | Cuatro fuentes TS, 40.758 bytes, cero fallos de análisis y 1.163 incógnitas semánticas. Identidad por página, respuesta y caducidad. | `ev_9cc5202b71a55521cfe8279d0606d2e8b2e1b5c0af687720b30a939c62ddd8d4` |
+| OC-39T | Tres fuentes TS, 51.811 bytes, cero fallos de análisis y 1.969 incógnitas semánticas. Resolución del destino, cierre remoto y concurrencia declarada del relay. | `ev_ac8867eaa2e47415c05cf42bde5dabf555fbd0f49a9a07b24c0941b334879fe8` |
+
+OpenClaw resuelve la página por su `targetId` y vuelve a comprobar la
+autoridad de la interacción antes de responder o preparar una respuesta.
+Registra diálogos pendientes por página con identificador y distingue el
+cierre remoto de una respuesta propia. Al cerrar la página, descarta los
+pendientes, cancela el temporizador y aborta las acciones a la espera.
+El modo preparado se consume con el siguiente diálogo durante el plazo.
+Jarvis comprueba el clic y el contenido exactos antes de responder. El
+registro conserva las huellas y vistas de las fuentes examinadas. Los
+imports externos al conjunto y el comportamiento en ejecución de OpenClaw
+siguen fuera de la evidencia. [Registro REA](REA_COVERAGE.json) ·
+[Resolución del destino](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/extensions/browser/src/browser/pw-session-connection.ts#L547-L615) ·
+[Respuesta y preparación](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/extensions/browser/src/browser/pw-tools-core.downloads.ts#L270-L308) ·
+[Estado del diálogo](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/extensions/browser/src/browser/pw-session-dialogs.ts#L74-L153) ·
+[Cierre de página](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/extensions/browser/src/browser/pw-session-state.ts#L249-L262)
+
+El mismo `browser_dialog` opera sobre la pestaña CDP vinculada por el
+dueño. La tarjeta de aprobación conserva pestaña, observación, control,
+origen, tipo, mensaje y decisión. El texto literal se admite sólo al
+aceptar un `prompt`. El trabajador revalida la aprobación antes de
+pulsar y de nuevo antes de responder. El clic sigue sujeto a las
+comprobaciones de documento y huella del control.
+
+El marcador del clic se emite en el mundo aislado del marco principal.
+El trabajador coteja la apertura con ese marcador, el ID del marco,
+la URL exacta y el tipo y mensaje revisados. Un diálogo que no coincida,
+un cambio de marco o de documento, un cierre previo o la pérdida de
+autoridad impiden el envío de la respuesta aprobada. El corte separa
+el socket de Jarvis de la pestaña. Chrome conserva o resuelve el diálogo
+según su propio modo. El recibo distingue el clic y la decisión confirmada,
+excluye texto y eventos del navegador y conserva como incierto un efecto
+cuyo acuse se perdió. La operación consumida no se repite.
+
+CDP aplica `Page.handleJavaScriptDialog` al diálogo activo y carece de
+un ID de diálogo en ese comando. El trabajador comprueba los eventos
+disponibles antes de enviarlo y confirma el cierre observado después.
+La pestaña de prueba se deja sin intervención manual concurrente. El
+contrato requiere un Chrome que entregue el ID del marco en los eventos
+de apertura y cierre. Los diálogos del navegador, de otros marcos y
+`beforeunload` quedan fuera del recorrido.
+[Protocolo Page de CDP](https://raw.githubusercontent.com/ChromeDevTools/devtools-protocol/master/pdl/domains/Page.pdl)
+· [Control de diálogo en Chromium](https://raw.githubusercontent.com/chromium/chromium/main/content/browser/devtools/protocol/page_handler.cc)
 
 ## Verificación y límites
 
@@ -218,8 +268,10 @@ conexión CDP a ese mismo ID confirma que la pestaña sigue abierta. El cierre
 del Chrome propio y del servidor se confirma por el proceso, sin forzarlos.
 Log: `/private/tmp/jarvis-real-chrome-tests-final-2.log`.
 
-Este caso es opt-in y en la suite ordinaria muestra una omisión explícita;
-puede ejecutarse con
+El caso admite en CI de macOS sólo el Chrome preinstalado, cuando está
+disponible. Usa un perfil sintético en el temporal supervisado y una página
+propia que devuelve por HTTP la decisión observada para `alert`, `confirm`
+y `prompt`. Fuera de CI permanece opt-in. Puede ejecutarse con
 `JARVIS_REAL_CHROME=1 ./script/test_desktop.sh --filter BrowserAutomationChromeTests`.
 El entorno debe permitir lanzar el navegador y enlazar el fixture loopback;
 no se suprime una restricción convirtiendo el fallo en éxito. El intento

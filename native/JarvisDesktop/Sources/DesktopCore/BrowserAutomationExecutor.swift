@@ -437,20 +437,62 @@ public final class BrowserAutomationExecutor {
         // Recheck the committed lease after the asynchronous read, then let the
         // isolated script compare origin, document, snapshot and element again.
         try await checkEffect()
-        if let dialog {
-            guard let page = tab.page else { throw BrowserAutomationError.unsupported }
-            try page.arm(dialog)
-            payload["dialog_marker"] = .string(dialog.marker)
-        }
-        defer { if let dialog { tab.page?.disarm(dialog) } }
         let result: RPCValue
-        do { result = try await evaluate(BrowserAutomationScripts.action, payload: payload, tab: tab) }
-        catch { tab.snapshotID = nil; throw BrowserAutomationError.uncertainEffect }
+        if let dialog, let cdp = tab.cdp {
+            defer { tab.snapshotID = nil }
+            result = try await performAttachedDialogClick(payload, tab: tab, cdp: cdp, review: dialog)
+        } else {
+            if let dialog {
+                guard let page = tab.page else { throw BrowserAutomationError.unknownTab }
+                try page.arm(dialog)
+                payload["dialog_marker"] = .string(dialog.marker)
+            }
+            defer { if let dialog { tab.page?.disarm(dialog) } }
+            do { result = try await evaluate(BrowserAutomationScripts.action, payload: payload, tab: tab) }
+            catch { tab.snapshotID = nil; throw BrowserAutomationError.uncertainEffect }
+        }
         if !keepSnapshot { tab.snapshotID = nil }
         guard result["error"] == .null, result["dispatched"].bool == true else {
             throw BrowserAutomationError.staleSnapshot
         }
         return result
+    }
+
+    private func performAttachedDialogClick(_ payload: [String: RPCValue], tab: BrowserAutomationTab,
+                                            cdp: BrowserAutomationCDP, review: BrowserDialogReview) async throws -> RPCValue {
+        guard let contextID = tab.contextID, let frameID = tab.frameID, !cdp.navigationObserved else {
+            throw BrowserAutomationError.staleSnapshot
+        }
+        let dialog = BrowserCDPDialog(marker: review.marker, contextID: contextID, frameID: frameID,
+                                      url: review.url, kind: review.kind.rawValue, message: review.message,
+                                      accept: review.accept, prompt: review.prompt)
+        var arguments = payload
+        arguments["dialog_binding"] = .string(dialog.binding)
+        let expression = try BrowserAutomationScripts.expression(BrowserAutomationScripts.action, payload: arguments)
+        _ = try await cdp.call("Runtime.addBinding", params: [
+            "name": .string(dialog.binding), "executionContextId": .number(Double(contextID))])
+        do {
+            try await review.checkAuthority()
+            guard !cdp.navigationObserved else { throw BrowserAutomationError.staleSnapshot }
+        } catch {
+            cdp.close()
+            throw error
+        }
+        do {
+            let result = try await cdp.clickHandlingDialog(dialog,
+                params: attachedEvaluation(expression, contextID: contextID), authorize: review.checkAuthority)
+            let value = try decodedEvaluation(result.evaluation)
+            if result.resolved, value["dispatched"].bool != true { throw BrowserAutomationError.uncertainEffect }
+            review.resolved = result.resolved
+            // Only a finished click can safely issue another renderer command.
+            // Failure to remove the binding drops the attachment, not the receipt.
+            _ = try? await cdp.call("Runtime.removeBinding", params: ["name": .string(dialog.binding)])
+            return value
+        } catch let failure as BrowserCDPDialogFailure { throw failure }
+        catch {
+            cdp.close()
+            throw BrowserAutomationError.uncertainEffect
+        }
     }
 
     private func performBatch(_ args: [String: RPCValue]) async throws -> RPCValue {
@@ -553,7 +595,7 @@ public final class BrowserAutomationExecutor {
         let fields: Set<String> = ["tab_id", "snapshot_id", "ref", "expected_origin", "dialog_type", "expected_message", "accept"]
         try check(args, fields.union(["prompt_text"]), required: fields)
         let tab = try selected(args), origin = try admittedOrigin(args)
-        guard tab.page != nil else { throw BrowserAutomationError.unsupported }
+        defer { if tab.cdp?.closed == true { tabs.removeValue(forKey: tab.id) } }
         guard let kind = args["dialog_type"]?.string.flatMap(BrowserDialogKind.init(rawValue:)),
               let message = args["expected_message"]?.string, message.utf8.count <= 512, !message.contains("\0"),
               let accept = args["accept"]?.bool, kind != .alert || accept else {
@@ -574,7 +616,13 @@ public final class BrowserAutomationExecutor {
             guard tab?.snapshotID == snapshot else { throw BrowserAutomationError.staleSnapshot }
         }
         let click: [String: RPCValue] = ["snapshot_id": .string(snapshot), "ref": args["ref"]!, "action": .string("click")]
-        _ = try await performAction(click, tab: tab, origin: origin, dialog: review)
+        do { _ = try await performAction(click, tab: tab, origin: origin, dialog: review) }
+        catch let failure as BrowserCDPDialogFailure {
+            return .object(["tab_id": .string(tab.id), "action_dispatched": .bool(false),
+                "dialog_resolved": .bool(false), "dialog_type": .string(kind.rawValue), "accepted": .null,
+                "external_unverified": .bool(true), "succeeded": .bool(false), "verified": .bool(false),
+                "effect_status": .string("unknown"), "error": .string(failure.rawValue)])
+        }
         let resolved = review.resolved, succeeded = resolved && review.error == nil
         var receipt: [String: RPCValue] = ["tab_id": .string(tab.id), "action_dispatched": .bool(true),
             "dialog_resolved": .bool(resolved), "dialog_type": .string(kind.rawValue), "accepted": resolved ? .bool(accept) : .null,
@@ -627,6 +675,7 @@ public final class BrowserAutomationExecutor {
         let encoded = try JSONEncoder().encode(value)
         guard encoded.count <= 96 * 1024 else { throw BrowserAutomationError.oversized }
         tab.snapshotID = token; tab.snapshotURL = url
+        tab.cdp?.clearNavigationObservation()
         var result = object
         result["tab_id"] = .string(tab.id)
         result["mode"] = .string(tab.cdp == nil ? "managed" : "attached")
@@ -652,16 +701,31 @@ public final class BrowserAutomationExecutor {
                 let context = try await cdp.call("Page.createIsolatedWorld", params: [
                     "frameId": .string(frame), "worldName": .string(worldName), "grantUniveralAccess": .bool(false)])
                 guard let id = context["executionContextId"].integer else { throw BrowserAutomationError.unavailable }
-                tab.contextID = id
+                tab.contextID = id; tab.frameID = frame
             }
-            let result = try await cdp.call("Runtime.evaluate", params: ["expression": .string(expression),
-                "contextId": .number(Double(tab.contextID!)), "returnByValue": .bool(true),
-                "awaitPromise": .bool(false), "includeCommandLineAPI": .bool(false)])
+            guard let contextID = tab.contextID else { throw BrowserAutomationError.unavailable }
+            let result = try await cdp.call("Runtime.evaluate", params: attachedEvaluation(expression, contextID: contextID))
             guard result["exceptionDetails"] == .null, let text = result["result"]["value"].string else {
                 tab.contextID = nil; throw BrowserAutomationError.unavailable
             }
             raw = text
         } else { throw BrowserAutomationError.unknownTab }
+        return try decodeEvaluationText(raw)
+    }
+
+    private func attachedEvaluation(_ expression: String, contextID: Int) -> [String: RPCValue] {
+        ["expression": .string(expression), "contextId": .number(Double(contextID)), "returnByValue": .bool(true),
+         "awaitPromise": .bool(false), "includeCommandLineAPI": .bool(false)]
+    }
+
+    private func decodedEvaluation(_ result: RPCValue) throws -> RPCValue {
+        guard result["exceptionDetails"] == .null, let raw = result["result"]["value"].string else {
+            throw BrowserAutomationError.unavailable
+        }
+        return try decodeEvaluationText(raw)
+    }
+
+    private func decodeEvaluationText(_ raw: String) throws -> RPCValue {
         guard raw.utf8.count <= 96 * 1024, let bytes = raw.data(using: .utf8) else { throw BrowserAutomationError.oversized }
         return try JSONDecoder().decode(RPCValue.self, from: bytes)
     }
@@ -718,6 +782,7 @@ private final class BrowserAutomationTab {
     var snapshotID: String?
     var snapshotURL: String?
     var contextID: Int?
+    var frameID: String?
     var currentURL: URL?
     init(id: String) { self.id = id }
 }
@@ -739,7 +804,7 @@ private final class BrowserDialogReview {
     let url: String
     let accept: Bool
     let prompt: String?
-    let checkAuthority: @MainActor () async throws -> Void
+    let checkAuthority: @MainActor @Sendable () async throws -> Void
     var signaled = false
     var clickEnded = false
     var seen = false
@@ -750,7 +815,7 @@ private final class BrowserDialogReview {
     var onBegin: (() -> Void)?
 
     init(kind: BrowserDialogKind, message: String, origin: String, url: String, accept: Bool, prompt: String?,
-         checkAuthority: @escaping @MainActor () async throws -> Void) {
+         checkAuthority: @escaping @MainActor @Sendable () async throws -> Void) {
         self.kind = kind; self.message = message; self.origin = origin; self.url = url
         self.accept = accept; self.prompt = prompt; self.checkAuthority = checkAuthority
     }

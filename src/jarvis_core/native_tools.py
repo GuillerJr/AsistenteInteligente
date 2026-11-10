@@ -217,9 +217,10 @@ _TOOL_DETAILS = {
         "El recibo verifica sólo la selección. "
     ),
     "browser_dialog": (
-        "En una pestaña WebKit propia, pulsa el control de la observación y responde una vez "
-        "al alert, confirm o prompt principal que coincida con el mensaje exacto. "
-        "Incluye prompt_text únicamente al aceptar un prompt. "
+        "En una pestaña WebKit propia o una pestaña Chrome adjunta por CDP, pulsa el control "
+        "de la observación y responde una vez al alert, confirm o prompt principal que "
+        "coincida con el mensaje exacto. Incluye prompt_text únicamente al aceptar un prompt. "
+        "No introduzcas credenciales. "
     ),
     "browser_action_batch": (
         "Ejecuta de una a ocho acciones en orden con las referencias de la observación actual. "
@@ -364,10 +365,13 @@ def _review_browser_receipt(name, result, args):
         resolved = result.get("dialog_resolved") is True
         dispatched = result.get("action_dispatched") is True
         accepted = result.get("accepted")
-        if ((succeeded and not (verified and resolved)) or (resolved and not (
+        if ((dispatched and result.get("tab_id") != args["tab_id"])
+                or (succeeded and not (verified and resolved)) or (resolved and not (
                 dispatched and result.get("dialog_type") == args["dialog_type"]
                 and accepted is args["accept"]))):
             return _unconfirmed_browser_receipt(receipt, "browser_dialog_receipt_mismatch")
+        if result["effect_status"] == "unknown":
+            resolved = False
         return {**receipt, "dialog_type": args["dialog_type"], "dialog_resolved": resolved,
                 "action_dispatched": dispatched, "accepted": accepted if resolved else None}
 
@@ -694,6 +698,11 @@ class NativeAutomationTools:
             if name == "browser_action_batch":
                 partial = json.dumps(_unconfirmed_browser_receipt(result, "native_cancelled"),
                                      ensure_ascii=False, separators=(",", ":"))
+            elif name == "browser_dialog" and (
+                    result.get("action_dispatched") or result["effect_status"] == "unknown"):
+                result = _unconfirmed_browser_receipt(result, "native_cancelled")
+                result.update(dialog_resolved=False, accepted=None)
+                partial = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
             elif name == "desktop_sequence" and args["action"] == "replay":
                 partial = json.dumps(_unconfirmed_desktop_receipt(result, "native_cancelled"),
                                      ensure_ascii=False, separators=(",", ":"))

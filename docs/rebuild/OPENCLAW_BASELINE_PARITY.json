@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 120 lotes REA con 549 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 122 lotes REA con 553 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -1562,7 +1562,11 @@
         },
         {
           "progress_id": "P-TOOL-CROSSWALK",
-          "scope": "OC-38C/D: carga y lotes sobre una pestaña CDP explícita, con casos propios de transporte. El manejo de diálogos del agente corresponde a WebKit propio."
+          "scope": "OC-38C/D: carga y lotes sobre una pestaña CDP explícita, con casos propios de transporte."
+        },
+        {
+          "progress_id": "P-BROWSER-DIALOG-CDP",
+          "scope": "OC-39S/T. Respuesta aprobada a un diálogo principal de una pestaña Chrome/CDP vinculada, con referencia del control, marcador de clic y comprobación antes del envío. Contrato y límites en PHASE_A_BROWSER_AUTOMATION.md. Quedan abiertos el recorrido en la app con Codex real y el relay por extensión."
         }
       ],
       "acceptance": {
@@ -1577,7 +1581,23 @@
         "E051",
         "ev_3c7e85f98d2003f2c62bf8ddd2c7391d57822db6e0cfa4b98c74ac78a1cc2355"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_analysis": [
+        {
+          "batch_id": "OC-39S",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_9cc5202b71a55521cfe8279d0606d2e8b2e1b5c0af687720b30a939c62ddd8d4",
+          "summary_evidence_id": "ev_4b2bb3ad4014fe21d20b599b9ac7ecee634d9cd02ef9c4b9896f49658bcd8809",
+          "scope": "Estado, guardas y resolución de diálogos ligados al destino."
+        },
+        {
+          "batch_id": "OC-39T",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_ac8867eaa2e47415c05cf42bde5dabf555fbd0f49a9a07b24c0941b334879fe8",
+          "summary_evidence_id": "ev_ba50d84ca8873f21eee5f1678526f76db89f905170c937686d56a04e558cc777",
+          "scope": "Selección del destino, custodia y limpieza de la respuesta."
+        }
+      ]
     },
     {
       "id": "A-36",
@@ -16449,8 +16469,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 120,
-      "unique_typescript_paths_in_completed_batches": 547,
+      "static_batches": 122,
+      "unique_typescript_paths_in_completed_batches": 551,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16574,10 +16594,12 @@
         "OC-39O",
         "OC-39P",
         "OC-39Q",
-        "OC-39R"
+        "OC-39R",
+        "OC-39S",
+        "OC-39T"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 549,
+      "unique_ts_js_paths_in_completed_batches": 553,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

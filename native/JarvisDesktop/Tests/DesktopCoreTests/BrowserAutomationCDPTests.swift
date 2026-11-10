@@ -126,6 +126,122 @@ final class BrowserAutomationCDPTests: XCTestCase {
         XCTAssertEqual(fixture.records().filter { $0["method"].string == "Target.getTargetInfo" }.count, 1)
         let stopped = await fixture.stop(); XCTAssertEqual(stopped, .stopped)
     }
+
+    private func withDialog(_ mode: String, kind: String = "prompt", accept: Bool = true,
+                            prompt: String? = "DECISIÓN 5284",
+                            check: (BrowserAutomationExecutor, BrowserCDPFixture, [String: RPCValue]) async throws -> Void)
+        async throws {
+        let fixture = try BrowserCDPFixture(mode: mode)
+        let executor = BrowserAutomationExecutor(testOrigins: [fixture.origin], showWindows: false)
+        do {
+            let tab = try await executor.execute("browser_attach", arguments: op([
+                "endpoint": .string(fixture.origin), "target_id": .string("fixture-target"),
+            ]))
+            var args = op(["tab_id": tab["tab_id"], "expected_origin": .string(fixture.origin),
+                "snapshot_id": tab["snapshot_id"], "ref": .string("r1"),
+                "dialog_type": .string(kind), "expected_message": .string("¿Continuar en Chrome?"),
+                "accept": .bool(accept)])
+            if let prompt { args["prompt_text"] = .string(prompt) }
+            try await check(executor, fixture, args)
+            await executor.reset()
+            XCTAssertFalse(fixture.records().contains { $0["method"].string == "Target.closeTarget" })
+            let stopped = await fixture.stop(); XCTAssertEqual(stopped, .stopped)
+        } catch { await executor.reset(); _ = await fixture.stop(); throw error }
+    }
+
+    func testReviewedCDPDialogCorrelatesSignalsAndAcknowledgesExactDecisionOnce() async throws {
+        let cases: [(String, String, Bool, String?)] = [
+            ("dialog-prompt", "prompt", true, "DECISIÓN 5284"),
+            ("dialog-confirm", "confirm", false, nil),
+            ("dialog-alert", "alert", true, nil),
+        ]
+        for (mode, kind, accept, prompt) in cases {
+            try await withDialog(mode, kind: kind, accept: accept, prompt: prompt) { executor, fixture, args in
+                let result = try await executor.execute("browser_dialog", arguments: args)
+                XCTAssertEqual(result["succeeded"].bool, true, mode)
+                XCTAssertEqual(result["dialog_resolved"].bool, true, mode)
+                XCTAssertEqual(result["accepted"].bool, accept, mode)
+                XCTAssertEqual(result["effect_status"].string, "known", mode)
+                let rows = fixture.records()
+                let calls = rows.filter { $0["method"].string == "Page.handleJavaScriptDialog" }
+                let sent = try XCTUnwrap(calls.first?["params"].object, mode)
+                XCTAssertEqual(calls.count, 1, mode)
+                XCTAssertEqual(sent["accept"], .bool(accept), mode)
+                XCTAssertEqual(sent["promptText"], prompt.map { .string($0) }, mode)
+                let binding = try XCTUnwrap(rows.first { $0["method"].string == "Runtime.addBinding" }?["params"], mode)
+                XCTAssertEqual(binding["executionContextId"].integer, 7, mode)
+                XCTAssertEqual(rows.first { $0["method"].string == "Runtime.removeBinding" }?["params"]["name"],
+                               binding["name"], mode)
+                do { _ = try await executor.execute("browser_dialog", arguments: args); XCTFail("no replay") }
+                catch { XCTAssertEqual(error as? BrowserAutomationError, .alreadySubmitted) }
+                XCTAssertEqual(fixture.records().filter { $0["dialog_click"].bool == true }.count, 1, mode)
+            }
+        }
+    }
+
+    func testReviewedCDPDialogRejectsOtherMessagesFramesAndReplacementDuringReview() async throws {
+        for mode in ["dialog-message", "dialog-frame", "dialog-url", "dialog-replaced", "dialog-navigated"] {
+            try await withDialog(mode) { executor, fixture, args in
+                let result = try await executor.execute("browser_dialog", arguments: args)
+                XCTAssertEqual(result["error"].string, "browser_dialog_mismatch", mode)
+                XCTAssertEqual(result["dialog_resolved"].bool, false, mode)
+                XCTAssertEqual(result["effect_status"].string, "unknown", mode)
+                XCTAssertFalse(fixture.records().contains { $0["method"].string == "Page.handleJavaScriptDialog" }, mode)
+                let status = try await executor.execute("browser_status", arguments: [:])
+                XCTAssertEqual(status["tabs"].array?.count, 0, mode)
+            }
+        }
+    }
+
+    func testReviewedCDPDialogDoesNotReplyAfterAuthorityRevocationOrCancellation() async throws {
+        for (revokedAt, cancel) in [(3, false), (4, false), (4, true)] {
+            try await withDialog("dialog-prompt") { executor, fixture, args in
+                let id = try XCTUnwrap(args["operation_id"]?.string)
+                var checks = 0
+                executor.beforeEffect = { operation in
+                    guard operation == id else { return }
+                    checks += 1
+                    if checks == revokedAt {
+                        if cancel { await executor.cancel(operationID: id) }
+                        else { throw RPCFailure.disconnected }
+                    }
+                }
+                do {
+                    let result = try await executor.execute("browser_dialog", arguments: args)
+                    XCTAssertFalse(cancel)
+                    XCTAssertEqual(result["error"].string, "browser_dialog_authority_unavailable")
+                    XCTAssertEqual(result["effect_status"].string, "unknown")
+                } catch {
+                    XCTAssertTrue(cancel)
+                    XCTAssertEqual(error as? BrowserAutomationError, .uncertainEffect)
+                }
+                XCTAssertEqual(checks, revokedAt)
+                XCTAssertEqual(fixture.records().filter { $0["dialog_click"].bool == true }.count, 1)
+                XCTAssertFalse(fixture.records().contains { $0["method"].string == "Page.handleJavaScriptDialog" })
+            }
+        }
+    }
+
+    func testReviewedCDPDialogLostReplyIsUncertainAndNeverReplayed() async throws {
+        try await withDialog("dialog-drop") { executor, fixture, args in
+            do { _ = try await executor.execute("browser_dialog", arguments: args); XCTFail("lost ACK") }
+            catch { XCTAssertEqual(error as? BrowserAutomationError, .uncertainEffect) }
+            do { _ = try await executor.execute("browser_dialog", arguments: args); XCTFail("no replay") }
+            catch { XCTAssertEqual(error as? BrowserAutomationError, .alreadySubmitted) }
+            XCTAssertEqual(fixture.records().filter { $0["method"].string == "Page.handleJavaScriptDialog" }.count, 1)
+        }
+    }
+
+    func testReviewedCDPClickWithoutDialogKeepsAConfirmedClickAndNoDecision() async throws {
+        try await withDialog("dialog-absent") { executor, fixture, args in
+            let result = try await executor.execute("browser_dialog", arguments: args)
+            XCTAssertEqual(result["error"].string, "browser_dialog_not_seen")
+            XCTAssertEqual(result["action_dispatched"].bool, true)
+            XCTAssertEqual(result["dialog_resolved"].bool, false)
+            XCTAssertEqual(result["effect_status"].string, "known")
+            XCTAssertFalse(fixture.records().contains { $0["method"].string == "Page.handleJavaScriptDialog" })
+        }
+    }
 }
 
 @MainActor
@@ -175,6 +291,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
   self.send_response(101);self.send_header('Upgrade','websocket');self.send_header('Connection','Upgrade')
   self.send_header('Sec-WebSocket-Accept',base64.b64encode(hashlib.sha1((self.headers['Sec-WebSocket-Key']+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode());self.end_headers()
   origin='http://127.0.0.1:'+str(self.server.server_port);url=origin+'/page'
+  dialog_kind={'dialog-alert':'alert','dialog-confirm':'confirm'}.get(mode,'prompt')
+  binding=None;pending_click=None
+  def send(message):
+   payload=json.dumps(message).encode()
+   frame=bytes([0x81,len(payload)]) if len(payload)<126 else b'\x81\x7e'+struct.pack('!H',len(payload))
+   self.connection.sendall(frame+payload)
+  def reply(id,result):send({'id':id,'result':result})
+  def event(method,params):send({'method':method,'params':params})
+  def signal(phase):event('Runtime.bindingCalled',{'name':binding,'executionContextId':7,'payload':phase})
+  def evaluation(answer):return {'result':{'type':'string','value':json.dumps(answer)}}
   try:
    while True:
     head=self.rfile.read(2)
@@ -190,10 +316,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
     value=json.loads(raw);method=value['method'];params=value.get('params',{});log({'method':method,'params':params})
     if mode=='hold':time.sleep(20);return
     result={}
-    if method=='Target.getTargetInfo':result={'targetInfo':{'targetId':'wrong-target' if mode=='wrong' else 'fixture-target','type':'page','url':url}}
+    if method=='Target.getTargetInfo':
+     if pending_click and mode=='dialog-replaced':
+      event('Page.javascriptDialogClosed',{'frameId':'root','result':False,'userInput':''})
+      event('Page.javascriptDialogOpening',{'frameId':'root','url':url,'type':'prompt','message':'OTRO DIÁLOGO'})
+     if pending_click and mode=='dialog-navigated':
+      event('Page.navigatedWithinDocument',{'frameId':'root','url':url+'#other'})
+     result={'targetInfo':{'targetId':'wrong-target' if mode=='wrong' else 'fixture-target','type':'page','url':url}}
     elif method=='Page.getFrameTree':result={'frameTree':{'frame':{'id':'root','url':url}}}
     elif method=='Page.createIsolatedWorld':result={'executionContextId':7}
     elif method=='Page.navigate':url=params['url'];result={'frameId':'root'}
+    elif method=='Runtime.addBinding':binding=params['name']
+    elif method=='Page.handleJavaScriptDialog':
+     if not pending_click:return
+     if mode=='dialog-drop':self.close_connection=True;return
+     event('Page.javascriptDialogClosed',{'frameId':'root','result':params['accept'],'userInput':params.get('promptText','')})
+     signal('end')
+     reply(pending_click,evaluation({'dispatched':True,'verified':False}))
+     pending_click=None
     elif method=='Runtime.evaluate':
      args=json.loads(params['expression'].rsplit('})(',1)[1][:-1])
      file_input={'ref':'r1','tag':'input','role':'input','label':'Archivo CDP','value':None,'type':'file','href':None,'disabled':False,'form_action':origin+'/post'}
@@ -206,13 +346,26 @@ class Handler(http.server.BaseHTTPRequestHandler):
      elif 'bytes_base64' in args:
       log({'effect':True,'file_bytes':args['bytes_base64'],'file_name':args['filename']})
       answer={'dispatched':True,'verified':True}
+     elif 'dialog_binding' in args:
+      if args['dialog_binding']!=binding or params['contextId']!=7:return
+      log({'dialog_click':True})
+      if mode!='dialog-confirm':signal('begin')
+      if mode=='dialog-absent':
+       signal('end')
+       answer={'dispatched':True,'verified':False}
+      else:
+       event('Page.javascriptDialogOpening',{'frameId':'child' if mode=='dialog-frame' else 'root',
+          'url':url+'#other' if mode=='dialog-url' else url,'type':dialog_kind,
+          'message':'MENSAJE DISTINTO' if mode=='dialog-message' else '¿Continuar en Chrome?',
+          'hasBrowserHandler':True})
+       if mode=='dialog-confirm':signal('begin')
+       pending_click=value['id']
+       continue
      else:
       log({'effect':True});answer={'dispatched':True,'verified':mode=='extended'}
       if mode=='drop':return
-     result={'result':{'type':'string','value':json.dumps(answer)}}
-    payload=json.dumps({'id':value['id'],'result':result}).encode()
-    frame=bytes([0x81,len(payload)]) if len(payload)<126 else b'\x81\x7e'+struct.pack('!H',len(payload))
-    self.connection.sendall(frame+payload)
+     result=evaluation(answer)
+    reply(value['id'],result)
   except (ConnectionError,OSError,json.JSONDecodeError):return
  def log_message(self,*args):pass
 server=LoopbackHTTPServer(('127.0.0.1',0),Handler);server.daemon_threads=True

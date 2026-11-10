@@ -55,6 +55,8 @@ enum BrowserAutomationScripts {
     """#
 
     static let action = #"""
+    const cdpDialogSignal=payload.dialog_binding?globalThis[payload.dialog_binding]:null;
+    if(payload.dialog_binding)delete globalThis[payload.dialog_binding];
     const state=globalThis.__jarvisBrowserState;
     if(location.origin!==payload.expected_origin||!state||state.snapshot!==payload.snapshot_id||!state.isCurrent())return JSON.stringify({error:'stale'});
     const e=state.elements.get(payload.ref);
@@ -65,7 +67,11 @@ enum BrowserAutomationScripts {
     }
     if(!payload.keep_snapshot)state.generation++;
     if(payload.action==='click'){
-      if(payload.dialog_marker){
+      if(payload.dialog_binding){
+        if(typeof cdpDialogSignal!=='function')return JSON.stringify({error:'unsupported'});
+        cdpDialogSignal('begin');
+        try{e.click();}finally{cdpDialogSignal('end');}
+      }else if(payload.dialog_marker){
         const signal=window.webkit.messageHandlers.jarvisDialog;
         signal.postMessage({marker:payload.dialog_marker,phase:'begin'});
         try{e.click();}finally{signal.postMessage({marker:payload.dialog_marker,phase:'end'});}

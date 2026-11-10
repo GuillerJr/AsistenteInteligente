@@ -11030,6 +11030,128 @@
           "source_path": "extensions/tavily/src/tavily-client.ts"
         }
       ]
+    },
+    {
+      "id": "OC-39S",
+      "topic": "Identidad, custodia y respuesta acotada de diálogos del navegador",
+      "partition_sha256": "14186954eb85c3f22b63f8b3a1395e48d540668ba2fd70dc3d131d57eca41c64",
+      "parent_evidence_id": "ev_9cc5202b71a55521cfe8279d0606d2e8b2e1b5c0af687720b30a939c62ddd8d4",
+      "summary_evidence_id": "ev_4b2bb3ad4014fe21d20b599b9ac7ecee634d9cd02ef9c4b9896f49658bcd8809",
+      "source_paths": [
+        "extensions/browser/src/browser/pw-session-dialogs.ts",
+        "extensions/browser/src/browser/pw-session-state.ts",
+        "extensions/browser/src/browser/pw-tools-core.downloads.ts",
+        "extensions/browser/src/browser/routes/agent.act.hooks.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_BROWSER_AUTOMATION.md",
+      "execution_observed": false,
+      "coverage": "4 fuentes TS inertes, 40758 bytes, 0 fallos de análisis, 5379 nodos AST y 157 hallazgos. Estado por página, registro pendiente y reciente, respuesta por identificador o preparación temporal, y limpieza al cerrar. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "extensions/browser/src/browser/pw-session-dialogs.ts",
+          "bytes": 5113,
+          "sha256": "ec3cd9ca35dd3c9ca73bbd137f1bd99d6afcb642e01791b6766339b540c86485",
+          "git_blob_sha1": "771e823a47a1db864c4bcead005ec471cc40882b"
+        },
+        {
+          "path": "extensions/browser/src/browser/pw-session-state.ts",
+          "bytes": 11583,
+          "sha256": "413bb98723611140c678a0f55de1bf40e53a197ab10ea19f4b8cc807e1c16c68",
+          "git_blob_sha1": "c3bd08872071d11ec0185bb7cc4960b06fe64bad"
+        },
+        {
+          "path": "extensions/browser/src/browser/pw-tools-core.downloads.ts",
+          "bytes": 17450,
+          "sha256": "99aeb27c40a269a1e8948a159d6374d2b359ec9e9c662d324c3ce5b15ec1fa5a",
+          "git_blob_sha1": "8c4a0363355b5431855c6f6a806dc3bb9f4441e7"
+        },
+        {
+          "path": "extensions/browser/src/browser/routes/agent.act.hooks.ts",
+          "bytes": 6612,
+          "sha256": "4b2abace05fdafff4d6c83b5b4ab320568b4fd917ca8bbdc21a1548173a02bca",
+          "git_blob_sha1": "5260d3ddbd2aec4bd60410bdfe5a75f69453488e"
+        }
+      ],
+      "semantic_unknowns": 1163,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_2660d40159c2b6cb17e4c9bf5d76d6fddd759f971c713604156c79706cd0730c",
+          "node_id": "jag_node_56cc951faeb150d7a859e77c09f5a228a24deba1e6a75482782c2063c907a3b6",
+          "source_path": "extensions/browser/src/browser/pw-session-dialogs.ts"
+        },
+        {
+          "evidence_id": "ev_3d4c395b0a69e7c7d345d2093ac41902433eecc2100f7648ba476ec51e45c2c1",
+          "node_id": "jag_node_b479f22ad151fd91bc222223ecc8708dd72ef3aebc19ed41e0cb8613a97e85f3",
+          "source_path": "extensions/browser/src/browser/pw-session-state.ts"
+        },
+        {
+          "evidence_id": "ev_ee7c7bd37589ec05d5bd0170acb1885dd2f62a1b05fca8eb6dd7b85000d14b5f",
+          "node_id": "jag_node_d6085e0e35639fa9ea216bc81d8c2e9b95bba7e439367b2ca274bd0eccc815de",
+          "source_path": "extensions/browser/src/browser/pw-tools-core.downloads.ts"
+        },
+        {
+          "evidence_id": "ev_b35c7173bd39676ae0623a5090b074bee3f1a0b38919b0558a60ec7e8ac6f2f0",
+          "node_id": "jag_node_05b47bd10313c7f1d1b971cce28a16f095e4a4143495a1cc1a3c135a1f29d218",
+          "source_path": "extensions/browser/src/browser/routes/agent.act.hooks.ts"
+        }
+      ]
+    },
+    {
+      "id": "OC-39T",
+      "topic": "Destino CDP y tratamiento del diálogo cerrado",
+      "partition_sha256": "b90bf358ab2e530c5d90ee61b6f67bc651d40ee0397e12e252c954d248913baf",
+      "parent_evidence_id": "ev_ac8867eaa2e47415c05cf42bde5dabf555fbd0f49a9a07b24c0941b334879fe8",
+      "summary_evidence_id": "ev_ba50d84ca8873f21eee5f1678526f76db89f905170c937686d56a04e558cc777",
+      "source_paths": [
+        "extensions/browser/src/browser/pw-session-connection.ts",
+        "extensions/browser/src/browser/runtime-lifecycle.ts",
+        "extensions/browser/src/browser/extension-relay/relay-runtime.test.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_BROWSER_AUTOMATION.md",
+      "execution_observed": false,
+      "coverage": "3 fuentes TS inertes, 51811 bytes, 0 fallos de análisis, 7340 nodos AST y 166 hallazgos. Resolución por targetId, rechazo de referencias de conexión perdidas, clasificación del cierre remoto y prueba declarada de respuesta mientras se esperan otras solicitudes. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "extensions/browser/src/browser/pw-session-connection.ts",
+          "bytes": 21016,
+          "sha256": "0324016cf343a0e4a1ee4f1a36cc3f1aaa4b5a3b5db166ca8245bbb421a8d71a",
+          "git_blob_sha1": "7e196e64e1e78beabfb79976b415a8c0c0224f9c"
+        },
+        {
+          "path": "extensions/browser/src/browser/runtime-lifecycle.ts",
+          "bytes": 4807,
+          "sha256": "edc079519cce68a0ceccb5dc52df437d0af10fe46e396815f453f5a5023a4047",
+          "git_blob_sha1": "f7c0bd08af5a67a24b7ab2b62b92ab836ff5d7ef"
+        },
+        {
+          "path": "extensions/browser/src/browser/extension-relay/relay-runtime.test.ts",
+          "bytes": 25988,
+          "sha256": "6bb2b14cae5f4ca1b9c6c213645cec5517625ec034fc43b32f9f3421316a32d8",
+          "git_blob_sha1": "fd16b20681921f7b0e1f391a13bc97d95e9f0c3b"
+        }
+      ],
+      "semantic_unknowns": 1969,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_7f867d2862fc2293763e67f7a96c0b8a0d654d80f3ebf527a6afc00ab6f04294",
+          "node_id": "jag_node_096d320957a2f4920302a779acb8db68d32124ac7237fff64ad2efc16b614603",
+          "source_path": "extensions/browser/src/browser/pw-session-connection.ts"
+        },
+        {
+          "evidence_id": "ev_8ca6ae2e4c2766235a929971b4a9e245f62fb1d0887abf7aa5fa355dc00c8aa1",
+          "node_id": "jag_node_0a2b8a2256491d16f11203ba59e262d95dba06834fc10e320ad900291b01065b",
+          "source_path": "extensions/browser/src/browser/runtime-lifecycle.ts"
+        },
+        {
+          "evidence_id": "ev_d3ea66f68993d5d96d00f4ecbb323512b907a00d57e007e0b66fcc8953a713e4",
+          "node_id": "jag_node_c574cf1ed39381a5d01c7ad5932f33f1eeff22634fff426cb9a4307b904d6919",
+          "source_path": "extensions/browser/src/browser/extension-relay/relay-runtime.test.ts"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -11138,9 +11260,11 @@
         "OC-22B1",
         "OC-22B2",
         "OC-22C",
-        "OC-38F"
+        "OC-38F",
+        "OC-39S",
+        "OC-39T"
       ],
-      "remaining_note": "Selected patch/PTY, desktop target/reference and browser snapshot/action sources are traced statically. OC-38F adds selected recording wrapper, resource custody and replay tests. Native reference binaries and drivers, other computer and browser variants, permissions and unselected dependencies remain unqualified."
+      "remaining_note": "Selected patch/PTY, desktop target/reference and browser snapshot/action sources are traced statically. OC-38F adds selected recording wrapper, resource custody and replay tests. Native reference binaries and drivers, other computer and browser variants, permissions and unselected dependencies remain unqualified. OC-39S/T examinan la identidad del diálogo, el destino CDP y el cierre remoto. Siguen abiertas las dependencias no seleccionadas y la ejecución de la referencia."
     },
     {
       "id": "SCOPE-07",
@@ -11219,7 +11343,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 549,
+  "rea_parsed_unique_source_files": 553,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -11235,12 +11359,16 @@
     "extensions/browser/src/browser-tool.ts",
     "extensions/browser/src/browser/cdp-target-filter.ts",
     "extensions/browser/src/browser/client-actions.ts",
+    "extensions/browser/src/browser/extension-relay/relay-runtime.test.ts",
+    "extensions/browser/src/browser/pw-session-connection.ts",
     "extensions/browser/src/browser/pw-session-dialogs.ts",
+    "extensions/browser/src/browser/pw-session-state.ts",
     "extensions/browser/src/browser/pw-tools-core.downloads.ts",
     "extensions/browser/src/browser/pw-tools-core.interactions.content.ts",
     "extensions/browser/src/browser/pw-tools-core.interactions.execution.ts",
     "extensions/browser/src/browser/routes/agent.act.hooks.ts",
     "extensions/browser/src/browser/routes/agent.act.normalize.ts",
+    "extensions/browser/src/browser/runtime-lifecycle.ts",
     "extensions/canvas/index.ts",
     "extensions/canvas/src/node-eligibility.ts",
     "extensions/canvas/src/tool-schema.ts",

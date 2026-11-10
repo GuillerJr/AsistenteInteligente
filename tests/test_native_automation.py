@@ -33,6 +33,8 @@ _BATCH_ARGS = {**_BROWSER_TARGET, "actions": [
 ]}
 _DIALOG_ARGS = {**_BROWSER_TARGET, "ref": "r3", "dialog_type": "confirm",
                 "expected_message": "¿Confirmar prueba?", "accept": False}
+_DIALOG_PROMPT_ARGS = {**_DIALOG_ARGS, "dialog_type": "prompt", "accept": True,
+                       "expected_message": "¿Valor sintético?", "prompt_text": "VALOR CDP 7319"}
 _DESKTOP_TARGET = {
     "target": {"bundle_id": "com.jarvis.fixture", "pid": 7319, "launch_id": "e" * 64},
     "window_ref": "f" * 64,
@@ -781,6 +783,132 @@ async def test_batch_preserves_only_confirmed_prefix_and_never_repeats(native, s
     assert "DO NOT COPY" not in reply.output and not native.broker.blockers
     with client(), pytest.raises(RpcError):
         await native.broker.claim(request(work))
+
+
+def _dialog_receipt():
+    args = _DIALOG_PROMPT_ARGS
+    return {"succeeded": True, "verified": True, "effect_status": "known",
+            "tab_id": args["tab_id"], "dialog_type": args["dialog_type"],
+            "accepted": args["accept"], "action_dispatched": True, "dialog_resolved": True,
+            "message": args["expected_message"], "prompt_text": args["prompt_text"],
+            "cdp_event": {"data": "SYNTHETIC EVENT OUTSIDE RECEIPT"}}
+
+
+async def test_attached_dialog_dispatch_reuses_exact_review_and_never_replays(native):
+    args = _DIALOG_PROMPT_ARGS
+
+    def inspect_review(approval):
+        assert approval.tool_name == "browser_dialog"
+        assert json.loads(approval.arguments_json) == args
+
+    with client():
+        task, _, work = await begin(native, "browser_dialog", args, before_decision=inspect_review)
+    assert work["command"] == "browser_dialog"
+    assert work["arguments"] == {**args, "operation_id": work["operation_id"]}
+    with client(), pytest.raises(RpcError):
+        await native.broker.claim({**request(work), "digest": "0" * 64})
+    assert (await claim(native, work))["claimed"]
+    with client():
+        for _ in range(2):  # Before the click and before the dialog reply.
+            assert (await native.broker.check(request(work)))["checked"]
+    ack = await finish(native, work, _dialog_receipt())
+    reply = await task
+    assert reply.succeeded and reply.verified and reply.effect_status == "known"
+    assert json.loads(reply.output) == {
+        "schema": "jarvis.browser.v1", "succeeded": True, "verified": True,
+        "effect_status": "known", "error": None, "tab_id": args["tab_id"],
+        "external_unverified": True, "permits_replay": False, "dialog_type": "prompt",
+        "dialog_resolved": True, "action_dispatched": True, "accepted": True,
+    }
+    assert (await finish(native, work, _dialog_receipt())) == ack
+    with client():
+        assert not (await native.broker.poll({"host_id": HOST}))["tasks"]
+        for method in (native.broker.claim, native.broker.check):
+            with pytest.raises(RpcError):
+                await method(request(work))
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("tab_id", "3" * 32), ("dialog_type", "confirm"), ("accepted", False),
+    ("dialog_resolved", False),
+])
+async def test_dialog_acknowledgement_must_match_reviewed_tab_and_reply(native, field, value):
+    with client():
+        task, _, work = await begin(native, "browser_dialog", _DIALOG_PROMPT_ARGS)
+    await claim(native, work)
+    await finish(native, work, {**_dialog_receipt(), field: value})
+    reply = await task
+    assert not reply.succeeded and not reply.verified and reply.effect_status == "unknown"
+    assert reply.error == "browser_dialog_receipt_mismatch"
+    receipt = json.loads(reply.output)
+    assert receipt["tab_id"] == _DIALOG_PROMPT_ARGS["tab_id"]
+    assert not receipt["permits_replay"] and "accepted" not in receipt
+
+
+async def test_dialog_preserves_uncertainty_after_revocation(native):
+    with client():
+        task, _, work = await begin(native, "browser_dialog", _DIALOG_PROMPT_ARGS)
+    await claim(native, work)
+    with client():
+        assert (await native.broker.check(request(work)))["checked"]
+        native.authority.revoke("native-chat")
+        with pytest.raises(RpcError):
+            await native.broker.check(request(work))
+        assert (await native.broker.poll({"host_id": HOST}))["cancelled"] == [work["operation_id"]]
+        with pytest.raises(RpcError):
+            await native.broker.claim(request(work))
+    assert not task.done() and native.broker.blockers
+    # A late native receipt can acknowledge cleanup but cannot confirm the decision.
+    await finish(native, work, _dialog_receipt())
+    reply = await task
+    assert reply.error == "browser_dialog_authority_revoked"
+    assert not reply.succeeded and not reply.verified and reply.effect_status == "unknown"
+    receipt = json.loads(reply.output)
+    assert receipt["action_dispatched"] and not receipt["dialog_resolved"]
+    assert receipt["accepted"] is None and not receipt["permits_replay"]
+    assert _DIALOG_PROMPT_ARGS["prompt_text"] not in reply.output
+    assert not native.broker.blockers
+
+
+async def test_signed_dialog_cancel_retains_only_click_evidence(product_connection):
+    service, owner, peer, *_ = product_connection
+    host = {"host_id": HOST}
+    await owner.call("automation.attach", {**host, "capabilities": ["browser"]})
+    try:
+        ref = await new_session(owner)
+        peer.scoped_calls["dialog"] = [("browser_dialog", _DIALOG_PROMPT_ARGS)]
+        run = (await owner.call("runs.start", {**ref, "message": "dialog"}))["run_id"]
+        approval = await pending_approval(owner, ref, run)
+        assert approval["arguments"] == _DIALOG_PROMPT_ARGS
+        assert (await owner.call("approvals.decide", {**ref, "allow": True,
+            "approval_id": approval["approval_id"], "digest": approval["digest"],
+        }))["accepted"]
+        async with asyncio.timeout(4):
+            while not (items := (await owner.call("automation.poll", host))["tasks"]):
+                await asyncio.sleep(0.005)
+        [work] = items
+        params = request(work)
+        assert (await owner.call("automation.claim", params))["claimed"]
+        assert (await owner.call("automation.check", params))["checked"]
+        assert (await owner.call("runs.cancel", {**ref, "run_id": run}))["accepted"]
+        with pytest.raises(RpcError):
+            await owner.call("automation.check", params)
+        assert (await owner.call("automation.poll", host))["cancelled"] == [work["operation_id"]]
+        assert service.native_broker.blockers
+        assert (await owner.call("automation.complete", {
+            **params, "result": _dialog_receipt(),
+        }))["accepted"]
+        final = await settle(owner, ref, run)
+        assert final["status"] == "cancelled"
+        [action] = final["action_receipts"]
+        assert action["error"] == "native_cancelled" and action["effect_status"] == "unknown"
+        receipt = json.loads(action["output"])
+        assert receipt["action_dispatched"] and not receipt["dialog_resolved"]
+        assert receipt["accepted"] is None and not receipt["permits_replay"]
+        assert "prompt_text" not in receipt and "message" not in receipt
+        assert not service.native_broker.blockers
+    finally:
+        await owner.call("automation.detach", {**host, "cleanup_confirmed": True})
 
 
 @pytest.mark.parametrize(("name", "arguments"), [
