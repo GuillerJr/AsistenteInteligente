@@ -59,7 +59,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | 15 | `portal` | Crear, listar y cerrar enlaces temporales a un servicio de un entorno o sesión. Las apps MCP ya cubren parte de la experiencia local. |
 | 16 | `screen` | Permitir al agente dividir, enfocar y cerrar paneles, mostrar u ocultar superficies y navegar entre sesiones. |
 | 17 | `secrets` | Añadir un almacén general de secretos y más adaptadores. El campo seguro actual cubre la verificación de credenciales de GitHub. |
-| 18 | `sessions` | Ampliar la gestión desde el agente, incluidos cambios de configuración en varias sesiones, grupos y asignación de dueño. |
+| 18 | `sessions` | Cerrado el alcance de fijación y agrupación en lote, catálogo de grupos y asignación de responsabilidad con revisión firmada. Quedan abiertos otros campos y la cualificación con Codex real. |
 | 19 | `sessions_send` | Añadir los modos de envío que inician, guían o reanudan un turno en la sesión de destino. El envío local aprobado ya existe. |
 | 20 | `sessions_yield` | Ceder y reanudar un turno mediante una herramienta independiente, conservando el contexto y el destino. |
 | 21 | `skill_workshop` | Crear, archivar y restaurar habilidades, y editar sus archivos de recursos desde el taller. Jarvis ya permite revisar y cambiar el manifiesto activo. |
@@ -524,10 +524,34 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   genérica y la equivalencia productiva amplia de A-38. La revocación
   retira la autorización local y la credencial conserva su ciclo en
   el emisor.
-- **Siguiente**. `sessions`, punto 18. Estudiar con REA los cambios de
-  configuración en varias sesiones, los grupos y la asignación de dueño.
-  Cruzar esos contratos con la gestión de sesiones de Jarvis y probar
-  los límites de autorización y aislamiento entre dueños.
+- **Cerrado para fijación y grupos en lote y asignación de responsabilidad**.
+  `sessions`, punto 18. OpenClaw `1e3ff30`, lotes estáticos REA OC-39C/D.
+  Desde un chat privado durable del dueño, Jarvis pide aprobación nueva
+  para consultar metadatos del mismo espacio y aplicar cambios a hasta
+  ocho chats inactivos. El lote comprueba títulos y revisiones exactos y
+  se confirma en una transacción. El catálogo permite crear, renombrar
+  y eliminar grupos sin borrar sesiones. La responsabilidad se puede
+  asignar a un cliente local admitido o a un agente configurado. El
+  acceso y la membresía conservan sus permisos.
+  [Alcance y evidencia REA](PHASE_A_SESSIONS.md)
+- **Validación de `sessions`**. CI de `4b98ce67c6978fdf5b4ee58f3c3204dc06ceaed0`
+  aprobada. Python registró 4.863 aprobados y 48 omitidos en Ubuntu y
+  4.910 aprobados y uno omitido en macOS. Swift registró 829 casos,
+  una omisión y cero fallos, con las siete revisiones nuevas aprobadas.
+  Pasaron el bundle autocontenido y la instalación aislada de wheel y
+  sdist. La selección focal pasó 86 casos, con un pico de 14,4 MiB y
+  limpieza confirmada. Cubrió rechazo, cancelación, cambios concurrentes,
+  aislamiento y recuperación inerte con respaldos de coordinación v1/v2.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42823735525)
+- **Límites de `sessions`**. Se usó un proveedor sintético con clientes
+  firmados. Quedan pendientes el recorrido con Codex real, los demás
+  campos de configuración y el orden y los valores predeterminados del
+  catálogo de referencia. El almacén anterior se abre y migra a v2.
+  Un ejecutable anterior requiere una copia de coordinación compatible.
+- **Siguiente**. `sessions_send`, punto 19. Revisar con REA cómo iniciar,
+  guiar o reanudar un turno en la sesión destinataria y cómo vincular su
+  resultado al envío local aprobado. Probar la identidad y los permisos
+  del destino, el plazo y los casos de cancelación y efecto incierto.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
