@@ -34,13 +34,20 @@ from jarvis_core.structured_output import (
     StructuredOutputTool,
     checked_output_schema,
 )
-from jarvis_core.tools import ToolError, ToolSpec, check_tool_authority
+from jarvis_core.tools import (
+    ToolError,
+    ToolSpec,
+    check_tool_authority,
+    current_tool_operation,
+    revalidate_committed_tool_authority,
+)
 
 _TERMINAL = frozenset({"completed", "failed", "cancelled", "interrupted"})
 _BASE = {"session_id", "temporary", "parent_run_id", "goal_id"}
 _SPEC = {"objective", "max_steps", "timeout_seconds", "children"}
 _WAIT = {"parent_run_id", "goal_id"}
 _WAIT_MAX = 25
+_MAX_ROOT_GOALS = 2
 
 
 def _params(value, allowed, required=()):
@@ -107,6 +114,8 @@ class _Goal:
     goal_id: str
     spec: dict
     created_ns: int
+    depth: int
+    deadline: float
     status: str = "running"
     error_code: str | None = None
     children: list[dict] = field(default_factory=list)
@@ -165,6 +174,8 @@ class DelegationTools:
             "Delega hasta cuatro tareas a perfiles locales con un objetivo y presupuesto "
             "explícitos. Requiere aprobación exacta. Los hijos usan sesiones nuevas, "
             "sin historial ni permisos heredados; cada efecto necesita su propia aprobación. "
+            "Un hijo local privado elegible puede delegar una vez a un segundo nivel, "
+            "en espera y dentro del presupuesto y plazo restantes. "
             "Espera sus recibos por defecto. En un chat privado sin presupuesto configurado, "
             "background=true permite al dueño recuperar el objetivo más tarde con agents_wait. "
             "Los resultados son reportes del modelo.",
@@ -198,21 +209,26 @@ class DelegationTools:
     async def execute(self, arguments, cancellation):
         service = self.service
         check_tool_authority("agents_delegate", arguments)
-        ref = service._active_ref.get()
-        if ref is None:
-            raise ValueError("delegation_parent_required")
-        # The authority already binds the run. Resolve only that currently active
-        # run for this session; a caller-provided routing ID is never authority.
-        parents = [identity for identity, item in service._refs.items() if item == ref
-                   and identity not in service._background_delegations
-                   and service._handles[identity].phase is RunPhase.RUNNING]
-        if len(parents) != 1 or parents[0] in service._delegated_child_runs:
+        operation = current_tool_operation()
+        parent_run_id = operation.run_id
+        parent = service._handles.get(parent_run_id)
+        ref = service._refs.get(parent_run_id)
+        if (ref is None or ref.session_id != operation.session_id or parent is None
+                or parent.phase is not RunPhase.RUNNING
+                or parent_run_id in service._background_delegations):
             raise ValueError("delegation_parent_not_current")
         if any(service._refs[run_id] == ref for run_id in service._background_delegations):
             return ToolResult("agents_delegate", False, False,
                               error="delegation_background_already_running")
-        spec = service._validate_goal_spec({key: arguments[key] for key in _SPEC})
-        parent_run_id = parents[0]
+        nested = parent_run_id in service._delegated_child_runs
+        if nested and (arguments.get("background", False)
+                       or not service._nested_delegation_allowed(parent_run_id)):
+            return ToolResult("agents_delegate", False, False,
+                              error="delegation_nested_unavailable")
+        spec = service._validate_goal_spec({key: arguments[key] for key in _SPEC}, nested=nested)
+        if nested and (parent.delegated_steps or spec["max_steps"] >= parent.remaining_steps):
+            return ToolResult("agents_delegate", False, False,
+                              error="delegation_nested_budget_unavailable")
         if arguments.get("background", False):
             if parent_run_id in service.product.reservations:
                 return ToolResult("agents_delegate", False, False,
@@ -231,9 +247,19 @@ class DelegationTools:
             return ToolResult("agents_delegate", True, False,
                               output=json.dumps(snapshot, ensure_ascii=False))
         check_tool_authority("agents_delegate", arguments, commit=True)
+        if nested:
+            # Reserve the entire reviewed slice for this run, even if a leaf
+            # uses fewer steps. Keep one provider step for the parent's answer.
+            parent.delegated_steps = spec["max_steps"]
         goal = service._new_goal(ref, parent_run_id, uuid4().hex, spec)
+
+        def assert_nested_current():
+            revalidate_committed_tool_authority("agents_delegate", arguments)
+            service._assert_nested_lineage(parent_run_id)
+
         try:
-            await service._execute_goal(goal, cancellation)
+            await service._execute_goal(
+                goal, cancellation, assert_launch=assert_nested_current if nested else None)
             snapshot = service._goal_snapshot(ref, parent_run_id, goal.goal_id)
             uncertain = any(child["unknown_effects"] for child in snapshot["children"])
             return ToolResult("agents_delegate",
@@ -313,7 +339,7 @@ class DelegationAPI:
     def initialize_delegation(self):
         self._active_goals: dict[str, _Goal] = {}
         self._background_delegations: set[str] = set()
-        self._delegated_child_runs: set[str] = set()
+        self._delegated_child_runs: dict[str, _Goal] = {}
         self._run_budget = ContextVar("jarvis_run_budget", default=None)
         self._run_offered_tools = ContextVar("jarvis_run_tools", default=None)
         self._allow_enqueue = ContextVar("jarvis_run_enqueue", default=False)
@@ -330,9 +356,11 @@ class DelegationAPI:
                 "runs.steer": self.steer_run,
                 "runs.enqueue": self.enqueue_run}
 
-    def _validate_goal_spec(self, value):
+    def _validate_goal_spec(self, value, *, nested=False):
         spec = _validated_spec(value)
-        if len(self._active_goals) >= 2:
+        if not nested and sum(goal.depth == 0 for goal in self._active_goals.values()) >= (
+            _MAX_ROOT_GOALS
+        ):
             raise RpcError(-32011, "Espera a que termine uno de los dos objetivos activos.")
         for row in spec["children"]:
             profile = self.agent_profiles.get(row["agent_id"])
@@ -343,14 +371,24 @@ class DelegationAPI:
     def _new_goal(self, ref, parent_run_id, goal_id, spec, *, background=False):
         if goal_id in self._active_goals:
             raise RpcError(-32012, "La identidad del objetivo ya está en uso.")
-        goal = _Goal(ref, parent_run_id, goal_id, spec, time.time_ns())
+        deadline = asyncio.get_running_loop().time() + spec["timeout_seconds"]
+        parent = self._handles.get(parent_run_id)
+        if parent is not None and parent.deadline is not None:
+            deadline = min(deadline, parent.deadline)
+        ancestor = self._delegated_child_runs.get(parent_run_id)
+        if ancestor is not None:
+            deadline = min(deadline, ancestor.deadline)
+        goal = _Goal(ref, parent_run_id, goal_id, spec, time.time_ns(),
+                     self._delegation_depth(parent_run_id), deadline)
         self.store.append_event(ref, parent_run_id, "coordination.created", {
             "schema": "jarvis.coordination.v1", "goal_id": goal_id,
             "objective": spec["objective"], "max_steps": spec["max_steps"],
             "timeout_seconds": spec["timeout_seconds"], "created_ns": goal.created_ns,
             "request_sha256": _digest(spec),
             "reserved_steps": sum(row["max_steps"] for row in spec["children"]),
-            "child_count": len(spec["children"]), "background": background})
+            "child_count": len(spec["children"]), "background": background,
+            **({"depth": goal.depth, "parent_goal_id": ancestor.goal_id}
+               if ancestor is not None else {})})
         self._active_goals[goal_id] = goal
         return goal
 
@@ -462,6 +500,67 @@ class DelegationAPI:
         return (identity is not None and run_id in self._background_delegations
                 and self._run_clients.get(run_id) == identity)
 
+    def _delegation_depth(self, run_id):
+        goal = self._delegated_child_runs.get(run_id)
+        return 0 if goal is None else goal.depth + 1
+
+    def _private_delegation_binding(self, owner, run_id):
+        ref = self._refs.get(run_id)
+        if (ref is None or ref.temporary or self._run_clients.get(run_id) != owner
+                or run_id in self._automation_run_guards or run_id in self._telegram_run_context
+                or self.host_tools.get(run_id) is not None):
+            raise ValueError("delegation_nested_scope_changed")
+        self.product.guard_run(run_id)
+        binding = self.product.binding(owner, ref)
+        if binding["owner_id"] != owner or binding["members"]:
+            raise ValueError("delegation_nested_scope_changed")
+        return binding
+
+    def _assert_nested_lineage(self, run_id):
+        owner = self._run_clients.get(run_id)
+        if not self.product.enabled or owner is None:
+            raise ValueError("delegation_nested_scope_changed")
+        self.client_authority.lookup(owner, scope="owner")
+        binding = self._private_delegation_binding(owner, run_id)
+        source = binding
+        now = asyncio.get_running_loop().time()
+        for depth in range(self._delegation_depth(run_id), 0, -1):
+            goal = self._delegated_child_runs.get(run_id)
+            if (goal is None or goal.depth != depth - 1 or goal.status != "running"
+                    or self._active_goals.get(goal.goal_id) is not goal or now >= goal.deadline):
+                raise ValueError("delegation_nested_scope_changed")
+            ref = self._refs[run_id]
+            link = next((row for row in goal.children if row["run_id"] == run_id), None)
+            session = self.store.get_session(ref)
+            if (link is None or link["session_id"] != ref.session_id
+                    or link["agent_id"] != session.agent_id
+                    or link["agent_revision"] != self.agent_profiles.get(session.agent_id).revision
+                    or session.parent_session_id != goal.ref.session_id):
+                raise ValueError("delegation_nested_scope_changed")
+            parent = self._handles.get(goal.parent_run_id)
+            if (parent is None or parent.phase is not RunPhase.RUNNING
+                    or parent._cancellation.is_set() or self._refs.get(parent.run_id) != goal.ref
+                    or (parent.deadline is not None and now >= parent.deadline)):
+                raise ValueError("delegation_nested_scope_changed")
+            self.provider_choice.assert_current(self._provider_epochs[parent.run_id])
+            if parent.run_id not in self.product.non_model_runs:
+                self._adapter.bridge.assert_can_execute(parent.run_id)
+            parent_binding = self._private_delegation_binding(owner, parent.run_id)
+            if (binding["parent_session_id"] != goal.ref.session_id
+                    or binding["workspace_id"] != parent_binding["workspace_id"]):
+                raise ValueError("delegation_nested_scope_changed")
+            run_id, binding = parent.run_id, parent_binding
+        return source
+
+    def _nested_delegation_allowed(self, run_id):
+        if self._delegation_depth(run_id) != 1:
+            return False
+        try:
+            binding = self._assert_nested_lineage(run_id)
+        except (RpcError, StateError, ValueError):
+            return False
+        return binding["depth"] < self.product.coordination.limits.max_depth
+
     @profile_background("coordination.execution")
     async def _run_goal_handle(self, goal, handle):
         handle._entered = True
@@ -488,13 +587,16 @@ class DelegationAPI:
             handle._phase = RunPhase.SETTLED
             handle._settled.set_result(result)
 
-    async def _execute_goal(self, goal, cancellation):
-        deadline = asyncio.get_running_loop().time() + goal.spec["timeout_seconds"]
+    async def _execute_goal(self, goal, cancellation, *, assert_launch=None):
         try:
             for index, row in enumerate(goal.spec["children"]):
                 if cancellation.is_set():
                     raise asyncio.CancelledError
+                if asyncio.get_running_loop().time() >= goal.deadline:
+                    raise TimeoutError
                 self._assert_run_client(goal.parent_run_id)
+                if assert_launch is not None:
+                    assert_launch()
                 if self.agent_profiles.get(row["agent_id"]).revision != row["expected_revision"]:
                     raise RpcError(-32012, "El agente delegado cambió antes de iniciar.")
                 child = self.store.create_session(
@@ -509,17 +611,18 @@ class DelegationAPI:
                 self.store.append_event(goal.ref, goal.parent_run_id, "coordination.child", {
                     "goal_id": goal.goal_id, **link,
                     "message_sha256": hashlib.sha256(row["message"].encode()).hexdigest()})
-                remaining = deadline - asyncio.get_running_loop().time()
-                if remaining <= 0:
+                if asyncio.get_running_loop().time() >= goal.deadline:
                     raise TimeoutError
-                budget_token = self._run_budget.set(RunBudget(row["max_steps"], remaining))
-                tool_token = self._run_offered_tools.set(tuple(
-                    spec["name"] for spec in self.catalog.specs()
-                    if spec["name"] != "agents_delegate"))
+                budget_token = self._run_budget.set(
+                    RunBudget(row["max_steps"], deadline_at=goal.deadline))
+                tool_token = self._run_offered_tools.set(None)
+                client_token = authenticated_client.set(self._run_clients.get(goal.parent_run_id))
+                workspace_token = self._product_workspace_context.set(
+                    self._run_workspaces.get(goal.parent_run_id))
                 collectors = self.delegation_tools.structured.collectors
                 if "output_schema" in row:
                     collectors[link["run_id"]] = OutputCollector(row["output_schema"])
-                self._delegated_child_runs.add(link["run_id"])
+                self._delegated_child_runs[link["run_id"]] = goal
                 try:
                     await self.start_run({"session_id": child.ref.session_id,
                                           "temporary": child.ref.temporary,
@@ -528,10 +631,12 @@ class DelegationAPI:
                 finally:
                     self._run_budget.reset(budget_token)
                     self._run_offered_tools.reset(tool_token)
+                    authenticated_client.reset(client_token)
+                    self._product_workspace_context.reset(workspace_token)
                     if link["run_id"] not in self._handles:
                         collectors.pop(link["run_id"], None)
                 goal.changed.set()
-            await self._wait_children(goal, deadline)
+            await self._wait_children(goal, goal.deadline)
             snapshot = self._goal_snapshot(goal.ref, goal.parent_run_id, goal.goal_id)
             goal.status = ("completed" if all(row["status"] == "completed"
                                             for row in snapshot["children"]) else "failed")
@@ -559,32 +664,52 @@ class DelegationAPI:
             # No early release of the parent's ownership, even if another Stop
             # arrives while a child is finalizing or its SQL receipt is pending.
             cleanup = asyncio.create_task(self._wait_children(goal, None))
-            while not cleanup.done():
+            try:
                 try:
-                    await asyncio.shield(cleanup)
-                except asyncio.CancelledError:
-                    final_status = "cancelled"
-                    goal.error_code = "coordination_cancelled"
-            cleanup.result()
-            goal.status = final_status
-            self.store.append_event(goal.ref, goal.parent_run_id, "coordination.finished", {
-                "goal_id": goal.goal_id, "status": goal.status,
-                "error_code": goal.error_code, "permits_replay": False})
-            for row in goal.children:
-                self._delegated_child_runs.discard(row["run_id"])
-            goal.changed.set()
+                    while not cleanup.done():
+                        try:
+                            await asyncio.shield(cleanup)
+                        except asyncio.CancelledError:
+                            final_status = "cancelled"
+                            goal.error_code = "coordination_cancelled"
+                    cleanup.result()
+                except StateError:
+                    goal.status = "cancelled" if final_status == "cancelled" else "failed"
+                    goal.error_code = "coordination_child_receipt_unconfirmed"
+                    raise
+                else:
+                    goal.status = final_status
+                finally:
+                    self.store.append_event(goal.ref, goal.parent_run_id, "coordination.finished", {
+                        "goal_id": goal.goal_id, "status": goal.status,
+                        "error_code": goal.error_code, "permits_replay": False})
+            finally:
+                for row in goal.children:
+                    self._delegated_child_runs.pop(row["run_id"], None)
+                goal.changed.set()
 
     async def _wait_children(self, goal, deadline):
+        unconfirmed = False
         for row in goal.children:
-            handle = self._handles.get(row["run_id"])
-            if handle is None:
-                continue
+            run_id = row["run_id"]
+            handle = self._handles.get(run_id)
             ref = SessionRef(row["session_id"], goal.ref.temporary)
-            async with asyncio.timeout_at(deadline):
-                receipt = await self._await_run_receipt(ref, handle)
-                if receipt is None:
-                    raise StateError("coordination_child_receipt_unconfirmed")
+            if handle is not None:
+                async with asyncio.timeout_at(deadline):
+                    receipt = await self._await_run_receipt(ref, handle)
+                unconfirmed = unconfirmed or receipt is None
+            else:
+                try:
+                    record = self.store.get_run(ref, run_id)
+                except StateError as error:
+                    if error.code != "run_not_found":
+                        unconfirmed = True
+                else:
+                    unconfirmed = (unconfirmed or record.status not in _TERMINAL
+                                   or record.receipt_json is None)
             goal.changed.set()
+        if unconfirmed:
+            raise StateError("coordination_child_receipt_unconfirmed")
 
     def _goal_events(self, ref, parent_run_id):
         records, after = [], 0
@@ -639,7 +764,9 @@ class DelegationAPI:
                    "settled": run["status"] in _TERMINAL} | _bounded_report(run))
             if run.get("structured_output") is not None:
                 children[-1]["structured_output"] = run["structured_output"]
-            if run["status"] == "interrupted":
+            if run["status"] in _TERMINAL and (
+                outcome == "unknown" or not run.get("cleanup_confirmed")
+            ):
                 children[-1]["unknown_effects"] = True
         result = {"goal_id": goal_id, "parent_session_id": ref.session_id,
                 "parent_run_id": parent_run_id, "temporary": ref.temporary,
@@ -667,8 +794,35 @@ class DelegationAPI:
 
     async def get_delegation(self, value):
         _params(value, _BASE, {"session_id", "parent_run_id", "goal_id"})
-        return {"goal": self._goal_snapshot(self._ref(value), value["parent_run_id"],
-                                            value["goal_id"])}
+        ref = self._ref(value)
+        snapshot = self._goal_snapshot(ref, value["parent_run_id"], value["goal_id"])
+        snapshot["approval_descendants"] = self._delegation_approval_descendants(ref, snapshot)
+        return {"goal": snapshot}
+
+    def _delegation_approval_descendants(self, ref, snapshot):
+        owner = authenticated_client.get()
+        root = self._active_goals.get(snapshot["goal_id"])
+        if (owner is None or root is None or root.depth != 0 or root.ref != ref
+                or root.parent_run_id != snapshot["parent_run_id"]
+                or self._run_clients.get(root.parent_run_id) != owner):
+            return []
+        descendants = []
+        for nested in self._active_goals.values():
+            if self._delegated_child_runs.get(nested.parent_run_id) is not root:
+                continue
+            for child in nested.children:
+                run_id = child["run_id"]
+                handle = self._handles.get(run_id)
+                if (handle is None or handle._cancellation.is_set()
+                        or handle.phase in {RunPhase.CLEANING, RunPhase.SETTLED}):
+                    continue
+                try:
+                    self._assert_nested_lineage(run_id)
+                except (RpcError, StateError, ValueError):
+                    continue
+                descendants.append({"parent_run_id": nested.parent_run_id,
+                                    "session_id": child["session_id"], "run_id": run_id})
+        return descendants
 
     async def list_delegations(self, value):
         _params(value, {"session_id", "temporary", "offset", "limit"}, {"session_id"})

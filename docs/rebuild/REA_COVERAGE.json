@@ -10387,6 +10387,172 @@
           "source_path": "src/skills/workshop/changes.kernel.ts"
         }
       ]
+    },
+    {
+      "id": "OC-39K",
+      "topic": "Controles, espera, cancelación de descendientes y dirección de un intento activo",
+      "partition_sha256": "50db9e87a2cca801f98a3ac36e9d09e51110840fe8a9ee29e75daaefdc9caee5",
+      "parent_evidence_id": "ev_3430824c517dd29aacdabfa3b6b5a211d64b6fc10559cf126be670ea8d4632dd",
+      "summary_evidence_id": "ev_08d0ae8c6673a45050e8e2a758efdbcb89647346e451637e055fa49ad60af4ff",
+      "source_paths": [
+        "src/agents/tools/subagents-tool.ts",
+        "src/agents/subagents/registry/subagent-control-scope.ts",
+        "src/agents/subagents/registry/subagent-control-kill.ts",
+        "src/agents/subagents/registry/subagent-registry-queries.ts",
+        "src/agents/subagents/registry/subagent-controller-read.ts",
+        "src/agents/tools/sessions-send-tool.delivery.ts",
+        "src/sessions/session-controller.steer.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_SUBAGENTS.md",
+      "execution_observed": false,
+      "coverage": "7 fuentes TS inertes, 131878 bytes, 0 fallos de análisis, 15223 nodos AST y 368 hallazgos. Lista y espera por ámbito, custodia de cancelación y dirección de intento activo. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/subagents-tool.ts",
+          "bytes": 17519,
+          "sha256": "3a568b23efd21c93302e88e238433e80a8dc432e1de75c29f922ab849694b44f",
+          "git_blob_sha1": "835a3f1dfd2b6e139c66f5ba95d351e9f46622ff"
+        },
+        {
+          "path": "src/agents/subagents/registry/subagent-control-scope.ts",
+          "bytes": 19752,
+          "sha256": "66f3c2abc68e9d7af8339553a21c7ebf93060b748d3858bd94547fd4759dc57a",
+          "git_blob_sha1": "91e7b2d3f28ca458a5b812bc92139b0593a3b020"
+        },
+        {
+          "path": "src/agents/subagents/registry/subagent-control-kill.ts",
+          "bytes": 28425,
+          "sha256": "11c86a4eb4ad4fba5e6cb3ff45bbd8999765cf1c27ab7548201bf6996cd50302",
+          "git_blob_sha1": "f51c74077dc1bcc76de7cdf87d56a27a6469c0a8"
+        },
+        {
+          "path": "src/agents/subagents/registry/subagent-registry-queries.ts",
+          "bytes": 22459,
+          "sha256": "a0660dbcf1e512297d9b268948e348d9fe02d4f135b77c0e1fa0ebbfb15e02b9",
+          "git_blob_sha1": "b672fff1c26bf351e0a02bf23c4ead657897bdd9"
+        },
+        {
+          "path": "src/agents/subagents/registry/subagent-controller-read.ts",
+          "bytes": 13254,
+          "sha256": "e1ca3bb7efd0b07aea6bdfc9da2444434c4d89c55c9522e9c5e7b5ab00f2909e",
+          "git_blob_sha1": "a375e08603789022d7ae5982bf0e10249c080d40"
+        },
+        {
+          "path": "src/agents/tools/sessions-send-tool.delivery.ts",
+          "bytes": 22652,
+          "sha256": "67e53ca02ccaadeb7cbaa00bbd75148dead6cc5a92689a0747abf949268bd17f",
+          "git_blob_sha1": "96b123db1705dc3265e17485c6be0014cac07bd1"
+        },
+        {
+          "path": "src/sessions/session-controller.steer.ts",
+          "bytes": 7817,
+          "sha256": "eecd25b009d521f89e260a121da7812fc99d48288c99b5f6de809601b6a788ff",
+          "git_blob_sha1": "dccd72cce94a84b5c9987b12409f50218e9fdb25"
+        }
+      ],
+      "semantic_unknowns": 2766,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_f0b38ebdecddca17f7766e6986e11df7104824188c84d4c54730331748ae0078",
+          "node_id": "jag_node_cdcbfce6cd90ee447c3beab5b9a47d6d9fe6e1003e1abfb8683aa04376899b06",
+          "source_path": "src/agents/tools/subagents-tool.ts"
+        },
+        {
+          "evidence_id": "ev_227a5b06f482895ce4a41d1777d122cba6765ffd1016fdbf8becfcda4f6caa14",
+          "node_id": "jag_node_088cff22653bdeb7313355fe0b672f53ac6fc9c81f8c1feb70e6eeed40f6dfe3",
+          "source_path": "src/agents/subagents/registry/subagent-control-kill.ts"
+        },
+        {
+          "evidence_id": "ev_fa84ab1ebe88b32d835e5c16b89b8ab6f9481fd9919f1cfc136e0bae183b5902",
+          "node_id": "jag_node_15f75779646479397fc59fcd23b528582bdfd76e786cfb31c6e8d5ba6972599e",
+          "source_path": "src/sessions/session-controller.steer.ts"
+        }
+      ]
+    },
+    {
+      "id": "OC-39L",
+      "topic": "Linaje, custodia y admisión en la delegación recursiva",
+      "partition_sha256": "1bd0d4623a61eabe8de7062268dc11819a7ee2d99ee5c1952119a214d807a60e",
+      "parent_evidence_id": "ev_9a790dceae1fc10c2096f1c9e64498efed13bb04293ef5faef5950e163ec05ad",
+      "summary_evidence_id": "ev_c2070953bd2e52b848c44bdabbe20805c3d99a8c83f5c6eb53d4b564b3af9358",
+      "source_paths": [
+        "src/agents/tools/sessions-spawn-tool.ts",
+        "src/agents/subagents/spawn/subagent-depth-policy.ts",
+        "src/agents/subagents/spawn/subagent-depth.ts",
+        "src/agents/subagents/spawn/subagent-spawn-ownership.ts",
+        "src/agents/subagents/spawn/subagent-spawn-request.ts",
+        "src/agents/subagents/spawn/subagent-spawn.ts",
+        "src/agents/child-admission.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_SUBAGENTS.md",
+      "execution_observed": false,
+      "coverage": "7 fuentes TS inertes, 85627 bytes, 0 fallos de análisis, 8383 nodos AST y 280 hallazgos. Profundidad persistida, separación de propietarios y reserva de admisión al delegar. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/sessions-spawn-tool.ts",
+          "bytes": 30573,
+          "sha256": "e431950b0b7eda8ca73761cf96f1cd079dbf12ec32ee8b11cae960d50981c002",
+          "git_blob_sha1": "78eaad2b860ebe04c5f0c039e95181f67bfe1bcf"
+        },
+        {
+          "path": "src/agents/subagents/spawn/subagent-depth-policy.ts",
+          "bytes": 2545,
+          "sha256": "722a0b1f341b61abb2c87a20f548ac6eb75a3734a9651e3035609b68e23a72a6",
+          "git_blob_sha1": "9269901d9702d881423c4e6714ec1166b4eb4d0f"
+        },
+        {
+          "path": "src/agents/subagents/spawn/subagent-depth.ts",
+          "bytes": 3576,
+          "sha256": "7d3512f72d9749a6e518c7cefac05ef1535261d6a49926e9132da7825a20d3ac",
+          "git_blob_sha1": "2085f011ed957c8d8b27c343ec49d6d5def6541e"
+        },
+        {
+          "path": "src/agents/subagents/spawn/subagent-spawn-ownership.ts",
+          "bytes": 1121,
+          "sha256": "2ebdaa6062d762623781e114e99020f8c1d443383ea796f630bfccb5ddb7c530",
+          "git_blob_sha1": "77e0d8b222d26834f3f101eb4176b924076e08eb"
+        },
+        {
+          "path": "src/agents/subagents/spawn/subagent-spawn-request.ts",
+          "bytes": 15965,
+          "sha256": "87172de4c42e4c24eef88c711c022312d4bc1e2ac9e4df71be1a9d436c8e9429",
+          "git_blob_sha1": "40c61c6d762aa88347c23a7dad871a9ace8080cc"
+        },
+        {
+          "path": "src/agents/subagents/spawn/subagent-spawn.ts",
+          "bytes": 27657,
+          "sha256": "444235c1254e4db4b5a8408be7f392f9a29c67235e6476779fde28cdeb9bb2cd",
+          "git_blob_sha1": "8e3dd5b8ac7246b23d3587ba0aab4abca0164933"
+        },
+        {
+          "path": "src/agents/child-admission.ts",
+          "bytes": 4190,
+          "sha256": "891b7c0da0a4d5075cc1c472ffe14ec3bab50f7c2954e480000d796e33da86b9",
+          "git_blob_sha1": "03464a677a568b5d2d9e5e3e4d8612262dad1a38"
+        }
+      ],
+      "semantic_unknowns": 1586,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_00a97cfbf950edd41ff964d2408239ca49cdd6febfbd6bc6cc9e0b78c204876c",
+          "node_id": "jag_node_cb4097cf18c3725c5cd094c9e81aaede61158acb52f0d5bd1959a8631c4401ec",
+          "source_path": "src/agents/subagents/spawn/subagent-spawn-ownership.ts"
+        },
+        {
+          "evidence_id": "ev_a2cc9aa565c8728d6603d4228416332f321c3c61e03ff9dddd74d4cc35aa89b3",
+          "node_id": "jag_node_2c7ebe99fdbb410ddffc69d069ccb7be95dc8ca2d39d5b5cbf1dcbb8bb86b1ed",
+          "source_path": "src/agents/subagents/spawn/subagent-spawn-request.ts"
+        },
+        {
+          "evidence_id": "ev_b6a14f95fac17550b6ff06727c297890dd478f2d9e2d5d17fcd4984dc6151e55",
+          "node_id": "jag_node_4969fe11bb9e718ba1ca7a80084638e3b6fb073443614004a83f8bc92c12b911",
+          "source_path": "src/agents/child-admission.ts"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -10401,9 +10567,11 @@
         "OC-28B",
         "OC-28C",
         "OC-39G",
-        "OC-39H"
+        "OC-39H",
+        "OC-39K",
+        "OC-39L"
       ],
-      "remaining_note": "OC-21C adds a fixed static subset for subagent controls, owner scope, steering identity and restart helpers. Remaining orchestration, resources, runtime dependencies and reference settlement behavior are unqualified. OC-22A adds a selected PTY/worker lifecycle subset; remaining orchestration, execution resources and full settlement behavior remain unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-39G/H examinan la cesión controlada del turno y la custodia de la tarea pausada. Quedan abiertas las variantes de worker y la ejecución de la referencia."
+      "remaining_note": "OC-21C adds a fixed static subset for subagent controls, owner scope, steering identity and restart helpers. Remaining orchestration, resources, runtime dependencies and reference settlement behavior are unqualified. OC-22A adds a selected PTY/worker lifecycle subset; remaining orchestration, execution resources and full settlement behavior remain unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-39G/H examinan la cesión controlada del turno y la custodia de la tarea pausada. Quedan abiertas las variantes de worker y la ejecución de la referencia. OC-39K/L examinan control por linaje, cancelación recursiva y admisión local. Quedan abiertas la liquidación en ejecución y las variantes de worker."
     },
     {
       "id": "SCOPE-02",
@@ -10430,9 +10598,10 @@
         "OC-39F",
         "OC-39G",
         "OC-39H",
-        "OC-39J"
+        "OC-39J",
+        "OC-39K"
       ],
-      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos."
+      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos. OC-39K examina la dirección sobre el intento activo y la autoridad del controlador. La comprobación en ejecución sigue abierta."
     },
     {
       "id": "SCOPE-03",
@@ -10461,9 +10630,10 @@
         "OC-38U",
         "OC-38V",
         "OC-39I",
-        "OC-39J"
+        "OC-39J",
+        "OC-39L"
       ],
-      "remaining_note": "Selected sources inform dedicated admission boundaries and source/target binding only. All execution admission paths, MCP/plugins and dependencies remain open. OC-38U/V añaden selecciones de catálogo remoto, identidad de versión y ciclo gestionado de extensiones. Quedan abiertas las dependencias no seleccionadas, las fuentes adicionales y el runtime de OpenClaw. OC-39I/J examinan el ciclo del taller de habilidades, las revisiones y la edición de recursos. Quedan abiertas las rutas de ejecución y las dependencias no seleccionadas."
+      "remaining_note": "Selected sources inform dedicated admission boundaries and source/target binding only. All execution admission paths, MCP/plugins and dependencies remain open. OC-38U/V añaden selecciones de catálogo remoto, identidad de versión y ciclo gestionado de extensiones. Quedan abiertas las dependencias no seleccionadas, las fuentes adicionales y el runtime de OpenClaw. OC-39I/J examinan el ciclo del taller de habilidades, las revisiones y la edición de recursos. Quedan abiertas las rutas de ejecución y las dependencias no seleccionadas. OC-39L examina las reservas de admisión, la profundidad y el origen del resultado. Las rutas de admisión fuera de la selección siguen abiertas."
     },
     {
       "id": "SCOPE-05",
@@ -10563,7 +10733,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 503,
+  "rea_parsed_unique_source_files": 513,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -10721,6 +10891,7 @@
     "src/agents/apply-patch-file-ops.ts",
     "src/agents/apply-patch-parse.ts",
     "src/agents/bash-tools.exec-runtime.ts",
+    "src/agents/child-admission.ts",
     "src/agents/compaction.ts",
     "src/agents/embedded-agent-runner/run-orchestrator.ts",
     "src/agents/embedded-agent-runner/run/attempt-sessions-yield.ts",
@@ -10750,11 +10921,19 @@
     "src/agents/sessions-yield-context.ts",
     "src/agents/sessions/steering-message-identity.ts",
     "src/agents/subagents/announce/subagent-announce.requester-settle-wake.ts",
+    "src/agents/subagents/registry/subagent-control-kill.ts",
     "src/agents/subagents/registry/subagent-control-scope.ts",
+    "src/agents/subagents/registry/subagent-controller-read.ts",
+    "src/agents/subagents/registry/subagent-registry-queries.ts",
     "src/agents/subagents/registry/subagent-registry-requester-yield.ts",
     "src/agents/subagents/registry/subagent-registry-restart-recovery-helpers.ts",
     "src/agents/subagents/registry/subagent-registry-run-pause.ts",
     "src/agents/subagents/registry/subagent-registry-run-recovery.ts",
+    "src/agents/subagents/spawn/subagent-depth-policy.ts",
+    "src/agents/subagents/spawn/subagent-depth.ts",
+    "src/agents/subagents/spawn/subagent-spawn-ownership.ts",
+    "src/agents/subagents/spawn/subagent-spawn-request.ts",
+    "src/agents/subagents/spawn/subagent-spawn.ts",
     "src/agents/subagents/swarm/swarm-collector-capability.ts",
     "src/agents/subagents/swarm/swarm-collector.ts",
     "src/agents/tool-catalog.ts",
@@ -11030,6 +11209,7 @@
     "src/secrets/store/secret-store-metadata.kernel.ts",
     "src/secrets/store/secret-store-write.ts",
     "src/sessions/conversation-turns.ts",
+    "src/sessions/session-controller.steer.ts",
     "src/shared/device-auth.ts",
     "src/skills/library/authoring.ts",
     "src/skills/library/import.kernel.ts",

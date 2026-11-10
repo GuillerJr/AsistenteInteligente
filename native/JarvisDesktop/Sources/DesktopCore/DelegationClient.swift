@@ -79,20 +79,33 @@ public final class DelegationClient: Sendable {
     }
     public func approvals(_ goal: DelegationSnapshot) async throws -> [ApprovalOperation] {
         var operations: [ApprovalOperation] = []
-        for child in goal.children where !child.settled {
-            let scope = SessionScope(sessionID: child.sessionID, temporary: goal.scope.temporary)
-            var params = scope.params; params["run_id"] = .string(child.runID)
+        let direct = goal.children.filter { !$0.settled }.map { ($0.sessionID, $0.runID) }
+        let descendants = goal.approvalDescendants.map { ($0.sessionID, $0.runID) }
+        for (sessionID, runID) in direct + descendants {
+            let scope = SessionScope(sessionID: sessionID, temporary: goal.scope.temporary)
+            var params = scope.params; params["run_id"] = .string(runID)
             let value = try await request("approvals.list", params)
             operations += try ManagementValidation.rows(value["approvals"], limit: 32) {
-                try ApprovalOperation($0, expectedScope: scope, expectedRunID: child.runID)
+                try ApprovalOperation($0, expectedScope: scope, expectedRunID: runID)
             }
         }
         guard Set(operations.map(\.id)).count == operations.count else { throw RPCFailure.invalidResponse }
         return operations
     }
     public func decide(_ operation: ApprovalOperation, goal: DelegationSnapshot, allow: Bool) async throws -> Bool {
-        guard goal.children.contains(where: { $0.runID == operation.runID && $0.sessionID == operation.scope.sessionID && !$0.settled }),
-              operation.scope.temporary == goal.scope.temporary, !allow || operation.expiresAt > Date() else { throw RPCFailure.configuration }
+        guard operation.scope.temporary == goal.scope.temporary,
+              !allow || operation.expiresAt > Date() else { throw RPCFailure.configuration }
+        let direct = goal.children.contains {
+            $0.runID == operation.runID && $0.sessionID == operation.scope.sessionID && !$0.settled
+        }
+        if !direct {
+            guard let descendant = goal.approvalDescendants.first(where: {
+                $0.runID == operation.runID && $0.sessionID == operation.scope.sessionID
+            }) else { throw RPCFailure.configuration }
+            let current = try await get(goal)
+            guard current.approvalDescendants.contains(descendant),
+                  !allow || operation.expiresAt > Date() else { throw RPCFailure.configuration }
+        }
         let value = try await request("approvals.decide", operation.decision(allow: allow))
         guard let accepted = value["accepted"].bool else { throw RPCFailure.invalidResponse }; return accepted
     }

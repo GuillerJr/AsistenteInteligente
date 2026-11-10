@@ -119,6 +119,8 @@ private struct DelegatedChildView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Tarea \(child.index + 1) · \(store.management.agents.first(where: { $0.id == child.agentID })?.name ?? child.agentID)")
                 .font(.headline)
+            Text(child.runID).font(.caption.monospaced()).foregroundStyle(.secondary)
+                .textSelection(.enabled)
             Text(DelegationPresentation.status(child.status)).font(.caption).foregroundStyle(.secondary)
             if child.unknownEffects { Text("Hay efectos sin confirmar. No deben repetirse automáticamente.").font(.caption).foregroundStyle(.orange) }
             if let answer = child.answer {
@@ -147,15 +149,26 @@ struct DelegatedApprovalsView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(coordination.approvals) { operation in
                         TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                            let missingDestination = (operation.isTelegramConversation && operation.telegramDestination == nil)
+                                || (operation.toolName == "nodes" && operation.nodeDestination == nil)
                             VStack(alignment: .leading, spacing: 8) {
                                 Label("Aprobación de tarea delegada", systemImage: "hand.raised").font(.headline)
                                 Text("Sesión \(operation.scope.sessionID.prefix(12)) · \(operation.toolName)").font(.caption)
+                                if let destination = operation.telegramDestination {
+                                    TelegramApprovalDetails(destination: destination)
+                                } else if let destination = operation.nodeDestination {
+                                    NodeApprovalDetails(destination: destination)
+                                } else if missingDestination {
+                                    Text("El destino cambió o ya no se puede confirmar. Rechaza esta solicitud.")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
                                 ScrollView { Text(operation.argumentsJSON).font(.caption.monospaced()).textSelection(.enabled) }.frame(maxHeight: 110)
                                 HStack {
                                     Button("Rechazar tarea") { Task { await coordination.decide(operation, allow: false) } }
                                     if !operation.isExpired(at: timeline.date) {
                                         Button("Permitir esta operación hija") { Task { await coordination.decide(operation, allow: true) } }
                                             .buttonStyle(.borderedProminent)
+                                            .disabled(missingDestination)
                                     } else { Text("Solicitud caducada").foregroundStyle(.orange) }
                                 }.disabled(coordination.isChanging)
                             }.padding(12).background(.quaternary, in: .rect(cornerRadius: 10))

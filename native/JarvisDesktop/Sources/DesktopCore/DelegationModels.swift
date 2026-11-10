@@ -82,6 +82,23 @@ public struct DelegatedChildSnapshot: Identifiable, Equatable, Sendable {
     }
 }
 
+struct DelegatedApprovalDescendant: Equatable, Sendable {
+    let parentRunID: String
+    let sessionID: String
+    let runID: String
+
+    init(_ value: RPCValue) throws {
+        guard let row = value.object, Set(row.keys) == ["parent_run_id", "session_id", "run_id"],
+              let parent = row["parent_run_id"]?.string, ManagementValidation.identifier(parent),
+              let session = row["session_id"]?.string, ManagementValidation.identifier(session),
+              let run = row["run_id"]?.string, ManagementValidation.identifier(run)
+        else { throw RPCFailure.invalidResponse }
+        parentRunID = parent
+        sessionID = session
+        runID = run
+    }
+}
+
 public struct DelegationSnapshot: Identifiable, Equatable, Sendable {
     public let id: String
     public let parentRunID: String
@@ -95,6 +112,7 @@ public struct DelegationSnapshot: Identifiable, Equatable, Sendable {
     public let parentSettled: Bool
     public let parentOutcome: String
     public let children: [DelegatedChildSnapshot]
+    let approvalDescendants: [DelegatedApprovalDescendant]
     public let errorCode: String?
     public let snapshotTruncated: Bool
     public var settled: Bool { parentSettled && children.allSatisfy(\.settled) }
@@ -125,6 +143,19 @@ public struct DelegationSnapshot: Identifiable, Equatable, Sendable {
               children.reduce(0, { $0 + $1.maxSteps }) <= reserved,
               !(status == "completed" && (children.isEmpty || children.contains(where: { $0.status != "completed" })))
         else { throw RPCFailure.invalidResponse }
+        if let rows = value.object?["approval_descendants"] {
+            let descendants = try ManagementValidation.rows(rows, limit: 16, parse: DelegatedApprovalDescendant.init)
+            let direct = Set(children.filter { !$0.settled }.map(\.runID))
+            var identities = Set([id, run, expectedScope.sessionID] + children.map(\.runID) + children.map(\.sessionID))
+            guard descendants.isEmpty || (!expectedScope.temporary && !parentSettled),
+                  descendants.allSatisfy({ direct.contains($0.parentRunID)
+                      && identities.insert($0.sessionID).inserted && identities.insert($0.runID).inserted }),
+                  Dictionary(grouping: descendants, by: \.parentRunID).values.allSatisfy({ $0.count <= 4 })
+            else { throw RPCFailure.invalidResponse }
+            approvalDescendants = descendants
+        } else {
+            approvalDescendants = []
+        }
         self.id = id; parentRunID = run; scope = expectedScope; self.objective = objective; self.status = status
         maxSteps = steps; reservedSteps = reserved; timeoutSeconds = timeout; self.parentSettled = parentSettled
         self.parentOutcome = parentOutcome
@@ -149,6 +180,11 @@ public struct DelegationSnapshot: Identifiable, Equatable, Sendable {
         && reservedSteps == previous.reservedSteps && timeoutSeconds == previous.timeoutSeconds
         && background == previous.background
         && (!previous.parentSettled || (parentSettled && parentOutcome == previous.parentOutcome))
+        && approvalDescendants.allSatisfy { row in
+            previous.approvalDescendants.allSatisfy { prior in
+                (prior.runID != row.runID && prior.sessionID != row.sessionID) || prior == row
+            }
+        }
         && (!previous.settled || (settled && status == previous.status)) && previous.children.allSatisfy { prior in
             children.contains { $0.runID == prior.runID && $0.sessionID == prior.sessionID
                 && $0.agentID == prior.agentID && $0.agentRevision == prior.agentRevision

@@ -33,6 +33,7 @@ private struct ApprovalCard: View {
         let send = operation.sessionSendReview
         let handoff = operation.sessionYieldReview
         let workshop = operation.skillWorkshopReview
+        let subagent = operation.subagentControlReview
         let sessionActionTitle = handoff?.mode.title ?? send?.mode.title
         let isPDFDownload = operation.toolName == PDFDownloadReview.toolName
         let surfaceTitle = portal?.title ?? screen?.title ?? operation.sessionsReview?.title
@@ -45,9 +46,9 @@ private struct ApprovalCard: View {
         let standardButtonTitle = waitsForTelegram ? "Enviar y esperar respuesta"
             : (sequence?.isReplay == true ? "Reproducir secuencia"
                 : isPDFDownload ? "Descargar PDF" : "Permitir esta operación")
-        let buttonTitle = workshop?.action.buttonTitle
+        let buttonTitle = subagent?.action.buttonTitle ?? workshop?.action.buttonTitle
             ?? handoff?.mode.buttonTitle ?? send?.mode.buttonTitle ?? standardButtonTitle
-        let displayedTitle = workshop?.action.title ?? sessionActionTitle ?? reviewTitle
+        let displayedTitle = subagent?.action.title ?? workshop?.action.title ?? sessionActionTitle ?? reviewTitle
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             let expired = operation.isExpired(at: timeline.date)
             VStack(alignment: .leading, spacing: 10) {
@@ -67,21 +68,7 @@ private struct ApprovalCard: View {
                     Text("Cliente solicitante no informado").font(.caption).foregroundStyle(.secondary)
                 }
                 if let destination = operation.telegramDestination {
-                    Text("Telegram · \(destination.chatType) · chat \(destination.chatID)")
-                        .font(.callout)
-                    Text("Bot \(destination.botUsername.map { "@" + $0 } ?? String(destination.botID)) · tema \(destination.threadID.map(String.init) ?? "sin tema")")
-                        .font(.caption).foregroundStyle(.secondary)
-                    if let messageID = destination.messageID {
-                        Text("Mensaje de Telegram \(messageID)").font(.caption).monospacedDigit()
-                    }
-                    if let name = destination.attachmentName, let bytes = destination.attachmentBytes {
-                        Text("Archivo \(name) · \(bytes.formatted()) bytes")
-                            .font(.caption).textSelection(.enabled)
-                    }
-                    if let seconds = destination.timeoutSeconds {
-                        Text("Espera de hasta \(seconds) segundos tras el envío. Una respuesta directa de un remitente autorizado volverá a este turno.")
-                            .font(.caption)
-                    }
+                    TelegramApprovalDetails(destination: destination)
                 } else if let destination = operation.nodeDestination {
                     NodeApprovalDetails(destination: destination)
                 } else if let detail = access.mediaApprovalDetails[operation.id] {
@@ -110,6 +97,10 @@ private struct ApprovalCard: View {
                     SessionYieldApprovalDetails(review: handoff, origin: operation.scope)
                 } else if let workshop {
                     SkillWorkshopApprovalDetails(review: workshop)
+                } else if let subagent {
+                    SubagentApprovalDetails(review: subagent)
+                    DisclosureGroup("Identificadores y argumentos exactos") { exactArguments }
+                        .font(.caption)
                 } else if operation.pdfDownloadReview != nil {
                     Text("URL exacta de descarga").font(.caption).foregroundStyle(.secondary)
                     exactArguments
@@ -120,7 +111,8 @@ private struct ApprovalCard: View {
                         .font(.caption)
                 } else if !isPDFDownload && ![SessionsToolReview.toolName, SessionSendReview.toolName,
                                                SessionYieldReview.toolName,
-                                               SkillWorkshopReview.toolName].contains(operation.toolName) {
+                                               SkillWorkshopReview.toolName,
+                                               SubagentControlReview.toolName].contains(operation.toolName) {
                     Text(telegramText == nil
                          ? "Argumentos exactos de la operación" : "Texto exacto que recibirá el chat")
                         .font(.caption).foregroundStyle(.secondary)
@@ -158,6 +150,7 @@ private struct ApprovalCard: View {
         case SessionSendReview.toolName: "Comunicar conversaciones"
         case SessionYieldReview.toolName: "Gestionar la cesión del turno"
         case SkillWorkshopReview.toolName: "Gestionar habilidades del agente"
+        case SubagentControlReview.toolName: "Controlar una tarea delegada"
         default: operation.toolName
         }
     }
@@ -189,6 +182,9 @@ private struct ApprovalCard: View {
         }
         if operation.toolName == SkillWorkshopReview.toolName {
             return "No se pudo confirmar el cambio o la consulta de la habilidad. Pide una revisión nueva."
+        }
+        if operation.toolName == SubagentControlReview.toolName {
+            return "No se pudo confirmar el objetivo o la tarea. Pide una revisión nueva."
         }
         return "Archivo o destino sin confirmar. La autorización sigue desactivada."
     }
@@ -234,6 +230,29 @@ private struct ApprovalCard: View {
         case "unpin": "Desfijar mensaje"
         default: nil
         }
+    }
+}
+
+private struct SubagentApprovalDetails: View {
+    let review: SubagentControlReview
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: review.detail).font(.caption)
+            Text("Objetivo \(review.goalID.prefix(12))").font(.caption.monospaced())
+                .help(review.goalID)
+            if let child = review.childRunID {
+                Text("Tarea \(child.prefix(12))").font(.caption.monospaced())
+                    .help(child)
+            }
+            if let message = review.displayMessage {
+                Text("Texto de la corrección").font(.caption.weight(.semibold))
+                ScrollView {
+                    Text(verbatim: message).font(.callout).textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }.frame(maxHeight: 110)
+            }
+        }.accessibilityElement(children: .contain)
     }
 }
 
@@ -419,7 +438,31 @@ private extension PortalToolReview {
     }
 }
 
-private struct NodeApprovalDetails: View {
+struct TelegramApprovalDetails: View {
+    let destination: TelegramApprovalDestination
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("Telegram · \(destination.chatType) · chat \(destination.chatID)")
+                .font(.callout)
+            Text("Bot \(destination.botUsername.map { "@" + $0 } ?? String(destination.botID)) · tema \(destination.threadID.map(String.init) ?? "sin tema")")
+                .font(.caption).foregroundStyle(.secondary)
+            if let messageID = destination.messageID {
+                Text("Mensaje de Telegram \(messageID)").font(.caption).monospacedDigit()
+            }
+            if let name = destination.attachmentName, let bytes = destination.attachmentBytes {
+                Text("Archivo \(name) · \(bytes.formatted()) bytes")
+                    .font(.caption).textSelection(.enabled)
+            }
+            if let seconds = destination.timeoutSeconds {
+                Text("Espera de hasta \(seconds) segundos tras el envío. Una respuesta directa de un remitente autorizado volverá a este turno.")
+                    .font(.caption)
+            }
+        }.accessibilityElement(children: .contain)
+    }
+}
+
+struct NodeApprovalDetails: View {
     let destination: NodeApprovalDestination
 
     static func title(_ command: MacDeviceCommand) -> String {

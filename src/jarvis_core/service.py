@@ -157,6 +157,7 @@ from jarvis_core.state import (
     StateStore,
     ensure_private_directory,
 )
+from jarvis_core.subagent_controls import SUBAGENTS_TOOL, SubagentControls
 from jarvis_core.telegram import TelegramError
 from jarvis_core.telegram_conversation_tools import (
     TELEGRAM_CONVERSATION_TOOLS,
@@ -412,6 +413,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.setup_assistant = SetupAssistant(self)
         self.secure_credentials = SecureCredentialTools(self)
         self.secrets = SecretManagement(self)
+        self.subagent_controls = SubagentControls(self)
         self.telegram_conversations = TelegramConversationTools(self)
         self.telegram_messages = TelegramMessageTools(self)
         self._configure_tools()
@@ -460,8 +462,15 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
 
     def _operation_requires_fresh_approval(self, operation):
         return (self._fresh_approval_required(operation.tool_name)
+                or self._is_delegation_review(operation)
                 or (operation.tool_name == "media_inspect"
                     and self.media_tools.inspection_requires_fresh_approval(operation)))
+
+    def _is_delegation_review(self, operation):
+        return (operation.tool_name == SUBAGENTS_TOOL
+                or self._delegation_depth(operation.run_id) == 2
+                or (operation.tool_name == "agents_delegate"
+                    and operation.run_id in self._delegated_child_runs))
 
     def _desktop_sequence_ref(self, run_id):
         if (not scoped_tools_allowed(self, run_id) or self.host_tools.get(run_id) is not None
@@ -510,6 +519,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         specs.extend(self.screen_tools.specs())
         definitions.extend(self.delegation_tools.definitions())
         specs.extend(self.delegation_tools.specs())
+        definitions.append(self.subagent_controls.definition())
+        specs.append(self.subagent_controls.spec())
         self.product_tools = ProductTools(self)
         definitions.extend(self.product_tools.definitions())
         specs.extend(self.product_tools.specs())
@@ -625,6 +636,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
 
     def _assert_run_client(self, run_id):
         self.product.guard_run(run_id)
+        if self._delegation_depth(run_id) == 2:
+            self._assert_nested_lineage(run_id)
         guard = self._automation_run_guards.get(run_id)
         if guard is not None:
             guard()
@@ -792,7 +805,10 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 continue
             if name == SKILL_WORKSHOP_TOOL and not workshop_allowed(self, run_id):
                 continue
-            if name == "agents_wait" and not wait_allowed:
+            if name in {"agents_wait", SUBAGENTS_TOOL} and not wait_allowed:
+                continue
+            if (name == "agents_delegate" and run_id in self._delegated_child_runs
+                    and not self._nested_delegation_allowed(run_id)):
                 continue
             if name == "agents_delegate" and (
                     not wait_allowed or run_id in self.product.reservations):
@@ -1413,8 +1429,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 for item in entries
                 if self._refs.get(item.run_id) == ref
                 and ("run_id" not in params or params["run_id"] == item.run_id)
-                and (item.tool_name not in {SCREEN_TOOL, SESSIONS_TOOL, SESSIONS_SEND_TOOL,
-                                            SESSIONS_YIELD_TOOL, SKILL_WORKSHOP_TOOL}
+                and ((item.tool_name not in {SCREEN_TOOL, SESSIONS_TOOL, SESSIONS_SEND_TOOL,
+                                             SESSIONS_YIELD_TOOL, SKILL_WORKSHOP_TOOL}
+                      and not self._is_delegation_review(item))
                      or authenticated_client.get() == self._run_clients.get(item.run_id))
             ]
         }
@@ -1475,6 +1492,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if (item is not None and item.tool_name == SKILL_WORKSHOP_TOOL
                 and authenticated_client.get() != self._run_clients.get(item.run_id)):
             raise RpcError(-32003, "La revisión de la habilidad pertenece al dueño de este turno.")
+        if (item is not None and self._is_delegation_review(item)
+                and authenticated_client.get() != self._run_clients.get(item.run_id)):
+            raise RpcError(-32003, "La revisión de la delegación pertenece al dueño de este turno.")
         reviewed = params.get("destination_digest")
         review_field = None
         if item is not None:
@@ -1604,7 +1624,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if method == "turn/steer" and (guard := self._provider_steer_guard.get()) is not None:
             guard()
         run_id = self._memory_run_id.get()
-        if run_id in self.session_sends.linked_runs:
+        if run_id in self.session_sends.linked_runs or self._delegation_depth(run_id) == 2:
             self._assert_run_client(run_id)
         if method == "turn/start":
             lease = self._memory_leases.get(run_id)
@@ -1991,6 +2011,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         handle = self.runtime.start(ref.session_id, message, run_id=record.run_id,
                                     budget=self._run_budget.get(),
                                     offered_tools=offered,
+                                    delegation_depth=self._delegation_depth(record.run_id),
                                     force_confirmation=(
                                         self.host_tools.get(record.run_id) is not None))
         self._handles[handle.run_id] = handle

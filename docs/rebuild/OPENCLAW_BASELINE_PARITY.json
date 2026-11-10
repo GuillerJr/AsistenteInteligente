@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 112 lotes REA con 503 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 114 lotes REA con 513 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -1027,6 +1027,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-39G/H. Cesión revisada con contexto textual congelado y cierre confirmado del turno. El controlador exacto consume una sola vez la cesión y el sucesor de inferencia continúa en el origen. Alcance y límites en PHASE_A_SESSIONS_YIELD.md."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "OC-39K/L. Control revisado de hijos directos y delegación local a dos niveles con linaje, plazo y presupuesto acotados. La cancelación propaga el cierre y la dirección exige el turno activo exacto. Alcance y límites en PHASE_A_SUBAGENTS.md."
         }
       ],
       "acceptance": {
@@ -1070,6 +1074,20 @@
           "parent_evidence_id": "ev_fc563fe0e5506ccbf9d6cad62edf0bcfd42210cc4442da2cf1eb2bcd1743fec2",
           "summary_evidence_id": "ev_42f15113dc16fd1a3b6f5afabff4c3b6b1a673f0763534678a319e821aaeebe7",
           "scope": "Fuentes estáticas de contexto, autoridad del controlador y reanudación. El runtime permanece abierto."
+        },
+        {
+          "batch_id": "OC-39K",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_3430824c517dd29aacdabfa3b6b5a211d64b6fc10559cf126be670ea8d4632dd",
+          "summary_evidence_id": "ev_08d0ae8c6673a45050e8e2a758efdbcb89647346e451637e055fa49ad60af4ff",
+          "scope": "Fuentes estáticas de ámbito de control, lista, espera, cancelación y dirección de turno."
+        },
+        {
+          "batch_id": "OC-39L",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_9a790dceae1fc10c2096f1c9e64498efed13bb04293ef5faef5950e163ec05ad",
+          "summary_evidence_id": "ev_c2070953bd2e52b848c44bdabbe20805c3d99a8c83f5c6eb53d4b564b3af9358",
+          "scope": "Fuentes estáticas de profundidad, custodia, reservas de admisión y arranque local."
         }
       ]
     },
@@ -16381,8 +16399,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 112,
-      "unique_typescript_paths_in_completed_batches": 501,
+      "static_batches": 114,
+      "unique_typescript_paths_in_completed_batches": 511,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16498,10 +16516,12 @@
         "OC-39G",
         "OC-39H",
         "OC-39I",
-        "OC-39J"
+        "OC-39J",
+        "OC-39K",
+        "OC-39L"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 503,
+      "unique_ts_js_paths_in_completed_batches": 513,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -16607,7 +16627,8 @@
     "sessions_increment_file": "PHASE_A_SESSIONS.md",
     "sessions_send_increment_file": "PHASE_A_SESSIONS_SEND.md",
     "sessions_yield_increment_file": "PHASE_A_SESSIONS_YIELD.md",
-    "skill_workshop_increment_file": "PHASE_A_SKILL_WORKSHOP.md"
+    "skill_workshop_increment_file": "PHASE_A_SKILL_WORKSHOP.md",
+    "subagents_increment_file": "PHASE_A_SUBAGENTS.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

@@ -46,6 +46,7 @@ class RunBudget:
 
     max_steps: int = 32
     timeout_seconds: float | None = None
+    deadline_at: float | None = None
 
     def __post_init__(self) -> None:
         if type(self.max_steps) is not int or not 1 <= self.max_steps <= 100:
@@ -55,6 +56,11 @@ class RunBudget:
             type(value) not in {int, float}
             or not math.isfinite(value)
             or not 0 < value <= 3600
+        ):
+            raise ValueError("run_time_budget_invalid")
+        deadline = self.deadline_at
+        if deadline is not None and (
+            type(deadline) not in {int, float} or not math.isfinite(deadline) or deadline <= 0
         ):
             raise ValueError("run_time_budget_invalid")
 
@@ -259,8 +265,11 @@ class RunHandle:
         self._force_confirmation = False
         self.budget = budget or RunBudget()
         self.provider_steps = 0
-        self._deadline = (None if self.budget.timeout_seconds is None else
-                          asyncio.get_running_loop().time() + self.budget.timeout_seconds)
+        self.delegated_steps = 0
+        self._deadline = self.budget.deadline_at
+        if self.budget.timeout_seconds is not None:
+            relative = asyncio.get_running_loop().time() + self.budget.timeout_seconds
+            self._deadline = relative if self._deadline is None else min(relative, self._deadline)
 
     @property
     def run_id(self) -> str:
@@ -277,6 +286,14 @@ class RunHandle:
     @property
     def phase(self) -> RunPhase:
         return self._phase
+
+    @property
+    def deadline(self) -> float | None:
+        return self._deadline
+
+    @property
+    def remaining_steps(self) -> int:
+        return self.budget.max_steps - self.provider_steps - self.delegated_steps
 
     def cancel(self) -> CancelReceipt:
         if self._settled.done() or self._cancellation.is_set():
@@ -379,6 +396,9 @@ class AgentRuntime:
         self._failed_cleanup_sessions: set[str] = set()
         self._tasks: set[asyncio.Task[None]] = set()
         self._slots = asyncio.Semaphore(max_concurrent_runs)
+        # An ancestor retains its session and slot while waiting. A child can
+        # only launch into the next lane, so saturated ancestors cannot block it.
+        self._delegated_slots = (asyncio.Semaphore(4), asyncio.Semaphore(4))
 
     def start(
         self,
@@ -389,6 +409,7 @@ class AgentRuntime:
         run_id: str | None = None,
         budget: RunBudget | None = None,
         force_confirmation: bool = False,
+        delegation_depth: int = 0,
     ) -> RunHandle:
         if not isinstance(session_id, str) or not session_id.strip():
             raise ValueError("session_id must be nonempty")
@@ -396,6 +417,10 @@ class AgentRuntime:
             raise ValueError("message must be text")
         if type(force_confirmation) is not bool:
             raise ValueError("force_confirmation_invalid")
+        if type(delegation_depth) is not int or not 0 <= delegation_depth <= len(
+            self._delegated_slots
+        ):
+            raise ValueError("delegation_depth_invalid")
         names = tuple(self._tools) if offered_tools is None else tuple(offered_tools)
         if len(set(names)) != len(names) or any(name not in self._tools for name in names):
             raise ValueError("offered tools must be distinct registered names")
@@ -409,7 +434,8 @@ class AgentRuntime:
         handle = RunHandle(context, budget or RunBudget(self._max_steps))
         handle._force_confirmation = force_confirmation
         lock = self._session_locks.setdefault(session_id, asyncio.Lock())
-        task = asyncio.create_task(self._run(handle, context, lock))
+        slots = self._delegated_slots[delegation_depth - 1] if delegation_depth else self._slots
+        task = asyncio.create_task(self._run(handle, context, lock, slots))
         handle._task = task
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
@@ -422,7 +448,9 @@ class AgentRuntime:
         if handle._deadline is not None and asyncio.get_running_loop().time() >= handle._deadline:
             raise _RunFailure("run_deadline")
 
-    async def _run(self, handle: RunHandle, context: RunContext, lock: asyncio.Lock) -> None:
+    async def _run(
+        self, handle: RunHandle, context: RunContext, lock: asyncio.Lock, slots: asyncio.Semaphore
+    ) -> None:
         handle._entered = True
         results: list[ToolResult] = []
         outcome = RunResult(context.run_id, "cancelled", None, ())
@@ -431,7 +459,7 @@ class AgentRuntime:
             self._check_cancelled(handle)
             # Session ownership is retained through cleanup; unrelated sessions
             # are admitted by a separate bounded execution lane.
-            async with lock, self._slots:
+            async with lock, slots:
                 self._check_cancelled(handle)
                 if context.session_id in self._failed_cleanup_sessions:
                     raise _RunFailure("session_cleanup_failed")
@@ -550,7 +578,7 @@ class AgentRuntime:
         context: RunContext,
         results: list[ToolResult],
     ) -> tuple[str, str]:
-        for _ in range(handle.budget.max_steps):
+        while handle.remaining_steps > 0:
             self._check_cancelled(handle)
             handle.provider_steps += 1
             current = RunContext(

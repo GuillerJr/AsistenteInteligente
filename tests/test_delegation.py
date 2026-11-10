@@ -3,7 +3,6 @@
 import asyncio
 import json
 import shutil
-import sys
 import tempfile
 from pathlib import Path
 from uuid import uuid4
@@ -101,8 +100,7 @@ class CoordinatedPeer:
 
 @pytest.fixture
 async def coordinated():
-    root = "/private/tmp" if sys.platform == "darwin" else tempfile.gettempdir()
-    directory = Path(tempfile.mkdtemp(prefix="jvs-coord-", dir=root)).resolve()
+    directory = Path(tempfile.mkdtemp(prefix="jvs-coord-")).resolve()
     peer = CoordinatedPeer()
     service = JarvisService(directory, peer)
     client = LocalRpcClient(directory, max_frame_bytes=1024 * 1024)
