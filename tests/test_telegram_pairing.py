@@ -316,16 +316,22 @@ async def test_ttl_expires_listener_or_claim_and_invalidates_confirmation(
     receive_claim,
 ):
     service, client, peer, bot, _root = telegram_service
+    instant = [100.0]
+    ttl = 30
     service.initialize_telegram(
         client_factory=lambda token: TelegramClient(
             token, transport=TelegramHTTPTransport(connector=bot.connector)
         ),
-        pairing_factory=lambda client, journal: TelegramPairing(client, journal, ttl=0.12),
+        pairing_factory=lambda client, journal: TelegramPairing(
+            client, journal, ttl=ttl, monotonic=lambda: instant[0],
+        ),
     )
     _started, nonce = await begin(client)
     if receive_claim:
         await bot.updates.put([fresh_update(text="/start " + nonce)])
         claim = await state(client, "claimed")
+    # Move across the actual deadline after the state under test is observed.
+    instant[0] += ttl
     expired = await state(client, "expired")
     assert expired["claim_id"] is None and service._telegram_pairing._nonce is None
     if receive_claim:
