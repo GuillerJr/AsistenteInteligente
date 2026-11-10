@@ -21,6 +21,12 @@ from dataclasses import dataclass
 from uuid import uuid4
 
 from jarvis_core.protocol import RpcError, authenticated_client
+from jarvis_core.speech_audio import (
+    SPEECH_CHUNK_BYTES,
+    SPEECH_COMMAND,
+    SPEECH_MAX_BYTES,
+    SPEECH_SECONDS,
+)
 from jarvis_core.tools import (
     ToolError,
     canonical_arguments,
@@ -63,6 +69,7 @@ class _NativeWork:
     unresolved: bool = False
     result_digest: str | None = None
     upload_payload: bytes | None = None
+    speech_payload: bytearray | None = None
 
 
 class NativeAutomationBroker:
@@ -105,6 +112,7 @@ class NativeAutomationBroker:
             "automation.attach": self.attach,
             "automation.poll": self.poll,
             "automation.claim": self.claim,
+            "automation.speech.chunk": self.speech_chunk,
             "automation.complete": self.complete,
             "automation.check": self.check,
             "automation.detach": self.detach,
@@ -134,8 +142,8 @@ class NativeAutomationBroker:
             not _id(value["host_id"])
             or not isinstance(value["capabilities"], list)
             or not value["capabilities"]
-            or len(value["capabilities"]) > 4
-            or set(value["capabilities"]) - {"desktop", "browser", "media", "screen"}
+            or len(value["capabilities"]) > 5
+            or set(value["capabilities"]) - {"desktop", "browser", "media", "screen", "speech"}
             or len(set(value["capabilities"])) != len(value["capabilities"])
         ):
             raise RpcError(-32602, "El trabajador nativo no es válido.")
@@ -151,6 +159,11 @@ class NativeAutomationBroker:
         self.capabilities = capabilities
         self.last_seen = self.clock()
         return {"attached": True, "host_id": self.host_id, "permits_replay": False}
+
+    def speech_available(self, owner):
+        return (owner is not None and owner == self.host_client and self.host_id is not None
+                and "speech" in self.capabilities and not self.closed and not self.closing
+                and self.clock() - self.last_seen <= 8)
 
     async def status(self, value):
         self._params(value, set())
@@ -204,6 +217,10 @@ class NativeAutomationBroker:
                 or row.context.get(authenticated_client) != self.host_client):
             self._cancel(row)
             raise RpcError(-32042, "El archivo no pertenece a esta operación nativa.")
+        if row.command == SPEECH_COMMAND and not self.speech_available(
+                row.context.get(authenticated_client)):
+            self._cancel(row)
+            raise RpcError(-32042, "La síntesis no pertenece a este trabajador nativo.")
         try:
             row.context.run(row.guard)
             row.context.run(check_tool_authority, row.tool, row.original, commit=True)
@@ -223,9 +240,40 @@ class NativeAutomationBroker:
             row.upload_payload = None
         return reply
 
+    async def speech_chunk(self, value):
+        fields = {"host_id", "operation_id", "nonce", "digest"}
+        self._params(value, fields | {"offset", "data_base64"})
+        row = self._row(value)
+        if row.command != SPEECH_COMMAND or not self.speech_available(
+                row.context.get(authenticated_client)):
+            raise RpcError(-32042, "No hay una síntesis de voz vinculada a esta operación.")
+        await self.check({key: value[key] for key in fields})
+        payload = row.speech_payload
+        offset = len(payload) if payload is not None else 0
+        encoded = value["data_base64"]
+        if (type(value["offset"]) is not int or value["offset"] != offset
+                or offset % SPEECH_CHUNK_BYTES
+                or not isinstance(encoded, str) or not encoded
+                or len(encoded) > 4 * ((SPEECH_CHUNK_BYTES + 2) // 3)):
+            raise RpcError(-32602, "El bloque de audio no coincide con el tramo esperado.")
+        try:
+            data = base64.b64decode(encoded, validate=True)
+        except ValueError:
+            raise RpcError(-32602, "El bloque de audio no es válido.") from None
+        if not 0 < len(data) <= SPEECH_CHUNK_BYTES or offset + len(data) > SPEECH_MAX_BYTES:
+            raise RpcError(-32602, "El bloque de audio supera el límite.")
+        if payload is None:
+            payload = row.speech_payload = bytearray()
+        payload.extend(data)
+        return {"accepted": True, "operation_id": row.operation_id,
+                "next_offset": len(payload), "permits_replay": False}
+
     async def complete(self, value):
         self._params(value, {"host_id", "operation_id", "nonce", "digest", "result"})
         row = self._row(value)
+        if (row.command == SPEECH_COMMAND
+                and row.context.get(authenticated_client) != self.host_client):
+            raise RpcError(-32042, "El recibo de voz pertenece al trabajador de origen.")
         result = value["result"]
         if not row.claimed or not isinstance(result, dict):
             raise RpcError(-32042, "No hay un despacho nativo que completar.")
@@ -249,7 +297,12 @@ class NativeAutomationBroker:
         digest = hashlib.sha256(raw.encode()).hexdigest()
         if row.result_digest is not None and row.result_digest != digest:
             raise RpcError(-32042, "El recibo nativo ya tiene otro resultado.")
-        row.result_digest, row.unresolved = digest, False
+        if row.result_digest is None:
+            row.result_digest = digest
+            row.unresolved = (
+                row.command == SPEECH_COMMAND and result["effect_status"] == "unknown"
+                and result.get("error") == "speech_cleanup_unconfirmed"
+            )
         if not row.future.done():
             row.future.set_result(result)
         return {
@@ -306,6 +359,7 @@ class NativeAutomationBroker:
     def _cancel(self, row):
         row.cancelled = True
         row.upload_payload = None
+        row.speech_payload = None
         if not row.claimed and not row.future.done():
             row.future.set_result(
                 {
@@ -324,8 +378,9 @@ class NativeAutomationBroker:
         self, tool, command, arguments, original, cancellation, *, session_id, run_id, guard,
         timeout=None, upload_payload=None,
     ):
-        if timeout is not None and (command != "media.inspect" or type(timeout) not in {int, float}
-                                    or not 0 < timeout <= 180):
+        timeout_limit = {"media.inspect": 180, SPEECH_COMMAND: SPEECH_SECONDS}.get(command, 0)
+        if timeout is not None and (type(timeout) not in {int, float}
+                                    or not 0 < timeout <= timeout_limit):
             raise ToolError("native_timeout_invalid")
         family = command.split(".", 1)[0].split("_", 1)[0]
         if self.closed or self.closing or self.host_id is None or family not in self.capabilities:
@@ -335,6 +390,8 @@ class NativeAutomationBroker:
                 "effect_status": "known",
                 "error": "native_worker_unavailable",
             }
+        if command == SPEECH_COMMAND and not self.speech_available(authenticated_client.get()):
+            raise ToolError("native_speech_worker_unavailable")
         if command == "browser_upload":
             if (authenticated_client.get() != self.host_client or type(upload_payload) is not bytes
                     or len(upload_payload) > BROWSER_UPLOAD_MAX_BYTES
@@ -397,6 +454,8 @@ class NativeAutomationBroker:
                     # Await the same executor's cleanup, not a fresh dispatch.
                     await asyncio.sleep(0.03)
             result = row.future.result()
+            if command == SPEECH_COMMAND and not result["succeeded"]:
+                return result
             if not cancellation.is_set() and row.claimed:
                 try:
                     row.context.run(row.guard)
@@ -411,9 +470,12 @@ class NativeAutomationBroker:
                     # Preserve the worker's confirmed prefix after revocation.
                     # This does not allow another check or another dispatch.
                     result = {**result, **self._unknown(error)}
+            if command == SPEECH_COMMAND:
+                result = {**result, "_speech_payload": bytes(row.speech_payload or b"")}
             return result
         finally:
             row.upload_payload = None
+            row.speech_payload = None
             cancelled.cancel()
             await asyncio.gather(cancelled, return_exceptions=True)
             # Keep a bounded exact receipt for an ACK lost on complete(). A

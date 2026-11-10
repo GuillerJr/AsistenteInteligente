@@ -10719,6 +10719,165 @@
           "source_path": "ui/src/app/custom-theme.ts"
         }
       ]
+    },
+    {
+      "id": "OC-39O",
+      "topic": "Síntesis de voz, formato de destino y custodia del audio",
+      "partition_sha256": "4a96db21c971c2e879bb233e827d6040afba4fb5527367838c42325a397bd28c",
+      "parent_evidence_id": "ev_94c5b2a146df1679342fe763c084f58f9e23cfe9654d816010a4faf499048522",
+      "summary_evidence_id": "ev_13e7bce68a4d253fe837542ff6c959bf3414656b839594edd1bacc95ad6fa3af",
+      "source_paths": [
+        "src/agents/tools/tts-tool.ts",
+        "src/tts/tts.ts",
+        "src/tts/tts-synthesis.ts",
+        "src/tts/tts-synthesis-support.ts",
+        "src/tts/tts-audio-store.ts",
+        "src/media/store.ts",
+        "src/channels/plugins/tts-capabilities.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_TTS.md",
+      "execution_observed": false,
+      "coverage": "7 fuentes TS inertes, 55758 bytes, 0 fallos de análisis, 6822 nodos AST y 210 hallazgos. Solicitud explícita, selección de formato y persistencia en el almacén canónico de medios. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/tts-tool.ts",
+          "bytes": 3206,
+          "sha256": "2ab6e2311d4e228a355745dfb18fd55468f8a2e30c524fc8934f9f43d15e739f",
+          "git_blob_sha1": "2ef13af576e4b22d7f41adca46cb841059687bbf"
+        },
+        {
+          "path": "src/tts/tts.ts",
+          "bytes": 1606,
+          "sha256": "09a71f4d018d3e92cbc2e7d38adb9a0fa8032ffb08b2b79c5b1c21fb5a41263f",
+          "git_blob_sha1": "f5bf2a46f2bd17e7a8a7ec5166559f8d65dbf383"
+        },
+        {
+          "path": "src/tts/tts-synthesis.ts",
+          "bytes": 7923,
+          "sha256": "70a36ac538e09ae579ee0e927db65f62e57a5c6a00e2d4505fb20d53c0b30bcb",
+          "git_blob_sha1": "6b02faa6f27107c259a21269d66dc9ac57808d7b"
+        },
+        {
+          "path": "src/tts/tts-synthesis-support.ts",
+          "bytes": 17753,
+          "sha256": "00b5bf427216499d93fce0f9af72b8eb05d1ee1691070093723b508ebfe4fdca",
+          "git_blob_sha1": "a05b974b764164170a2acc5b3dfa8c35d1c3b7bd"
+        },
+        {
+          "path": "src/tts/tts-audio-store.ts",
+          "bytes": 775,
+          "sha256": "eb8c931ed53442f5be4b328916f2f60f5261d7c69f8bfc41f8288b7f574a936b",
+          "git_blob_sha1": "9a733cec94759afea7429f5328f10aae521a1b5e"
+        },
+        {
+          "path": "src/media/store.ts",
+          "bytes": 24056,
+          "sha256": "c4d77075f5acbbb182df4763dce460d1cfc2b9fc84b5741a6d48440e5d802b23",
+          "git_blob_sha1": "036abec3734fda66e6dc4901701dd8e7973e6912"
+        },
+        {
+          "path": "src/channels/plugins/tts-capabilities.ts",
+          "bytes": 439,
+          "sha256": "04132409a4b5ef91bf9aecbb05b191c700febb3c7e9226a6feaf0777489e8417",
+          "git_blob_sha1": "2b61d0bd72ef9989bc419ee36cc381d0032845d4"
+        }
+      ],
+      "semantic_unknowns": 1270,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_c5ca4140231f1ba944f106d91888f6e2b163ae509aecc8b0b1bf4793b963c97e",
+          "node_id": "jag_node_fb22d563d7a2d60af186aab070139702347b88f23c7ba8645c9b142a8bd5cce5",
+          "source_path": "src/agents/tools/tts-tool.ts"
+        },
+        {
+          "evidence_id": "ev_e4a28d567e67a02e81dc0e69d4886614a25734895fb4a1a4e1cfea29383bce71",
+          "node_id": "jag_node_d7bb8f1dd22b30c94560b74a56e6e7badfc67c0927c8633e0a4299e9c1e43715",
+          "source_path": "src/tts/tts-synthesis.ts"
+        },
+        {
+          "evidence_id": "ev_b4ada6e4d824a3c43d096a5278ae24a1c07ce88369595ae6e85c5e3452eaca05",
+          "node_id": "jag_node_bd191ccda824ba6eb4991f4cad58ecea965421fa1cee326c1230d31fe2530dc6",
+          "source_path": "src/tts/tts-audio-store.ts"
+        }
+      ]
+    },
+    {
+      "id": "OC-39P",
+      "topic": "Procedencia del audio, intento exacto y preparación de entrega",
+      "partition_sha256": "fff8e2a87d46d3460db475b108fad181a7c359ea3242e92f6acfcb370164b11d",
+      "parent_evidence_id": "ev_8924bc48eecf675f1b3be45c2a610e3fffa9c2ea591dd123eab84947ba37d4e7",
+      "summary_evidence_id": "ev_d75a86c4c8a7e2af48ff3e4cc3c56a140d25a355cb5f8a644d87e7d66e163104",
+      "source_paths": [
+        "src/agents/tools/tts-tool-result-provenance.ts",
+        "src/agents/harness/host-capability.ts",
+        "src/agents/embedded-agent-runner/run/tool-media-payloads.ts",
+        "src/agents/embedded-agent-runner/run/attempt-result.ts",
+        "src/agents/embedded-agent-runner/run/terminal-preparation.ts",
+        "src/tts/tts-payload.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_TTS.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS inertes, 94124 bytes, 0 fallos de análisis, 9598 nodos AST y 319 hallazgos. Atestación interna, alcance del intento, composición de la respuesta y exclusión de archivos ya enviados. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/tts-tool-result-provenance.ts",
+          "bytes": 3136,
+          "sha256": "f1584359252c2591e8889b0285ab65a45771a7360858eb056304e1efca1f577a",
+          "git_blob_sha1": "4a9267c0c847ce87f18587bddcc72f465ebea492"
+        },
+        {
+          "path": "src/agents/harness/host-capability.ts",
+          "bytes": 29769,
+          "sha256": "58a0e1b0966773cb2590e2d0ede8c32c9b0c5f7da1f0158bbfe1ae1ba1c2e41b",
+          "git_blob_sha1": "47b78ddfa49a314183a82279049ada4491ee26bd"
+        },
+        {
+          "path": "src/agents/embedded-agent-runner/run/tool-media-payloads.ts",
+          "bytes": 13049,
+          "sha256": "281a438260f534d69c543c778b84062634d1c1ed8428d55058a5a2a5f059d340",
+          "git_blob_sha1": "24bb6dc778e0995518888b988780a961126f3879"
+        },
+        {
+          "path": "src/agents/embedded-agent-runner/run/attempt-result.ts",
+          "bytes": 17898,
+          "sha256": "918415e42bfcd6db7fa9e18a6a9fb8a69a1b2436a14f2ed6910c809e0af975e5",
+          "git_blob_sha1": "291564ae9d9f134e253b826873d9b887aff448bd"
+        },
+        {
+          "path": "src/agents/embedded-agent-runner/run/terminal-preparation.ts",
+          "bytes": 20356,
+          "sha256": "6cd6d32b7e597bad3901f57f5eb5d8c8da5a90fd7e713e04037695a84ede0155",
+          "git_blob_sha1": "a5f29c3ac8d2a13f3b72f970e705067f185146b2"
+        },
+        {
+          "path": "src/tts/tts-payload.ts",
+          "bytes": 9916,
+          "sha256": "f4eddefca37f17d68e27fe0411480adb759b1705da1e560bd2b75ac931a36896",
+          "git_blob_sha1": "daf7cfcc3f57943c23a39ac615c9728439aa40df"
+        }
+      ],
+      "semantic_unknowns": 1936,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_c76b469144a9909e121064109078481c9b64202af1c4d1e9f71b08252cdfad4a",
+          "node_id": "jag_node_f7e0c87b98f1aa0adcec5c26f47c1c44dcd14d4b90e6f80d72d3c349b2c50270",
+          "source_path": "src/agents/tools/tts-tool-result-provenance.ts"
+        },
+        {
+          "evidence_id": "ev_9798c1a2072cd14395d57896c83f87609d7a76e251a719880d06e2a75e5d9427",
+          "node_id": "jag_node_a33f896c8b31aadafe46a65e1adc8026c8e2a5dca02763aba3a22d9f34ae3372",
+          "source_path": "src/agents/embedded-agent-runner/run/attempt-result.ts"
+        },
+        {
+          "evidence_id": "ev_10d8235289ed2c291a14f865c2b18d7fd76661c15765b61fe807f3389f9843b1",
+          "node_id": "jag_node_4fda8ba8a01e66486dd4fff55345c99a0e54682ed660e7bb1ccd56069c936d92",
+          "source_path": "src/agents/embedded-agent-runner/run/tool-media-payloads.ts"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -10833,7 +10992,12 @@
       "id": "SCOPE-07",
       "scope": "Audio, recognition, synthesis, wake, push-to-talk and interruption",
       "status": "pending",
-      "original_plan_id": "OC-07"
+      "original_plan_id": "OC-07",
+      "reviewed_subsets": [
+        "OC-39O",
+        "OC-39P"
+      ],
+      "remaining_note": "OC-39O/P examinan el recorrido de síntesis, formato de salida, custodia de medios y entrega ligada al intento. Quedan abiertos los proveedores, los destinos no seleccionados y el runtime."
     },
     {
       "id": "SCOPE-08",
@@ -10901,7 +11065,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 526,
+  "rea_parsed_unique_source_files": 538,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -11065,14 +11229,18 @@
     "src/agents/child-admission.ts",
     "src/agents/compaction.ts",
     "src/agents/embedded-agent-runner/run-orchestrator.ts",
+    "src/agents/embedded-agent-runner/run/attempt-result.ts",
     "src/agents/embedded-agent-runner/run/attempt-sessions-yield.ts",
     "src/agents/embedded-agent-runner/run/attempt-stream.ts",
     "src/agents/embedded-agent-runner/run/attempt-tool-catalog.ts",
     "src/agents/embedded-agent-runner/run/attempt.ts",
+    "src/agents/embedded-agent-runner/run/terminal-preparation.ts",
+    "src/agents/embedded-agent-runner/run/tool-media-payloads.ts",
     "src/agents/embedded-agent-runner/runs.question-answer.ts",
     "src/agents/embedded-agent-runner/tool-name-allowlist.ts",
     "src/agents/gateway-tool-policy.ts",
     "src/agents/harness/host-capability-workspace.ts",
+    "src/agents/harness/host-capability.ts",
     "src/agents/mcp-app-extension-metadata.ts",
     "src/agents/mcp-app-sandbox.ts",
     "src/agents/mcp-client-elicitation.ts",
@@ -11190,6 +11358,7 @@
     "src/agents/tools/terminal-tool.ts",
     "src/agents/tools/theme-tool.ts",
     "src/agents/tools/transcripts-tool.ts",
+    "src/agents/tools/tts-tool-result-provenance.ts",
     "src/agents/tools/tts-tool.ts",
     "src/agents/tools/video-generate-tool.ts",
     "src/agents/tools/web-fetch.ts",
@@ -11206,6 +11375,7 @@
     "src/channels/plugins/catalog.ts",
     "src/channels/plugins/outbound.types.ts",
     "src/channels/plugins/registry.ts",
+    "src/channels/plugins/tts-capabilities.ts",
     "src/cli/plugins-marketplace-list-command.ts",
     "src/commands/backup-restore.ts",
     "src/commands/backup-sqlite.ts",
@@ -11349,6 +11519,7 @@
     "src/media/image-processor.ts",
     "src/media/input-files.ts",
     "src/media/pdf-extract.ts",
+    "src/media/store.ts",
     "src/media/web-media.ts",
     "src/plugin-sdk/memory-core-host-engine-schema.ts",
     "src/plugin-sdk/memory-core-host-engine-storage.ts",
@@ -11414,6 +11585,11 @@
     "src/system-agent/setup-recovery.ts",
     "src/talk/exact-speech-protocol.ts",
     "src/tts/speech-text.ts",
+    "src/tts/tts-audio-store.ts",
+    "src/tts/tts-payload.ts",
+    "src/tts/tts-synthesis-support.ts",
+    "src/tts/tts-synthesis.ts",
+    "src/tts/tts.ts",
     "src/web-fetch/content-extractors.runtime.ts",
     "src/web-fetch/runtime.ts",
     "ui/src/app/app-shell-gateway.ts",

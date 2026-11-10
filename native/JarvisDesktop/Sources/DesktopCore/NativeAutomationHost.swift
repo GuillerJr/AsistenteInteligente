@@ -35,8 +35,14 @@ public struct NativeAutomationWork: Sendable {
     public static let commands: Set<String> = ["desktop.resolve", "desktop.windows", "desktop.observe", "desktop.action", "desktop.sequence",
         "browser_open", "browser_attach", "browser_observe", "browser_action", "browser_navigate",
         "browser_history", "browser_close", "browser_search", "browser_download", "browser_upload",
-        "browser_dialog", "browser_action_batch", "media.inspect", "screen.layout"]
-    public static func maximumSeconds(_ command: String) -> Double { command == "media.inspect" ? 180 : 24 }
+        "browser_dialog", "browser_action_batch", "media.inspect", "screen.layout", "speech.synthesize"]
+    public static func maximumSeconds(_ command: String) -> Double {
+        switch command {
+        case "media.inspect": 180
+        case "speech.synthesize": Double(LocalSpeechWAV.maximumSeconds)
+        default: 24
+        }
+    }
     public func params(hostID: String) -> [String: RPCValue] {
         ["host_id": .string(hostID), "operation_id": .string(id), "nonce": .string(nonce), "digest": .string(digest)]
     }
@@ -62,6 +68,7 @@ private extension RPCValue {
     public private(set) var permissions: RPCValue = .null
     public var searchTemplate = ""
     @ObservationIgnored public var mediaTranscriber: (@MainActor (Data, String, String, String, String) async throws -> LocalAudioTranscript)?
+    @ObservationIgnored private var speechRenderer: MacLocalSpeechFileRenderer?
     @ObservationIgnored public var screenDispatcher: ScreenDispatcher?
     public private(set) var testMode = false
     public private(set) var lifecycleBusy = false
@@ -78,6 +85,7 @@ private extension RPCValue {
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var polling: Task<Void, Never>?
     @ObservationIgnored private var active: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored private var speechWork: (id: String, task: Task<RPCValue, Error>)?
     @ObservationIgnored private var submitted: Set<String> = []
     @ObservationIgnored private var admitted: [String: NativeAutomationWork] = [:]
     @ObservationIgnored private var stopping = false
@@ -86,11 +94,13 @@ private extension RPCValue {
 
     public init() {}
 
-    public func configure(_ transport: LocalRPCClient, testOrigins: Set<String> = []) {
+    public func configure(_ transport: LocalRPCClient, testOrigins: Set<String> = [],
+                          speechRenderer: MacLocalSpeechFileRenderer? = nil) {
         guard !lifecycleBusy, !connected, !registered, !stopping, polling == nil, active.isEmpty else {
             errorMessage = "Espera al cierre confirmado de las herramientas antes de cambiar su conexión."
             return
         }
+        self.speechRenderer = speechRenderer
         configureIdle(transport, testOrigins: testOrigins)
     }
 
@@ -147,6 +157,7 @@ private extension RPCValue {
         do {
             var capabilities: [RPCValue] = [.string("desktop"), .string("browser"), .string("media")]
             if screenDispatcher != nil { capabilities.append(.string("screen")) }
+            if speechRenderer != nil { capabilities.append(.string("speech")) }
             let reply = try await request("automation.attach", ["host_id": .string(hostID),
                 "capabilities": .array(capabilities)])
             guard epoch == generation, reply["attached"].bool == true,
@@ -172,11 +183,13 @@ private extension RPCValue {
                       values.count <= 8, let cancelled = reply["cancelled"].array,
                       cancelled.count <= 8 else { throw RPCFailure.invalidResponse }
                 for id in cancelled.compactMap(\.string) {
+                    if speechWork?.id == id { speechWork?.task.cancel() }
                     await desktop.cancel(operationID: id); await browser.cancel(operationID: id); await media.cancel(operationID: id)
                 }
                 let work = try values.map(NativeAutomationWork.init)
                 guard Set(work.map(\.id)).count == work.count else { throw RPCFailure.invalidResponse }
-                if active.isEmpty, let item = work.first(where: { !submitted.contains($0.id) }) {
+                if active.isEmpty, speechRenderer?.confirmCleanup() != false,
+                   let item = work.first(where: { !submitted.contains($0.id) }) {
                     guard submitted.count < 8192 else { throw RPCFailure.oversized }
                     submitted.insert(item.id)
                     active[item.id] = Task { [weak self] in guard let self else { return }; await self.dispatch(item, epoch: epoch) }
@@ -184,6 +197,7 @@ private extension RPCValue {
             } catch {
                 connected = false; statusText = "Automatización desconectada · no se repetirán acciones"
                 errorMessage = error.localizedDescription
+                speechWork?.task.cancel()
                 await desktop.reset(); await browser.reset(); await media.reset()
                 break
             }
@@ -197,6 +211,7 @@ private extension RPCValue {
         guard let request, connected, !stopping, epoch == generation else { return }
         let params = item.params(hostID: hostID)
         let result: RPCValue
+        var speechCleanupUnconfirmed = false
         do {
             let permit = try await request("automation.claim", params)
             guard permit["claimed"].bool == true, permit["operation_id"].string == item.id,
@@ -217,6 +232,13 @@ private extension RPCValue {
                 }
             } else if item.command == "media.inspect" {
                 result = try await media.execute(item.command, arguments: item.arguments)
+            } else if item.command == "speech.synthesize" {
+                let task = Task { @MainActor in
+                    try await synthesize(item, remaining: remaining, epoch: epoch, request: request)
+                }
+                speechWork = (item.id, task)
+                defer { speechWork = nil }
+                result = try await task.value
             } else if item.command.hasPrefix("desktop.") {
                 result = try await desktop.execute(item.command, arguments: item.arguments)
             } else {
@@ -247,6 +269,13 @@ private extension RPCValue {
                 // execute() has joined its decoder/transcriber before throwing.
                 // A typed read-only failure is distinct from a lost claim ACK.
                 result = failure.result; errorMessage = failure.message
+            } else if item.command == "speech.synthesize", admitted[item.id]?.digest == item.digest,
+                      let issue = error as? LocalSpeechFileIssue {
+                speechCleanupUnconfirmed = issue == .cleanupUnconfirmed
+                result = .object(["schema": .string("jarvis.speech.v1"), "succeeded": .bool(false),
+                    "verified": .bool(false), "effect_status": .string(speechCleanupUnconfirmed ? "unknown" : "known"),
+                    "error": .string(issue.rawValue)])
+                errorMessage = issue.errorDescription
             } else if admitted[item.id]?.digest == item.digest,
                       let code = Self.settledBrowserFailure(error, command: item.command) {
                 result = .object(["schema": .string("jarvis.browser.v1"), "succeeded": .bool(false),
@@ -272,10 +301,40 @@ private extension RPCValue {
             guard receipt["accepted"].bool == true, receipt["operation_id"].string == item.id,
                   receipt["permits_replay"].bool == false else { throw RPCFailure.invalidResponse }
         } catch { errorMessage = "El recibo nativo quedó sin confirmar. No se repetirá la acción." }
+        if speechCleanupUnconfirmed {
+            connected = false
+            statusText = "Cierre de la síntesis local sin confirmar"
+            polling?.cancel()
+        }
         await refreshLocalStatus()
     }
 
     private static let reviewedBrowserCommands: Set<String> = ["browser_upload", "browser_dialog", "browser_action_batch"]
+
+    private func synthesize(_ item: NativeAutomationWork, remaining: Double, epoch: Int,
+                            request: MaintenanceClient.Request) async throws -> RPCValue {
+        guard Set(item.arguments.keys) == ["operation_id", "text", "locale"],
+              let text = item.arguments["text"]?.string, let locale = item.arguments["locale"]?.string,
+              LocalSpeechReview.accepts(text: text, locale: locale), let speechRenderer else {
+            throw LocalSpeechFileIssue.invalidRequest
+        }
+        let deadline = ContinuousClock.now.advanced(by: .seconds(remaining))
+        func authorize() async throws {
+            try Task.checkCancellation()
+            guard ContinuousClock.now < deadline else { throw LocalSpeechFileIssue.deadline }
+            guard generation == epoch, admitted[item.id]?.digest == item.digest else { throw RPCFailure.disconnected }
+            try await checkEffect(item.id)
+            guard generation == epoch, admitted[item.id]?.digest == item.digest else { throw RPCFailure.disconnected }
+            try Task.checkCancellation()
+        }
+        try await authorize()
+        let time = ContinuousClock.now.duration(to: deadline).components
+        let seconds = Double(time.seconds) + Double(time.attoseconds) / 1e18
+        guard seconds > 0 else { throw LocalSpeechFileIssue.deadline }
+        let wav = try await speechRenderer.render(text: text, locale: locale, timeout: seconds)
+        return try await LocalSpeechTransfer.stage(wav, operationID: item.id,
+            params: item.params(hostID: hostID), request: request, authorize: authorize)
+    }
 
     private static func settledBrowserFailure(_ error: Error, command: String) -> String? {
         guard reviewedBrowserCommands.contains(command), let issue = error as? BrowserAutomationError else { return nil }
@@ -398,9 +457,18 @@ private extension RPCValue {
     private func stopIdle(handshake: Bool) async -> Bool {
         stopping = true; polling?.cancel(); await polling?.value; polling = nil
         statusText = "Cerrando herramientas y esperando su limpieza real…"
-        for id in Array(active.keys) { await desktop.cancel(operationID: id); await browser.cancel(operationID: id); await media.cancel(operationID: id) }
+        speechWork?.task.cancel()
+        for id in Array(active.keys) {
+            await desktop.cancel(operationID: id); await browser.cancel(operationID: id); await media.cancel(operationID: id)
+        }
         await desktop.reset(); await browser.reset(); await media.reset()
         for task in Array(active.values) { await task.value }
+        guard speechRenderer?.confirmCleanup() != false else {
+            connected = false; stopping = stopRequested
+            statusText = "Cierre nativo sin confirmar"
+            errorMessage = LocalSpeechFileIssue.cleanupUnconfirmed.errorDescription
+            return false
+        }
         var confirmed = true
         if handshake, registered, let request {
             do {

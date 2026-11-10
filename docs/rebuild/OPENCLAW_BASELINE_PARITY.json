@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 116 lotes REA con 526 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 118 lotes REA con 538 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -90,6 +90,10 @@
         {
           "progress_id": "P-CLEANUP-OWNERS",
           "scope": "Avance parcial y límites en PHASE_A_CHANNELS_VOICE_WEB.md; cualificación final integrada y recorrido real pendientes. No cierra la capacidad."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "OC-39O/P. Síntesis local revisada con voz instalada de macOS y entrega de WAV validado en el chat de origen. La operación y el adjunto comparten identidad, los bloques efímeros se descartan al cierre y la publicación incierta no se reintenta. Alcance en PHASE_A_TTS.md."
         },
         {
           "progress_id": "P-RECOVERY",
@@ -2338,7 +2342,23 @@
         "E085",
         "ev_e62eebded586b7fa891da03cb455cbe37f101b62cd6d8bb27feb0521e16f3220"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_analysis": [
+        {
+          "batch_id": "OC-39O",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_94c5b2a146df1679342fe763c084f58f9e23cfe9654d816010a4faf499048522",
+          "summary_evidence_id": "ev_13e7bce68a4d253fe837542ff6c959bf3414656b839594edd1bacc95ad6fa3af",
+          "scope": "Fuentes estáticas de la herramienta, el contrato de síntesis y la procedencia del adjunto."
+        },
+        {
+          "batch_id": "OC-39P",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_8924bc48eecf675f1b3be45c2a610e3fffa9c2ea591dd123eab84947ba37d4e7",
+          "summary_evidence_id": "ev_d75a86c4c8a7e2af48ff3e4cc3c56a140d25a355cb5f8a644d87e7d66e163104",
+          "scope": "Fuentes estáticas de selección de formato, almacenamiento temporal y preparación de entrega."
+        }
+      ]
     },
     {
       "id": "A-55",
@@ -16417,8 +16437,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 116,
-      "unique_typescript_paths_in_completed_batches": 524,
+      "static_batches": 118,
+      "unique_typescript_paths_in_completed_batches": 536,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16538,10 +16558,12 @@
         "OC-39K",
         "OC-39L",
         "OC-39M",
-        "OC-39N"
+        "OC-39N",
+        "OC-39O",
+        "OC-39P"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 526,
+      "unique_ts_js_paths_in_completed_batches": 538,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -16649,7 +16671,8 @@
     "sessions_yield_increment_file": "PHASE_A_SESSIONS_YIELD.md",
     "skill_workshop_increment_file": "PHASE_A_SKILL_WORKSHOP.md",
     "subagents_increment_file": "PHASE_A_SUBAGENTS.md",
-    "theme_increment_file": "PHASE_A_THEME.md"
+    "theme_increment_file": "PHASE_A_THEME.md",
+    "tts_increment_file": "PHASE_A_TTS.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

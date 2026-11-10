@@ -37,6 +37,7 @@ private struct ApprovalCard: View {
         let handoff = operation.sessionYieldReview
         let workshop = operation.skillWorkshopReview
         let subagent = operation.subagentControlReview
+        let speech = operation.localSpeechReview
         let theme = access.themePreview(operation)
         let sessionActionTitle = handoff?.mode.title ?? send?.mode.title
         let isPDFDownload = operation.toolName == PDFDownloadReview.toolName
@@ -52,7 +53,7 @@ private struct ApprovalCard: View {
                 : isPDFDownload ? "Descargar PDF" : "Permitir esta operación")
         let otherButtonTitle = subagent?.action.buttonTitle ?? workshop?.action.buttonTitle
             ?? handoff?.mode.buttonTitle ?? send?.mode.buttonTitle ?? standardButtonTitle
-        let buttonTitle = theme?.approvalButtonTitle ?? otherButtonTitle
+        let buttonTitle = speech != nil ? "Generar WAV" : theme?.approvalButtonTitle ?? otherButtonTitle
         let otherTitle = subagent?.action.title ?? workshop?.action.title ?? sessionActionTitle ?? reviewTitle
         let displayedTitle = theme?.approvalTitle ?? otherTitle
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
@@ -110,6 +111,15 @@ private struct ApprovalCard: View {
                 } else if let theme {
                     ProfileThemeApprovalDetails(preview: theme)
                     DisclosureGroup("Argumentos exactos") { exactArguments }.font(.caption)
+                } else if let speech {
+                    LabeledContent("Idioma de la voz", value: speech.locale).font(.caption)
+                    Text("Texto exacto para la voz local").font(.caption).foregroundStyle(secondary)
+                    ScrollView {
+                        Text(verbatim: speech.displayText).textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }.frame(maxHeight: 110)
+                    Text("Jarvis adjuntará un WAV de hasta 2 MiB y 45 s a esta conversación. Podrás abrirlo o guardarlo después.")
+                        .font(.caption)
                 } else if operation.pdfDownloadReview != nil {
                     Text("URL exacta de descarga").font(.caption).foregroundStyle(.secondary)
                     exactArguments
@@ -122,7 +132,8 @@ private struct ApprovalCard: View {
                                                SessionYieldReview.toolName,
                                                SkillWorkshopReview.toolName,
                                                SubagentControlReview.toolName,
-                                               ProfileThemeReview.toolName].contains(operation.toolName) {
+                                               ProfileThemeReview.toolName,
+                                               LocalSpeechReview.toolName].contains(operation.toolName) {
                     Text(telegramText == nil
                          ? "Argumentos exactos de la operación" : "Texto exacto que recibirá el chat")
                         .font(.caption).foregroundStyle(secondary)
@@ -164,6 +175,7 @@ private struct ApprovalCard: View {
         case SkillWorkshopReview.toolName: "Gestionar habilidades del agente"
         case SubagentControlReview.toolName: "Controlar una tarea delegada"
         case ProfileThemeReview.toolName: "Cambiar apariencia del perfil"
+        case LocalSpeechReview.toolName: "Convertir texto en audio local"
         default: operation.toolName
         }
     }
@@ -201,6 +213,9 @@ private struct ApprovalCard: View {
         }
         if operation.toolName == ProfileThemeReview.toolName {
             return "El tema o su revisión ya no están disponibles. Pide una solicitud nueva."
+        }
+        if operation.toolName == LocalSpeechReview.toolName {
+            return "El texto o el idioma de la síntesis no es válido. Pide una solicitud nueva."
         }
         return "Archivo o destino sin confirmar. La autorización sigue desactivada."
     }

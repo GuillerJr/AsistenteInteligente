@@ -172,6 +172,7 @@ from jarvis_core.telegram_tools import TelegramReplyTools
 from jarvis_core.theme_tools import THEME_STATUS, THEME_TOOL, ThemeTools
 from jarvis_core.tool_discovery import ToolDiscovery, fit_model_tool_specs
 from jarvis_core.tools import ApprovalAuthority, ToolCatalog, ToolError, current_tool_operation
+from jarvis_core.tts_tools import TTS_TOOL, TTSTools
 from jarvis_core.web import WebError, WebFetchTools, configure_bundled_tls
 from jarvis_core.workspace import WorkspaceError, WorkspaceTools
 
@@ -416,6 +417,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.secrets = SecretManagement(self)
         self.subagent_controls = SubagentControls(self)
         self.theme_tools = ThemeTools(self)
+        self.tts_tools = TTSTools(self)
         self.telegram_conversations = TelegramConversationTools(self)
         self.telegram_messages = TelegramMessageTools(self)
         self._configure_tools()
@@ -455,7 +457,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     def _fresh_approval_required(name):
         return (name in {"telegram_send_attachment", AUTOMATIONS_TOOL, DASHBOARD_TOOL, PDF_TOOL,
                          GITHUB_PUBLISH_TOOL, PORTAL_TOOL, SCREEN_TOOL, SESSIONS_TOOL,
-                         SESSIONS_SEND_TOOL, SESSIONS_YIELD_TOOL, THEME_TOOL}
+                         SESSIONS_SEND_TOOL, SESSIONS_YIELD_TOOL, THEME_TOOL, TTS_TOOL}
                 or name in _TELEGRAM_APPROVAL_TOOLS
                 or name in SCOPED_FRESH_APPROVALS
                 or name in DEVICE_FRESH_APPROVAL_TOOLS or name in TERMINAL_FRESH_APPROVALS
@@ -525,6 +527,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         specs.append(self.subagent_controls.spec())
         definitions.append(self.theme_tools.definition())
         specs.append(self.theme_tools.spec())
+        definitions.append(self.tts_tools.definition())
+        specs.append(self.tts_tools.spec())
         self.product_tools = ProductTools(self)
         definitions.extend(self.product_tools.definitions())
         specs.extend(self.product_tools.specs())
@@ -810,6 +814,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             if name == SKILL_WORKSHOP_TOOL and not workshop_allowed(self, run_id):
                 continue
             if name == THEME_TOOL and not self.theme_tools.allowed(run_id):
+                continue
+            if name == TTS_TOOL and not self.tts_tools.allowed(run_id):
                 continue
             if name in {"agents_wait", SUBAGENTS_TOOL} and not wait_allowed:
                 continue
@@ -1438,7 +1444,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 and ("run_id" not in params or params["run_id"] == item.run_id)
                 and ((item.tool_name not in {SCREEN_TOOL, SESSIONS_TOOL, SESSIONS_SEND_TOOL,
                                              SESSIONS_YIELD_TOOL, SKILL_WORKSHOP_TOOL,
-                                             THEME_TOOL}
+                                             THEME_TOOL, TTS_TOOL}
                       and not self._is_delegation_review(item))
                      or authenticated_client.get() == self._run_clients.get(item.run_id))
             ]
@@ -1503,6 +1509,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if (item is not None and item.tool_name == THEME_TOOL
                 and authenticated_client.get() != self._run_clients.get(item.run_id)):
             raise RpcError(-32003, "La revisión de apariencia pertenece al dueño de este turno.")
+        if (item is not None and item.tool_name == TTS_TOOL
+                and authenticated_client.get() != self._run_clients.get(item.run_id)):
+            raise RpcError(-32003, "La revisión de voz pertenece al dueño de este turno.")
         if (item is not None and self._is_delegation_review(item)
                 and authenticated_client.get() != self._run_clients.get(item.run_id)):
             raise RpcError(-32003, "La revisión de la delegación pertenece al dueño de este turno.")

@@ -6,6 +6,7 @@ import ImageIO
 import PDFKit
 import SwiftUI
 import Darwin
+import UniformTypeIdentifiers
 
 /// Only a path explicitly selected in the native picker reaches this reader.
 /// Reject private names before opening; no recursive enumeration or temp files.
@@ -91,6 +92,8 @@ struct AttachmentComposerView: View {
                                     Label("PDF web", systemImage: "globe")
                                         .font(.caption2).foregroundStyle(.secondary)
                                         .help(url)
+                                } else if file.source == LocalSpeechReview.attachmentSource {
+                                    Label("Voz local", systemImage: "waveform").font(.caption2).foregroundStyle(.secondary)
                                 }
                                 Button("Vista previa", systemImage: "eye") { Task { await store.attachments.openPreview(file) } }.labelStyle(.iconOnly)
                                 Button("Retirar", systemImage: "xmark.circle") { Task { await store.attachments.revoke(file) } }.labelStyle(.iconOnly)
@@ -109,7 +112,12 @@ struct AttachmentComposerView: View {
             await store.attachments.setContext(scope: store.selected?.scope, revision: store.mcpSelectionKey)
         }
         .sheet(item: Binding(get: { showsSelectedAttachments ? store.attachments.preview : nil },
-                             set: { store.attachments.preview = $0 })) { MediaPreviewView(preview: $0) }
+                             set: { store.attachments.preview = $0 })) { preview in
+            MediaPreviewView(preview: preview) {
+                store.selected?.scope == preview.attachment.scope && store.attachments.preview?.id == preview.id
+                    && store.runtime.isActive && !store.isShuttingDown
+            }
+        }
     }
     private func choose() {
         guard store.canChangeSession, let scope = store.selected?.scope else { return }
@@ -128,14 +136,28 @@ struct AttachmentComposerView: View {
 
 struct MediaPreviewView: View {
     let preview: MediaPreview
+    let maySave: () -> Bool
     @Environment(\.dismiss) private var dismiss
     @State private var playback = MediaPlayback()
     @State private var picture: NSImage?
     @State private var text: String?
     @State private var metadata: MediaPreviewMetadata?
+    @State private var exportMessage: String?
+    private var localSpeech: Bool {
+        preview.attachment.source == LocalSpeechReview.attachmentSource
+            && preview.attachment.mime == "audio/wav" && preview.attachment.kind == "audio"
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack { Text(preview.attachment.name).font(.headline); Spacer(); Button("Cerrar") { dismiss() } }
+            HStack {
+                Text(preview.attachment.name).font(.headline)
+                Spacer()
+                if localSpeech {
+                    Button("Guardar WAV…", systemImage: "square.and.arrow.down") { saveSpeech() }
+                        .disabled(metadata?.isDerived != false || !maySave())
+                }
+                Button("Cerrar") { dismiss() }
+            }
             Text("Original · \(preview.attachment.mime) · \(preview.attachment.bytes) bytes\nSHA-256: \(preview.attachment.sha256)")
                 .font(.caption.monospaced()).textSelection(.enabled)
             if let url = preview.attachment.sourceURL {
@@ -146,7 +168,10 @@ struct MediaPreviewView: View {
                 Text("Reproducción local derivada · \(metadata.playbackMIME) · \(metadata.playbackBytes) bytes\nSHA-256: \(metadata.playbackSHA256)")
                     .font(.caption.monospaced()).textSelection(.enabled)
             }
-            Text("Vista local en memoria. El contenido sigue siendo externo y no se ejecuta.").font(.caption).foregroundStyle(.secondary)
+            Text(localSpeech ? "Audio generado con una voz instalada de macOS."
+                             : "Vista local en memoria. El contenido sigue siendo externo y no se ejecuta.")
+                .font(.caption).foregroundStyle(.secondary)
+            if let exportMessage { Text(exportMessage).font(.caption).foregroundStyle(.secondary) }
             if let picture { Image(nsImage: picture).resizable().scaledToFit().frame(maxWidth: 600, maxHeight: 400) }
             if let text { ScrollView { Text(text).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }.frame(height: 280) }
             if ["audio", "video"].contains(preview.attachment.kind) {
@@ -169,6 +194,28 @@ struct MediaPreviewView: View {
             }
         }.padding(20).frame(minWidth: 600, minHeight: 220)
         .onAppear { prepare() }.onDisappear { playback.stop(); picture = nil; text = nil }
+    }
+    private func saveSpeech() {
+        guard localSpeech, metadata?.isDerived == false, maySave() else { return }
+        let panel = NSSavePanel()
+        panel.prompt = "Guardar WAV"
+        panel.nameFieldStringValue = preview.attachment.name
+        panel.allowedContentTypes = [.wav]
+        panel.message = "Elige un nombre nuevo para guardar este audio."
+        guard panel.runModal() == .OK, let url = panel.url, maySave() else { return }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            guard MediaFilePolicy.selectablePath(url), MediaFilePolicy.selectablePath(url.resolvingSymlinksInPath()),
+                  url.pathExtension.lowercased() == "wav" else { throw MacDeviceFailure.unavailable }
+            let destination = try MacDeviceFile(url: url, mode: .create)
+            try destination.createSpeechWAV(preview.data, sha256: preview.attachment.sha256)
+            exportMessage = "Archivo guardado como «\(destination.name)»."
+        } catch MacDeviceFailure.deliveryUnconfirmed {
+            exportMessage = "El guardado quedó sin confirmar. Comprueba el destino elegido."
+        } catch {
+            exportMessage = "No se pudo guardar el audio. Elige un nombre nuevo en otra carpeta."
+        }
     }
     private func prepare() {
         do { metadata = try MediaPreviewMetadata(preview) }

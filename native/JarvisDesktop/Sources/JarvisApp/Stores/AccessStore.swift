@@ -187,6 +187,7 @@ final class AccessStore {
         if operation.toolName == SkillWorkshopReview.toolName { return operation.skillWorkshopReview != nil }
         if operation.toolName == SubagentControlReview.toolName { return operation.subagentControlReview != nil }
         if operation.toolName == ProfileThemeReview.toolName { return themePreview(operation) != nil }
+        if operation.toolName == LocalSpeechReview.toolName { return operation.localSpeechReview != nil }
         if operation.toolName == PortalToolReview.toolName {
             return PortalToolReview(argumentsJSON: operation.argumentsJSON) != nil
         }
@@ -246,7 +247,8 @@ final class AccessStore {
         if [PDFDownloadReview.toolName, PortalToolReview.toolName, ScreenLayoutRequest.toolName,
             SessionsToolReview.toolName, SessionSendReview.toolName,
             SessionYieldReview.toolName, SkillWorkshopReview.toolName,
-            SubagentControlReview.toolName, ProfileThemeReview.toolName].contains(name) { return true }
+            SubagentControlReview.toolName, ProfileThemeReview.toolName,
+            LocalSpeechReview.toolName].contains(name) { return true }
         return ["telegram_send_attachment", "conversations_send", "conversations_turn", "message", "node_notify", "sessions_create",
          "personal_instructions", "create_goal", "update_goal", "automations",
          "browser_upload", "browser_dialog", "browser_action_batch", "nodes", "canvas", "dashboard", "gateway", "github_publish",
@@ -268,6 +270,7 @@ final class AccessStore {
                      || operation.toolName == SkillWorkshopReview.toolName
                      || operation.toolName == SubagentControlReview.toolName
                      || operation.toolName == ProfileThemeReview.toolName
+                     || operation.toolName == LocalSpeechReview.toolName
                      || operation.toolName == PortalToolReview.toolName
                      || operation.toolName == ScreenLayoutRequest.toolName
                      || DesktopSequenceReview.supports(operation.toolName))

@@ -99,6 +99,16 @@ public final class MacDeviceFile: @unchecked Sendable {
         guard mode == .create else { throw MacDeviceFailure.targetChanged }
         guard !bytes.isEmpty else { throw MacDeviceFailure.unavailable }
         guard bytes.count <= Self.maximumBytes else { throw MacDeviceFailure.oversized }
+        try publish(bytes, sha256: sha256)
+    }
+
+    public func createSpeechWAV(_ bytes: Data, sha256: String) throws {
+        guard mode == .create else { throw MacDeviceFailure.targetChanged }
+        try LocalSpeechWAV.validate(bytes)
+        try publish(bytes, sha256: sha256)
+    }
+
+    private func publish(_ bytes: Data, sha256: String) throws {
         guard Self.digest(bytes) == sha256 else { throw MacDeviceFailure.contentChanged }
         try checkParent()
         let staging = ".jarvis-transfer-" + UUID().uuidString.lowercased()
@@ -109,10 +119,17 @@ public final class MacDeviceFile: @unchecked Sendable {
             if !published, sameEntry(fd, staging) { _ = unlinkat(directory, staging, 0) }
             Darwin.close(fd)
         }
-        let count = bytes.withUnsafeBytes { buffer in
-            buffer.isEmpty ? 0 : Darwin.write(fd, buffer.baseAddress, buffer.count)
+        let written = bytes.withUnsafeBytes { buffer -> Bool in
+            guard let base = buffer.baseAddress else { return false }
+            var offset = 0
+            while offset < buffer.count {
+                let count = Darwin.write(fd, base.advanced(by: offset), min(65_536, buffer.count - offset))
+                guard count > 0 else { return false }
+                offset += count
+            }
+            return true
         }
-        guard count == bytes.count, fsync(fd) == 0 else { throw MacDeviceFailure.unavailable }
+        guard written, fsync(fd) == 0 else { throw MacDeviceFailure.unavailable }
         try checkParent()
         guard sameEntry(fd, staging) else { throw MacDeviceFailure.contentChanged }
         // Atomically publish all bytes without replacing a preexisting file.

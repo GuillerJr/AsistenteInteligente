@@ -453,7 +453,8 @@ final class ChatStore {
         macDevices?.stop()
         macDevices = options.recoveryOnly ? nil : MacDeviceControls(statePath: options.state, runtime: runtime)
         automation.configure(LocalRPCClient(stateDirectory: options.state, runtime: runtime),
-            testOrigins: Set(options.automationTestOrigin.map { [$0] } ?? []))
+            testOrigins: Set(options.automationTestOrigin.map { [$0] } ?? []),
+            speechRenderer: options.recoveryOnly ? nil : MacLocalSpeechFileRenderer())
         conversationRefresh = ConversationRefresh(reader: ConversationReader(transport: connection))
         attachments.configure(LocalRPCClient(stateDirectory: options.state, runtime: runtime))
         automation.mediaTranscriber = { [weak self] data, name, mime, sha, locale in
@@ -1257,7 +1258,10 @@ final class ChatStore {
                         try await self.refreshMessages(session)
                         guard self.runViewIsCurrent(watchID, runID: runID, scope: session.scope) else { return }
                         if self.attachments.scope == session.scope,
-                           receipt.receipts.contains(where: { $0.toolName == PDFDownloadReview.toolName && $0.succeeded }) {
+                           receipt.receipts.contains(where: {
+                               ($0.toolName == PDFDownloadReview.toolName && $0.succeeded)
+                                   || ($0.toolName == LocalSpeechReview.toolName && ($0.succeeded || $0.unknown))
+                           }) {
                             await self.attachments.refresh()
                             guard self.runViewIsCurrent(watchID, runID: runID, scope: session.scope) else { return }
                         }
