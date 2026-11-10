@@ -382,6 +382,7 @@ class TelegramClient:
         ):
             raise TelegramError("telegram_timeout_invalid")
         self._token = token
+        self._credential_guard = None
         self._token_bot_id = _integer(int(token.split(":", 1)[0]), minimum=1)
         self._transport = transport or TelegramHTTPTransport()
         self._file_transport = file_transport
@@ -392,13 +393,49 @@ class TelegramClient:
     def __repr__(self):
         return "TelegramClient(token=<redactado>, connected=" + str(self.identity is not None) + ")"
 
+    def bind_credential(self, guard):
+        if self.closed or self.identity is not None or not callable(guard):
+            raise TelegramError("telegram_credential_binding_invalid")
+        guard()
+        self._credential_guard = guard
+
+    def revoke_credential(self):
+        self._token = None
+        self.closed = True
+
+    def _check_credential(self, *, effect_status="known"):
+        if self._credential_guard is None:
+            return
+        try:
+            if self._token is None or self.closed:
+                raise ValueError
+            self._credential_guard()
+        except Exception:
+            self.revoke_credential()
+            raise TelegramError(
+                "telegram_credential_revoked", effect_status=effect_status,
+            ) from None
+
+    def _credential_dispatch(self, guard):
+        if self._credential_guard is None:
+            return guard
+
+        def check():
+            self._check_credential()
+            if guard is not None:
+                guard()
+
+        return check
+
     async def _request(self, name, parameters, *, guard=None):
         if self.closed or self._token is None:
             raise TelegramError("telegram_client_closed")
         method = "POST" if name in _POST_METHODS else "GET"
+        self._check_credential()
         try:
             response = await self._transport(
-                method, name, parameters, self._token, self.timeout, guard
+                method, name, parameters, self._token, self.timeout,
+                self._credential_dispatch(guard),
             )
         except (TelegramError, asyncio.CancelledError):
             raise
@@ -407,6 +444,7 @@ class TelegramClient:
                 "telegram_transport_failed",
                 effect_status="unknown" if method == "POST" else "known",
             ) from None
+        self._check_credential(effect_status="unknown" if method == "POST" else "known")
         return self._decode_response(response, method)
 
     @staticmethod
@@ -693,6 +731,7 @@ class TelegramClient:
             self._deadline(deadline, "telegram_attachment_timeout")
             if self.closed or self.identity is None:
                 raise TelegramError("telegram_client_closed")
+            self._check_credential()
             before_dispatch()
 
         try:
@@ -767,9 +806,11 @@ class TelegramClient:
             raise TelegramError("telegram_attachment_invalid")
         transport = self._document_transport or TelegramDocumentTransport(
             connector=getattr(self._transport, "_connector", None))
+        self._check_credential()
         try:
             response = await transport(incoming, payload, name, mime, caption, self._token,
-                                       self.timeout, before_dispatch)
+                                       self.timeout, self._credential_dispatch(before_dispatch))
+            self._check_credential(effect_status="unknown")
             result = self._decode_response(response, "POST")
         except (TelegramError, asyncio.CancelledError):
             raise
@@ -822,6 +863,7 @@ class TelegramClient:
             # reserved for the one POST, immediately before its wire write.
             if self.closed or self.identity is not identity or self._token is None:
                 raise TelegramError("telegram_attachment_not_authorized")
+            self._check_credential()
             if preparation_guard is not None:
                 preparation_guard()
 
@@ -849,6 +891,7 @@ class TelegramClient:
         try:
             response = await transport(incoming, payload, name, mime, caption, self._token,
                                        self.timeout, wire_guard)
+            self._check_credential(effect_status="unknown")
             result = self._decode_response(response, "POST")
         except TelegramError:
             if callback_error is not None and not wire_admitted:

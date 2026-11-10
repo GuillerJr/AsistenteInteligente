@@ -31,7 +31,7 @@ EXCLUSIONS = (
 )
 _ROLES = frozenset({"workspace_file", "artifact"})
 _PRIVATE = frozenset({
-    ".git", ".ssh", ".aws", ".codex", ".gnupg", ".jarvis", ".config", ".local",
+    ".git", ".ssh", ".aws", ".codex", ".gnupg", ".jarvis", ".jarvis-vault", ".config", ".local",
     ".venv", ".venv.nosync", "node_modules", "library", "keychains", "credentials",
     "auth.json", "credentials.json", "cookies", "login data", ".env", ".netrc", ".npmrc",
     ".git-credentials", ".zsh_history", ".bash_history", ".python_history", "history",

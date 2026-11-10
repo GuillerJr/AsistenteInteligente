@@ -37,21 +37,32 @@ class GitHubCredentialService:
 
     def __init__(self, *, clock=time.monotonic):
         self.clock, self._credential, self._revision = clock, None, 0
+        self._binding = None
 
-    def install(self, token, *, ttl=900):
+    def install(self, token, *, ttl=900, guard=None):
         _text(token, 4096)
         if (not token.isascii() or any(char.isspace() for char in token)
-                or type(ttl) not in {int, float} or not 30 <= ttl <= 3600):
+                or type(ttl) not in {int, float} or not 30 <= ttl <= 3600
+                or (guard is not None and not callable(guard))):
             raise ProjectError("github_credential_invalid")
+        if guard is not None:
+            guard()
         self._revision += 1
         self._credential = GitHubCredential(uuid4().hex, self._revision, self.clock() + ttl, token)
+        self._binding = guard
         return self.status()
 
     def revoke(self):
         self._credential = None
+        self._binding = None
         self._revision += 1
 
     def status(self):
+        if self._binding is not None:
+            try:
+                self.current()
+            except ProjectError:
+                pass
         credential = self._credential
         return {"configured": credential is not None and credential.expires > self.clock(),
                 "credential_id": credential.credential_id if credential else None,
@@ -60,6 +71,12 @@ class GitHubCredentialService:
     def current(self):
         if self._credential is None or self._credential.expires <= self.clock():
             raise ProjectError("github_credential_required")
+        if self._binding is not None:
+            try:
+                self._binding()
+            except Exception:
+                self.revoke()
+                raise ProjectError("github_credential_revoked") from None
         return self._credential
 
     def assert_current(self, expected):
@@ -295,12 +312,13 @@ class GitHubProjects(GitHubBranchPublication, GitHubPullRequestManagement):
     """
 
     def __init__(self, credentials: GitHubCredentialService, publications=None, *,
-                 transport=None, clock=time.monotonic, mutation_lock=None):
+                 transport=None, clock=time.monotonic, mutation_lock=None, repository_scope=None):
         self.credentials = credentials
         self.publications = publications or GitHubPublicationsStore()
         self.transport, self.clock = transport or GitHubHTTPS(), clock
         self._reviews, self._lock = {}, mutation_lock or asyncio.Lock()
         self._active_requests = 0
+        self._repository_scope = _repository(*repository_scope) if repository_scope else None
 
     @property
     def blockers(self):
@@ -315,6 +333,10 @@ class GitHubProjects(GitHubBranchPublication, GitHubPullRequestManagement):
     async def _request(self, method, path, credential, body=None, authorize=None, *,
                        statuses=(200, 201), on_dispatch=None):
         self.credentials.assert_current(credential)
+        scope, resource = self._repository_scope, path.partition("?")[0]
+        if (scope is not None and not (method == "GET" and path == "/user")
+                and resource != scope and not resource.startswith(scope + "/")):
+            raise ProjectError("github_destination_changed")
         payload = b"" if body is None else _json(body).encode()
         if len(payload) > 65536:
             raise ProjectError("github_request_limit")
@@ -441,6 +463,11 @@ class GitHubProjects(GitHubBranchPublication, GitHubPullRequestManagement):
             raise ProjectError("github_identity_invalid")
         return {"id": value["id"], "login": _text(value["login"], 128),
                 "service": "github", "credential_storage": "memory_only"}
+
+    async def verify_destination(self, owner, repository):
+        path = _repository(owner, repository)
+        data = await self._request("GET", path, self.credentials.current())
+        return _repository_identity(data, owner, repository)
 
     async def pull_request(self, owner, repository, number):
         prefix = _repository(owner, repository)

@@ -123,6 +123,12 @@ from jarvis_core.scoped_tools import (
     scoped_tools_allowed,
 )
 from jarvis_core.screen_tools import SCREEN_TOOL, ScreenTools, screen_tools_allowed
+from jarvis_core.secret_management import (
+    SECRET_READ_RPCS,
+    SECRETS_TOOL,
+    SecretManagement,
+    secrets_tool_allowed,
+)
 from jarvis_core.secure_credentials import (
     GITHUB_CREDENTIAL_TOOL,
     SecureCredentialTools,
@@ -393,6 +399,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.device_model_tools = DeviceModelTools(self)
         self.setup_assistant = SetupAssistant(self)
         self.secure_credentials = SecureCredentialTools(self)
+        self.secrets = SecretManagement(self)
         self.telegram_conversations = TelegramConversationTools(self)
         self.telegram_messages = TelegramMessageTools(self)
         self._configure_tools()
@@ -405,7 +412,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             directory, self.handlers(), max_frame_bytes=1024 * 1024,
             client_authority=self.client_authority,
             # Owner-only: these reach the provider SDK even though they mutate nothing.
-            read_methods=READ_RPCS - OWNER_READS - SETUP_RPCS - PORTAL_READ_RPCS - {
+            read_methods=(READ_RPCS - OWNER_READS - SETUP_RPCS - PORTAL_READ_RPCS
+                          - SECRET_READ_RPCS) - {
                 "service.status", "provider.models", "provider.limits", "clients.status",
                 "channels.status",
             },
@@ -495,6 +503,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         for toolset in (ScopedTools(self), ToolDiscovery(self), self.device_model_tools,
                         self.setup_assistant,
                         SessionGoalTools(self), self.continuation_tools, self.secure_credentials,
+                        self.secrets,
                         self.telegram_conversations, self.telegram_messages):
             definitions.extend(toolset.definitions())
             specs.extend(toolset.specs())
@@ -578,6 +587,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.mcp_network_client_revoked(client_id)
         self.device_management.client_revoked(client_id)
         self.portals.client_revoked(client_id)
+        self.secrets.client_revoked(client_id)
         if getattr(self, "_scheduler_owner", None) == client_id:
             self.scheduler._stop.set()
             self.scheduler._wake.set()
@@ -687,7 +697,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         raw = result.output.encode()
         preview = raw
         private_field = {"desktop_sequence": "plan", TURN_NAME: "reply_text",
-                         SCREEN_TOOL: "screen"}.get(result.tool_name)
+                         SCREEN_TOOL: "screen", SECRETS_TOOL: "references"}.get(result.tool_name)
         if private_field is not None and raw:
             try:
                 metadata = json.loads(raw)
@@ -764,6 +774,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             if name in PORTAL_MODEL_TOOLS and not portal_tools_allowed(self, run_id):
                 continue
             if name == SCREEN_TOOL and not screen_tools_allowed(self, run_id):
+                continue
+            if name == SECRETS_TOOL and not secrets_tool_allowed(self, run_id):
                 continue
             if name in DESKTOP_SEQUENCE_TOOLS and self._desktop_sequence_ref(run_id) is None:
                 continue
@@ -932,6 +944,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         methods.update(self.device_management.handlers())
         methods.update(self.setup_assistant.handlers())
         methods.update(self.portals.handlers())
+        methods.update(self.secrets.handlers())
 
         def safe(name, callback, *, closing=False):
             async def invoke(params):
@@ -940,6 +953,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                     with self.profile_gate.admit(name, mutating=name not in READ_RPCS,
                                                  closing=closing):
                         identity = authenticated_client.get()
+                        if identity is not None and name.startswith("telegram."):
+                            self.secrets.telegram_owner(identity)
                         if (self.product.enabled and identity is not None
                                 and "session_id" in params and not name.startswith("product.")):
                             ref = self._ref(params)
@@ -2123,6 +2138,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     async def _close(self) -> None:
         self._closing = True
         self.portals.revoke_all()
+        self.secrets.withdraw()
         self._media_cancel_uploads()
         self.profile_gate.begin_close()
         await self.setup_assistant.aclose()
@@ -2156,6 +2172,10 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             # A pending authenticated handler may still own the stores. Keep
             # them live until an explicit close can confirm transport cleanup.
             resource_errors.append(TimeoutError("service_cleanup_incomplete"))
+        try:
+            await self.secrets.aclose()
+        except Exception as error:
+            resource_errors.append(error)
         try:
             await self.close_telegram()
         except Exception as error:

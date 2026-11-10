@@ -80,7 +80,7 @@ public struct MediaAttachment: Identifiable, Equatable, Sendable {
 }
 
 public enum MediaFilePolicy {
-    private static let privateNames: Set<String> = ["auth.json", "history", "history.json", "chat_history.json", "conversations.json", ".ssh", ".codex", ".aws", ".gnupg", ".git", ".env", ".jarvis-attachments", "credentials.json", "cookies", "keychains", "id_rsa", "id_ed25519", "transport.token", ".zsh_history", ".bash_history", ".git-credentials", ".npmrc", ".netrc"]
+    private static let privateNames: Set<String> = ["auth.json", "history", "history.json", "chat_history.json", "conversations.json", ".ssh", ".codex", ".aws", ".gnupg", ".git", ".env", ".jarvis-attachments", ".jarvis-vault", "credentials.json", "cookies", "keychains", "id_rsa", "id_ed25519", "transport.token", ".zsh_history", ".bash_history", ".git-credentials", ".npmrc", ".netrc"]
     public static func safeName(_ value: String) -> Bool {
         !value.isEmpty && value.utf8.count <= 255 && ![".", ".."].contains(value)
         && !value.contains("/") && !value.contains("\\")

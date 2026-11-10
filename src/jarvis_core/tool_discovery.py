@@ -16,6 +16,7 @@ from jarvis_core.portal_tools import PORTAL_MODEL_TOOLS, PORTAL_TOOL
 from jarvis_core.product_tools import DASHBOARD_READ_TOOL, DASHBOARD_TOOL
 from jarvis_core.runtime import ToolDefinition, ToolResult
 from jarvis_core.screen_tools import SCREEN_TOOL
+from jarvis_core.secret_management import SECRETS_TOOL
 from jarvis_core.setup_assistant import TOOL as SETUP_TOOL
 from jarvis_core.telegram_conversation_tools import TELEGRAM_DELIVERY_TOOLS
 from jarvis_core.telegram_message_tools import MESSAGE, TELEGRAM_MESSAGE_TOOLS
@@ -43,7 +44,7 @@ _SHEDDABLE = (
     "terminal_resize", "gateway_config", "goals_status", "sessions_list", "skill_workshop",
     "dismiss_task", "node_notify", "node_describe", "terminal_input", "terminal_close",
     "terminal_read", "terminal_list", MESSAGE, "conversations_send", "conversations_list",
-    "request_github_credential",
+    "request_github_credential", SECRETS_TOOL,
     "sessions_history", "sessions_create", "personal_instructions", "skills_read",
     "update_goal", "create_goal", "get_goal", "memory_get", "workspace_grep", "workspace_glob",
     "tool_describe", "tool_search",

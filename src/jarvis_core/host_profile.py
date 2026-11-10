@@ -594,6 +594,7 @@ def _inventory(service, *, full_admission=True, staging=None):
     root_allowed = {"profile.lock", "configuration.json", "configuration.lock",
                     "maintenance.json", "maintenance.json.lock", "transport.token", "service.sock",
                     "provider", "mcp", "workspace", "profiles", "telegram", "auth.json",
+                    ".jarvis-vault",
                     "restore_record.json", "restore_admission.json", "provider_choice.json",
                     "product-recovery.json", "projects"}
     if getattr(service, "automation_flows", None) is not None:
@@ -612,6 +613,10 @@ def _inventory(service, *, full_admission=True, staging=None):
         service.profile_lease.assert_admission_current()
     if entries - root_allowed:
         raise HostProfileError("profile_inventory_unclassified")
+    if ".jarvis-vault" in entries:
+        # A vault is private state and never a backup source.
+        with Directory(service.profile_lease.root / ".jarvis-vault"):
+            pass
     profile_names = {"agents.json", "agents.json.lock", "skills.json", "skills.json.lock"}
     if getattr(service, "plugins", None) is not None:
         profile_names.update({"plugins.json", "plugins.json.lock"})
@@ -1027,6 +1032,9 @@ def service_blockers(service):
         if resource is not None and resource.pending_cleanup:
             codes.add("extensions_cleanup_pending")
     codes.update(getattr(service, "mcp_network_blockers", ()))
+    secrets = getattr(service, "secrets", None)
+    if secrets is not None:
+        codes.update(secrets.blockers)
     device_management = getattr(service, "device_management", None)
     if device_management is not None:
         codes.update(device_management.blockers)
@@ -1109,6 +1117,7 @@ READ_RPCS = frozenset({
     "plugins.catalog", "plugins.resource", "plugins.mcp.review",
     "plugins.remote.review", "plugins.remote.decide",
     "portal.list", "portal.review", "portal.link",
+    "secrets.status", "secrets.review",
     "skills.metadata", "skills.versions", "skills.resource", "skills.invoke",
     "skills.inspect_library", "mcp.catalog", "mcp.content.result", "mcp.apps.document",
     "mcp.apps.poll", "mcp.oauth.status", "mcp.oauth.discover", "mcp.relay.status",

@@ -250,10 +250,14 @@ class TelegramManagementAPI(TelegramGroupManagementAPI, TelegramGroupDiscoveryAP
 
     def _telegram_runtime_guard(self):
         self.client_authority.lookup(self._telegram_owner, scope="owner")
+        self.secrets.telegram_owner(self._telegram_owner)
         self._telegram_require_fresh_pairings()
 
     @asynccontextmanager
     async def _telegram_mutation(self):
+        owner = authenticated_client.get()
+        if owner is not None:
+            self.secrets.telegram_owner(owner)
         if self._closing or self._maintenance or self._telegram_mutating:
             raise RpcError(-32011, "Espera a que termine el cambio de configuración actual.")
         self._telegram_mutating, self._maintenance = True, True

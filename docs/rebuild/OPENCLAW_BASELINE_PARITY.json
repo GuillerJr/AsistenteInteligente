@@ -1571,6 +1571,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Campo seguro de la conversación para comprobación efímera del token de GitHub. Destino fijo, cancelación y resultado sin credencial."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "OC-39A/B. Almacén propio por perfil y dueño con cifrado y desbloqueo nativo, referencias opacas versionadas para los adaptadores de GitHub y Telegram, y revocación local. El modelo sólo lista metadatos. El alcance de las pruebas y la cualificación pendiente se registran en PHASE_A_SECRETS.md."
         }
       ],
       "acceptance": {
@@ -1586,7 +1590,23 @@
         "ev_1ce045e1d2808001122ef58726f75d575bc3e68e05939b50675135ebcf9400df",
         "ev_c52b7b4f29b8e20a45d473d7e54b24a8b964f6e719578f6a6060c1a1a8dda907"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_analysis": [
+        {
+          "batch_id": "OC-39A",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_9b9b299a8a2cb46597e2b160623fb999c6ef57d962279f69c4676825f9405856",
+          "summary_evidence_id": "ev_cda6e2bf8c2b113a56c3100994ec4de37c5882f7352f198f305e4d7fdb7386ba",
+          "scope": "7 fuentes TS inertes, 70414 bytes, 0 fallos de análisis, 7714 nodos AST y 236 hallazgos. Contrato del campo seguro y sus referencias, escritura y retiro, metadatos, política de destino y caducidad del almacén. Quedan abiertos los imports fuera de la selección y el runtime."
+        },
+        {
+          "batch_id": "OC-39B",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_dac4875e8966e0b09f3ed0593c9126b7f8a10d1c49f762b593024e4ea53fb4bb",
+          "summary_evidence_id": "ev_2609d3f3f95f1488bffd28c143d0b403fbec4b9750dd4fb731ce865f4b2935c2",
+          "scope": "7 fuentes TS inertes, 92726 bytes, 0 fallos de análisis, 11118 nodos AST y 242 hallazgos. Resolución por origen, registro de destinos, asignaciones al runtime, recarga fría y sustitución acotada a procesos y destinos. Quedan abiertos los imports fuera de la selección y el runtime."
+        }
+      ]
     },
     {
       "id": "A-39",
@@ -16281,8 +16301,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 102,
-      "unique_typescript_paths_in_completed_batches": 440,
+      "static_batches": 104,
+      "unique_typescript_paths_in_completed_batches": 453,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16388,10 +16408,12 @@
         "OC-38W",
         "OC-38X",
         "OC-38Y",
-        "OC-38Z"
+        "OC-38Z",
+        "OC-39A",
+        "OC-39B"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 442,
+      "unique_ts_js_paths_in_completed_batches": 455,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -16492,7 +16514,8 @@
       "reference_runtime_executed": false
     },
     "portal_increment_file": "PHASE_A_PORTAL.md",
-    "screen_increment_file": "PHASE_A_SCREEN.md"
+    "screen_increment_file": "PHASE_A_SCREEN.md",
+    "secrets_increment_file": "PHASE_A_SECRETS.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

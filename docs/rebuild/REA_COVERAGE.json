@@ -9636,6 +9636,138 @@
         }
       ],
       "semantic_unknowns": 2150
+    },
+    {
+      "id": "OC-39A",
+      "topic": "Campo seguro, referencias, almacén y retiro de secretos",
+      "partition_sha256": "7c1944f1930377a66834d4839be103cec85a9a9d0618e2f3ed2864079b1f6978",
+      "parent_evidence_id": "ev_9b9b299a8a2cb46597e2b160623fb999c6ef57d962279f69c4676825f9405856",
+      "summary_evidence_id": "ev_cda6e2bf8c2b113a56c3100994ec4de37c5882f7352f198f305e4d7fdb7386ba",
+      "source_paths": [
+        "src/agents/tools/secrets-tool.ts",
+        "src/secrets/ref-contract.ts",
+        "packages/gateway-protocol/src/schema/secrets.ts",
+        "src/gateway/server-methods/secrets.ts",
+        "src/secrets/store/secret-store-write.ts",
+        "src/secrets/store/secret-store-metadata.kernel.ts",
+        "src/secrets/store/secret-store-expiry.kernel.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_SECRETS.md",
+      "execution_observed": false,
+      "coverage": "7 fuentes TS inertes, 70414 bytes, 0 fallos de análisis, 7714 nodos AST y 236 hallazgos. Contrato del campo seguro y sus referencias, escritura y retiro, metadatos, política de destino y caducidad del almacén. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/secrets-tool.ts",
+          "bytes": 16792,
+          "sha256": "4c966154f29da89e666944b1ffd96a95b0eb4f925f13efe851081d587c6be4b1",
+          "git_blob_sha1": "e8167853cae43619a0cce0797c80e1b0b7f44e4d"
+        },
+        {
+          "path": "src/secrets/ref-contract.ts",
+          "bytes": 8448,
+          "sha256": "28f6a699faff83d65ac294013d6b2c5766fbe38030c86bc9c8cfd7cb82f5c202",
+          "git_blob_sha1": "10b303e9b24d2ec4757ffea9bb81e35aa02dce61"
+        },
+        {
+          "path": "packages/gateway-protocol/src/schema/secrets.ts",
+          "bytes": 5682,
+          "sha256": "4edf3925ac145dc3f181bfab3edc227c7556e9e0d726a3f90e262e0e1d0051bc",
+          "git_blob_sha1": "8411c69e3135414a6e77bad7e4bc20d956f1ee9f"
+        },
+        {
+          "path": "src/gateway/server-methods/secrets.ts",
+          "bytes": 16786,
+          "sha256": "338faecdd1a1a0016f432afd609e14be98af3fbab1e23b03747ebfcfa89e5278",
+          "git_blob_sha1": "38e4d34141c7e5ccf1c2c207df62ddc489f59743"
+        },
+        {
+          "path": "src/secrets/store/secret-store-write.ts",
+          "bytes": 11273,
+          "sha256": "e31d0ff5611ae84d53de7162820e635483167b3f4bad7a5077e19742eece69ae",
+          "git_blob_sha1": "cc867adfac284146a87732ad9a6785be1bfd089c"
+        },
+        {
+          "path": "src/secrets/store/secret-store-metadata.kernel.ts",
+          "bytes": 6169,
+          "sha256": "59ef69254b3dfd7a71742a56215ebd6a7c6d8db357ecb72822ae4f959463cf1a",
+          "git_blob_sha1": "582460549c9eb965f712921aff380f24c7374b99"
+        },
+        {
+          "path": "src/secrets/store/secret-store-expiry.kernel.ts",
+          "bytes": 5264,
+          "sha256": "dce04fc1f49e257105cc8fb497c6c8ab666c52463b7312d6e332ab4f942b33d0",
+          "git_blob_sha1": "9c7d4d7d87c2049b5a22d555aa3cedcbef6b30fb"
+        }
+      ],
+      "semantic_unknowns": 1556
+    },
+    {
+      "id": "OC-39B",
+      "topic": "Resolución de referencias, adaptadores de credenciales y destino exacto",
+      "partition_sha256": "8141f3a35269ed35b522c43808b3acc1371eb982c6caca20d4a5355d17be29ac",
+      "parent_evidence_id": "ev_dac4875e8966e0b09f3ed0593c9126b7f8a10d1c49f762b593024e4ea53fb4bb",
+      "summary_evidence_id": "ev_2609d3f3f95f1488bffd28c143d0b403fbec4b9750dd4fb731ce865f4b2935c2",
+      "source_paths": [
+        "src/secrets/resolve.ts",
+        "src/secrets/resolve-store.ts",
+        "src/secrets/runtime-command-secrets.ts",
+        "src/secrets/runtime-owner-assignments.ts",
+        "src/secrets/egress-proxy/proxy-server.ts",
+        "src/secrets/exact-hostname.ts",
+        "src/gateway/credentials-secret-inputs.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_SECRETS.md",
+      "execution_observed": false,
+      "coverage": "7 fuentes TS inertes, 92726 bytes, 0 fallos de análisis, 11118 nodos AST y 242 hallazgos. Resolución por origen, registro de destinos, asignaciones al runtime, recarga fría y sustitución acotada a procesos y destinos. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/secrets/resolve.ts",
+          "bytes": 22036,
+          "sha256": "3a7d2b8f6c4cb35ac0e79a493d964acfb5f6a6ed2736949f7954711063e45962",
+          "git_blob_sha1": "b43bcc045181d9b1ce1cee25db750435c94138c5"
+        },
+        {
+          "path": "src/secrets/resolve-store.ts",
+          "bytes": 2557,
+          "sha256": "b32cdb4a52b77d1ac37b69db4e5495785076e63ac847563ebb2fe14a0c0992fe",
+          "git_blob_sha1": "30695d632cc597df4b35437b85dbf807b718006e"
+        },
+        {
+          "path": "src/secrets/runtime-command-secrets.ts",
+          "bytes": 11377,
+          "sha256": "8262997efbc85f4c3bb7a177d54f4747940e2f49dec3509eb86f14360f9d671c",
+          "git_blob_sha1": "0742e5306e1ab5cd43cfdafca0e0e1e9500ba499"
+        },
+        {
+          "path": "src/secrets/runtime-owner-assignments.ts",
+          "bytes": 20632,
+          "sha256": "0d0334e4ae70559be2506fd57a1d51900b25e78489fbc56116250698054c4a97",
+          "git_blob_sha1": "20639b8f8b3adfc3c049fc5cd14c370beee21b3e"
+        },
+        {
+          "path": "src/secrets/egress-proxy/proxy-server.ts",
+          "bytes": 27253,
+          "sha256": "10f0fa356abce5cdedf42b5cc6a44750c0f09d1ec5c5eb998ba3ccb2942b83cf",
+          "git_blob_sha1": "82fb2bb82fb97b4cb6d0c8fa20b3c8bf09f7ef9b"
+        },
+        {
+          "path": "src/secrets/exact-hostname.ts",
+          "bytes": 1456,
+          "sha256": "8e32cd464f0f0b39d986224d2f41ee4512a6e06a7381230f26d17763becf8fe7",
+          "git_blob_sha1": "d1eef3438fa8690a35729f1c01ce81241d8693ab"
+        },
+        {
+          "path": "src/gateway/credentials-secret-inputs.ts",
+          "bytes": 7415,
+          "sha256": "3c06ca9463306eaaccfb4e8b4563309a54ce4c073afb9f5693c30360855aafb2",
+          "git_blob_sha1": "f2ec6fe566413e57f1846294c74e86c6f3ae91ec"
+        }
+      ],
+      "semantic_unknowns": 2176
     }
   ],
   "remaining_parts": [
@@ -9788,9 +9920,11 @@
         "OC-22B2",
         "OC-22C",
         "OC-28C",
-        "OC-38R"
+        "OC-38R",
+        "OC-39A",
+        "OC-39B"
       ],
-      "remaining_note": "Static subsets add WAL prefixes, file walking, update intents/pointers/launchers and dead-lock recovery identity. Remaining helpers, distribution/authenticity and full reference runtime are unqualified; Jarvis implementations and native qualification are tracked separately. Selected source subsets inform resource identity, bounded input and action lifecycle. This does not certify full sandbox, secrets, distribution, recovery or reference runtime behavior. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38R añade las operaciones tipadas de sistema, la proyección de configuración saneada y la recuperación local ligada al espacio de trabajo. La equivalencia de instalación y reparación sigue abierta."
+      "remaining_note": "Static subsets add WAL prefixes, file walking, update intents/pointers/launchers and dead-lock recovery identity. Remaining helpers, distribution/authenticity and full reference runtime are unqualified; Jarvis implementations and native qualification are tracked separately. Selected source subsets inform resource identity, bounded input and action lifecycle. This does not certify full sandbox, secrets, distribution, recovery or reference runtime behavior. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38R añade las operaciones tipadas de sistema, la proyección de configuración saneada y la recuperación local ligada al espacio de trabajo. La equivalencia de instalación y reparación sigue abierta. OC-39A/B examinan el campo seguro, el almacenamiento, la resolución, la recarga y el control de destino de secretos. Quedan abiertas las dependencias no seleccionadas y la ejecución de la referencia."
     },
     {
       "id": "SCOPE-11",
@@ -9799,7 +9933,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 442,
+  "rea_parsed_unique_source_files": 455,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -9938,6 +10072,7 @@
     "packages/gateway-protocol/src/schema/board.ts",
     "packages/gateway-protocol/src/schema/desktop.ts",
     "packages/gateway-protocol/src/schema/portals.ts",
+    "packages/gateway-protocol/src/schema/secrets.ts",
     "packages/gateway-protocol/src/schema/session-github-publication.ts",
     "packages/gateway-protocol/src/schema/ui-command.ts",
     "packages/memory-host-sdk/src/host/memory-schema-base.ts",
@@ -10085,6 +10220,7 @@
     "src/gateway/call-device-auth.ts",
     "src/gateway/conversation-turn.test.ts",
     "src/gateway/conversation-turn.ts",
+    "src/gateway/credentials-secret-inputs.ts",
     "src/gateway/github-pr-workspace-preparation.ts",
     "src/gateway/github-publication-action-target.ts",
     "src/gateway/github-publication-actions.ts",
@@ -10127,6 +10263,7 @@
     "src/gateway/server-methods/question.ts",
     "src/gateway/server-methods/restart-request.ts",
     "src/gateway/server-methods/restart.ts",
+    "src/gateway/server-methods/secrets.ts",
     "src/gateway/server-methods/session-create-project.ts",
     "src/gateway/server-methods/sessions-rewind.ts",
     "src/gateway/server-methods/system-agent-approval.ts",
@@ -10210,6 +10347,16 @@
     "src/process/supervisor/supervisor.ts",
     "src/process/terminal-pty-worker.ts",
     "src/process/terminal-pty.ts",
+    "src/secrets/egress-proxy/proxy-server.ts",
+    "src/secrets/exact-hostname.ts",
+    "src/secrets/ref-contract.ts",
+    "src/secrets/resolve-store.ts",
+    "src/secrets/resolve.ts",
+    "src/secrets/runtime-command-secrets.ts",
+    "src/secrets/runtime-owner-assignments.ts",
+    "src/secrets/store/secret-store-expiry.kernel.ts",
+    "src/secrets/store/secret-store-metadata.kernel.ts",
+    "src/secrets/store/secret-store-write.ts",
     "src/sessions/conversation-turns.ts",
     "src/shared/device-auth.ts",
     "src/skills/library/authoring.ts",
