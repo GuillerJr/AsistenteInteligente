@@ -62,7 +62,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | 18 | `sessions` | Cerrado el alcance de fijación y agrupación en lote, catálogo de grupos y asignación de responsabilidad con revisión firmada. Quedan abiertos otros campos y la cualificación con Codex real. |
 | 19 | `sessions_send` | Cerrado el alcance de inicio, guía y continuación de un turno privado vinculado al envío. Quedan abiertas la pausa del proveedor y la cualificación con Codex real. |
 | 20 | `sessions_yield` | Cerrado el recorrido local de cesión confirmada y continuación única por el chat autorizado. Quedan abiertos el despertar automático y la cualificación con Codex real. |
-| 21 | `skill_workshop` | Crear, archivar y restaurar habilidades, y editar sus archivos de recursos desde el taller. Jarvis ya permite revisar y cambiar el manifiesto activo. |
+| 21 | `skill_workshop` | Cerrado el recorrido local de creación, archivo, restauración y edición de recursos declarados. Quedan abiertos otros catálogos y la cualificación con Codex real. |
 | 22 | `subagents` | Ampliar los controles de coordinación del agente sobre sus hijos y cubrir la delegación recursiva. Los trabajadores remotos requieren una decisión de alcance. |
 | 23 | `theme` | Gestionar e importar temas completos de perfil mediante una herramienta. Ya se puede dar tema a un panel. |
 | 24 | `tts` | Sintetizar voz y entregarla como archivo de audio desde una herramienta. Ya hay lectura y respuesta hablada local. |
@@ -595,10 +595,33 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   proveedor con el contexto conservado. Quedan abiertos la suspensión
   del mismo turno remoto, el despertar automático por tareas hijas y
   la comprobación con Codex real.
-- **Siguiente**. `skill_workshop`, punto 21. Revisar con REA la creación,
-  el archivado, la restauración y la edición de archivos de recursos.
-  Cruzar esos recorridos con las revisiones y huellas del taller de
-  Jarvis y probar aprobación, conflicto y reversión.
+- **Cerrado para el taller local del agente**. `skill_workshop`, punto 21.
+  OpenClaw `1e3ff30`, lotes estáticos REA OC-39I/J. Jarvis crea y
+  restaura habilidades deshabilitadas, archiva sin borrar sus versiones
+  y escribe o retira recursos declarados de texto UTF-8. Cada llamada
+  del modelo requiere aprobación nueva. La edición fija agente,
+  revisión, huella del manifiesto y huella del recurso. Las versiones
+  anteriores conservan la reversión. La biblioteca nativa muestra el
+  estado archivado y permite cambiarlo con revisión del dueño.
+  [Alcance y evidencia REA](PHASE_A_SKILL_WORKSHOP.md)
+- **Validación de `skill_workshop`**. CI de `aa9b70b29a7c8cfe13878ef338d08460c5a64ebd`
+  aprobada. Python registró 4.931 aprobados y 48 omitidos en Ubuntu y
+  4.978 aprobados y uno omitido en macOS. Swift registró 843 casos, una
+  omisión y cero fallos, con los cinco casos nuevos aprobados. Pasaron
+  el bundle autocontenido y la instalación aislada de wheel y sdist.
+  La selección focal pasó 47 casos con un pico de 4 MiB y limpieza
+  confirmada. Cubrió huellas obsoletas, aislamiento, revocación en el
+  corte de publicación, pérdida del acuse y reversión del recurso.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42842488844)
+- **Límites de `skill_workshop`**. Se usaron clientes firmados y un
+  proveedor sintético. Quedan abiertos la cualificación con Codex
+  real, la edición de binarios y otros catálogos o carpetas. Los
+  registros nuevos requieren un binario compatible para abrirse.
+- **Siguiente**. `subagents`, punto 22. Revisar con REA los controles
+  sobre hijos y la delegación recursiva. Cruzar la autoridad, los
+  presupuestos, la cancelación y los resultados por nivel con el
+  contrato local de Jarvis. Los trabajadores remotos requieren una
+  decisión de alcance separada.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
