@@ -92,10 +92,6 @@
           "scope": "Avance parcial y límites en PHASE_A_CHANNELS_VOICE_WEB.md; cualificación final integrada y recorrido real pendientes. No cierra la capacidad."
         },
         {
-          "progress_id": "P-TOOL-CROSSWALK",
-          "scope": "OC-39O/P. Síntesis local revisada con voz instalada de macOS y entrega de WAV validado en el chat de origen. La operación y el adjunto comparten identidad, los bloques efímeros se descartan al cierre y la publicación incierta no se reintenta. Alcance en PHASE_A_TTS.md."
-        },
-        {
           "progress_id": "P-RECOVERY",
           "scope": "Avance contractual parcial; límites y cualificación en PHASE_A_RECOVERY.md."
         },
@@ -1665,6 +1661,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-39A/B. Almacén propio por perfil y dueño con cifrado y desbloqueo nativo, referencias opacas versionadas para los adaptadores de GitHub y Telegram, y revocación local. El modelo sólo lista metadatos. El alcance de las pruebas y la cualificación pendiente se registran en PHASE_A_SECRETS.md."
+        },
+        {
+          "progress_id": "P-WEB-SEARCH",
+          "scope": "El punto 25 añade la referencia de Tavily con destino fijo y selección revisada en la bóveda. La CI de 5a2fd070 cubre selección, revocación y aislamiento con datos sintéticos. Queda pendiente el uso de una clave real. Alcance en PHASE_A_WEB_SEARCH.md."
         }
       ],
       "acceptance": {
@@ -2350,6 +2350,38 @@
         "E085",
         "ev_e62eebded586b7fa891da03cb455cbe37f101b62cd6d8bb27feb0521e16f3220"
       ],
+      "closure_status": "pendiente_equivalencia_productiva"
+    },
+    {
+      "id": "A-55",
+      "family": "audio",
+      "name": "STT, TTS, Talk y voz en tiempo real",
+      "scope": "base_nativa_openclaw",
+      "current_status": "implementacion_parcial_contratos_probados",
+      "implementation_evidence": [
+        {
+          "progress_id": "P-VOICE-LOCAL",
+          "scope": "Avance parcial y límites en PHASE_A_CHANNELS_VOICE_WEB.md; cualificación final integrada y recorrido real pendientes. No cierra la capacidad."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "OC-39O/P. Síntesis local revisada con voz instalada de macOS y entrega de WAV validado en el chat de origen. La operación y el adjunto comparten identidad, los bloques efímeros se descartan al cierre y la publicación incierta no se reintenta. Alcance en PHASE_A_TTS.md."
+        }
+      ],
+      "acceptance": {
+        "observable_success": "Con proveedores elegidos transcribir, responder por voz, interrumpir salida y continuar sin mezclar turnos.",
+        "observable_failure_or_revocation": "Revocación/cancelación detienen captura/salida; caída no cambia a NVIDIA ni a servicio no elegido.",
+        "dependencies_or_owner_action": "Datos/recursos aislados; el dueño introduce contraseñas, concede TCC y aprueba acciones reales cuando corresponda. Cuenta, proveedor, motor o transporte adicional requieren elección explícita; su ausencia no autoriza respaldo. Login Codex no configura por sí mismo STT/TTS/realtime."
+      },
+      "closure": "Implementación propia más prueba de integración real. Inventario, fixture, mock o test unitario no cierran esta capacidad.",
+      "reference_evidence": [
+        "E081",
+        "E082",
+        "E083",
+        "E084",
+        "E085",
+        "ev_e62eebded586b7fa891da03cb455cbe37f101b62cd6d8bb27feb0521e16f3220"
+      ],
       "closure_status": "pendiente_equivalencia_productiva",
       "reference_analysis": [
         {
@@ -2367,34 +2399,6 @@
           "scope": "Fuentes estáticas de selección de formato, almacenamiento temporal y preparación de entrega."
         }
       ]
-    },
-    {
-      "id": "A-55",
-      "family": "audio",
-      "name": "STT, TTS, Talk y voz en tiempo real",
-      "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
-      "implementation_evidence": [
-        {
-          "progress_id": "P-VOICE-LOCAL",
-          "scope": "Avance parcial y límites en PHASE_A_CHANNELS_VOICE_WEB.md; cualificación final integrada y recorrido real pendientes. No cierra la capacidad."
-        }
-      ],
-      "acceptance": {
-        "observable_success": "Con proveedores elegidos transcribir, responder por voz, interrumpir salida y continuar sin mezclar turnos.",
-        "observable_failure_or_revocation": "Revocación/cancelación detienen captura/salida; caída no cambia a NVIDIA ni a servicio no elegido.",
-        "dependencies_or_owner_action": "Datos/recursos aislados; el dueño introduce contraseñas, concede TCC y aprueba acciones reales cuando corresponda. Cuenta, proveedor, motor o transporte adicional requieren elección explícita; su ausencia no autoriza respaldo. Login Codex no configura por sí mismo STT/TTS/realtime."
-      },
-      "closure": "Implementación propia más prueba de integración real. Inventario, fixture, mock o test unitario no cierran esta capacidad.",
-      "reference_evidence": [
-        "E081",
-        "E082",
-        "E083",
-        "E084",
-        "E085",
-        "ev_e62eebded586b7fa891da03cb455cbe37f101b62cd6d8bb27feb0521e16f3220"
-      ],
-      "closure_status": "pendiente_equivalencia_productiva"
     },
     {
       "id": "A-56",
