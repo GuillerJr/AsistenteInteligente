@@ -68,8 +68,44 @@ de caducidad de este punto.
    transporte pendiente de ese enlace. El archivado, borrado de la sesión y el
    cierre del servicio retiran sus enlaces.
 
-La validación usa servicios HTTP locales y sesiones de prueba. Este
-recorrido cubre una respuesta del destino aprobado. Las redirecciones,
-los recursos subordinados de una aplicación, WebSocket, LAN, ingress
-remoto y nodos quedan abiertos, junto con la cualificación productiva
-amplia de A-62. [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)
+## Cualificación del portal local con navegador
+
+La prueba de `56dda52e29d87518b68c47c5fff0cec6d179ce52` ejecutó
+WebKit con datos de navegación efímeros, el cliente nativo por IPC
+firmado, el listener de Jarvis y un servicio HTTP de prueba real.
+Cada chat listó su propio portal. El segundo chat recibió un rechazo
+del servicio al intentar recuperar el enlace del primero o solicitar
+su cierre, aunque conocía el ID.
+
+WebKit mostró el marcador del destino de cada chat. Después del cierre
+aprobado del primer enlace, una nueva navegación a su misma URL recibió
+un error de conexión. Para medir la caducidad se abrió otro enlace en A
+con los 15 segundos de vigencia mínimos. Después del plazo monotónico real,
+una navegación nueva falló antes de consultar su estado por IPC. El
+enlace de B siguió mostrando su marcador después de ambos cortes.
+El oráculo independiente registró cinco GET exactos a las rutas
+revisadas y al puerto de origen, sin reenviar Cookie, Authorization
+ni Referer. [Prueba WebKit](../../native/JarvisDesktop/Tests/DesktopCoreTests/PortalBrowserIntegrationTests.swift)
+
+La prueba de contratos por IPC cubre además una decisión de cierre
+presentada desde B y rechazada. El enlace de A sigue abierto, y el
+servicio exige una revisión nueva antes de que A cierre. El cierre
+aprobado corta ambos sockets de la lectura en curso sin entregar el
+cuerpo parcial. El servicio de origen y el enlace de B conservan su
+funcionamiento. [Prueba de cierre en curso](../../tests/test_session_portals.py)
+
+La CI de ese commit aprobó 5.031 pruebas Python en Ubuntu y 5.078 en
+macOS, con 48 y una omitidas respectivamente. Pasaron 874 pruebas
+Swift sin omisiones ni fallos, incluido el caso de WebKit en 17,460
+segundos. También pasaron el bundle autocontenido y la instalación
+aislada del paquete. La selección focal del portal aprobó 65 casos,
+con un pico temporal de 3,52 MiB y limpieza confirmada.
+[Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42897303572)
+
+El aislamiento entre chats corresponde a las operaciones firmadas de
+listado, recuperación y cierre. La URL es una credencial temporal
+de portador en loopback. Quien la posee puede usarla mientras esté
+vigente. Esta cualificación cubre una respuesta del destino aprobado.
+Las redirecciones, los subrecursos, WebSocket, LAN, ingress remoto y
+nodos quedan abiertos, junto con la equivalencia amplia de A-62.
+[Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)

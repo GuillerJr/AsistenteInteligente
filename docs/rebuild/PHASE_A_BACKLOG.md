@@ -80,7 +80,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 12 `openclaw` | A-69 Asistente y Doctor, A-71/A-72 relacionadas | `jarvis_setup` orienta al dueño. El asistente revisa la carpeta predeterminada y Doctor prepara una copia de reparación. [Asistente del sistema](PHASE_A_SYSTEM_ASSISTANT.md) | El recorrido de Jarvis está implementado. Quedan otras reparaciones y asistentes de plataformas o proveedores por elegir. | Recorrer el asistente en un perfil limpio del bundle, con primer turno de Codex, cancelación y recuperación. El dueño elige la carpeta de prueba, completa el login oficial y revisa los efectos reales. |
 | 13 `pdf` | A-56 Documentos, A-58 Acceso a medios | Descarga HTTPS directa con URL y huella, y aprobación separada para inspeccionar. El caso Y ya acreditó PDF raster local y vídeo con Codex real. [PDF público](PHASE_A_PUBLIC_PDF.md) | El recorrido HTTPS directo está implementado. El envío nativo a otros proveedores requiere elegirlos. | URL pública real → adjunto → cita de página o texto y comprobación de la huella. El dueño revisa la descarga e inspección y completa el acceso oficial si hace falta. |
 | 14 `plugins` | A-42 Ciclo de vida, A-43 Catálogo e instalación | Catálogo HTTPS y paquetes declarativos con huellas. Instalación, actualización, configuración, reversión y retirada revisadas. [Catálogo](PHASE_A_PLUGIN_CATALOG.md) | ClawHub, npm y extensiones ejecutables requieren un contrato de admisión y una fuente elegida. | Publicar o elegir un catálogo de QA y recorrer desde la app el ciclo completo, verificando procedencia y revocación. El dueño aprueba origen, huellas y aplicación. |
-| 15 `portal` | A-62 Portales y vistas | Abre, lista y cierra enlaces privados de duración acotada para un GET exacto en loopback. [Portales](PHASE_A_PORTAL.md) | Faltan subrecursos, redirecciones y WebSocket para aplicaciones completas. LAN, ingress y nodos remotos requieren definir el alcance. | Abrir el enlace en un navegador contra un servicio HTTP de prueba. Comprobar que otro chat no puede recuperar ni cerrar el enlace y que el cierre o la caducidad cortan el acceso. Sin credencial externa. El dueño revisa los efectos reales si aplica. |
+| 15 `portal` | A-62 Portales y vistas | WebKit y un servicio HTTP de prueba acreditaron el GET exacto, el aislamiento por IPC firmado, el cierre y la caducidad a los 15 s. El cierre en curso corta los sockets sin detener el origen ni el portal del otro chat. [Portales](PHASE_A_PORTAL.md#cualificación-del-portal-local-con-navegador) | Faltan subrecursos, redirecciones y WebSocket para aplicaciones completas. LAN, ingress y nodos remotos requieren definir el alcance. | El recorrido local pedido está comprobado con navegador real y recursos de QA. La equivalencia amplia de A-62 conserva sus otros recorridos. |
 | 16 `screen` | A-60 Sesiones y paneles, A-37 Superficies relacionada | Dos paneles con foco y navegación, secundario de lectura, cierre y visibilidad de superficies nativas. [Pantallas](PHASE_A_SCREEN.md) | Falta la disposición de más de dos paneles y sus variantes de acoplamiento. | Verificar división, foco, navegación y acuse en la ventana real. El aislamiento de chats ya observado cubre otro recorrido. Sin TCC nuevo para la disposición interna. Acceso oficial si se usa Codex en un perfil nuevo. |
 | 17 `secrets` | A-38 Secretos, A-33 relacionada por Tavily | Bóveda cifrada por dueño, referencias versionadas, bloqueo, rotación y revocación local. Adaptadores GitHub, Telegram y Tavily. [Bóveda](PHASE_A_SECRETS.md) · [Tavily](PHASE_A_WEB_SEARCH.md) | Quedan fuera del contrato actual el Llavero de macOS, los orígenes `env`, `file` y `exec`, y la salida genérica. | Probar las referencias reales por separado, reinicio bloqueado, revocación antes del siguiente despacho y recibos sin el valor. El dueño escribe frase de paso y credenciales en la app. La revocación en el emisor es independiente. |
 
@@ -176,13 +176,19 @@ extensión se mantiene separada. La selección focal de IPC y cruce REA
 aprobó 21 casos, con un pico de 3,43 MiB y limpieza confirmada.
 [Contrato vigente](PHASE_A_BROWSER_AUTOMATION.md#respuesta-a-diálogos-de-chrome-mediante-cdp)
 
-**Siguiente**. Cualificar el portal local del punto 15 (A-62) con un
-navegador y servicio HTTP de QA. Verificar que el enlace abre sólo el
-destino revisado, el segundo chat no puede recuperar ni cerrar el enlace
-y la caducidad o el cierre cortan el acceso. El recorrido se puede
-preparar sin otra cuenta. Agrupar las pruebas de Codex, Telegram,
-GitHub, Tavily y dos Macs cuando estén disponibles sus perfiles,
-credenciales o dispositivos. La fase B permanece aplazada.
+**A-62, portal local comprobado**. WebKit abrió el destino aprobado y
+el IPC firmado rechazó desde B recuperar o cerrar el enlace de A.
+El cierre y la caducidad real cortaron nuevas navegaciones, y B siguió
+operativo. El cierre en vuelo se verificó por separado. La familia
+A-62 sigue parcial para aplicaciones completas y destinos remotos.
+[Evidencia del portal](PHASE_A_PORTAL.md#cualificación-del-portal-local-con-navegador)
+
+**Siguiente**. Cualificar `screen` (punto 16, A-60) en una ventana nativa
+de prueba. Verificar división en dos paneles, foco, navegación entre
+chats y acuse de la ventana exacta. Mantener el alcance actual del
+segundo panel de lectura. Agrupar las pruebas que necesitan Codex,
+Telegram, GitHub, Tavily o dos Macs cuando estén disponibles sus
+perfiles, credenciales o dispositivos. La fase B permanece aplazada.
 
 ## Cómo retomar el trabajo
 
@@ -543,9 +549,11 @@ cada recorrido.
   y limpieza confirmada. Los fixtures usaron sockets de loopback,
   IPC firmado, sesiones y servicios sintéticos.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42746045261)
-- **Límites de `portal`**. La cualificación amplia de A-62 y los recorridos
-  con navegador y servicios reales, WebSocket, subrecursos, LAN e
-  ingress o nodos remotos quedan abiertos.
+- **Cualificación posterior de `portal`**. La CI de `56dda52e` verificó el
+  portal local con WebKit, IPC firmado y un servicio HTTP de prueba.
+  Siguen abiertas la cualificación amplia de A-62 y las variantes con
+  WebSocket, subrecursos, LAN, ingress o nodos remotos.
+  [Resultados](PHASE_A_PORTAL.md#cualificación-del-portal-local-con-navegador)
 - **Cerrado para dos paneles y superficies nativas**. `screen`, punto 16.
   OpenClaw `1e3ff30`, lotes estáticos REA OC-38Y/Z. Jarvis puede dividir
   a la derecha o abajo, enfocar ambos paneles, cerrar el secundario y

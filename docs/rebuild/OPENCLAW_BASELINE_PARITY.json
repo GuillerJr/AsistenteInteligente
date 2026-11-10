@@ -2741,6 +2741,10 @@
         {
           "progress_id": "P-PRODUCT-COORDINATION",
           "scope": "El punto 15 añade enlaces locales por sesión con destino HTTP exacto, autorización de apertura y cierre, caducidad y revocación. Alcance y límites en PHASE_A_PORTAL.md."
+        },
+        {
+          "progress_id": "P-PORTAL-LOCAL-QA",
+          "scope": "56dda52e, CI 42897303572. WebKit real, IPC firmado y servicio HTTP de prueba comprobaron destino exacto, rechazo de acceso entre chats, cierre, vigencia real de 15 segundos y continuidad del portal de B. El cierre con lectura en curso se comprobó por IPC y sockets. Alcance en PHASE_A_PORTAL.md. La familia amplia sigue abierta."
         }
       ],
       "acceptance": {
