@@ -143,6 +143,72 @@ async def test_portal_expires_during_read_without_stopping_other_chat(media_serv
         assert row["portal_id"] not in core.portals._entries
 
 
+async def test_only_originating_chat_can_close_an_active_read(media_service):
+    _, client, _, _ = media_service
+    await client.call("product.initialize", {"temporary": False})
+    ref, other = await session(client), await session(client)
+    entered, disconnected = asyncio.Event(), asyncio.Event()
+    other_marker = b"Vista independiente del segundo chat"
+
+    async def partial(reader, writer):
+        if entered.is_set():
+            writer.write(response())
+            await writer.drain()
+            return
+        writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 500\r\n\r\n"
+                     + MARKER)
+        await writer.drain()
+        entered.set()
+        assert await reader.read() == b""
+        disconnected.set()
+
+    async with (upstream(partial) as (port, requests),
+                upstream(response(other_marker)) as (other_port, other_requests)):
+        row = await opened(client, ref, port)
+        address = await link(client, ref, row)
+        survivor = await opened(client, other, other_port, path="/independiente")
+        survivor_address = await link(client, other, survivor)
+        active_read = asyncio.create_task(read_portal(address))
+        try:
+            async with asyncio.timeout(5):
+                await entered.wait()
+                args = {"action": "close", "portal_id": row["portal_id"]}
+                with pytest.raises(RpcError) as foreign_review:
+                    await review(client, other, args)
+                assert foreign_review.value.code == -32011
+                ticket = await review(client, ref, args)
+                with pytest.raises(RpcError) as foreign_decision:
+                    await decide(client, other, ticket)
+                assert foreign_decision.value.code == -32011
+                # Even a rejected mutating RPC advances the profile generation.
+                with pytest.raises(RpcError, match="profile_generation_stale") as stale:
+                    await decide(client, ref, ticket)
+                assert stale.value.code == -32037
+                assert (await client.call("portal.list", ref))["portals"] == [row]
+                assert not active_read.done() and not disconnected.is_set()
+                ticket = await review(client, ref, args)
+                assert await decide(client, ref, ticket) == {
+                    "closed": True, "portal_id": row["portal_id"],
+                }
+                assert await active_read == b""
+                await disconnected.wait()
+        finally:
+            active_read.cancel()
+            await asyncio.gather(active_read, return_exceptions=True)
+        assert not (await client.call("portal.list", ref))["portals"]
+        assert (await client.call("portal.list", other))["portals"] == [survivor]
+        with pytest.raises(OSError):
+            await read_portal(address)
+        assert MARKER in await fetch(port, request(port, route="/control"))
+        assert other_marker in await read_portal(survivor_address)
+        assert [payload.split(b"\r\n", 1)[0] for payload in requests] == [
+            b"GET /vista HTTP/1.1", b"GET /control HTTP/1.1",
+        ]
+        assert [payload.split(b"\r\n", 1)[0] for payload in other_requests] == [
+            b"GET /independiente HTTP/1.1",
+        ]
+
+
 @pytest.mark.parametrize("operation", ["archive", "delete", "revoke", "shutdown"])
 async def test_session_or_owner_retirement_cuts_access(media_service, operation):
     core, admin, _, root = media_service
