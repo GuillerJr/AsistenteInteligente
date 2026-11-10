@@ -77,7 +77,7 @@ def _destination(adapter, value):
 def _value(value, record):
     if (type(value) is not str or not 1 <= len(value) <= 512
             or any(not 33 <= ord(char) <= 126 for char in value)
-            or value == record["label"]):
+            or value in record["label"]):
         raise SecretVaultError("secret_value_invalid")
     if record["adapter"] == "telegram" and (
         not _TOKEN.fullmatch(value)

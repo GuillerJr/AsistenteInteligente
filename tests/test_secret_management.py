@@ -146,6 +146,20 @@ async def test_vault_github_exact_use_model_projection_and_revocation(media_serv
                    for mark in markers)
 
 
+async def test_signed_vault_write_rejects_credential_embedded_in_public_label(media_service):
+    service, owner, _, _ = media_service
+    initial = await open_vault(owner)
+    ticket = (await owner.call("secrets.review", {
+        "action": "put", "expected_revision": initial["revision"],
+        "adapter": "github", "destination": GH_TARGET, "label": f"Prueba {GH_VALUE} fin",
+    }))["review"]
+    with pytest.raises(RpcError) as refused:
+        await decide(owner, ticket, value=GH_VALUE)
+    assert refused.value.code == -32011 and GH_VALUE not in str(refused.value)
+    assert await state(owner) == initial
+    assert GH_VALUE.encode() not in (service.directory / ".jarvis-vault/vault.json").read_bytes()
+
+
 @pytest.mark.parametrize("adapter,destination", [
     ("github", "https://api.github.com/repos/FixtureOwner/fixture-repo?key=sensitive"),
     ("github", "https://github.com/FixtureOwner/fixture-repo"),

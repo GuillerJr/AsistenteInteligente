@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pytest
 from test_product_service import (
+    ProductPeer,
     coordinate,
     initialize,
     model_tool_output,
@@ -15,12 +16,14 @@ from test_product_service import (
     settle,
 )
 from test_product_service import product_connection as product_connection
+from test_secret_management import PASS, open_vault, review, save, state, use
 from test_secret_management import decide as decide_secret
-from test_secret_management import open_vault, review, save, use
 from test_service_media import admit
+from test_tavily_search import endpoint, response
 
 from jarvis_core.client_identity import ClientIdentity
 from jarvis_core.protocol import LocalRpcClient, RpcError
+from jarvis_core.service import JarvisService
 from jarvis_core.tavily_search import TAVILY_SEARCH_ENDPOINT
 from jarvis_core.web import WebError
 
@@ -215,3 +218,101 @@ async def test_web_search_unconfirmed_request_is_not_replayed(product_connection
     assert not (await client.call("approvals.decide", _choice(ref, card)))["accepted"]
     assert (await settle(client, ref, run["request_id"])) == receipt
     assert transport.wire == [(QUERY, 5, KEY)]
+
+
+async def test_vault_restart_and_revocation_keep_real_search_receipts_secret_free(
+    product_connection, monkeypatch,
+):
+    service, client, model, _, identity, _ = product_connection
+    reply = response(json.dumps({"results": [
+        {"title": ROWS[0]["title"], "url": ROWS[0]["url"], "content": ROWS[0]["snippet"]},
+        {"title": "Eco en texto", "url": "https://example.org/echo", "content": KEY},
+        {"title": "Eco en enlace", "url": f"https://example.org/?value=%74{KEY[1:]}"},
+    ]}).encode())
+    writer, _, _, _ = endpoint(monkeypatch, reply)
+    await initialize(client)
+    record = await _configure(client)
+    ref = await new_session(client)
+    first = await _start(client, model, ref, query=QUERY, limit=3)
+    approval = await pending_approval(client, ref, first["request_id"])
+    assert (await client.call("approvals.decide", _choice(ref, approval)))["accepted"]
+    saved = await settle(client, ref, first["request_id"])
+    [success] = saved["action_receipts"]
+    [first_model_reply] = model.scoped_outputs[first["message"]]
+    assert success["succeeded"] and success["effect_status"] == "known"
+    assert json.loads(success["output"])["results"] == ROWS
+    assert model_tool_output(first_model_reply)["results"] == ROWS
+    assert success["output_sha256"] == hashlib.sha256(success["output"].encode()).hexdigest()
+    [request] = writer.requests
+    headers, payload = request.split(b"\r\n\r\n")
+    assert f"\r\nAuthorization: Bearer {KEY}\r\n".encode() in headers + b"\r\n"
+    assert KEY.encode() not in payload and writer.closed and writer.joined
+    old_review = await review(client, "use", record=record)
+    await client.aclose()
+    await service.aclose()
+
+    restarted_model = ProductPeer()
+    restarted = JarvisService(service.directory, restarted_model,
+                              bootstrap_public_key=identity.public_key)
+    restarted_model.service = restarted
+    blocked_writer, events, _, _ = endpoint(monkeypatch, reply)
+    await restarted.start()
+    try:
+        async with LocalRpcClient(restarted.directory, identity=identity) as owner:
+            async def assert_unselected():
+                run = await _start(owner, restarted_model, ref, query=QUERY)
+                unavailable = await settle(owner, ref, run["request_id"])
+                assert unavailable["error"] == "tool_not_offered"
+                assert not unavailable["action_receipts"]
+                assert not (await owner.call("approvals.list", ref))["approvals"]
+
+            assert await state(owner) == {"state": "locked", "revision": record["revision"],
+                                          "secrets": []}
+            assert await settle(owner, ref, first["request_id"]) == saved
+            # Like the desktop client, reopen the product context on the new service.
+            await initialize(owner)
+            with pytest.raises(RpcError) as locked:
+                await use(owner, record)
+            await assert_unselected()
+            unlocked = await open_vault(owner, create=False)
+            assert unlocked["secrets"] == [record]
+            with pytest.raises(RpcError) as stale:
+                await decide_secret(owner, old_review)
+            await assert_unselected()
+            assert not events
+
+            assert (await use(owner, record))["connection"]["status"] == "configured"
+            run = await _start(owner, restarted_model, ref, query=QUERY)
+            try:
+                card = await pending_approval(owner, ref, run["request_id"])
+            except TimeoutError:
+                latest = await owner.call("runs.get", {**ref, "run_id": run["request_id"]})
+                current = latest["run"]
+                pytest.fail("No apareció la aprobación tras reabrir el perfil: "
+                            f"{current['status']}/{current['error']}/{current['error_type']}")
+            # Revoke the selected version before approving the next operation.
+            revoked = await decide_secret(owner, await review(owner, "revoke", record=record))
+            assert revoked["vault"]["secrets"] == []
+            assert (await owner.call("approvals.decide", _choice(ref, card)))["accepted"]
+            refused = await settle(owner, ref, run["request_id"])
+            [failure] = refused["action_receipts"]
+            assert not failure["succeeded"] and failure["effect_status"] == "known"
+            assert failure["error"] == "web_search_unavailable" and not failure["output"]
+            assert not (await owner.call("approvals.decide", _choice(ref, card)))["accepted"]
+            with pytest.raises(RpcError) as removed:
+                await use(owner, record)
+            await assert_unselected()
+            assert not events and not blocked_writer.requests
+            public_data = json.dumps([
+                approval, saved, first_model_reply, unlocked, card, revoked, refused,
+                restarted_model.scoped_outputs, str(locked.value), str(stale.value),
+                str(removed.value),
+            ], ensure_ascii=False)
+            assert all(marker not in public_data for marker in (PASS, KEY))
+            for path in restarted.directory.rglob("*"):
+                if path.is_file():
+                    assert path.stat().st_size <= 4 * 1024 * 1024
+                    raw = path.read_bytes()
+                    assert all(marker.encode() not in raw for marker in (PASS, KEY)), path.name
+    finally:
+        await restarted.aclose()
