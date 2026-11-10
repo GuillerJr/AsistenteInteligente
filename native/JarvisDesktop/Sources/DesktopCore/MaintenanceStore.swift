@@ -3,6 +3,7 @@ import Observation
 
 @MainActor @Observable
 public final class MaintenanceStore {
+    public let systemAssistant = SystemAssistantStore()
     public private(set) var status: MaintenanceStatus?
     public private(set) var review: MaintenanceReview?
     public private(set) var operation: MaintenanceOperation?
@@ -27,12 +28,13 @@ public final class MaintenanceStore {
     @ObservationIgnored private let pause: @Sendable () async throws -> Void
     private var visibleViews: Set<UUID> = []
     private var liveResourcesPending: Bool { operation?.resourcesPending == true || status?.operations.contains(where: { $0.resourcesPending }) == true }
-    public var monitorPaused: Bool { MaintenanceMonitorPolicy.pauses(visible: !visibleViews.isEmpty, operation: operation, requestInFlight: isRequesting || isRefreshing, unresolvedResponse: responseUnconfirmed || readAwaitingSettlement) || liveResourcesPending || (review != nil && operation == nil) }
+    public var monitorPaused: Bool { systemAssistant.blocksInteraction || MaintenanceMonitorPolicy.pauses(visible: !visibleViews.isEmpty, operation: operation, requestInFlight: isRequesting || isRefreshing, unresolvedResponse: responseUnconfirmed || readAwaitingSettlement) || liveResourcesPending || (review != nil && operation == nil) }
     public init(maxPolls: Int = 240, pause: @escaping @Sendable () async throws -> Void = { try await Task.sleep(for: .milliseconds(500)) }) {
         self.maxPolls = max(0, min(maxPolls, 240)); self.pause = pause
     }
     public func setVisible(_ id: UUID, visible: Bool) {
         if visible { visibleViews.insert(id) } else { visibleViews.remove(id) }
+        systemAssistant.setVisible(id, visible: visible)
         discardHiddenPreview()
     }
     private func discardHiddenPreview() {
@@ -42,8 +44,8 @@ public final class MaintenanceStore {
               operation == nil else { return }
         review = nil; approval = nil
     }
-    public var blocksInteraction: Bool { isRequesting || isRefreshing || (review != nil && operation == nil) || responseUnconfirmed || readAwaitingSettlement || liveResourcesPending }
-    public var mayPrepare: Bool { !isRequesting && !isRefreshing && !responseUnconfirmed && !readAwaitingSettlement && !liveResourcesPending }
+    public var blocksInteraction: Bool { systemAssistant.blocksInteraction || isRequesting || isRefreshing || (review != nil && operation == nil) || responseUnconfirmed || readAwaitingSettlement || liveResourcesPending }
+    public var mayPrepare: Bool { !systemAssistant.blocksInteraction && !isRequesting && !isRefreshing && !responseUnconfirmed && !readAwaitingSettlement && !liveResourcesPending }
     public var canCleanup: Bool { !isRequesting && !isRefreshing && operation?.cleanupOwnerPending == true && operation?.workerPending == false }
     public var canDecide: Bool {
         guard !isRequesting, !responseUnconfirmed, !readAwaitingSettlement,
@@ -62,10 +64,11 @@ public final class MaintenanceStore {
         }
         polling?.cancel(); context += 1
         self.client = client
+        systemAssistant.configure(client)
         status = nil; review = nil; operation = nil; approval = nil; verification = nil; verificationPath = nil; requestedVerificationPath = nil; doctor = nil
         responseUnconfirmed = false; readAwaitingSettlement = false; isRequesting = false; isRefreshing = false; readSequence += 1; localAcknowledgement = nil; pollingPaused = false
     }
-    public func close() async { polling?.cancel(); context += 1; let client = self.client; self.client = nil; await client?.close() }
+    public func close() async { polling?.cancel(); context += 1; let client = self.client; self.client = nil; systemAssistant.configure(nil); await client?.close() }
     public func discardReview() { guard operation?.resourcesPending != true, !responseUnconfirmed, !readAwaitingSettlement else { return }; review = nil; approval = nil }
 
     public func refresh() async {

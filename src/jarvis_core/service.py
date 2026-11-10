@@ -127,6 +127,8 @@ from jarvis_core.session_goal_tools import (
     SessionGoalTools,
     session_goal_tools_allowed,
 )
+from jarvis_core.setup_assistant import SETUP_RPCS, SetupAssistant, setup_tool_allowed
+from jarvis_core.setup_assistant import TOOL as SETUP_TOOL
 from jarvis_core.skills import SkillError, SkillsStore
 from jarvis_core.state import (
     SessionRecord,
@@ -376,6 +378,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.mcp.before_effect = self._mcp_effect_guard
         self.device_management = DeviceManagement(self)
         self.device_model_tools = DeviceModelTools(self)
+        self.setup_assistant = SetupAssistant(self)
         self.secure_credentials = SecureCredentialTools(self)
         self.telegram_conversations = TelegramConversationTools(self)
         self.telegram_messages = TelegramMessageTools(self)
@@ -389,7 +392,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             directory, self.handlers(), max_frame_bytes=1024 * 1024,
             client_authority=self.client_authority,
             # Owner-only: these reach the provider SDK even though they mutate nothing.
-            read_methods=READ_RPCS - OWNER_READS - {
+            read_methods=READ_RPCS - OWNER_READS - SETUP_RPCS - {
                 "service.status", "provider.models", "provider.limits", "clients.status",
                 "channels.status",
             },
@@ -466,6 +469,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         definitions.extend(self.product_tools.definitions())
         specs.extend(self.product_tools.specs())
         for toolset in (ScopedTools(self), ToolDiscovery(self), self.device_model_tools,
+                        self.setup_assistant,
                         SessionGoalTools(self), self.continuation_tools, self.secure_credentials,
                         self.telegram_conversations, self.telegram_messages):
             definitions.extend(toolset.definitions())
@@ -727,6 +731,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 continue
             if name == NODES_TOOL and not node_effects_allowed(self, run_id):
                 continue
+            if name == SETUP_TOOL and not setup_tool_allowed(self, run_id):
+                continue
             if name in DESKTOP_SEQUENCE_TOOLS and self._desktop_sequence_ref(run_id) is None:
                 continue
             if name in TERMINAL_MODEL_TOOLS and not terminal_model_tools_allowed(self, run_id):
@@ -892,6 +898,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         methods.update(self.mcp_product.handlers())
         methods.update(self.mcp_network_handlers())
         methods.update(self.device_management.handlers())
+        methods.update(self.setup_assistant.handlers())
 
         def safe(name, callback, *, closing=False):
             async def invoke(params):
@@ -1106,6 +1113,11 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 group=binding["group"], pinned=binding["pinned"])
             self._product_workspace_context.set(self.bind_product_workspace(actor.client_id, ref))
             return {"workspace": self._workspace_value()}
+        self._assert_profile_workspace_idle()
+        await self._change_profile_workspace(self._profile_workspace_candidate(params["path"]))
+        return {"workspace": self._workspace_value()}
+
+    def _assert_profile_workspace_idle(self):
         if (
             self._handles
             or self._maintenance
@@ -1118,7 +1130,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             raise RpcError(
                 -32011, "Espera a que terminen las ejecuciones antes de cambiar de carpeta."
             )
-        value = params["path"]
+
+    def _profile_workspace_candidate(self, value):
         if not isinstance(value, str) or len(value.encode()) > 4096:
             raise RpcError(-32602, "La ruta de la carpeta no es válida.")
         path = Path(value)
@@ -1135,9 +1148,15 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             raise RpcError(
                 -32602, "El perfil privado de Jarvis no puede usarse como carpeta de trabajo."
             )
-        candidate = WorkspaceTools(path)
+        return WorkspaceTools(path)
+
+    async def _change_profile_workspace(self, candidate, *, expected_revision=None,
+                                        before_publish=None):
+        self._assert_profile_workspace_idle()
+        path = candidate.root
         try:
-            self.config.set_workspace(path, candidate.identity)
+            self.config.set_workspace(path, candidate.identity, expected_revision=expected_revision,
+                                      before_publish=before_publish)
         except ConfigError as error:
             if "uncertain" in str(error):
                 self._closing = True
@@ -1157,7 +1176,6 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             raise
         finally:
             self._maintenance = False
-        return {"workspace": self._workspace_value()}
 
     def _refresh_mcp_catalog(self) -> None:
         # list_changed and process exit invalidate bindings synchronously. Never
@@ -2057,6 +2075,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self._closing = True
         self._media_cancel_uploads()
         self.profile_gate.begin_close()
+        await self.setup_assistant.aclose()
         if self.maintenance_coordinator is not None:
             await self.maintenance_coordinator.aclose()
         await self.profile_gate.wait_for_cut()

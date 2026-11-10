@@ -9069,6 +9069,112 @@
         }
       ],
       "semantic_unknowns": 968
+    },
+    {
+      "id": "OC-38Q",
+      "topic": "Delegación del asistente de sistema, identidad y aprobación de una propuesta",
+      "partition_sha256": "19d82867a08fa57bd5ace4d4d48932a7fda8881d9f09b91a90b0048c8a75651b",
+      "parent_evidence_id": "ev_bfb49b95dd210c7d49c252e888acf78c1b06974bcb35be02b46137ca8020c8e8",
+      "summary_evidence_id": "ev_87b0f9b8b3bb72eb53a7dbfa6286006979788d9af4d2f1b3145b497c065b2983",
+      "source_paths": [
+        "src/agents/tools/openclaw-delegate-tool.ts",
+        "src/gateway/server-methods/system-agent-approval.ts",
+        "src/gateway/server-methods/system-agent-session-owner.ts",
+        "src/system-agent/approval-intent.ts",
+        "src/system-agent/chat-engine.ts",
+        "src/system-agent/operator-approval.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_SYSTEM_ASSISTANT.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS inertes, 66280 bytes, 0 fallos de análisis, 7080 nodos AST y 176 hallazgos. Delegación de turno, propiedad del chat de sistema, registro de propuesta exacta, cancelación y decisión del operador. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/openclaw-delegate-tool.ts",
+          "bytes": 7236,
+          "sha256": "4ad85d212e7a1385caaadeaa56370e6f580017acfb270c7e2fffde81ce4cf3d1"
+        },
+        {
+          "path": "src/gateway/server-methods/system-agent-approval.ts",
+          "bytes": 18745,
+          "sha256": "2f5edf2ffa51c978f61e0e768629d9b8d2cb15f6c9209e59a2b08af69848ea9e"
+        },
+        {
+          "path": "src/gateway/server-methods/system-agent-session-owner.ts",
+          "bytes": 1270,
+          "sha256": "0b9aaa12fd02b5d4850fe888c9a5c03fc3d3352de5091f986d970e78dbdd80d9"
+        },
+        {
+          "path": "src/system-agent/approval-intent.ts",
+          "bytes": 6920,
+          "sha256": "0a8570b18aa9027b87facea2a6267a3741cbedd14834da92997ea8b819e07ddd"
+        },
+        {
+          "path": "src/system-agent/chat-engine.ts",
+          "bytes": 28515,
+          "sha256": "14f1f2ad408af44fa66222bdb9a79646f8640cfb70bb255c18208b56581dba85"
+        },
+        {
+          "path": "src/system-agent/operator-approval.ts",
+          "bytes": 3594,
+          "sha256": "dabfabe0245c4a445d98727d3e578370c8cad5378a24751ba7cdde664876d44c"
+        }
+      ],
+      "semantic_unknowns": 1340
+    },
+    {
+      "id": "OC-38R",
+      "topic": "Operaciones tipadas, redacción y recuperación de la configuración",
+      "partition_sha256": "bd435b508227966ec9a9a0aa18e11235e08a01f5d48916e2ad32c952f9f26ceb",
+      "parent_evidence_id": "ev_9ca63921f154fc82dc45eed3abeee814d425988566e4019f98967c5d69315d11",
+      "summary_evidence_id": "ev_4ef07cec9efdae2b5c8261babc24680120a3f47ad6031d8db5aa821376a306f8",
+      "source_paths": [
+        "src/system-agent/assistant.ts",
+        "src/system-agent/config-redaction.ts",
+        "src/system-agent/operations-execute.ts",
+        "src/system-agent/operations-parse.ts",
+        "src/system-agent/setup-config-snapshot.ts",
+        "src/system-agent/setup-recovery.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_SYSTEM_ASSISTANT.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS inertes, 85184 bytes, 0 fallos de análisis, 9388 nodos AST y 234 hallazgos. Plan y despacho separados, redacción de secretos, validación de la revisión de configuración y recuperación ligada al espacio de trabajo. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/system-agent/assistant.ts",
+          "bytes": 9015,
+          "sha256": "0b8e1ffafb5e6c383f13670cc81a94b090fd74328bb0b7708b9a37636c121cb7"
+        },
+        {
+          "path": "src/system-agent/config-redaction.ts",
+          "bytes": 18637,
+          "sha256": "df93bef90ca5456f4b363a6916c44cc87dec16255ef268665306f55147b6680b"
+        },
+        {
+          "path": "src/system-agent/operations-execute.ts",
+          "bytes": 26959,
+          "sha256": "279f8faf5b4f71f77cb1ee8cad39b46ade7986be0a35747e94d5c0efa53f96f7"
+        },
+        {
+          "path": "src/system-agent/operations-parse.ts",
+          "bytes": 22683,
+          "sha256": "ac67ae819bb4c81ff1427906ba9f865965a82aa07386921e544a2f0d2e389f6b"
+        },
+        {
+          "path": "src/system-agent/setup-config-snapshot.ts",
+          "bytes": 1325,
+          "sha256": "64ca6f0dd8885147ed3c36dcbde4183873e60c30307e8169ea183b4a2c11b260"
+        },
+        {
+          "path": "src/system-agent/setup-recovery.ts",
+          "bytes": 6565,
+          "sha256": "7f5ebb6a982ef1dd4c3b21d84531b9bc34254e53d1b55e6bd8cd112b57fdd564"
+        }
+      ],
+      "semantic_unknowns": 1880
     }
   ],
   "remaining_parts": [
@@ -9099,9 +9205,10 @@
         "OC-38I",
         "OC-38J",
         "OC-38K",
-        "OC-38L"
+        "OC-38L",
+        "OC-38Q"
       ],
-      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta."
+      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime."
     },
     {
       "id": "SCOPE-03",
@@ -9211,9 +9318,10 @@
         "OC-22B1",
         "OC-22B2",
         "OC-22C",
-        "OC-28C"
+        "OC-28C",
+        "OC-38R"
       ],
-      "remaining_note": "Static subsets add WAL prefixes, file walking, update intents/pointers/launchers and dead-lock recovery identity. Remaining helpers, distribution/authenticity and full reference runtime are unqualified; Jarvis implementations and native qualification are tracked separately. Selected source subsets inform resource identity, bounded input and action lifecycle. This does not certify full sandbox, secrets, distribution, recovery or reference runtime behavior. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open."
+      "remaining_note": "Static subsets add WAL prefixes, file walking, update intents/pointers/launchers and dead-lock recovery identity. Remaining helpers, distribution/authenticity and full reference runtime are unqualified; Jarvis implementations and native qualification are tracked separately. Selected source subsets inform resource identity, bounded input and action lifecycle. This does not certify full sandbox, secrets, distribution, recovery or reference runtime behavior. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38R añade las operaciones tipadas de sistema, la proyección de configuración saneada y la recuperación local ligada al espacio de trabajo. La equivalencia de instalación y reparación sigue abierta."
     },
     {
       "id": "SCOPE-11",
@@ -9222,7 +9330,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 389,
+  "rea_parsed_unique_source_files": 400,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -9535,6 +9643,8 @@
     "src/gateway/server-methods/restart.ts",
     "src/gateway/server-methods/session-create-project.ts",
     "src/gateway/server-methods/sessions-rewind.ts",
+    "src/gateway/server-methods/system-agent-approval.ts",
+    "src/gateway/server-methods/system-agent-session-owner.ts",
     "src/gateway/server-methods/terminal.ts",
     "src/gateway/server-methods/update-cleanup.ts",
     "src/gateway/server-methods/update.ts",
@@ -9607,6 +9717,15 @@
     "src/skills/workshop/skill-versions.ts",
     "src/snapshot/local-repository.ts",
     "src/snapshot/openclaw-snapshot-copy.ts",
+    "src/system-agent/approval-intent.ts",
+    "src/system-agent/assistant.ts",
+    "src/system-agent/chat-engine.ts",
+    "src/system-agent/config-redaction.ts",
+    "src/system-agent/operations-execute.ts",
+    "src/system-agent/operations-parse.ts",
+    "src/system-agent/operator-approval.ts",
+    "src/system-agent/setup-config-snapshot.ts",
+    "src/system-agent/setup-recovery.ts",
     "src/talk/exact-speech-protocol.ts",
     "src/tts/speech-text.ts",
     "src/web-fetch/content-extractors.runtime.ts",

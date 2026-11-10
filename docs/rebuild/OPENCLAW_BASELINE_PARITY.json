@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 92 lotes REA con 389 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 94 lotes REA con 400 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -2739,6 +2739,10 @@
         {
           "progress_id": "P-DISTRIBUTION-RESIDENT",
           "scope": "Runtime autocontenido y residencia de app cualificados: CI exacta 29b730c y recorrido nativo sintético aprobados en PHASE_A_DISTRIBUTION_RESIDENT_QUALIFICATION.json. No cierra la familia."
+        },
+        {
+          "progress_id": "P-SYSTEM-ASSISTANT",
+          "scope": "Asistente del sistema dedicado en Mantenimiento. jarvis_setup orienta al dueño desde un chat local persistente. El cambio de carpeta de trabajo predeterminada exige revisión firmada y revalidación del perfil, la identidad física del destino y la configuración. Diagnóstico y reparación de copia reutilizan los controles de mantenimiento. La prueba con cuenta real e instalación limpia sigue abierta. Ver PHASE_A_SYSTEM_ASSISTANT.md."
         }
       ],
       "acceptance": {
@@ -2755,7 +2759,23 @@
         "E013",
         "E014"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_rea_batches": [
+        {
+          "batch_id": "OC-38Q",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_bfb49b95dd210c7d49c252e888acf78c1b06974bcb35be02b46137ca8020c8e8",
+          "summary_evidence_id": "ev_87b0f9b8b3bb72eb53a7dbfa6286006979788d9af4d2f1b3145b497c065b2983",
+          "scope": "Delegación, identidad de sesión, propuesta ligada al turno y aprobación única del operador. Análisis estático."
+        },
+        {
+          "batch_id": "OC-38R",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_9ca63921f154fc82dc45eed3abeee814d425988566e4019f98967c5d69315d11",
+          "summary_evidence_id": "ev_4ef07cec9efdae2b5c8261babc24680120a3f47ad6031d8db5aa821376a306f8",
+          "scope": "Plan tipado, saneamiento de configuración y recuperación ligada al espacio de trabajo. Análisis estático."
+        }
+      ]
     },
     {
       "id": "A-70",
@@ -16197,8 +16217,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 92,
-      "unique_typescript_paths_in_completed_batches": 387,
+      "static_batches": 94,
+      "unique_typescript_paths_in_completed_batches": 398,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16294,10 +16314,12 @@
         "OC-38M",
         "OC-38N",
         "OC-38O",
-        "OC-38P"
+        "OC-38P",
+        "OC-38Q",
+        "OC-38R"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 389,
+      "unique_ts_js_paths_in_completed_batches": 400,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

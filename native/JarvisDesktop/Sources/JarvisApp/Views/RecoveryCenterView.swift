@@ -89,10 +89,14 @@ struct RecoveryCenterView: View {
             }.disabled(!recovery.mayPrepare)
             Section("Preparar copia reparada") {
                 Picker("Base de datos", selection: $repairRole) { Text("Memoria").tag("memory"); Text("Estado").tag("state"); Text("Tareas").tag("schedules") }
-                Picker("Reparación", selection: $repairKind) { Text("Reconstruir índice de memoria").tag("memory_fts_rebuild"); Text("Conservar prefijo WAL confirmado").tag("wal_valid_prefix") }
+                Picker("Reparación", selection: $repairKind) {
+                    Text("Elige una reparación").tag("")
+                    Text("Reconstruir índice de memoria").tag("memory_fts_rebuild")
+                    Text("Conservar prefijo WAL confirmado").tag("wal_valid_prefix")
+                }
                 Text("El original se conserva. La reparación se publica como un respaldo nuevo que después debes verificar y restaurar desde Mantenimiento. Un prefijo WAL puede perder transacciones; la revisión indicará los bytes descartados.").font(.caption)
-                Button("Revisar candidato de reparación") { Task { await recovery.prepareRepair(role: repairRole, kind: repairKind, parent: parent, name: name) } }.disabled(!enabled || !validTarget || repairKind == "memory_fts_rebuild" && repairRole != "memory")
-            }.disabled(!recovery.mayPrepare)
+                Button("Revisar candidato de reparación") { Task { await recovery.prepareRepair(role: repairRole, kind: repairKind, parent: parent, name: name) } }.disabled(!enabled || !validTarget || repairKind.isEmpty || repairKind == "memory_fts_rebuild" && repairRole != "memory")
+            }.disabled(!recovery.mayPrepare).id(SettingsOwnerNavigation.repairFocusID)
             releaseControls
             if let notice = recovery.installationNotice { Section("Lectura de la instalación") { Text(notice).textSelection(.enabled) } }
             if let plan = recovery.launchPlan {
@@ -105,6 +109,11 @@ struct RecoveryCenterView: View {
                 }
             }
         }.formStyle(.grouped).ownerDecisionScrolling(navigation, tab: "recovery").task { await recovery.refresh() }
+            .onChange(of: navigation.revealSequence, initial: true) {
+                guard navigation.selectedTab == "recovery", let focus = navigation.takeRepairFocus() else { return }
+                if let role = focus.role { repairRole = role }
+                repairKind = ""
+            }
     }
     private var releaseControls: some View {
         Section("Versiones locales de desarrollo") {

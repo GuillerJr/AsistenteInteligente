@@ -107,6 +107,7 @@ class HostPurpose(StrEnum):
     MEMORY_RESTORE_COPY_SCOPE = "memory.restore.copy_scope"
     TELEGRAM_RESTORE_RECONCILE = "telegram.restore.reconcile"
     DOCTOR_REPAIR_APPLY = "doctor.repair.apply"
+    SETUP_WORKSPACE = "setup.workspace.set"
     WORKSPACE_BACKUP_CREATE = "workspace.backup.create"
     WORKSPACE_RESTORE_STAGE = "workspace.restore.stage"
     RELEASE_UPDATE_APPLY = "release.update.apply"

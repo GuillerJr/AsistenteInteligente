@@ -666,7 +666,8 @@ class MaintenanceCoordinator(RecoveryExtensions, WorkspaceMaintenance, RepairMan
     async def pending(self, params):
         _params(params, set())
         scope = self._current()
-        return {"pending": [wire(row) for row in self.authority.pending_host(scope)],
+        return {"pending": [wire(row) for row in self.authority.pending_host(scope)
+                            if row.purpose != HostPurpose.SETUP_WORKSPACE],
                 "profile_id": scope.profile_id, "generation": scope.generation}
 
     async def decide(self, params):
@@ -677,6 +678,10 @@ class MaintenanceCoordinator(RecoveryExtensions, WorkspaceMaintenance, RepairMan
                 or params["profile_id"] != scope.profile_id
                 or params["generation"] != scope.generation):
             raise RpcError(-32040, "El perfil cambió. La aprobación ya no es válida.")
+        if any(row.approval_id == params["approval_id"]
+               and row.purpose == HostPurpose.SETUP_WORKSPACE
+               for row in self.authority.pending_host(scope)):
+            return {"accepted": False}
         accepted = self.authority.decide_host(
             params["approval_id"], scope=scope, digest=params["digest"], allow=params["allow"]
         )

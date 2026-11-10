@@ -5,6 +5,7 @@ struct MaintenanceView: View {
     @Bindable var maintenance: MaintenanceStore
     let navigation: SettingsOwnerNavigation
     let mayBegin: Bool
+    let mayConfigure: Bool
     @State private var backupParent = ""
     @State private var backupName = "jarvis-copia"
     @State private var backupPath = ""
@@ -45,6 +46,10 @@ struct MaintenanceView: View {
             if let acknowledgement = maintenance.localAcknowledgement { Section { Text(acknowledgement).font(.caption).foregroundStyle(.secondary) } }
             if let review = maintenance.review { reviewSection(review) }
             if let operation = maintenance.operation { operationSection(operation) }
+            SystemAssistantSection(assistant: maintenance.systemAssistant,
+                doctor: maintenance.doctor, navigation: navigation, mayBegin: mayBegin,
+                mayPrepare: maintenance.mayPrepare && (maintenance.review == nil || maintenance.operation?.settled == true),
+                mayConfigure: mayConfigure, diagnose: { await maintenance.runDoctor() })
             Section("Crear copia") {
                 TextField("Carpeta padre absoluta", text: $backupParent)
                 TextField("Nombre de carpeta nueva", text: $backupName)
@@ -67,16 +72,6 @@ struct MaintenanceView: View {
                 TextField("Nombre de perfil nuevo", text: $restoreName)
                 Button("Preparar revisión de restauración") { Task { await maintenance.prepareRestore(parent: restoreParent, name: restoreName) } }
                     .disabled(!mayBegin || !maintenance.mayPrepare || maintenance.verification == nil || !MaintenanceValidation.path(restoreParent) || !MaintenanceValidation.name(restoreName))
-            }
-            Section("Diagnóstico de sólo lectura") {
-                Text("Comprueba permisos, formato, integridad y relaciones del perfil actual. Si hay un WAL compatible, inspecciona el último estado confirmado en una copia privada. No modifica ni repara el original.").font(.caption).foregroundStyle(.secondary)
-                Button("Revisar perfil actual") { Task { await maintenance.runDoctor() } }.disabled(!mayBegin || !maintenance.mayPrepare)
-                if let doctor = maintenance.doctor {
-                    Text(doctor.status == "ok" ? "Comprobaciones acreditadas" : "Hay comprobaciones bloqueadas, parciales o no acreditadas")
-                    ForEach(doctor.checks) { check in
-                        HStack { Text(MaintenancePresentation.role(check.role)); Spacer(); Text(checkLabel(check.status)).foregroundStyle(check.status == "ok" ? Color.secondary : Color.orange) }
-                    }
-                }
             }
         }
         .formStyle(.grouped)
@@ -159,8 +154,5 @@ struct MaintenanceView: View {
             }
             if let receipt = operation.receipt, let hash = receipt.manifestHash { Text("Manifiesto: \(hash)").font(.caption.monospaced()).textSelection(.enabled) }
         }.id(operation.id)
-    }
-    private func checkLabel(_ value: String) -> String {
-        ["ok":"Correcto", "absent":"Ausente", "uninitialized":"Sin inicializar", "unsafe":"Acceso inseguro", "corrupt":"Integridad inválida", "blocked":"Bloqueado", "unknown":"No acreditado"][value] ?? "No acreditado"
     }
 }

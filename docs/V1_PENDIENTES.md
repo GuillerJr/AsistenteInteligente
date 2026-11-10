@@ -37,6 +37,12 @@ expone desde el chat la foto de cámara, el fotograma de pantalla, la ubicación
 y la transferencia de archivos en ambos sentidos. Cada operación se revisa
 en el chat y en el nodo. Queda la comprobación física y de TCC en dos Macs.
 
+El [Asistente del sistema](rebuild/PHASE_A_SYSTEM_ASSISTANT.md) orienta
+la configuración y la reparación desde el chat y Mantenimiento. El
+dueño revisa el cambio de carpeta predeterminada, o prepara una copia
+reparada mediante Doctor y Recuperación. A-69 conserva la cualificación
+en una instalación limpia con acceso real del dueño.
+
 El [seguimiento del motor PDF de OpenClaw](rebuild/REA_OC26_PDF_ENGINE_FOLLOWUP.md)
 completa con REA la parte del plugin extractor que faltaba en OC-26: el código
 extrae texto y renderiza páginas para un modelo con visión; no ejecuta el OCR

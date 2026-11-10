@@ -56,6 +56,10 @@ public struct OwnerDecisionNotice: Identifiable, Sendable, Equatable {
 }
 
 @MainActor @Observable public final class SettingsOwnerNavigation {
+    public struct RepairFocus {
+        public let role: String?
+    }
+    public static let repairFocusID = "system-assistant-repair"
     public private(set) var selectedTab = "general"
     public private(set) var focusID: String?
     public private(set) var revealSequence = 0
@@ -64,10 +68,11 @@ public struct OwnerDecisionNotice: Identifiable, Sendable, Equatable {
     private var seen = Set<String>()
     private var firstObserved: [String: Int] = [:]
     private var observationSequence = 0
+    private var requestedRepair: RepairFocus?
     public init() {}
     public func configure(runtimeID: UUID) {
         guard self.runtimeID != runtimeID else { return }
-        self.runtimeID = runtimeID; selectedTab = "general"; focusID = nil; dismissed = []; seen = []; firstObserved = [:]; observationSequence = 0; revealSequence += 1
+        self.runtimeID = runtimeID; selectedTab = "general"; focusID = nil; dismissed = []; seen = []; firstObserved = [:]; observationSequence = 0; requestedRepair = nil; revealSequence += 1
     }
     public func select(_ tab: String) {
         guard ["general", "service", "maintenance", "recovery", "restored", "memory-restored", "channels-restored"].contains(tab) else { return }; selectedTab = tab
@@ -88,6 +93,15 @@ public struct OwnerDecisionNotice: Identifiable, Sendable, Equatable {
     }
     public func reveal(_ notice: OwnerDecisionNotice) {
         selectedTab = notice.tab; focusID = notice.id; revealSequence += 1
+    }
+    public func revealRepair(role: String?) {
+        requestedRepair = RepairFocus(role: role.flatMap { ["memory", "state", "schedules"].contains($0) ? $0 : nil })
+        selectedTab = "recovery"; focusID = Self.repairFocusID; revealSequence += 1
+    }
+    public func takeRepairFocus() -> RepairFocus? {
+        guard focusID == Self.repairFocusID else { return nil }
+        defer { requestedRepair = nil }
+        return requestedRepair
     }
     public func detect(_ notices: [OwnerDecisionNotice], visible: Bool) {
         for notice in notices where notice.requiresAttention && firstObserved[notice.id] == nil {

@@ -44,6 +44,29 @@ public final class MaintenanceClient: Sendable {
         let row = try await MaintenanceOperation(request("doctor.report", [:]))
         guard row.kind == "doctor.report" else { throw RPCFailure.invalidResponse }; return row
     }
+    public func systemAssistantStatus() async throws -> SystemAssistantStatus {
+        try await SystemAssistantStatus(request("setup.status", [:]))
+    }
+    public func reviewSystemWorkspace(path: String) async throws -> SystemWorkspaceReview {
+        guard MaintenanceValidation.path(path) else { throw RPCFailure.configuration }
+        let requestedAt = Date()
+        let review = try await SystemWorkspaceReview(
+            request("setup.workspace.review", ["path": .string(path)]), requestedAt: requestedAt)
+        guard review.path == path else { throw RPCFailure.invalidResponse }
+        return review
+    }
+    public func decideSystemWorkspace(_ review: SystemWorkspaceReview, allow: Bool, now: Date = .now) async throws -> Bool {
+        guard review.expiresAt > now else { throw RPCFailure.configuration }
+        var params = review.params
+        params["allow"] = .bool(allow)
+        let value = try await request("setup.workspace.decide", params)
+        try MaintenanceValidation.keys(value, ["accepted"])
+        guard let accepted = value["accepted"].bool else { throw RPCFailure.invalidResponse }
+        return accepted
+    }
+    public func systemWorkspaceResult(_ review: SystemWorkspaceReview) async throws -> SystemWorkspaceResult {
+        try await SystemWorkspaceResult(request("setup.workspace.result", review.params), review: review)
+    }
     public func decide(_ approval: MaintenanceApproval, review: MaintenanceReview, operation: MaintenanceOperation, allow: Bool, now: Date = Date()) async throws -> Bool {
         guard !operation.settled, operation.phase == "awaiting_owner", approval.matches(review, operation: operation, now: now) else { throw RPCFailure.configuration }
         var params = approval.params; params["allow"] = .bool(allow)

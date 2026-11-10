@@ -7,6 +7,7 @@ merge under a short nonblocking lock; invalid or retargeted paths fail closed.
 from __future__ import annotations
 
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -204,7 +205,7 @@ class ProfileConfig:
             os.close(descriptor)
         return name
 
-    def _update(self, change: Callable[[dict], dict]) -> None:
+    def _update(self, change: Callable[[dict], dict], *, before_publish=None) -> None:
         with self._parent() as parent:
             try:
                 lock = os.open(
@@ -232,8 +233,12 @@ class ProfileConfig:
                     raise ConfigError("profile_configuration_limit")
                 name = self._write_temporary(parent, data)
                 try:
-                    self._load_at(parent)
+                    observed = self._load_at(parent)
                     self._check_parent(parent)
+                    if before_publish is not None:
+                        if observed != current:
+                            raise ConfigError("profile_workspace_changed")
+                        before_publish()
                     os.replace(name, "configuration.json", src_dir_fd=parent, dst_dir_fd=parent)
                     try:
                         os.fsync(parent)
@@ -264,15 +269,30 @@ class ProfileConfig:
         value = self._read()["workspace_identity"]
         return tuple(value) if value is not None else None
 
-    def set_workspace(self, path: Path, identity: tuple[int, int] | None = None) -> None:
-        self._update(
-            lambda current: {
+    @staticmethod
+    def _revision(value: dict) -> str:
+        return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+    def workspace_review_state(self):
+        value = self._read()
+        identity = value["workspace_identity"]
+        return value["workspace"], tuple(identity) if identity else None, self._revision(value)
+
+    def set_workspace(
+        self, path: Path, identity: tuple[int, int] | None = None, *,
+        expected_revision: str | None = None, before_publish=None,
+    ) -> None:
+        def change(current):
+            if expected_revision is not None and self._revision(current) != expected_revision:
+                raise ConfigError("profile_workspace_changed")
+            return {
                 **current,
                 "workspace": str(path),
                 "workspace_identity": list(identity) if identity else None,
                 "bindings": {},
             }
-        )
+
+        self._update(change, before_publish=before_publish)
 
     def binding_matches(self, session_id: str, fingerprint: str) -> bool:
         return self._read()["bindings"].get(session_id) == fingerprint

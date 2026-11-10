@@ -385,10 +385,13 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   revocación, caducidad, aislamiento y custodia. A-51/A-52/A-53 conservan
   pendiente la comprobación de TCC y efectos físicos entre dos Macs.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42720462855)
-- **Siguiente**. `openclaw`, punto 12 del cruce. Estudiar con REA el
-  asistente de configuración y reparación de la referencia. Cruzar el
-  diagnóstico y los controles de mantenimiento que ya tiene Jarvis para
-  delimitar el asistente propio y sus revisiones antes de cualquier efecto.
+- **Activo**. `openclaw`, punto 12 del cruce. OpenClaw `1e3ff30`,
+  selecciones estáticas REA OC-38Q/R. Implementar el asistente propio
+  de Jarvis con una guía de chat saneada, configuración de la carpeta
+  predeterminada mediante revisión exacta y preparación de una copia
+  reparada con los controles de Recuperación. Acreditar la separación
+  entre guía, decisión y efecto. La prueba de primera instalación y
+  cuenta real permanece separada en A-69.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
