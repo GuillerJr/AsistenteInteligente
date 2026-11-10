@@ -21,6 +21,9 @@ struct ApprovalListView: View {
 private struct ApprovalCard: View {
     let operation: ApprovalOperation
     @Bindable var access: AccessStore
+    @Environment(\.profilePalette) private var palette
+
+    private var secondary: Color { palette?.color(.secondaryForeground) ?? .secondary }
 
     var body: some View {
         let sequence = DesktopSequenceReview(operation)
@@ -34,6 +37,7 @@ private struct ApprovalCard: View {
         let handoff = operation.sessionYieldReview
         let workshop = operation.skillWorkshopReview
         let subagent = operation.subagentControlReview
+        let theme = access.themePreview(operation)
         let sessionActionTitle = handoff?.mode.title ?? send?.mode.title
         let isPDFDownload = operation.toolName == PDFDownloadReview.toolName
         let surfaceTitle = portal?.title ?? screen?.title ?? operation.sessionsReview?.title
@@ -46,9 +50,11 @@ private struct ApprovalCard: View {
         let standardButtonTitle = waitsForTelegram ? "Enviar y esperar respuesta"
             : (sequence?.isReplay == true ? "Reproducir secuencia"
                 : isPDFDownload ? "Descargar PDF" : "Permitir esta operación")
-        let buttonTitle = subagent?.action.buttonTitle ?? workshop?.action.buttonTitle
+        let otherButtonTitle = subagent?.action.buttonTitle ?? workshop?.action.buttonTitle
             ?? handoff?.mode.buttonTitle ?? send?.mode.buttonTitle ?? standardButtonTitle
-        let displayedTitle = subagent?.action.title ?? workshop?.action.title ?? sessionActionTitle ?? reviewTitle
+        let buttonTitle = theme?.approvalButtonTitle ?? otherButtonTitle
+        let otherTitle = subagent?.action.title ?? workshop?.action.title ?? sessionActionTitle ?? reviewTitle
+        let displayedTitle = theme?.approvalTitle ?? otherTitle
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             let expired = operation.isExpired(at: timeline.date)
             VStack(alignment: .leading, spacing: 10) {
@@ -56,16 +62,16 @@ private struct ApprovalCard: View {
                     .font(.headline)
                 Text(waitsForTelegram ? "Intercambio en Telegram" : displayedTitle)
                     .font(.callout.weight(.semibold))
-                if let github { Text(verbatim: github.target).font(.caption).foregroundStyle(.secondary) }
+                if let github { Text(verbatim: github.target).font(.caption).foregroundStyle(secondary) }
                 if let gatewayReview {
-                    Text(gatewayReview.detail).font(.caption).foregroundStyle(.secondary)
+                    Text(gatewayReview.detail).font(.caption).foregroundStyle(secondary)
                 }
                 if let requester = operation.requesterClientID {
                     Text("Cliente solicitante: \(requester.prefix(12))…")
-                        .font(.caption.monospaced()).foregroundStyle(.secondary)
+                        .font(.caption.monospaced()).foregroundStyle(secondary)
                         .help(requester).accessibilityLabel("Cliente solicitante: \(requester)")
                 } else {
-                    Text("Cliente solicitante no informado").font(.caption).foregroundStyle(.secondary)
+                    Text("Cliente solicitante no informado").font(.caption).foregroundStyle(secondary)
                 }
                 if let destination = operation.telegramDestination {
                     TelegramApprovalDetails(destination: destination)
@@ -101,6 +107,9 @@ private struct ApprovalCard: View {
                     SubagentApprovalDetails(review: subagent)
                     DisclosureGroup("Identificadores y argumentos exactos") { exactArguments }
                         .font(.caption)
+                } else if let theme {
+                    ProfileThemeApprovalDetails(preview: theme)
+                    DisclosureGroup("Argumentos exactos") { exactArguments }.font(.caption)
                 } else if operation.pdfDownloadReview != nil {
                     Text("URL exacta de descarga").font(.caption).foregroundStyle(.secondary)
                     exactArguments
@@ -112,20 +121,23 @@ private struct ApprovalCard: View {
                 } else if !isPDFDownload && ![SessionsToolReview.toolName, SessionSendReview.toolName,
                                                SessionYieldReview.toolName,
                                                SkillWorkshopReview.toolName,
-                                               SubagentControlReview.toolName].contains(operation.toolName) {
+                                               SubagentControlReview.toolName,
+                                               ProfileThemeReview.toolName].contains(operation.toolName) {
                     Text(telegramText == nil
                          ? "Argumentos exactos de la operación" : "Texto exacto que recibirá el chat")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(secondary)
                     exactArguments
                 }
                 HStack {
                     Text(expired ? "Solicitud caducada" : "Válida hasta \(operation.expiresAt.formatted(date: .omitted, time: .standard))")
-                        .font(.caption2).foregroundStyle(.secondary)
+                        .font(.caption2).foregroundStyle(secondary)
                     Spacer()
                     Button("Rechazar") { Task { await access.decide(operation, allow: false) } }
                         .disabled(access.decidingIDs.contains(operation.id))
-                    Button(buttonTitle) {
+                    Button {
                         Task { await access.decide(operation, allow: true) }
+                    } label: {
+                        Text(buttonTitle).modifier(ProfileThemeAccentLabel())
                     }
                         .buttonStyle(.borderedProminent)
                         .disabled(expired || !canApprove || access.decidingIDs.contains(operation.id))
@@ -138,7 +150,7 @@ private struct ApprovalCard: View {
                         || !canApprove || access.decidingIDs.contains(operation.id))
                 }
             }
-            .padding(14).background(.quaternary, in: .rect(cornerRadius: 12))
+            .padding(14).modifier(ProfileThemePanel(cornerRadius: 12))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("jarvis.approval.\(operation.id)")
         }
@@ -151,6 +163,7 @@ private struct ApprovalCard: View {
         case SessionYieldReview.toolName: "Gestionar la cesión del turno"
         case SkillWorkshopReview.toolName: "Gestionar habilidades del agente"
         case SubagentControlReview.toolName: "Controlar una tarea delegada"
+        case ProfileThemeReview.toolName: "Cambiar apariencia del perfil"
         default: operation.toolName
         }
     }
@@ -185,6 +198,9 @@ private struct ApprovalCard: View {
         }
         if operation.toolName == SubagentControlReview.toolName {
             return "No se pudo confirmar el objetivo o la tarea. Pide una revisión nueva."
+        }
+        if operation.toolName == ProfileThemeReview.toolName {
+            return "El tema o su revisión ya no están disponibles. Pide una solicitud nueva."
         }
         return "Archivo o destino sin confirmar. La autorización sigue desactivada."
     }

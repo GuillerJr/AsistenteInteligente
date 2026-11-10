@@ -10553,6 +10553,172 @@
           "source_path": "src/agents/child-admission.ts"
         }
       ]
+    },
+    {
+      "id": "OC-39M",
+      "topic": "Herramienta de temas, perfil solicitante y persistencia de preferencias",
+      "partition_sha256": "e0c85d27faa39abf2d3b14db43bb293411b797d1c0e59bc24def8732d72e575c",
+      "parent_evidence_id": "ev_25b956f5e11eee0c621c9a1bbe58be589c684fdeb1437f87a20049c58e05b976",
+      "summary_evidence_id": "ev_57c4e0a5b2a40b6265cdfba5262e8775ac8724d28414ad965abedebd3cc9a085",
+      "source_paths": [
+        "src/agents/tools/theme-tool.ts",
+        "src/gateway/server-methods/themes.ts",
+        "src/state/user-preferences.ts",
+        "src/state/user-preferences.store.ts",
+        "src/state/user-preferences.validation.ts",
+        "src/gateway/server-methods/user-preference-events.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_THEME.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS inertes, 36316 bytes, 0 fallos de análisis, 4473 nodos AST y 149 hallazgos. Lista e inspección por perfil, revalidación del solicitante, CAS y guardado de temas. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/theme-tool.ts",
+          "bytes": 4926,
+          "sha256": "aac2f3ef3c59b0a837092e0bb01499da5ca73a97f2ea13fd122835d3dc29c440",
+          "git_blob_sha1": "705460054c70c5726b2d47a2b984c9d63f553597"
+        },
+        {
+          "path": "src/gateway/server-methods/themes.ts",
+          "bytes": 12926,
+          "sha256": "13fc5ce3f1d572e09aa91f1c2d5a69b589e57b84579e5282b9aed00eda7c5732",
+          "git_blob_sha1": "fbe981a058b26ce0cf61a09dca1c3eafacb05b72"
+        },
+        {
+          "path": "src/state/user-preferences.ts",
+          "bytes": 6460,
+          "sha256": "16b0f7c5f0ce4208b7c19a0607374a0c0e27806e54b8d4dee216e26071b8771e",
+          "git_blob_sha1": "a20e4e1ebc2d60624993f75918858751f244dc3b"
+        },
+        {
+          "path": "src/state/user-preferences.store.ts",
+          "bytes": 8486,
+          "sha256": "c5a37739f3be8cca3276b6319e8e744cbcba9297c3543f30a5d47e891d4f9ae0",
+          "git_blob_sha1": "06a33ea08f4be47d0c638dbc3d46feffb4d67120"
+        },
+        {
+          "path": "src/state/user-preferences.validation.ts",
+          "bytes": 2590,
+          "sha256": "548e2497c834b5cb6ca1f1c0f453298007b2fe16220b58f43d3afb7acdfa00ca",
+          "git_blob_sha1": "ab2ff6751476f6ec22d1135718d511c00916c810"
+        },
+        {
+          "path": "src/gateway/server-methods/user-preference-events.ts",
+          "bytes": 928,
+          "sha256": "4de2af73ac81e0bf5460ac6f4ca129140d9237001c114e13ca6f09976dcfd1ce",
+          "git_blob_sha1": "61d1887da654cceb39e94bf5affe2266d204a704"
+        }
+      ],
+      "semantic_unknowns": 949,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_2f10dcfce118f6be77858727e8f9e3afbaad8df00f89e8a0cb013a1ca67613c6",
+          "node_id": "jag_node_1caeb6959e9f6ebf615b5a2d0d79599ea785176ab6fa2108012ea0915b724b77",
+          "source_path": "src/agents/tools/theme-tool.ts"
+        },
+        {
+          "evidence_id": "ev_119b588b1bd6e87cf1fa8972096e3c28d4c4c08a5dbd62bbf02478f4130bbf32",
+          "node_id": "jag_node_00dc845064b622a5d3ce3f76c0b073c872078b882170a29fc1b2e99db19320b3",
+          "source_path": "src/gateway/server-methods/themes.ts"
+        },
+        {
+          "evidence_id": "ev_301ea49424153cc87e78b0e50d79a4ecb04ef7290eafedcc59e9fa8ccd4a6be8",
+          "node_id": "jag_node_1d83273b704c21a5f6a4231715ce2a6ff6afe4701f302b48275c791d7001f9d4",
+          "source_path": "src/state/user-preferences.store.ts"
+        }
+      ]
+    },
+    {
+      "id": "OC-39N",
+      "topic": "Esquema de paletas, catálogo y aplicación de temas en el cliente",
+      "partition_sha256": "0e14c77ae980e8502c571c8d389973bb3a31716ff04e9970cbb8069d46bd4a4d",
+      "parent_evidence_id": "ev_36ca73041b59f4962d77275960aa7e83b3d9b23744bf5ded02e850a10f024d04",
+      "summary_evidence_id": "ev_a9653713fe8432f937dc1ce7cfb894831d9ec8c8552305604dd3a3fadc3b684d",
+      "source_paths": [
+        "packages/gateway-protocol/src/theme.ts",
+        "packages/gateway-protocol/src/schema/themes.ts",
+        "packages/gateway-protocol/src/theme-ids.ts",
+        "src/plugins/theme-catalog.ts",
+        "ui/src/pages/config/custom-theme-import.ts",
+        "ui/src/app/theme-palette.ts",
+        "ui/src/app/custom-theme.ts",
+        "ui/src/app/theme-catalog.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_THEME.md",
+      "execution_observed": false,
+      "coverage": "8 fuentes TS inertes, 52852 bytes, 0 fallos de análisis, 6822 nodos AST y 158 hallazgos. Validación de paletas, catálogo de plugins, importación web acotada y aplicación CSS. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "packages/gateway-protocol/src/theme.ts",
+          "bytes": 16378,
+          "sha256": "a8001888c5bcff3c6995f2f6c92155ca2b8b691e3abaf0e1614e7855a31cc872",
+          "git_blob_sha1": "647551d20bdd6190f944a9db0f366809b873a2cc"
+        },
+        {
+          "path": "packages/gateway-protocol/src/schema/themes.ts",
+          "bytes": 4215,
+          "sha256": "1d5be5958ca7a2878aba4d6d016b6541f90b012aac29615ddb780c8a610dac6f",
+          "git_blob_sha1": "1e0099a2bf0fe700353f3c71534bed195ba4bbb8"
+        },
+        {
+          "path": "packages/gateway-protocol/src/theme-ids.ts",
+          "bytes": 1383,
+          "sha256": "42939691ff6f967cc3508aa0be4e85404e3b7adefdc7522a5dbbfb8fb97f1117",
+          "git_blob_sha1": "202ef08bb46ba6c43698d442761bd0529d638f57"
+        },
+        {
+          "path": "src/plugins/theme-catalog.ts",
+          "bytes": 6027,
+          "sha256": "e6cf976ceb38709869d59c7608478b42fa9ac46159c4a9e0985b2313a61a15fc",
+          "git_blob_sha1": "97fb1d3b84d9a90c95ae443e180b42364204deb5"
+        },
+        {
+          "path": "ui/src/pages/config/custom-theme-import.ts",
+          "bytes": 4775,
+          "sha256": "8a96c61d48ce88b926cf7776377bfdca77194555252f654e154d0a36b127e652",
+          "git_blob_sha1": "228db27fc1571c9f4176050c6fc7b44aa80730dc"
+        },
+        {
+          "path": "ui/src/app/theme-palette.ts",
+          "bytes": 6085,
+          "sha256": "a047a6205a0ca0bb395a7175c0a71f859f2563675e46f42ced6bbb44ab704115",
+          "git_blob_sha1": "b9fde6da77a6a0b64abb807861b1d060918fafe9"
+        },
+        {
+          "path": "ui/src/app/custom-theme.ts",
+          "bytes": 5653,
+          "sha256": "25a7795264247279a44f1e8b07778fbd73304abf5f3c0d5cbc90533cd1f6bfe8",
+          "git_blob_sha1": "8afc2bc32c7b4ebd269f3c2476795d30435703c1"
+        },
+        {
+          "path": "ui/src/app/theme-catalog.ts",
+          "bytes": 8336,
+          "sha256": "9d5c54bd3273357e53980445853d0e9c1c8d818494a5f856e68b51bdf86de760",
+          "git_blob_sha1": "70cb574e2ed113507511005c3dda7e2399b6aa3c"
+        }
+      ],
+      "semantic_unknowns": 1141,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_08e801e8e0583253bdf9234db73c37c70eb900c1bb5d4ea1ed357bf814078177",
+          "node_id": "jag_node_05d15808dd480c72fa309d555f959a753a5bc6152c5ee3ebb37d0074003a54a2",
+          "source_path": "packages/gateway-protocol/src/theme.ts"
+        },
+        {
+          "evidence_id": "ev_138aa34f3e0c69e52ecfcfd94eafe89adac8e1c0c544d981a54068092134ff31",
+          "node_id": "jag_node_441cf269b627465c6f224eba492dfd8f1829fc888b6cf97a02179c4ad2eb64f1",
+          "source_path": "ui/src/pages/config/custom-theme-import.ts"
+        },
+        {
+          "evidence_id": "ev_5c1412c45f44055f42e6dfcf39a9c320acff32b6dbc6efa1f2202cced7187d66",
+          "node_id": "jag_node_08d2822d820702ca0733f7bae651f9d4b95087067f7befcdce3772b4848e8138",
+          "source_path": "ui/src/app/custom-theme.ts"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -10599,9 +10765,10 @@
         "OC-39G",
         "OC-39H",
         "OC-39J",
-        "OC-39K"
+        "OC-39K",
+        "OC-39M"
       ],
-      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos. OC-39K examina la dirección sobre el intento activo y la autoridad del controlador. La comprobación en ejecución sigue abierta."
+      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos. OC-39K examina la dirección sobre el intento activo y la autoridad del controlador. La comprobación en ejecución sigue abierta. OC-39M examina la identidad del solicitante y la persistencia por perfil con precondiciones. La ejecución de la referencia sigue abierta."
     },
     {
       "id": "SCOPE-03",
@@ -10681,9 +10848,10 @@
         "OC-38H",
         "OC-38X",
         "OC-38Y",
-        "OC-38Z"
+        "OC-38Z",
+        "OC-39N"
       ],
-      "remaining_note": "Selected requesting-client presentation and observation identity sources are static evidence. They do not qualify the complete UI, client runtime or platform event/state behavior. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38H añade el contrato seleccionado de operaciones de layout y foco de pestañas; los efectos del cliente y el runtime de la referencia quedan sin ejecutar. OC-38X registra la distinción estática entre un enlace asignado y el alcance desde el navegador solicitante. OC-38Y/Z añaden comandos tipados, aplicación a paneles, navegación y superficies acotadas por sesión. El runtime y las variantes nativas de la referencia quedan abiertos."
+      "remaining_note": "Selected requesting-client presentation and observation identity sources are static evidence. They do not qualify the complete UI, client runtime or platform event/state behavior. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38H añade el contrato seleccionado de operaciones de layout y foco de pestañas; los efectos del cliente y el runtime de la referencia quedan sin ejecutar. OC-38X registra la distinción estática entre un enlace asignado y el alcance desde el navegador solicitante. OC-38Y/Z añaden comandos tipados, aplicación a paneles, navegación y superficies acotadas por sesión. El runtime y las variantes nativas de la referencia quedan abiertos. OC-39N examina el catálogo, las paletas y la importación y aplicación web seleccionadas. Quedan abiertos el renderizado y otras rutas de cliente."
     },
     {
       "id": "SCOPE-09",
@@ -10733,7 +10901,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 513,
+  "rea_parsed_unique_source_files": 526,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -10875,8 +11043,11 @@
     "packages/gateway-protocol/src/schema/secrets.ts",
     "packages/gateway-protocol/src/schema/session-github-publication.ts",
     "packages/gateway-protocol/src/schema/sessions-patch.ts",
+    "packages/gateway-protocol/src/schema/themes.ts",
     "packages/gateway-protocol/src/schema/ui-command.ts",
     "packages/gateway-protocol/src/schema/worker-skill-workshop.ts",
+    "packages/gateway-protocol/src/theme-ids.ts",
+    "packages/gateway-protocol/src/theme.ts",
     "packages/memory-host-sdk/src/host/memory-schema-base.ts",
     "packages/memory-host-sdk/src/host/memory-schema-provenance.ts",
     "packages/memory-host-sdk/src/host/memory-schema-storage-migration.ts",
@@ -11115,9 +11286,11 @@
     "src/gateway/server-methods/system-agent-approval.ts",
     "src/gateway/server-methods/system-agent-session-owner.ts",
     "src/gateway/server-methods/terminal.ts",
+    "src/gateway/server-methods/themes.ts",
     "src/gateway/server-methods/ui-command.ts",
     "src/gateway/server-methods/update-cleanup.ts",
     "src/gateway/server-methods/update.ts",
+    "src/gateway/server-methods/user-preference-events.ts",
     "src/gateway/server-methods/worktrees.ts",
     "src/gateway/server-shutdown.ts",
     "src/gateway/server-tailscale.ts",
@@ -11192,6 +11365,7 @@
     "src/plugins/manifest.ts",
     "src/plugins/marketplace.ts",
     "src/plugins/registry-lifecycle.ts",
+    "src/plugins/theme-catalog.ts",
     "src/process/supervisor/adapters/env.ts",
     "src/process/supervisor/cancellation-policy.ts",
     "src/process/supervisor/service-child-cleanup-deadline.ts",
@@ -11226,6 +11400,9 @@
     "src/skills/workshop/workshop-list.ts",
     "src/snapshot/local-repository.ts",
     "src/snapshot/openclaw-snapshot-copy.ts",
+    "src/state/user-preferences.store.ts",
+    "src/state/user-preferences.ts",
+    "src/state/user-preferences.validation.ts",
     "src/system-agent/approval-intent.ts",
     "src/system-agent/assistant.ts",
     "src/system-agent/chat-engine.ts",
@@ -11241,13 +11418,17 @@
     "src/web-fetch/runtime.ts",
     "ui/src/app/app-shell-gateway.ts",
     "ui/src/app/canvas-surface-lease.runtime.ts",
+    "ui/src/app/custom-theme.ts",
     "ui/src/app/gateway-canvas-surface.ts",
+    "ui/src/app/theme-catalog.ts",
+    "ui/src/app/theme-palette.ts",
     "ui/src/components/board/board-tabs.tsx",
     "ui/src/components/session-panel-toggle-buffer.ts",
     "ui/src/pages/chat/chat-page-state.ts",
     "ui/src/pages/chat/chat-pane-session-panel-toggle.ts",
     "ui/src/pages/chat/split-layout-persistence.ts",
     "ui/src/pages/chat/split-layout.ts",
+    "ui/src/pages/config/custom-theme-import.ts",
     "ui/src/pages/portals/portal-reachability.ts"
   ],
   "unique_source_count_method": "Union of parsed TypeScript/JavaScript paths in the completed static batches, excluding manifests and deduplicating overlapping selections.",

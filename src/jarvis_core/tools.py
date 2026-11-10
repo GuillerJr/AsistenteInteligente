@@ -894,7 +894,7 @@ class ToolCatalog:
         operation = ApprovalRequest(run_id, session_id, operation_id, tool_name, snapshot, "")
         operation = replace(operation, digest=operation_digest(operation))
         grant = None
-        if tool.requires_confirmation:
+        if tool.needs_confirmation(data):
             try:
                 grant = await self.authority.request(operation, cancellation)
             except ToolError as error:

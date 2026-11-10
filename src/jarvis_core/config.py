@@ -17,6 +17,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 
+from jarvis_core.profile_themes import initial_themes, update_themes, validate_themes
 from jarvis_core.state import ensure_private_directory
 
 
@@ -48,13 +49,15 @@ class ProfileConfig:
         if (
             not isinstance(value, dict)
             or required - set(value)
-            or set(value) - required - {"workspace_identity", "mcp_servers"}
+            or set(value) - required - {"workspace_identity", "mcp_servers", "profile_themes"}
             or type(value["version"]) is not int
             or value["version"] != 1
             or not isinstance(value["bindings"], dict)
             or len(value["bindings"]) > 1000
         ):
             raise ConfigError("invalid_profile_configuration")
+        if "profile_themes" in value:
+            validate_themes(value["profile_themes"])
         workspace = value["workspace"]
         if workspace is not None and (
             not isinstance(workspace, str)
@@ -277,6 +280,20 @@ class ProfileConfig:
         value = self._read()
         identity = value["workspace_identity"]
         return value["workspace"], tuple(identity) if identity else None, self._revision(value)
+
+    def theme_state(self):
+        return self._read().get("profile_themes", initial_themes())
+
+    def change_theme(self, arguments, *, before_publish):
+        published = None
+
+        def change(current):
+            nonlocal published
+            published = update_themes(current.get("profile_themes", initial_themes()), arguments)
+            return {**current, "profile_themes": published}
+
+        self._update(change, before_publish=before_publish)
+        return published
 
     def set_workspace(
         self, path: Path, identity: tuple[int, int] | None = None, *,

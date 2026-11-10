@@ -171,6 +171,7 @@ class ToolDefinition:
     execute: Callable[[Mapping[str, Any], asyncio.Event], Awaitable[ToolResult]]
     requires_confirmation: bool = False
     can_yield: bool = False
+    confirmation_predicate: Callable[[Mapping[str, Any]], bool] | None = None
 
     def __post_init__(self) -> None:
         if (
@@ -182,6 +183,16 @@ class ToolDefinition:
             raise ValueError("requires_confirmation must be a boolean")
         if type(self.can_yield) is not bool or (self.can_yield and not self.requires_confirmation):
             raise ValueError("turn_handoff_requires_confirmation")
+        if self.confirmation_predicate is not None and (
+            not callable(self.confirmation_predicate) or not self.requires_confirmation
+            or self.can_yield
+        ):
+            raise ValueError("confirmation_predicate_invalid")
+
+    def needs_confirmation(self, arguments: Mapping[str, Any]) -> bool:
+        return self.requires_confirmation and (
+            self.confirmation_predicate is None or self.confirmation_predicate(arguments)
+        )
 
 
 class RunPhase(StrEnum):
@@ -633,7 +644,7 @@ class AgentRuntime:
             context.run_id, context.session_id, operation_id, tool.name, snapshot, digest
         )
         grant = None
-        confirmation = tool.requires_confirmation or handle._force_confirmation
+        confirmation = tool.needs_confirmation(arguments) or handle._force_confirmation
         if confirmation:
             if self._approval_gate is None:
                 raise _RunFailure("approval_required")

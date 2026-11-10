@@ -11,6 +11,7 @@ struct JarvisApp: App {
     var body: some Scene {
         WindowGroup("Jarvis", id: "main") {
             MainSceneContent(store: store, delegate: delegate)
+                .modifier(ProfileAppearance(access: store.access, enabled: store.ready && !store.isRecoveryOnly))
                 .id(profiles.active.runtimeID)
                 .disabled(profiles.isOpening)
                 .background(WindowIdentity())
@@ -50,7 +51,12 @@ struct JarvisApp: App {
             SettingsLink { Text("Ajustes…") }
             Button("Salir de Jarvis") { NSApp.terminate(nil) }.keyboardShortcut("q")
         }
-        Settings { SettingsView(store: store, delegate: delegate, profiles: profiles).id(profiles.active.runtimeID).disabled(profiles.isOpening) }
+        Settings {
+            SettingsView(store: store, delegate: delegate, profiles: profiles)
+                .modifier(ProfileAppearance(access: store.access, enabled: store.ready && !store.isRecoveryOnly))
+                .id(profiles.active.runtimeID)
+                .disabled(profiles.isOpening)
+        }
     }
 }
 

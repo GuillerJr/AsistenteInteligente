@@ -5,6 +5,9 @@ struct ComposerView: View {
     var focusOnAppear = true
     var onFocus: () -> Void = {}
     @FocusState private var focused: Bool
+    @Environment(\.profilePalette) private var palette
+
+    private var secondary: Color { palette?.color(.secondaryForeground) ?? .secondary }
 
     private var phaseLabel: String {
         switch store.runPhase {
@@ -30,7 +33,7 @@ struct ComposerView: View {
                     if store.activeRunID != nil && store.runPhase != "disconnected" {
                         ProgressView().controlSize(.small)
                     }
-                    Text(phaseLabel).font(.caption).foregroundStyle(.secondary)
+                    Text(phaseLabel).font(.caption).foregroundStyle(secondary)
                     Spacer()
                     if store.runPhase == "disconnected" {
                         Button("Consultar estado") { store.resumeStatus() }
@@ -45,7 +48,7 @@ struct ComposerView: View {
                     .disabled(!store.ready || store.activeRunID != nil || store.talk.isActive)
                 HStack {
                     Text(store.selected?.temporary == true ? "Chat temporal" : "Codex · ChatGPT")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(secondary)
                     Spacer()
                     if store.talk.isActive {
                         Button("Detener conversación", systemImage: "stop.circle") { store.stopVoice() }
@@ -59,16 +62,20 @@ struct ComposerView: View {
                         Button("Cancelar", systemImage: "stop.fill") { Task { await store.cancel() } }
                             .disabled(["cancelling", "cleaning"].contains(store.runPhase))
                     } else {
-                        Button("Enviar", systemImage: "arrow.up") { Task { await store.send() } }
+                        Button {
+                            Task { await store.send() }
+                        } label: {
+                            Label("Enviar", systemImage: "arrow.up").modifier(ProfileThemeAccentLabel())
+                        }
                             .buttonStyle(.borderedProminent).disabled(!store.canSend)
                             .keyboardShortcut(.return, modifiers: [.command])
                     }
                 }
             }
-            .padding(16).background(.quaternary, in: .rect(cornerRadius: 16))
+            .padding(16).modifier(ProfileThemePanel(cornerRadius: 16))
             Text(store.access.toolsEnabled ? "Herramientas disponibles · Las operaciones que cambian datos requieren tu aprobación"
                  : "Herramientas de la base pendientes de construcción")
-                .font(.caption2).foregroundStyle(.secondary)
+                .font(.caption2).foregroundStyle(secondary)
             if store.voice.phase != .idle || store.voice.issue != nil {
                 Text(store.voice.statusText).font(.caption).foregroundStyle(store.voice.issue == nil ? Color.secondary : Color.red)
                 if !store.voice.partialText.isEmpty {

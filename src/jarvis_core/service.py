@@ -169,6 +169,7 @@ from jarvis_core.telegram_conversation_tools import (
 from jarvis_core.telegram_management import TelegramManagementAPI
 from jarvis_core.telegram_message_tools import MESSAGE, TELEGRAM_MESSAGE_TOOLS, TelegramMessageTools
 from jarvis_core.telegram_tools import TelegramReplyTools
+from jarvis_core.theme_tools import THEME_STATUS, THEME_TOOL, ThemeTools
 from jarvis_core.tool_discovery import ToolDiscovery, fit_model_tool_specs
 from jarvis_core.tools import ApprovalAuthority, ToolCatalog, ToolError, current_tool_operation
 from jarvis_core.web import WebError, WebFetchTools, configure_bundled_tls
@@ -414,6 +415,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.secure_credentials = SecureCredentialTools(self)
         self.secrets = SecretManagement(self)
         self.subagent_controls = SubagentControls(self)
+        self.theme_tools = ThemeTools(self)
         self.telegram_conversations = TelegramConversationTools(self)
         self.telegram_messages = TelegramMessageTools(self)
         self._configure_tools()
@@ -429,7 +431,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             read_methods=(READ_RPCS - OWNER_READS - SETUP_RPCS - PORTAL_READ_RPCS
                           - SECRET_READ_RPCS) - {
                 "service.status", "provider.models", "provider.limits", "clients.status",
-                "channels.status",
+                "channels.status", THEME_STATUS,
             },
             recover_stale=self.profile_lease.assert_current,
             client_control_guard=self._client_control_guard)
@@ -453,7 +455,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     def _fresh_approval_required(name):
         return (name in {"telegram_send_attachment", AUTOMATIONS_TOOL, DASHBOARD_TOOL, PDF_TOOL,
                          GITHUB_PUBLISH_TOOL, PORTAL_TOOL, SCREEN_TOOL, SESSIONS_TOOL,
-                         SESSIONS_SEND_TOOL, SESSIONS_YIELD_TOOL}
+                         SESSIONS_SEND_TOOL, SESSIONS_YIELD_TOOL, THEME_TOOL}
                 or name in _TELEGRAM_APPROVAL_TOOLS
                 or name in SCOPED_FRESH_APPROVALS
                 or name in DEVICE_FRESH_APPROVAL_TOOLS or name in TERMINAL_FRESH_APPROVALS
@@ -521,6 +523,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         specs.extend(self.delegation_tools.specs())
         definitions.append(self.subagent_controls.definition())
         specs.append(self.subagent_controls.spec())
+        definitions.append(self.theme_tools.definition())
+        specs.append(self.theme_tools.spec())
         self.product_tools = ProductTools(self)
         definitions.extend(self.product_tools.definitions())
         specs.extend(self.product_tools.specs())
@@ -805,6 +809,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 continue
             if name == SKILL_WORKSHOP_TOOL and not workshop_allowed(self, run_id):
                 continue
+            if name == THEME_TOOL and not self.theme_tools.allowed(run_id):
+                continue
             if name in {"agents_wait", SUBAGENTS_TOOL} and not wait_allowed:
                 continue
             if (name == "agents_delegate" and run_id in self._delegated_child_runs
@@ -1011,6 +1017,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         methods.update(self.setup_assistant.handlers())
         methods.update(self.portals.handlers())
         methods.update(self.secrets.handlers())
+        methods[THEME_STATUS] = self.theme_tools.status
 
         def safe(name, callback, *, closing=False):
             async def invoke(params):
@@ -1341,9 +1348,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             params.get("transport", "stdio"), params.get("endpoint"), params.get("oauth"),
             params.get("allow_loopback", False))
 
-    def _write_configuration(self, callback) -> None:
+    def _write_configuration(self, callback):
         try:
-            callback()
+            return callback()
         except ConfigError as error:
             if "uncertain" in str(error):
                 self._closing = True
@@ -1430,7 +1437,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 if self._refs.get(item.run_id) == ref
                 and ("run_id" not in params or params["run_id"] == item.run_id)
                 and ((item.tool_name not in {SCREEN_TOOL, SESSIONS_TOOL, SESSIONS_SEND_TOOL,
-                                             SESSIONS_YIELD_TOOL, SKILL_WORKSHOP_TOOL}
+                                             SESSIONS_YIELD_TOOL, SKILL_WORKSHOP_TOOL,
+                                             THEME_TOOL}
                       and not self._is_delegation_review(item))
                      or authenticated_client.get() == self._run_clients.get(item.run_id))
             ]
@@ -1492,6 +1500,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if (item is not None and item.tool_name == SKILL_WORKSHOP_TOOL
                 and authenticated_client.get() != self._run_clients.get(item.run_id)):
             raise RpcError(-32003, "La revisión de la habilidad pertenece al dueño de este turno.")
+        if (item is not None and item.tool_name == THEME_TOOL
+                and authenticated_client.get() != self._run_clients.get(item.run_id)):
+            raise RpcError(-32003, "La revisión de apariencia pertenece al dueño de este turno.")
         if (item is not None and self._is_delegation_review(item)
                 and authenticated_client.get() != self._run_clients.get(item.run_id)):
             raise RpcError(-32003, "La revisión de la delegación pertenece al dueño de este turno.")

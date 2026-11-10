@@ -9,6 +9,7 @@ import SwiftUI
     @State private var screenWindow = ScreenWindowReference()
     @FocusState private var keyboardPane: ScreenPane?
     @AccessibilityFocusState private var accessibilityPane: ScreenPane?
+    @Environment(\.profilePalette) private var palette
 
     init(store: ChatStore, inspector: InspectorPresentation? = nil) {
         _store = Bindable(wrappedValue: store)
@@ -104,10 +105,10 @@ import SwiftUI
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Circle().fill(store.connected ? .green : .secondary).frame(width: 7, height: 7)
-                Text(store.statusText).font(.callout).foregroundStyle(.secondary)
-                if store.selected != nil { Text("· \(store.selectedAgentName)").font(.caption).foregroundStyle(.secondary) }
+                Text(store.statusText).font(.callout).foregroundStyle(palette?.color(.secondaryForeground) ?? .secondary)
+                if store.selected != nil { Text("· \(store.selectedAgentName)").font(.caption).foregroundStyle(palette?.color(.secondaryForeground) ?? .secondary) }
                 if let selected = store.selected, selected.archived {
-                    Text("Archivada").font(.caption).foregroundStyle(.secondary)
+                    Text("Archivada").font(.caption).foregroundStyle(palette?.color(.secondaryForeground) ?? .secondary)
                     Button("Restaurar") { Task { await store.setArchived(selected, archived: false) } }
                         .disabled(!store.canChangeSession)
                 }
@@ -126,7 +127,8 @@ import SwiftUI
             .focusable()
             .focused($keyboardPane, equals: .primary)
             .accessibilityFocused($accessibilityPane, equals: .primary)
-            Divider()
+            if let palette { Rectangle().fill(palette.color(.border)).frame(height: 1).accessibilityHidden(true) }
+            else { Divider() }
             if let notice = store.memoryRecallNotice {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "exclamationmark.bubble")
@@ -229,9 +231,11 @@ import SwiftUI
                 if ownsScreen { store.screen.observeFocus(.primary) }
             }).padding(20)
         }
+        .foregroundStyle(palette?.color(.foreground) ?? .primary)
+        .background(palette?.color(.background) ?? .clear)
         .overlay(alignment: .top) {
             if ownsScreen && store.screen.secondary != nil && store.screen.focusedPane == .primary {
-                Rectangle().fill(Color.accentColor).frame(height: 2).allowsHitTesting(false)
+                Rectangle().fill(palette?.color(.accent) ?? .accentColor).frame(height: 2).allowsHitTesting(false)
             }
         }
     }

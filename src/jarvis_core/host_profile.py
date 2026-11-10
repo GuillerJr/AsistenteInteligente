@@ -1132,7 +1132,7 @@ READ_RPCS = frozenset({
     "service.status", "service.local_status", "provider.models", "provider.limits", "sessions.list",
     "sessions.messages",
     "runs.get", "events.poll",
-    "runs.list", "tools.list", "workspace.get", "approvals.list", "memory.list",
+    "runs.list", "tools.list", "workspace.get", "approvals.list", "memory.list", "themes.status",
     "memory.search", "memory.resolve", "mcp.list", "agents.list", "skills.list",
     "skills.inspect", "skills.get", "schedules.list", "schedules.history",
     "processes.list", "processes.poll", "telegram.status", "telegram.history",

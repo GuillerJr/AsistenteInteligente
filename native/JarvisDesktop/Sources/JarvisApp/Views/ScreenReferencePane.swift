@@ -8,6 +8,9 @@ import SwiftUI
     let canNavigate: Bool
     let navigate: (SessionScope) -> Void
     let close: () -> Void
+    @Environment(\.profilePalette) private var palette
+
+    private var secondary: Color { palette?.color(.secondaryForeground) ?? .secondary }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -17,7 +20,7 @@ import SwiftUI
                         .font(.callout.weight(.semibold)).lineLimit(1)
                         .accessibilityAddTraits(.isHeader)
                     Text(isFocused ? "Sólo lectura · Panel activo" : "Sólo lectura")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(secondary)
                 }
                 Spacer(minLength: 4)
                 Menu {
@@ -44,7 +47,7 @@ import SwiftUI
             Divider()
             if reference.truncated {
                 Text("Vista parcial de la conversación")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 14).padding(.top, 8)
             }
@@ -57,7 +60,7 @@ import SwiftUI
                         ForEach(reference.messages) { message in
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(message.role == "user" ? "Tú" : message.role == "assistant" ? "Jarvis" : "Sistema")
-                                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                                    .font(.caption.weight(.semibold)).foregroundStyle(secondary)
                                 Text(verbatim: message.text)
                                     .font(.callout).textSelection(.enabled)
                                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -67,9 +70,13 @@ import SwiftUI
                 }.id(reference.scope)
             }
         }
-        .background(.background)
+        .background {
+            if let palette { palette.color(.background) }
+            else { Rectangle().fill(.background) }
+        }
+        .foregroundStyle(palette?.color(.foreground) ?? .primary)
         .overlay(alignment: .top) {
-            if isFocused { Rectangle().fill(Color.accentColor).frame(height: 2).allowsHitTesting(false) }
+            if isFocused { Rectangle().fill(palette?.color(.accent) ?? .accentColor).frame(height: 2).allowsHitTesting(false) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Panel secundario")

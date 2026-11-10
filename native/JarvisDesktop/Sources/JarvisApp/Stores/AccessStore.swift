@@ -12,6 +12,7 @@ final class AccessStore {
         let isPublicPDFInspection: Bool
     }
     private(set) var mediaApprovalDetails: [String: MediaApprovalDetail] = [:]
+    private(set) var profileTheme: ProfileThemeStatus?
     var workspacePath: String?
     var workspacePrivateDefault = false
     var workspaceAvailable = false
@@ -53,10 +54,58 @@ final class AccessStore {
     @ObservationIgnored private var documentOffset = 0
     @ObservationIgnored private var memoryGeneration = 0
     @ObservationIgnored private var contextGeneration = 0
+    @ObservationIgnored private var themeConnectionGeneration = 0
+    @ObservationIgnored private var themeReadsInFlight = 0
+    @ObservationIgnored private var themeReadAfter = ContinuousClock.now
 
     init(request: MaintenanceClient.Request? = nil) { self.request = request }
-    func configure(client: LocalRPCClient) { self.client = client }
-    func close() async { await client?.close() }
+    func configure(client: LocalRPCClient) {
+        resetThemeConnection()
+        self.client = client
+    }
+
+    func close() async {
+        resetThemeConnection()
+        let closing = client
+        client = nil
+        await closing?.close()
+    }
+
+    private func resetThemeConnection() {
+        themeConnectionGeneration += 1
+        themeReadsInFlight = 0
+        themeReadAfter = .now
+        profileTheme = nil
+    }
+
+    private func readProfileTheme() async throws -> ProfileThemeStatus {
+        let generation = themeConnectionGeneration
+        let theme = try await ProfileThemeStatus(rpc("themes.status"))
+        guard generation == themeConnectionGeneration, !Task.isCancelled else { throw CancellationError() }
+        if let previous = profileTheme {
+            guard theme.revision > previous.revision || theme == previous else {
+                throw RPCFailure.invalidResponse
+            }
+        }
+        if profileTheme != theme { profileTheme = theme }
+        return theme
+    }
+
+    func refreshProfileTheme(force: Bool = false) async {
+        if !force {
+            guard themeReadsInFlight == 0, ContinuousClock.now >= themeReadAfter else { return }
+        }
+        let generation = themeConnectionGeneration
+        themeReadsInFlight += 1
+        themeReadAfter = .now.advanced(by: .seconds(8))
+        defer { if generation == themeConnectionGeneration { themeReadsInFlight -= 1 } }
+        _ = try? await readProfileTheme()
+    }
+
+    func themePreview(_ operation: ApprovalOperation) -> ProfileThemeReview.Preview? {
+        guard let profileTheme, operation.scope == context else { return nil }
+        return operation.profileThemeReview?.preview(in: profileTheme)
+    }
 
     func setContext(_ scope: SessionScope?) {
         if scope != context {
@@ -120,6 +169,9 @@ final class AccessStore {
         for operation in operations where ["media_inspect", "telegram_send_attachment"].contains(operation.toolName) {
             if let detail = try? await attachmentApprovalDetail(operation) { details[operation.id] = detail }
         }
+        if operations.contains(where: { $0.profileThemeReview != nil }) {
+            await refreshProfileTheme()
+        }
         if context == scope, generation == contextGeneration, !Task.isCancelled {
             approvals = operations; mediaApprovalDetails = details
         }
@@ -134,6 +186,7 @@ final class AccessStore {
         if operation.toolName == SessionYieldReview.toolName { return operation.sessionYieldReview != nil }
         if operation.toolName == SkillWorkshopReview.toolName { return operation.skillWorkshopReview != nil }
         if operation.toolName == SubagentControlReview.toolName { return operation.subagentControlReview != nil }
+        if operation.toolName == ProfileThemeReview.toolName { return themePreview(operation) != nil }
         if operation.toolName == PortalToolReview.toolName {
             return PortalToolReview(argumentsJSON: operation.argumentsJSON) != nil
         }
@@ -193,7 +246,7 @@ final class AccessStore {
         if [PDFDownloadReview.toolName, PortalToolReview.toolName, ScreenLayoutRequest.toolName,
             SessionsToolReview.toolName, SessionSendReview.toolName,
             SessionYieldReview.toolName, SkillWorkshopReview.toolName,
-            SubagentControlReview.toolName].contains(name) { return true }
+            SubagentControlReview.toolName, ProfileThemeReview.toolName].contains(name) { return true }
         return ["telegram_send_attachment", "conversations_send", "conversations_turn", "message", "node_notify", "sessions_create",
          "personal_instructions", "create_goal", "update_goal", "automations",
          "browser_upload", "browser_dialog", "browser_action_batch", "nodes", "canvas", "dashboard", "gateway", "github_publish",
@@ -214,6 +267,7 @@ final class AccessStore {
                      || operation.toolName == SessionYieldReview.toolName
                      || operation.toolName == SkillWorkshopReview.toolName
                      || operation.toolName == SubagentControlReview.toolName
+                     || operation.toolName == ProfileThemeReview.toolName
                      || operation.toolName == PortalToolReview.toolName
                      || operation.toolName == ScreenLayoutRequest.toolName
                      || DesktopSequenceReview.supports(operation.toolName))
@@ -254,6 +308,17 @@ final class AccessStore {
         }
         decidingIDs.insert(operation.id)
         defer { decidingIDs.remove(operation.id) }
+        if allow && operation.toolName == ProfileThemeReview.toolName {
+            let reviewed = themePreview(operation)
+            let generation = contextGeneration
+            guard let status = try? await readProfileTheme(), let reviewed,
+                  context == operation.scope, contextGeneration == generation,
+                  approvals.contains(operation), !operation.isExpired(at: Date()),
+                  operation.profileThemeReview?.preview(in: status) == reviewed else {
+                errorMessage = "Cambió el tema o su revisión ya no está disponible. Pide una solicitud nueva."
+                return
+            }
+        }
         do {
             let result = try await rpc("approvals.decide", operation.decision(allow: allow, remember: remember))
             guard let accepted = result["accepted"].bool else { throw RPCFailure.invalidResponse }

@@ -1250,6 +1250,10 @@ final class ChatStore {
                     if receipt.status == "waiting_approval" || !self.access.approvals.isEmpty { self.talk.approvalBecamePending() }
                     self.applyRunReceipts(receipt, scope: session.scope)
                     if !receipt.active {
+                        if receipt.receipts.contains(where: { $0.toolName == ProfileThemeReview.toolName }) {
+                            await self.access.refreshProfileTheme(force: true)
+                            guard self.runViewIsCurrent(watchID, runID: runID, scope: session.scope) else { return }
+                        }
                         try await self.refreshMessages(session)
                         guard self.runViewIsCurrent(watchID, runID: runID, scope: session.scope) else { return }
                         if self.attachments.scope == session.scope,
