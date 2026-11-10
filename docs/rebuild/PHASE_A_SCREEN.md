@@ -67,8 +67,31 @@ la detección de alcance de red se conserva como presentación sin verificar.
    operación. El acuse acredita estado de presentación en Jarvis y la
    comprobación por píxeles queda fuera de este recorrido.
 
-La disposición queda acotada a dos paneles nativos y a las superficies
-enumeradas. La disposición de más paneles, el acoplamiento y expansión de
-todas las variantes de la referencia, el recorrido visual real y la
-cualificación productiva amplia de A-60 quedan abiertos.
+## Cualificación de la ventana nativa
+
+La CI de macOS Apple Silicon ejecutó `NativeScreenIntegrationTests` en
+`4e01dca227318faa1d3dfaf89634c3c600028f73`. El caso montó la vista de
+producción `ContentView` en una `NSWindow` con dos chats sintéticos. Usó
+el servicio local y el trabajador nativo mediante IPC firmado, con
+aprobaciones sintéticas de uso único y un proveedor de prueba.
+[CI remota](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42918785736) ·
+[Caso nativo](../../native/JarvisDesktop/Tests/AppLayoutTests/NativeScreenIntegrationTests.swift)
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| División y cierre | `split_down` pasó de una transcripción a dos regiones de desplazamiento apiladas, alineadas y sin superposición. `close_pane` devolvió la ventana a una transcripción. |
+| Foco y navegación | El panel de referencia tomó el foco al dividir. La herramienta enfocó el principal, lo cambió de A a B y luego cambió el secundario de B a A. Se comprobó el ámbito y el texto de cada chat cargado. |
+| Acuse de la ventana exacta | El acuse firmado devolvió la acción, `view_id`, revisión y ámbitos de la ventana vinculada. Se cotejó la huella del resultado con el acuse del servicio y la del texto entregado al turno con el recibo durable. |
+| Segunda ventana activa | Con la original aún visible, el trabajador devolvió `screen_window_unavailable` y conservó su foco y revisión. Al volver a la ventana vinculada, se aprobó y aplicó una solicitud nueva con el mismo `view_id`. |
+
+La suite remota ejecutó 875 casos XCTest con cero fallos. Los 25 casos
+Python focales pasaron con un pico temporal de 3,54 MiB y limpieza
+confirmada. Incluyen el rechazo, antes del despacho, de la navegación
+hacia un chat privado de otro dueño.
+[Contratos Python](../../tests/test_screen_tools.py)
+
+Este recorrido acredita la geometría de la división vertical, el foco
+de panel y la navegación interna en AppKit. Quedan abiertas las
+disposiciones de más de dos paneles, las demás variantes de acoplamiento
+y expansión, y la cualificación productiva amplia de A-60.
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)

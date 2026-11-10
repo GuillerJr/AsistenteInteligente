@@ -2631,6 +2631,10 @@
         {
           "progress_id": "P-PRODUCT-COORDINATION",
           "scope": "El punto 16 añade control de presentación del chat por herramienta y ventana nativa. Cambios de panel, foco, superficie y navegación exigen aprobación de uso único y acuse del controlador vinculado. Alcance y límites en PHASE_A_SCREEN.md."
+        },
+        {
+          "progress_id": "P-SCREEN-NATIVE-QA",
+          "scope": "4e01dca2, CI 42918785736. Dos ventanas AppKit, IPC firmado y chats sintéticos comprobaron división vertical y cierre, foco, navegación y acuse con la identidad y revisión exactas. El cambio con otra ventana activa se rechazó. Alcance en PHASE_A_SCREEN.md. La familia amplia sigue abierta."
         }
       ],
       "acceptance": {

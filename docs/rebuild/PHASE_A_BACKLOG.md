@@ -81,7 +81,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 13 `pdf` | A-56 Documentos, A-58 Acceso a medios | Descarga HTTPS directa con URL y huella, y aprobación separada para inspeccionar. El caso Y ya acreditó PDF raster local y vídeo con Codex real. [PDF público](PHASE_A_PUBLIC_PDF.md) | El recorrido HTTPS directo está implementado. El envío nativo a otros proveedores requiere elegirlos. | URL pública real → adjunto → cita de página o texto y comprobación de la huella. El dueño revisa la descarga e inspección y completa el acceso oficial si hace falta. |
 | 14 `plugins` | A-42 Ciclo de vida, A-43 Catálogo e instalación | Catálogo HTTPS y paquetes declarativos con huellas. Instalación, actualización, configuración, reversión y retirada revisadas. [Catálogo](PHASE_A_PLUGIN_CATALOG.md) | ClawHub, npm y extensiones ejecutables requieren un contrato de admisión y una fuente elegida. | Publicar o elegir un catálogo de QA y recorrer desde la app el ciclo completo, verificando procedencia y revocación. El dueño aprueba origen, huellas y aplicación. |
 | 15 `portal` | A-62 Portales y vistas | WebKit y un servicio HTTP de prueba acreditaron el GET exacto, el aislamiento por IPC firmado, el cierre y la caducidad a los 15 s. El cierre en curso corta los sockets sin detener el origen ni el portal del otro chat. [Portales](PHASE_A_PORTAL.md#cualificación-del-portal-local-con-navegador) | Faltan subrecursos, redirecciones y WebSocket para aplicaciones completas. LAN, ingress y nodos remotos requieren definir el alcance. | El recorrido local pedido está comprobado con navegador real y recursos de QA. La equivalencia amplia de A-62 conserva sus otros recorridos. |
-| 16 `screen` | A-60 Sesiones y paneles, A-37 Superficies relacionada | Dos paneles con foco y navegación, secundario de lectura, cierre y visibilidad de superficies nativas. [Pantallas](PHASE_A_SCREEN.md) | Falta la disposición de más de dos paneles y sus variantes de acoplamiento. | Verificar división, foco, navegación y acuse en la ventana real. El aislamiento de chats ya observado cubre otro recorrido. Sin TCC nuevo para la disposición interna. Acceso oficial si se usa Codex en un perfil nuevo. |
+| 16 `screen` | A-60 Sesiones y paneles, A-37 Superficies relacionada | La ventana nativa de QA acreditó dos paneles apilados, foco, navegación entre chats, cierre y acuse de la ventana exacta mediante IPC firmado. El secundario conserva sólo lectura. [Pantallas](PHASE_A_SCREEN.md#cualificación-de-la-ventana-nativa) | Falta la disposición de más de dos paneles y sus variantes de acoplamiento. | El recorrido pedido pasó en macOS con chats sintéticos, sin credenciales ni TCC nuevo. Queda la cualificación productiva amplia de A-60. |
 | 17 `secrets` | A-38 Secretos, A-33 relacionada por Tavily | Bóveda cifrada por dueño, referencias versionadas, bloqueo, rotación y revocación local. Adaptadores GitHub, Telegram y Tavily. [Bóveda](PHASE_A_SECRETS.md) · [Tavily](PHASE_A_WEB_SEARCH.md) | Quedan fuera del contrato actual el Llavero de macOS, los orígenes `env`, `file` y `exec`, y la salida genérica. | Probar las referencias reales por separado, reinicio bloqueado, revocación antes del siguiente despacho y recibos sin el valor. El dueño escribe frase de paso y credenciales en la app. La revocación en el emisor es independiente. |
 
 ### Sesiones, herramientas del perfil y resultados
@@ -183,12 +183,19 @@ operativo. El cierre en vuelo se verificó por separado. La familia
 A-62 sigue parcial para aplicaciones completas y destinos remotos.
 [Evidencia del portal](PHASE_A_PORTAL.md#cualificación-del-portal-local-con-navegador)
 
-**Siguiente**. Cualificar `screen` (punto 16, A-60) en una ventana nativa
-de prueba. Verificar división en dos paneles, foco, navegación entre
-chats y acuse de la ventana exacta. Mantener el alcance actual del
-segundo panel de lectura. Agrupar las pruebas que necesitan Codex,
-Telegram, GitHub, Tavily o dos Macs cuando estén disponibles sus
-perfiles, credenciales o dispositivos. La fase B permanece aplazada.
+**A-60, dos paneles comprobados**. La prueba nativa verificó la división
+vertical, el foco de panel, la navegación entre chats y el acuse de la
+ventana exacta. El trabajador rechazó el cambio con otra ventana activa
+y mantuvo la revisión de la original. La familia sigue parcial para
+disposiciones más amplias.
+[Evidencia de `screen`](PHASE_A_SCREEN.md#cualificación-de-la-ventana-nativa)
+
+**Siguiente**. Cualificar la bóveda local de `secrets` (punto 17, A-38)
+en un perfil nativo de prueba. Comprobar el campo seguro, el reinicio
+bloqueado, la revocación de una referencia sintética antes del siguiente
+despacho y la ausencia de su valor en los recibos. Agrupar los recorridos
+de Codex, Telegram, GitHub, Tavily o dos Macs cuando estén disponibles
+sus perfiles, credenciales o dispositivos. La fase B permanece aplazada.
 
 ## Cómo retomar el trabajo
 
@@ -576,9 +583,12 @@ cada recorrido.
   comprobaciones de expiración.
   [CI aprobada](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42751979577) ·
   [Diagnóstico de la primera ejecución](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42749709513/job/129610281499)
-- **Límites de `screen`**. Se verificaron IPC, permisos y estado nativo
-  con fixtures. Quedan pendientes el recorrido visual real, las
-  disposiciones de más paneles y la equivalencia amplia de A-60.
+- **Cualificación posterior de `screen`**. La CI de `4e01dca2` ejecutó
+  el caso de dos ventanas AppKit con chats sintéticos e IPC firmado.
+  La división, el foco y la navegación conservaron la identidad de la
+  ventana vinculada. El cambio con la otra ventana activa se rechazó.
+  Quedan las disposiciones de más paneles y la equivalencia amplia de A-60.
+  [Resultados](PHASE_A_SCREEN.md#cualificación-de-la-ventana-nativa)
 - **Cerrado para la bóveda local y dos adaptadores**. `secrets`, punto 17.
   OpenClaw `1e3ff30`, lotes estáticos REA OC-39A/B. Jarvis guarda
   credenciales cifradas por perfil, comienza bloqueado y separa la
