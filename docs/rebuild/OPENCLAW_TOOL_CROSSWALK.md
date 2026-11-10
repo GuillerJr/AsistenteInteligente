@@ -67,7 +67,7 @@ hardware, cuentas o TCC. Los lotes enlazan fuentes y huellas estáticas en
 | `sessions_search` | OC-36C | Disponible | `sessions_search` busca texto literal entre los 100 mensajes más recientes del chat actual. |
 | `sessions_send` | OC-36D, OC-39E, OC-39F | Parcial | `sessions_send` inicia, guía o continúa un turno privado del mismo dueño y espacio con aprobación nueva. El registro liga el destino al envío, separa el acuse de guía y conserva la incertidumbre. Quedan abiertos la pausa del proveedor y los destinos externos. `agent_message_send` mantiene el buzón local. |
 | `sessions_spawn` | OC-36D | Disponible | `agents_delegate` ejecuta tareas hijas locales con identidad, presupuesto y recibo por ejecución. Workers remotos requieren otro alcance. |
-| `sessions_yield` | OC-36D | Parcial | `agents_delegate` espera y reúne resultados; la UI permite guiar o cancelar. Ceder/reanudar mediante herramienta independiente sigue pendiente. |
+| `sessions_yield` | OC-36D, OC-39G, OC-39H | Parcial | `sessions_yield` conserva contexto textual privado y termina un turno sólo con cierre confirmado. El chat controlador revisado puede consumir una vez la cesión y continuar en el chat original. Quedan abiertos el despertar automático por hijos, otros destinos y la cualificación con Codex real. |
 | `show_widget` | OC-28A, OC-36F | Disponible | `publish_panel` admite widgets nativos tipados con ID y fuentes internas. |
 | `skill_workshop` | OC24G, OC-36E | Parcial | `skill_workshop` cambia el manifiesto activo tras revisión exacta y conserva recursos; el dueño gestiona biblioteca y rollback. |
 | `skills_read` | OC-36E | Disponible | `skills_read` devuelve el manifiesto habilitado del agente actual, con revisión y huella exactas. |

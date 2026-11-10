@@ -67,7 +67,7 @@ public struct SessionSendReview: Equatable, Sendable {
         public let binding: Binding?
         public var displayTitle: String { ManagementValidation.visibleApprovalText(title) }
 
-        fileprivate init(_ value: RPCValue, source: SessionScope, binding: Binding?) throws {
+        init(_ value: RPCValue, source: SessionScope, binding: Binding?) throws {
             guard let id = value["session_id"].string, ManagementValidation.identifier(id),
                   id != source.sessionID, let title = value["expected_title"].string,
                   ManagementValidation.text(title, limit: 512)
@@ -75,6 +75,14 @@ public struct SessionSendReview: Equatable, Sendable {
             self.id = id
             self.title = title
             self.binding = binding
+        }
+
+        static func bound(_ value: RPCValue, source: SessionScope) throws -> Self {
+            guard let fields = value.object,
+                  Set(fields.keys) == ["session_id", "expected_title", "expected_revision",
+                                       "workspace_id", "security_generation", "agent_revision"]
+            else { throw RPCFailure.invalidResponse }
+            return try Self(value, source: source, binding: Binding(value))
         }
     }
 
@@ -134,13 +142,11 @@ public struct SessionSendReview: Equatable, Sendable {
             if mode == .steer { expectedKeys.insert("expected_run_id") }
             if mode == .resume { expectedKeys.formUnion(["source_run_id", "send_id"]) }
             let target = value["target"]
-            guard keys == expectedKeys, let targetObject = target.object,
-                  Set(targetObject.keys) == ["session_id", "expected_title", "expected_revision",
-                                             "workspace_id", "security_generation", "agent_revision"],
+            guard keys == expectedKeys,
                   let message = value["message"].string, ManagementValidation.text(message, limit: 4000),
                   let seconds = value["timeout_seconds"].integer, (1...30).contains(seconds)
             else { throw RPCFailure.invalidResponse }
-            destination = try Destination(target, source: source, binding: Destination.Binding(target))
+            destination = try Destination.bound(target, source: source)
             link = mode == .resume ? try Link(value) : nil
             self.message = message
             timeoutSeconds = seconds

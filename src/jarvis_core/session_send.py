@@ -34,18 +34,19 @@ _ID = {"type": "string", "pattern": r"^[a-f0-9]{32}(?![\s\S])"}
 _TITLE = {"type": "string", "minLength": 1, "maxLength": 512}
 _GENERATION = {"type": "integer", "minimum": 0, "maximum": 2**53 - 1}
 _REVISION = {**_GENERATION, "minimum": 1}
+SESSION_ENDPOINT_SCHEMA = {"type": "object", "additionalProperties": False,
+                           "required": sorted(_TARGET), "properties": {
+                               "session_id": _ID, "expected_title": _TITLE, "workspace_id": _ID,
+                               "expected_revision": _REVISION, "security_generation": _GENERATION,
+                               "agent_revision": _REVISION,
+                           }}
 _SCHEMA = {
     "type": "object", "additionalProperties": False, "required": ["mode"],
     "properties": {
         "mode": {"type": "string", "enum": ["inspect", "followup", "steer", "resume", "status"]},
         "session_id": _ID, "expected_title": _TITLE,
         "source_run_id": _ID, "send_id": _ID, "expected_run_id": _ID,
-        "target": {"type": "object", "additionalProperties": False,
-                   "required": sorted(_TARGET), "properties": {
-                       "session_id": _ID, "expected_title": _TITLE, "workspace_id": _ID,
-                       "expected_revision": _REVISION, "security_generation": _GENERATION,
-                       "agent_revision": _REVISION,
-                   }},
+        "target": SESSION_ENDPOINT_SCHEMA,
         "message": {"type": "string", "minLength": 1, "maxLength": 4000},
         "timeout_seconds": {"type": "integer", "minimum": 1, "maximum": 30},
     },
@@ -55,6 +56,17 @@ _SCHEMA = {
 def _exact(value, keys):
     if type(value) is not dict or value.keys() != keys:
         raise ToolError("session_send_arguments_invalid")
+
+
+def validate_session_endpoint(value):
+    if type(value) is not dict or value.keys() != _TARGET:
+        raise ToolError("session_endpoint_invalid")
+    for key in ("session_id", "workspace_id"):
+        identity(value[key])
+    for key in ("expected_revision", "agent_revision"):
+        integer(value[key], minimum=1)
+    integer(value["security_generation"])
+    text(value["expected_title"], 512)
 
 
 def _validate(value):
@@ -69,14 +81,7 @@ def _validate(value):
         _exact(value, {"mode", *_LINK})
     elif mode in _MUTATIONS:
         _exact(value, {"mode", "target", "message", "timeout_seconds", *_MUTATIONS[mode]})
-        target = value["target"]
-        _exact(target, _TARGET)
-        for key in ("session_id", "workspace_id"):
-            identity(target[key])
-        for key in ("expected_revision", "agent_revision"):
-            integer(target[key], minimum=1)
-        integer(target["security_generation"])
-        text(target["expected_title"], 512)
+        validate_session_endpoint(value["target"])
         text(value["message"], 4000)
         integer(value["timeout_seconds"], minimum=1, maximum=30)
         if mode == "steer":
@@ -217,8 +222,9 @@ class SessionSendTools:
                 data["status"] = "failed"
         return data
 
-    async def _start(self, owner, ref, run_id, message, deadline, guard, provenance,
-                     previous_run_id):
+    async def start_linked(self, owner, ref, run_id, message, deadline, guard, provenance,
+                           previous_run_id, *, before_start=None,
+                           event_kind="session_send.inbound"):
         service = self.service
 
         async def start():
@@ -243,10 +249,12 @@ class SessionSendTools:
                 latest = service.store.latest_session_run(ref)
                 if latest is None or latest.run_id != previous_run_id:
                     raise ToolError("session_send_predecessor_unavailable")
+            if before_start is not None:
+                before_start()
             result = await start()
             if result.get("run_id") != run_id or result.get("status") != "queued":
                 raise ToolError("session_send_dispatch_unconfirmed")
-            service.store.append_event(ref, run_id, "session_send.inbound", provenance)
+            service.store.append_event(ref, run_id, event_kind, provenance)
 
         service._automation_run_guards[run_id] = lambda: source_context.run(guard)
         service._automation_origins.add(run_id)
@@ -343,8 +351,8 @@ class SessionSendTools:
                 service.store.settle_session_send(origin, source_run, send_id, status="accepted",
                                                   steering_status=steering)
             else:
-                await self._start(owner, target, target_run, message, deadline, both,
-                                  provenance, previous_run_id)
+                await self.start_linked(owner, target, target_run, message, deadline, both,
+                                        provenance, previous_run_id)
             handle = service._handles.get(target_run)
             if handle is not None:
                 try:

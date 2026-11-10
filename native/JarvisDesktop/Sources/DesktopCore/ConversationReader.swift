@@ -24,9 +24,10 @@ public struct ConversationRun: Equatable, Sendable {
     public let outcome: String
     public let receipts: [ActionReceipt]
     public let errorCode: String?
+    public let turnHandoff: TurnHandoffReceipt?
     public var active: Bool { ["queued", "running", "waiting_approval", "cancelling", "cleaning"].contains(status) }
 
-    public init(_ value: RPCValue, expectedID: String) throws {
+    public init(_ value: RPCValue, expectedID: String, expectedScope: SessionScope? = nil) throws {
         let activeStates = ["queued", "running", "waiting_approval", "cancelling", "cleaning"]
         guard value["run_id"].string == expectedID, ManagementValidation.identifier(expectedID),
               let status = value["status"].string,
@@ -40,7 +41,41 @@ public struct ConversationRun: Equatable, Sendable {
         if value["error"] != .null {
             guard let error = value["error"].string, error.utf8.count <= 512 else { throw RPCFailure.invalidResponse }
         }
+        if value["turn_handoff"] == .null {
+            turnHandoff = nil
+        } else {
+            guard status == "completed", outcome == "known", value["cleanup_confirmed"].bool == true,
+                  value.object?["answer"] == RPCValue.null, value["answer_source"] == .null,
+                  value["error"] == .null else { throw RPCFailure.invalidResponse }
+            let handoff = try TurnHandoffReceipt(value["turn_handoff"], sourceRunID: expectedID)
+            guard expectedScope?.temporary != true, expectedScope?.sessionID != handoff.controllerSessionID,
+                  receipts.contains(where: {
+                      $0.id == handoff.yieldID && $0.toolName == SessionYieldReview.toolName
+                          && $0.succeeded && $0.verified && !$0.unknown
+                  }) else { throw RPCFailure.invalidResponse }
+            turnHandoff = handoff
+        }
         id = expectedID; self.status = status; self.outcome = outcome; self.receipts = receipts; errorCode = value["error"].string
+    }
+}
+
+public struct TurnHandoffReceipt: Equatable, Sendable {
+    public let yieldID: String
+    public let sourceRunID: String
+    public let controllerSessionID: String
+    public let expiresAt: Date
+
+    fileprivate init(_ value: RPCValue, sourceRunID: String) throws {
+        guard let object = value.object,
+              Set(object.keys) == ["yield_id", "controller_session_id", "expires_at_ns"],
+              let yieldID = value["yield_id"].string, ManagementValidation.identifier(yieldID),
+              let controllerID = value["controller_session_id"].string,
+              ManagementValidation.identifier(controllerID),
+              case .number(let expiry) = value["expires_at_ns"],
+              expiry.isFinite, expiry.rounded() == expiry, expiry > 0, expiry <= Double(Int64.max)
+        else { throw RPCFailure.invalidResponse }
+        self.yieldID = yieldID; self.sourceRunID = sourceRunID; controllerSessionID = controllerID
+        expiresAt = Date(timeIntervalSince1970: expiry / 1_000_000_000)
     }
 }
 
@@ -82,7 +117,7 @@ public final class ConversationReader: Sendable {
         if let selectedID = activeID ?? latestID {
             var params = scope.params; params["run_id"] = .string(selectedID)
             let result = try await transport.call("runs.get", params: params)
-            run = try ConversationRun(result["run"], expectedID: selectedID)
+            run = try ConversationRun(result["run"], expectedID: selectedID, expectedScope: scope)
         } else { run = nil }
         var messages: [ConversationMessage] = []
         var after = 0

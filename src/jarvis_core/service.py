@@ -17,7 +17,7 @@ import signal
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from uuid import uuid4
 
@@ -144,6 +144,7 @@ from jarvis_core.session_goal_tools import (
 )
 from jarvis_core.session_portals import PORTAL_READ_RPCS, PortalError, SessionPortals
 from jarvis_core.session_send import SESSIONS_SEND_TOOL, SessionSendTools
+from jarvis_core.session_yield import SESSIONS_YIELD_TOOL, SessionYieldTools
 from jarvis_core.setup_assistant import SETUP_RPCS, SetupAssistant, setup_tool_allowed
 from jarvis_core.setup_assistant import TOOL as SETUP_TOOL
 from jarvis_core.skills import SkillError, SkillsStore
@@ -365,6 +366,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self._continuation_runs = {}
         self.continuation_tools = AutomationContinuationTools(self)
         self.session_sends = SessionSendTools(self)
+        self.session_yields = SessionYieldTools(self)
         self.authority = ApprovalAuthority()
         self.native_broker = NativeAutomationBroker(
             assert_owner=lambda owner: self.client_authority.lookup(owner, scope="owner"))
@@ -448,7 +450,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     def _fresh_approval_required(name):
         return (name in {"telegram_send_attachment", AUTOMATIONS_TOOL, DASHBOARD_TOOL, PDF_TOOL,
                          GITHUB_PUBLISH_TOOL, PORTAL_TOOL, SCREEN_TOOL, SESSIONS_TOOL,
-                         SESSIONS_SEND_TOOL}
+                         SESSIONS_SEND_TOOL, SESSIONS_YIELD_TOOL}
                 or name in _TELEGRAM_APPROVAL_TOOLS
                 or name in SCOPED_FRESH_APPROVALS
                 or name in DEVICE_FRESH_APPROVAL_TOOLS or name in TERMINAL_FRESH_APPROVALS
@@ -513,6 +515,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         for toolset in (ScopedTools(self), ToolDiscovery(self), self.device_model_tools,
                         self.setup_assistant,
                         SessionGoalTools(self), SessionAdminTools(self), self.session_sends,
+                        self.session_yields,
                         self.continuation_tools,
                         self.secure_credentials,
                         self.secrets,
@@ -713,7 +716,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             preview = json.dumps({"action": details["action"],
                                   "session_count": len(details.get("sessions", []))},
                                  separators=(",", ":")).encode()
-        if result.tool_name == SESSIONS_SEND_TOOL and raw:
+        if result.tool_name in {SESSIONS_SEND_TOOL, SESSIONS_YIELD_TOOL} and raw:
             details = json.loads(raw)
             preview = json.dumps({key: value for key, value in details.items()
                                   if key not in {"reply", "target"}},
@@ -802,6 +805,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 continue
             if name == SESSIONS_SEND_TOOL and run_id in self.session_sends.steered_runs:
                 continue
+            if name == SESSIONS_YIELD_TOOL and not self.session_yields.allowed(run_id):
+                continue
             if name == SECRETS_TOOL and not secrets_tool_allowed(self, run_id):
                 continue
             if name in DESKTOP_SEQUENCE_TOOLS and self._desktop_sequence_ref(run_id) is None:
@@ -856,6 +861,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self._memory_epochs[context.run_id] = memory_epoch
         self._memory_run_id.set(context.run_id)
         tool_specs = self._model_tool_specs(context.run_id, context.offered_tools)
+        frozen = self.session_yields.successor_history.get(context.run_id)
+        handoff_fingerprint = ([] if frozen is None else ["jarvis.session_yield.v1", frozen])
         fingerprint = hashlib.sha256(
             json.dumps(
                 [
@@ -868,6 +875,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                     memory_epoch,
                     lease.fingerprint if lease is not None else None,
                     self._media_session_fingerprint(ref),
+                    *handoff_fingerprint,
                 ]
             ).encode()
         ).hexdigest()
@@ -880,9 +888,11 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 fingerprint,
             )
         )
-        thread_id = session.provider_thread_id if matches else None
+        thread_id = session.provider_thread_id if matches and frozen is None else None
         history = []
-        if thread_id is None:
+        if frozen is not None:
+            history = frozen
+        elif thread_id is None:
             # Only our own session, with bounded recent context. Never thread/list
             # or external owner history; failed user requests are not replayed.
             history = self.store.context_for_provider(
@@ -892,7 +902,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 self._event(
                     context, "context.restored", {"messages": len(history), "budget_bytes": 16000}
                 )
-        context_text = "\n".join(piece for piece in (
+        context_text = "" if frozen is not None else "\n".join(piece for piece in (
             self._media_context(context.run_id, ref), skills.text, extensions["text"]) if piece)
         if len(context_text.encode()) > 16000:
             context_text = (context_text.encode()[:15900].decode("utf-8", errors="ignore")
@@ -1390,7 +1400,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 for item in entries
                 if self._refs.get(item.run_id) == ref
                 and ("run_id" not in params or params["run_id"] == item.run_id)
-                and (item.tool_name not in {SCREEN_TOOL, SESSIONS_TOOL, SESSIONS_SEND_TOOL}
+                and (item.tool_name not in {SCREEN_TOOL, SESSIONS_TOOL, SESSIONS_SEND_TOOL,
+                                            SESSIONS_YIELD_TOOL}
                      or authenticated_client.get() == self._run_clients.get(item.run_id))
             ]
         }
@@ -1444,7 +1455,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if (item is not None and item.tool_name == SCREEN_TOOL
                 and authenticated_client.get() != self._run_clients.get(item.run_id)):
             raise RpcError(-32003, "La revisión de pantalla pertenece a quien inició este turno.")
-        if (item is not None and item.tool_name in {SESSIONS_TOOL, SESSIONS_SEND_TOOL}
+        if (item is not None and item.tool_name in {SESSIONS_TOOL, SESSIONS_SEND_TOOL,
+                                                    SESSIONS_YIELD_TOOL}
                 and authenticated_client.get() != self._run_clients.get(item.run_id)):
             raise RpcError(-32003, "La revisión de sesiones pertenece a quien inició este turno.")
         reviewed = params.get("destination_digest")
@@ -2001,6 +2013,13 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             result, structured_output = self.delegation_tools.structured.settle(
                 result, unconfirmed=error_overridden)
             error = self._errors.pop(handle.run_id, result.error)
+            handoff = None
+            if result.handoff_id is not None:
+                if not error_overridden:
+                    handoff = self.session_yields.completed(ref, result.run_id, result.handoff_id)
+                if handoff is None:
+                    error = error or "session_yield_unconfirmed"
+                    result = replace(result, status="failed", error=error, handoff_id=None)
             receipt = {
                 "answer": result.answer,
                 "answer_source": result.answer_source,
@@ -2012,6 +2031,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             }
             if structured_output is not None:
                 receipt["structured_output"] = structured_output
+            if handoff is not None:
+                receipt["turn_handoff"] = handoff
             known_denial = (
                 not error_overridden and result.known_approval_denial
                 and error == result.error
@@ -2022,7 +2043,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 status=result.status,
                 receipt=receipt,
                 assistant_text=result.answer,
-                clear_provider_thread=(result.status != "completed"
+                clear_provider_thread=((result.status != "completed" or handoff is not None)
                                        and handle.run_id not in self._background_delegations),
                 outcome="known" if result.status == "completed" or known_denial else "unknown",
             )
@@ -2034,6 +2055,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 self.store.append_event(ref, result.run_id, "product.accounting.unconfirmed",
                                         {"code": getattr(failure, "code", "owner_revoked")})
             if (handle.run_id not in self._automation_origins and not ref.temporary
+                    and handle.run_id not in self.session_yields.pending
                     and handle.run_id not in self._background_delegations):
                 try:
                     self._emit_automation_event(
@@ -2056,6 +2078,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             self._automation_origins.discard(handle.run_id)
             self._automation_run_guards.pop(handle.run_id, None)
             self.session_sends.finish_run(handle.run_id)
+            self.session_yields.finish_run(handle.run_id)
             self._handles.pop(handle.run_id, None)
             self._background_delegations.discard(handle.run_id)
             self._refs.pop(handle.run_id, None)
@@ -2091,6 +2114,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         }
         if "structured_output" in receipt:
             value["structured_output"] = receipt["structured_output"]
+        if "turn_handoff" in receipt:
+            value["turn_handoff"] = receipt["turn_handoff"]
         return value
 
     def _run_usage(self, ref: SessionRef, run_id: str) -> dict:
@@ -2144,6 +2169,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if record.kind.startswith("session_send."):
             return {key: payload[key] for key in ("send_id", "mode", "status", "steering_status")
                     if key in payload}
+        if record.kind.startswith("session_yield."):
+            return {"yield_id": payload["yield_id"]} if "yield_id" in payload else {}
         if record.kind == "steering.intent" and "session_send" in payload:
             payload.pop("session_send")
         return payload

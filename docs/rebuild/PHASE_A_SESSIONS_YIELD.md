@@ -1,0 +1,74 @@
+# Cesión y reanudación de turnos
+
+El punto 20 del [cruce de herramientas](OPENCLAW_TOOL_CROSSWALK.md)
+conserva el contexto de un turno cedido y vincula su continuación a la
+sesión que recibió ese encargo. La cesión y la continuación tienen
+recibos separados.
+
+## Contratos observados con REA
+
+Los lotes OC-39G y OC-39H examinan selecciones de OpenClaw en
+`1e3ff306abaff29f03e7668d53b01c07f10294ac`. Cada archivo se extrajo
+del objeto Git fijado y se verificó contra su huella. REA retuvo la
+identidad, las vistas de los módulos y las incógnitas semánticas. Los
+archivos y relaciones fuera de la selección siguen abiertos.
+[Registro REA](REA_COVERAGE.json)
+
+| Lote | Alcance estático | Evidence ID padre |
+| --- | --- | --- |
+| OC-39G | Siete fuentes TS, 105.482 bytes, cero fallos de análisis y 1.787 incógnitas semánticas. Admisión, cierre del turno y custodia de contexto. | `ev_3eea38a10ca8824483317666e4131675bdb98e032d6070ef6071209ff498c358` |
+| OC-39H | Siete fuentes TS, 100.472 bytes, cero fallos de análisis y 1.825 incógnitas semánticas. Autoridad de la continuación, transferencia de tarea y entrega. | `ev_fc563fe0e5506ccbf9d6cad62edf0bcfd42210cc4442da2cf1eb2bcd1743fec2` |
+
+La herramienta reclama una finalización pendiente de la ejecución o una
+espera por mensaje de una tarea hija activa y elegible. Con resultados
+asíncronos aún por observar devuelve un aplazamiento. Si falta una
+obligación pendiente o una tarea elegible, el turno conserva el control.
+El contexto privado y el acuse visible de espera tienen campos separados.
+La reclamación de espera vuelve a verificar el dueño de la tarea y el
+trabajo de fondo antes de publicar. [Herramienta](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/tools/sessions-yield-tool.ts#L62-L155) ·
+[Admisión y trabajo de fondo](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/openclaw-tools.requester-yield.ts#L31-L109) ·
+[Reclamación durable](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/subagents/registry/subagent-registry-run-pause.ts#L118-L220)
+
+La cesión cierra la inyección en el turno activo y activa una señal de
+entrega controlada. El runner intercepta otra llamada al modelo en ese
+turno y retira del transcript los artefactos sintéticos del cierre. El
+escritor de transcript ligado al destino conserva el contexto como una
+entrada privada para la continuación. El registro termina la ejecución
+y mantiene la tarea en espera de un sucesor admitido. [Señal del runner](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/embedded-agent-runner/run/attempt.ts#L245-L262) ·
+[Corte de inferencia](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/embedded-agent-runner/run/attempt-stream.ts#L313-L323) ·
+[Limpieza de artefactos](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/embedded-agent-runner/run/attempt-sessions-yield.ts#L32-L119) ·
+[Escritura de contexto](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/plugin-sdk/session-transcript-runtime.ts#L139-L161)
+
+La reanudación explícita selecciona la tarea pausada que controla el
+padre admitido. Fija la sesión, su revisión de ciclo de vida, la ejecución
+previa, la tarea y su generación. La adopción durable transfiere esa
+misma tarea a un sucesor y conserva la obligación de entrega al padre.
+Antes de enviar un resultado, el trabajador vuelve a comprobar el
+destino y su revisión de ciclo de vida. [Autoridad del sucesor](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/gateway/session-subagent-resume.ts#L44-L209) ·
+[Adopción y custodia](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/subagents/registry/subagent-registry-run-recovery.ts#L184-L246) ·
+[Entrega al solicitante](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/subagents/announce/subagent-announce.requester-settle-wake.ts#L355-L396)
+
+## Recorrido de Jarvis
+
+`sessions_yield` opera entre chats directos, privados y persistentes del
+mismo dueño y espacio de trabajo. Cada operación exige aprobación nueva
+ligada a los argumentos exactos y al turno solicitante. La referencia de
+cesión identifica el chat de origen, la ejecución y la cesión concreta.
+
+| Modo | Efecto revisado |
+| --- | --- |
+| `inspect` | Obtiene la vinculación exacta del chat que podrá reanudar. |
+| `yield` | Designa ese chat y conserva una selección acotada del historial local, la entrada original, el punto de continuación, las correcciones aceptadas del turno y los metadatos de efectos previos. Cierra el turno con evidencia de interrupción terminal del proveedor. |
+| `status` | Consulta la cesión exacta desde el chat designado con la autorización vigente. |
+| `resume` | Consume la cesión vigente una sola vez e inicia un turno de inferencia sin herramientas en el chat que cedió. El sucesor usa un hilo nuevo con el contexto conservado. Su resultado vuelve sólo al chat designado. |
+
+El contexto conservado se trata como datos del turno. El cierre separa
+la evidencia del proveedor del recibo local y preserva la incertidumbre
+si falta confirmación. La caducidad, las revisiones y la identidad de
+ambos chats se comprueban antes de admitir la continuación.
+
+Este alcance conserva la cesión y el resultado mediante una continuación
+explícita entre chats. Quedan abiertos el despertar automático de un
+padre, las rutas de tareas hijas y la suspensión del mismo turno remoto.
+La revisión de la referencia es estática. El backlog registra por
+separado los resultados de CI y la cualificación con Codex real.

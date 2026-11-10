@@ -39,6 +39,7 @@ from uuid import uuid4
 
 from jarvis_core.session_context import SessionContextMixin
 from jarvis_core.session_send_records import SESSION_SEND_EVENTS, SessionSendRecords
+from jarvis_core.session_yield_records import SESSION_YIELD_EVENTS, SessionYieldRecords
 
 _APPLICATION_ID = 0x4A525653  # ASCII JRVS, the identity of this SQLite format.
 _SCHEMA_VERSION = 2
@@ -216,7 +217,7 @@ class EventRecord:
     created_ns: int
 
 
-class StateStore(SessionContextMixin, SessionSendRecords):
+class StateStore(SessionContextMixin, SessionSendRecords, SessionYieldRecords):
     def __init__(self, path: str | Path, *, limits: StateLimits | None = None) -> None:
         self.path = Path(path)
         if not self.path.is_absolute() or ".." in self.path.parts:
@@ -784,7 +785,8 @@ class StateStore(SessionContextMixin, SessionSendRecords):
             raise StateError("invalid_event_kind")
         if (kind in {"run_queued", "run_status", "run_settled", "run_interrupted",
                      "run_background_delegation"}
-                or kind in _SESSION_GOAL_EVENTS.values() or kind in SESSION_SEND_EVENTS):
+                or kind in _SESSION_GOAL_EVENTS.values()
+                or kind in (SESSION_SEND_EVENTS | SESSION_YIELD_EVENTS)):
             raise StateError("reserved_event_kind")
         payload_json = self._json(payload)
         with self._transaction(ref.temporary) as connection:

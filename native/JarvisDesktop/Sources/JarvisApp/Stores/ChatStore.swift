@@ -13,11 +13,25 @@ final class ChatStore {
         }
     }
     var selectedID: String? {
-        didSet { screen.synchronizePrimary(selected?.scope) }
+        didSet {
+            screen.synchronizePrimary(selected?.scope)
+            if oldValue != selectedID { handoffObservation = nil }
+        }
     }
     var messages: [ChatMessage] = []
     var activities: [RunActivity] = []
     var receipts: [ActionReceipt] = []
+    private struct HandoffObservation: Equatable {
+        let scope: SessionScope
+        let receipt: TurnHandoffReceipt
+    }
+    private var handoffObservation: HandoffObservation?
+    var visibleTurnHandoff: TurnHandoffReceipt? {
+        guard ready, activeRunID == nil, let handoffObservation,
+              handoffObservation.scope == selected?.scope,
+              handoffObservation.receipt.sourceRunID == observedConversationRunID else { return nil }
+        return handoffObservation.receipt
+    }
     private var drafts = SessionDrafts()
     var draft: String {
         get { drafts.value(for: selected?.scope) }
@@ -39,7 +53,9 @@ final class ChatStore {
     var providerLimitsLoaded = false
     @ObservationIgnored private var providerAccountRevision = UUID()
     var ready = false {
-        didSet { if oldValue && !ready { screen.resetForConnection() } }
+        didSet {
+            if oldValue && !ready { screen.resetForConnection(); handoffObservation = nil }
+        }
     }
     var busy = false
     var starting = false
@@ -1096,9 +1112,9 @@ final class ChatStore {
         let decoded = snapshot.messages.map { chatMessage($0, scope: snapshot.scope) }
         if messages != decoded { messages = decoded }
         guard let run = snapshot.latestRun else { return }
-        if receipts != run.receipts { receipts = run.receipts }
         let newRun = observedConversationRunID != run.id
         observedConversationRunID = run.id
+        applyRunReceipts(run, scope: session.scope)
         if run.active {
             // An external channel owns the turn; this window only follows its
             // existing run and approval cards. Draft and voice stay untouched.
@@ -1223,7 +1239,8 @@ final class ChatStore {
                     }
                     let result = try await self.rpc("runs.get", params)
                     guard self.runViewIsCurrent(watchID, runID: runID, scope: session.scope) else { return }
-                    let receipt = try ConversationRun(result["run"], expectedID: runID)
+                    let receipt = try ConversationRun(result["run"], expectedID: runID,
+                                                      expectedScope: session.scope)
                     try await self.access.refreshApprovals(runID: runID)
                     guard self.runViewIsCurrent(watchID, runID: runID, scope: session.scope) else { return }
                     self.runPhase = receipt.status
@@ -1231,7 +1248,7 @@ final class ChatStore {
                     self.productCoordination.observeRunReceipt(receipt, scope: session.scope)
                     self.productProjects.observeRunReceipt(receipt, scope: session.scope)
                     if receipt.status == "waiting_approval" || !self.access.approvals.isEmpty { self.talk.approvalBecamePending() }
-                    try self.applyReceipts(result["run"])
+                    self.applyRunReceipts(receipt, scope: session.scope)
                     if !receipt.active {
                         try await self.refreshMessages(session)
                         guard self.runViewIsCurrent(watchID, runID: runID, scope: session.scope) else { return }
@@ -1364,8 +1381,9 @@ final class ChatStore {
         var parameters = scope(session); parameters["run_id"] = .string(runID)
         let result = try await rpc("runs.get", parameters)
         guard selected?.scope == session.scope, !stopping, !Task.isCancelled else { return }
+        let run = try ConversationRun(result["run"], expectedID: runID, expectedScope: session.scope)
         observedConversationRunID = runID
-        try applyReceipts(result["run"])
+        applyRunReceipts(run, scope: session.scope)
         runPhase = phase
         runTracker.record(scope: session.scope, runID: runID, phase: phase)
         synchronizeProductContext()
@@ -1381,11 +1399,10 @@ final class ChatStore {
         }
     }
 
-    private func applyReceipts(_ run: RPCValue) throws {
-        guard let values = run["action_receipts"].array else { throw RPCFailure.invalidResponse }
-        let parsed = try values.map(ActionReceipt.init)
-        guard Set(parsed.map(\.id)).count == parsed.count else { throw RPCFailure.invalidResponse }
-        if receipts != parsed { receipts = parsed }
+    private func applyRunReceipts(_ run: ConversationRun, scope: SessionScope) {
+        if receipts != run.receipts { receipts = run.receipts }
+        let handoff = run.turnHandoff.map { HandoffObservation(scope: scope, receipt: $0) }
+        if handoffObservation != handoff { handoffObservation = handoff }
     }
 
     func reconnect() async {

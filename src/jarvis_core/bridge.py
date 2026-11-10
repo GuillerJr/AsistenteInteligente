@@ -16,7 +16,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass, field
 
 from jarvis_core.codex import ApprovedToolImage
-from jarvis_core.runtime import FinalAnswer, RunContext, ToolProposal
+from jarvis_core.runtime import FinalAnswer, RunContext, ToolProposal, TurnHandoff
 
 
 @dataclass
@@ -27,6 +27,7 @@ class _Turn:
     waiting: asyncio.Future | None = None
     receipt_count: int = 0
     cleaning: bool = False
+    interrupt_settled: asyncio.Event = field(default_factory=asyncio.Event)
 
 
 class CodexBridge:
@@ -60,6 +61,9 @@ class CodexBridge:
                 params = {**params, "host_run_id": context.run_id}
             proposals: asyncio.Queue = asyncio.Queue(maxsize=16)
             futures: set[asyncio.Future] = set()
+            interrupt_settled = asyncio.Event()
+            if self.provider_supports_handoff():
+                params = {**params, "on_interrupt_settled": interrupt_settled.set}
 
             async def request_tool(name: str, arguments: dict) -> dict:
                 reply = asyncio.get_running_loop().create_future()
@@ -81,7 +85,7 @@ class CodexBridge:
                     on_thread=lambda identity: self.on_thread(context, identity),
                 )
             )
-            turn = _Turn(task, proposals, futures)
+            turn = _Turn(task, proposals, futures, interrupt_settled=interrupt_settled)
             self._turns[context.run_id] = turn
 
             def closed(_):
@@ -161,15 +165,51 @@ class CodexBridge:
             await asyncio.gather(proposed, return_exceptions=True)
 
     async def cleanup(self, context: RunContext) -> None:
+        handoff = bool(context.tool_results and isinstance(context.tool_results[-1], TurnHandoff))
+        armed = False
+        if handoff:
+            try:
+                self._require_handoff(context.run_id, arm=True)
+                armed = True
+            except ValueError:
+                # Still close the turn when the last admission check fails.
+                pass
         turn = self._turns.pop(context.run_id, None)
         if turn is None:
+            if handoff:
+                raise ValueError("provider_handoff_unconfirmed")
             return
         turn.cleaning = True
+        turn.interrupt_settled.clear()
         for future in tuple(turn.futures):
             future.cancel()
         if not turn.task.done():
             turn.task.cancel()
-        await asyncio.gather(turn.task, return_exceptions=True)
+        (result,) = await asyncio.gather(turn.task, return_exceptions=True)
+        if handoff and (
+            not armed or not turn.interrupt_settled.is_set()
+            or not isinstance(result, asyncio.CancelledError) or turn.futures
+            or not turn.proposals.empty()
+        ):
+            raise ValueError("provider_handoff_unconfirmed")
+
+    def provider_supports_handoff(self) -> bool:
+        return getattr(self.provider, "supports_turn_handoff", False) is True
+
+    def assert_can_yield(self, run_id: str) -> None:
+        self._require_handoff(run_id)
+
+    def _require_handoff(self, run_id: str, *, arm: bool = False) -> None:
+        self.assert_can_execute(run_id)
+        turn = self._turns[run_id]
+        if (
+            not self.provider_supports_handoff() or turn.task.cancelling()
+            or not turn.proposals.empty() or turn.futures != {turn.waiting}
+        ):
+            raise ValueError("provider_handoff_unavailable")
+        provider_guard = getattr(self.provider, "assert_turn_handoff", None)
+        if provider_guard is not None:
+            provider_guard(run_id, arm=arm)
 
     def assert_can_execute(self, run_id: str) -> None:
         turn = self._turns.get(run_id)

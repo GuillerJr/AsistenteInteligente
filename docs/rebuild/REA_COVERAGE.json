@@ -10075,6 +10075,162 @@
           "source_path": "src/agents/tools/sessions-send-reply-flow.ts"
         }
       ]
+    },
+    {
+      "id": "OC-39G",
+      "topic": "Cesión, cierre del turno y custodia del contexto privado",
+      "partition_sha256": "5d16f4dd7f326e92cc37da92578741e1ac406abf004f24d1db19e64c6f5c094a",
+      "parent_evidence_id": "ev_3eea38a10ca8824483317666e4131675bdb98e032d6070ef6071209ff498c358",
+      "summary_evidence_id": "ev_5da78d54961bb6d59f4c86e08867861612422131246b4129120094f0b4cd6d8c",
+      "source_paths": [
+        "src/agents/tools/sessions-yield-tool.ts",
+        "src/agents/openclaw-tools.requester-yield.ts",
+        "src/agents/subagents/registry/subagent-registry-run-pause.ts",
+        "src/agents/embedded-agent-runner/run/attempt.ts",
+        "src/agents/embedded-agent-runner/run/attempt-sessions-yield.ts",
+        "src/agents/embedded-agent-runner/run/attempt-stream.ts",
+        "src/plugin-sdk/session-transcript-runtime.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_SESSIONS_YIELD.md",
+      "execution_observed": false,
+      "coverage": "7 fuentes TS inertes, 105482 bytes, 0 fallos de análisis, 10142 nodos AST y 391 hallazgos. Contrato de cesión, admisión de espera, cierre controlado del turno y persistencia de contexto privado. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/sessions-yield-tool.ts",
+          "bytes": 7673,
+          "sha256": "00f5601b92225118a91403fb44e2a242a35de9e28c3dc3f297bc94df01124557",
+          "git_blob_sha1": "b11c793c354ee5da83f442a7c3a32760acde9128"
+        },
+        {
+          "path": "src/agents/openclaw-tools.requester-yield.ts",
+          "bytes": 6169,
+          "sha256": "1578b19cceedf98b79b0e4d09dc1b13a88bcd05bd2b84309f32040f3c58185f6",
+          "git_blob_sha1": "d9bd5363e3fbefd5f223d548a6dae4429415a34b"
+        },
+        {
+          "path": "src/agents/subagents/registry/subagent-registry-run-pause.ts",
+          "bytes": 11351,
+          "sha256": "b79ba5d28ee54f5eca4ae437c4646edca8f599c6014181c7a43f33b30b1bcb4e",
+          "git_blob_sha1": "33868b796713255fd131143542b2363e389cdc16"
+        },
+        {
+          "path": "src/agents/embedded-agent-runner/run/attempt.ts",
+          "bytes": 23505,
+          "sha256": "4463202711e8521373d8781a7596cd105cd812e6f66b9b4af0a88e37330d6f6e",
+          "git_blob_sha1": "33cc6b22972f6e698363f74f2d3d613a959ebc5f"
+        },
+        {
+          "path": "src/agents/embedded-agent-runner/run/attempt-sessions-yield.ts",
+          "bytes": 4393,
+          "sha256": "3c1f1eedd1968686f44cd3a65b845b96023309e10d56b394a2f7b5f05b438195",
+          "git_blob_sha1": "78a5619b76ae10eea6b5be2b289279189483f68a"
+        },
+        {
+          "path": "src/agents/embedded-agent-runner/run/attempt-stream.ts",
+          "bytes": 21373,
+          "sha256": "c074be32534ae49a6534dc9390df5f4fc3c7c3971c2ea8e4b6e631e2dc8f3d2d",
+          "git_blob_sha1": "980dbdc5e079dbbcf55b5fbd8d7d817aba149ec9"
+        },
+        {
+          "path": "src/plugin-sdk/session-transcript-runtime.ts",
+          "bytes": 31018,
+          "sha256": "cd20c4bff8c5bc85e2129fe57c3cce14438d57a1bfe662e0e71b50d98c83438a",
+          "git_blob_sha1": "9215a89a6889dc09de186f778ab429d042526d8d"
+        }
+      ],
+      "semantic_unknowns": 1787,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_882c2133ae1120a115e48f41c35c3f29a5c3279141bb4458998ed11567611acf",
+          "node_id": "jag_node_415dfe223e4f368f7e7951ac3b3b5e511d6f87869fea725c4c0154e8f75b6212",
+          "source_path": "src/agents/tools/sessions-yield-tool.ts"
+        },
+        {
+          "evidence_id": "ev_64eda4f36752019772004c1344cc0a68b596b9bba047aea407f84157574c4567",
+          "node_id": "jag_node_eed3ddc473d53e848e8abb45c5c097e2069c28bf3f69bd317119a195fbaf73e9",
+          "source_path": "src/agents/subagents/registry/subagent-registry-run-pause.ts"
+        }
+      ]
+    },
+    {
+      "id": "OC-39H",
+      "topic": "Autoridad, transferencia de la tarea pausada y entrega al solicitante",
+      "partition_sha256": "2ad54823d6f2bc54d31b1f7c8429317826f2a19dd8b7e8a607ee3a9387d84c63",
+      "parent_evidence_id": "ev_fc563fe0e5506ccbf9d6cad62edf0bcfd42210cc4442da2cf1eb2bcd1743fec2",
+      "summary_evidence_id": "ev_42f15113dc16fd1a3b6f5afabff4c3b6b1a673f0763534678a319e821aaeebe7",
+      "source_paths": [
+        "src/agents/sessions-yield-context.ts",
+        "src/gateway/session-subagent-resume.ts",
+        "src/gateway/in-process-subagent-resume.ts",
+        "src/agents/subagents/registry/subagent-registry-run-recovery.ts",
+        "src/agents/subagents/registry/subagent-registry-requester-yield.ts",
+        "src/agents/subagents/announce/subagent-announce.requester-settle-wake.ts",
+        "src/agents/tools/sessions-send-resume.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_SESSIONS_YIELD.md",
+      "execution_observed": false,
+      "coverage": "7 fuentes TS inertes, 100472 bytes, 0 fallos de análisis, 9848 nodos AST y 258 hallazgos. Identidad del sucesor, adopción de la tarea pausada y custodia de la entrega al solicitante. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/agents/sessions-yield-context.ts",
+          "bytes": 895,
+          "sha256": "8d65114f6181392d9568463ec1ea434bd80b9371f6118e6cccaa547eaf008e2f",
+          "git_blob_sha1": "ea6eda02e3cccc843156efecc15b5fb37bdd8739"
+        },
+        {
+          "path": "src/gateway/session-subagent-resume.ts",
+          "bytes": 8106,
+          "sha256": "0866999a13813128fc3d3301ebc9c350de9d206a67405e4734922b9135e770f5",
+          "git_blob_sha1": "63daa646c78e36fcc3406c58c00fd0354f0ce18d"
+        },
+        {
+          "path": "src/gateway/in-process-subagent-resume.ts",
+          "bytes": 1331,
+          "sha256": "9f246d8e322eadc0368abc255cd5bdbf3428e8998ef1d35379d3eee2c75e9cd7",
+          "git_blob_sha1": "b1d928bf98ad8586588e438e05222a55120e01f0"
+        },
+        {
+          "path": "src/agents/subagents/registry/subagent-registry-run-recovery.ts",
+          "bytes": 27887,
+          "sha256": "b4e802b0df83ef6c344b0378b2ca526c1efc911d123daa42b342ca4c4c8ffadb",
+          "git_blob_sha1": "5e9500486477ab2d8e3775ccee1fffd8d9107f35"
+        },
+        {
+          "path": "src/agents/subagents/registry/subagent-registry-requester-yield.ts",
+          "bytes": 28220,
+          "sha256": "40b50f5e797de4dd3cd973389ab4743eb697ac3505bc8a29e29dbe0ea546bdde",
+          "git_blob_sha1": "a26de4ad17fc41605e89d79086f5ccbe598f0d24"
+        },
+        {
+          "path": "src/agents/subagents/announce/subagent-announce.requester-settle-wake.ts",
+          "bytes": 29846,
+          "sha256": "694318e40ae751afd209377e52a54aed6dc8999bac2301c280726453cc5751a4",
+          "git_blob_sha1": "432b986513db0fda7aab42104f4e970cd5cdcef6"
+        },
+        {
+          "path": "src/agents/tools/sessions-send-resume.ts",
+          "bytes": 4187,
+          "sha256": "c4d901e39317d62f3ccc14ffb3ab6c54ad075a2bdaf9ff67cd0d9559d79e4eed",
+          "git_blob_sha1": "2fa87abef53765a477754d4f8a4e8bcd84d32cfa"
+        }
+      ],
+      "semantic_unknowns": 1825,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_69e8b7e53feed88990ccbe33b2960636e1e48c2e82b26192b0209765cc1c454c",
+          "node_id": "jag_node_38afee3aba1ba631a44ce187eb1a906861910bc7de36a892557c3875dce9f7a5",
+          "source_path": "src/gateway/session-subagent-resume.ts"
+        },
+        {
+          "evidence_id": "ev_744a54befbca2be11380d113dc9e1f0f90c84088faed5db7ade69797a632bca0",
+          "node_id": "jag_node_19eaf3753812e535acbbc60bfef6c7b938fc6b53ccb62f49568fa52c0aa2ef7f",
+          "source_path": "src/agents/subagents/registry/subagent-registry-run-recovery.ts"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -10087,9 +10243,11 @@
         "OC-21C",
         "OC-22A",
         "OC-28B",
-        "OC-28C"
+        "OC-28C",
+        "OC-39G",
+        "OC-39H"
       ],
-      "remaining_note": "OC-21C adds a fixed static subset for subagent controls, owner scope, steering identity and restart helpers. Remaining orchestration, resources, runtime dependencies and reference settlement behavior are unqualified. OC-22A adds a selected PTY/worker lifecycle subset; remaining orchestration, execution resources and full settlement behavior remain unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open."
+      "remaining_note": "OC-21C adds a fixed static subset for subagent controls, owner scope, steering identity and restart helpers. Remaining orchestration, resources, runtime dependencies and reference settlement behavior are unqualified. OC-22A adds a selected PTY/worker lifecycle subset; remaining orchestration, execution resources and full settlement behavior remain unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-39G/H examinan la cesión controlada del turno y la custodia de la tarea pausada. Quedan abiertas las variantes de worker y la ejecución de la referencia."
     },
     {
       "id": "SCOPE-02",
@@ -10113,9 +10271,11 @@
         "OC-39C",
         "OC-39D",
         "OC-39E",
-        "OC-39F"
+        "OC-39F",
+        "OC-39G",
+        "OC-39H"
       ],
-      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime."
+      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia."
     },
     {
       "id": "SCOPE-03",
@@ -10244,7 +10404,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 479,
+  "rea_parsed_unique_source_files": 491,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -10403,7 +10563,10 @@
     "src/agents/bash-tools.exec-runtime.ts",
     "src/agents/compaction.ts",
     "src/agents/embedded-agent-runner/run-orchestrator.ts",
+    "src/agents/embedded-agent-runner/run/attempt-sessions-yield.ts",
+    "src/agents/embedded-agent-runner/run/attempt-stream.ts",
     "src/agents/embedded-agent-runner/run/attempt-tool-catalog.ts",
+    "src/agents/embedded-agent-runner/run/attempt.ts",
     "src/agents/embedded-agent-runner/runs.question-answer.ts",
     "src/agents/embedded-agent-runner/tool-name-allowlist.ts",
     "src/agents/gateway-tool-policy.ts",
@@ -10421,11 +10584,17 @@
     "src/agents/mcp-oauth-refresh-boundary.ts",
     "src/agents/mcp-ui-resource.ts",
     "src/agents/native-mcp-runtime-client.ts",
+    "src/agents/openclaw-tools.requester-yield.ts",
     "src/agents/openclaw-tools.swarm.ts",
     "src/agents/openclaw-tools.ts",
+    "src/agents/sessions-yield-context.ts",
     "src/agents/sessions/steering-message-identity.ts",
+    "src/agents/subagents/announce/subagent-announce.requester-settle-wake.ts",
     "src/agents/subagents/registry/subagent-control-scope.ts",
+    "src/agents/subagents/registry/subagent-registry-requester-yield.ts",
     "src/agents/subagents/registry/subagent-registry-restart-recovery-helpers.ts",
+    "src/agents/subagents/registry/subagent-registry-run-pause.ts",
+    "src/agents/subagents/registry/subagent-registry-run-recovery.ts",
     "src/agents/subagents/swarm/swarm-collector-capability.ts",
     "src/agents/subagents/swarm/swarm-collector.ts",
     "src/agents/tool-catalog.ts",
@@ -10555,6 +10724,7 @@
     "src/gateway/github-publication-git-index.ts",
     "src/gateway/github-publication-git-transport.ts",
     "src/gateway/github-publication-pr-preflight.ts",
+    "src/gateway/in-process-subagent-resume.ts",
     "src/gateway/node-command-policy.ts",
     "src/gateway/node-pending-work.ts",
     "src/gateway/node-registry-pairing.ts",
@@ -10614,6 +10784,7 @@
     "src/gateway/session-groups.ts",
     "src/gateway/session-identity-projection.ts",
     "src/gateway/session-observer.ts",
+    "src/gateway/session-subagent-resume.ts",
     "src/gateway/terminal/session-manager.ts",
     "src/gateway/ui-command-target.ts",
     "src/gateway/worker-environments/portal-node-carrier.ts",
@@ -10664,6 +10835,7 @@
     "src/media/web-media.ts",
     "src/plugin-sdk/memory-core-host-engine-schema.ts",
     "src/plugin-sdk/memory-core-host-engine-storage.ts",
+    "src/plugin-sdk/session-transcript-runtime.ts",
     "src/plugins/hooks.ts",
     "src/plugins/install-artifact-inspection.ts",
     "src/plugins/install-config-mutation.ts",

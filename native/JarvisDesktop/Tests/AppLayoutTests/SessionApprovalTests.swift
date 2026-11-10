@@ -69,6 +69,45 @@ private enum SessionSendApprovalFixture {
     }
 }
 
+private enum SessionYieldApprovalFixture {
+    static let yieldID = String(repeating: "5", count: 32)
+    static let link: [String: RPCValue] = [
+        "source_run_id": .string(SessionApprovalFixture.run), "yield_id": .string(yieldID),
+        "source": .object(SessionSendApprovalFixture.target),
+    ]
+    static let yieldArguments: [String: RPCValue] = [
+        "mode": .string("yield"), "controller": .object(SessionSendApprovalFixture.target),
+        "checkpoint": .string(SessionSendApprovalFixture.message), "expires_in_seconds": .number(1800),
+    ]
+
+    static func review(_ arguments: [String: RPCValue]) -> SessionYieldReview? {
+        SessionYieldReview(argumentsJSON: ManagementValidation.json(.object(arguments)),
+                           source: SessionApprovalFixture.scope)
+    }
+
+    static func operation(_ arguments: [String: RPCValue], temporary: Bool = false,
+                          requester: String? = SessionApprovalFixture.client) -> RPCValue {
+        SessionApprovalFixture.operation(arguments, temporary: temporary, requester: requester,
+                                         toolName: SessionYieldReview.toolName)
+    }
+
+    static let expiry = 1_800_000_000.0
+    static let proof: [String: RPCValue] = [
+        "yield_id": .string(yieldID), "controller_session_id": .string(SessionSendApprovalFixture.targetID),
+        "expires_at_ns": .number(expiry * 1_000_000_000),
+    ]
+    static let finishedRun: [String: RPCValue] = [
+        "run_id": .string(SessionApprovalFixture.run), "status": .string("completed"),
+        "outcome": .string("known"), "cleanup_confirmed": .bool(true), "answer": .null,
+        "answer_source": .null, "error": .null, "turn_handoff": .object(proof),
+        "action_receipts": .array([.object([
+            "operation_id": .string(yieldID), "tool_name": .string(SessionYieldReview.toolName),
+            "succeeded": .bool(true), "verified": .bool(true), "effect_status": .string("known"),
+            "output": .string("{\"status\":\"closing\"}"),
+        ])]),
+    ]
+}
+
 private actor SessionApprovalWire {
     let card: RPCValue
     private var recorded: [[String: RPCValue]] = []
@@ -311,6 +350,110 @@ final class SessionApprovalTests: XCTestCase {
         let temporaryOperation = try ApprovalOperation(temporary, expectedScope: temporaryScope,
                                                        expectedRunID: SessionApprovalFixture.run)
         XCTAssertNil(temporaryOperation.sessionSendReview)
+    }
+
+    func testSessionYieldShowsBoundControllerPrivateCheckpointAndExpiry() throws {
+        let arguments = SessionYieldApprovalFixture.yieldArguments
+        let review = try XCTUnwrap(SessionYieldApprovalFixture.review(arguments))
+        XCTAssertEqual(review.mode, .yield)
+        XCTAssertEqual(review.endpoint.id, SessionSendApprovalFixture.targetID)
+        XCTAssertEqual(review.endpoint.binding?.revision, 7)
+        XCTAssertEqual(review.endpoint.binding?.generation, 2)
+        XCTAssertEqual(review.endpoint.binding?.agentRevision, 9)
+        XCTAssertEqual(review.seconds, 1800)
+        XCTAssertEqual(review.text, SessionSendApprovalFixture.message)
+        XCTAssertEqual(review.displayText, "Primer paso\nSegundo\\u{202e} paso")
+        XCTAssertNil(review.reference)
+
+        let invalidChanges: [[String: RPCValue]] = [
+            ["expires_in_seconds": .number(29)], ["expires_in_seconds": .number(1801)],
+            ["checkpoint": .string(String(repeating: "é", count: 2001))],
+            ["checkpoint": .string("x\0")], ["message": .string("extra")],
+            ["controller": .object(SessionSendApprovalFixture.target.merging([
+                "session_id": .string(SessionApprovalFixture.scope.sessionID),
+            ]) { _, changed in changed })],
+        ]
+        for change in invalidChanges {
+            XCTAssertNil(SessionYieldApprovalFixture.review(arguments.merging(change) { _, changed in changed }))
+        }
+    }
+
+    func testSessionYieldInspectStatusAndResumeExposeOnlyTheirExactReviewFields() throws {
+        let inspect: [String: RPCValue] = ["mode": .string("inspect"),
+            "session_id": .string(SessionSendApprovalFixture.targetID), "expected_title": .string("Pruebas")]
+        let inspected = try XCTUnwrap(SessionYieldApprovalFixture.review(inspect))
+        XCTAssertEqual(inspected.endpoint.title, "Pruebas")
+        XCTAssertNil(inspected.endpoint.binding)
+        XCTAssertNil(inspected.text)
+
+        let status = SessionYieldApprovalFixture.link.merging(["mode": .string("status")]) { _, changed in changed }
+        let reviewedStatus = try XCTUnwrap(SessionYieldApprovalFixture.review(status))
+        XCTAssertEqual(reviewedStatus.reference?.yieldID, SessionYieldApprovalFixture.yieldID)
+        XCTAssertEqual(reviewedStatus.reference?.sourceRunID, SessionApprovalFixture.run)
+        XCTAssertNil(reviewedStatus.text)
+        XCTAssertNil(SessionYieldApprovalFixture.review(status.merging(["message": .string("extra")]) { _, changed in changed }))
+
+        let resume = SessionYieldApprovalFixture.link.merging([
+            "mode": .string("resume"), "message": .string("Continuar"), "timeout_seconds": .number(1),
+        ]) { _, changed in changed }
+        let reviewedResume = try XCTUnwrap(SessionYieldApprovalFixture.review(resume))
+        XCTAssertEqual(reviewedResume.reference, reviewedStatus.reference)
+        XCTAssertEqual(reviewedResume.text, "Continuar")
+        XCTAssertEqual(reviewedResume.seconds, 1)
+        XCTAssertNil(SessionYieldApprovalFixture.review(resume.merging(["timeout_seconds": .number(31)]) { _, changed in changed }))
+    }
+
+    @MainActor func testSessionYieldApprovalRequiresSignedDurableSourceAndFreshDecision() async throws {
+        let arguments = SessionYieldApprovalFixture.yieldArguments
+        let (store, wire, operation) = try await fixture(SessionYieldApprovalFixture.operation(arguments))
+        XCTAssertTrue(store.requiresFreshApproval(operation))
+        XCTAssertTrue(store.mayApprove(operation))
+        await store.decide(operation, allow: true, remember: "session")
+        let remembered = await wire.decisions()
+        XCTAssertTrue(remembered.isEmpty)
+        await store.decide(operation, allow: true)
+        let decisions = await wire.decisions()
+        XCTAssertEqual(decisions, [operation.decision(allow: true)])
+
+        let malformed = SessionYieldApprovalFixture.operation(["mode": .string("resume")])
+        let unsigned = SessionYieldApprovalFixture.operation(arguments, requester: nil)
+        for card in [malformed, unsigned] {
+            let (rejectedStore, rejectedWire, rejectedOperation) = try await fixture(card)
+            XCTAssertFalse(rejectedStore.mayApprove(rejectedOperation))
+            await rejectedStore.decide(rejectedOperation, allow: true)
+            let approvals = await rejectedWire.decisions()
+            XCTAssertTrue(approvals.isEmpty)
+        }
+        let temporaryScope = SessionScope(sessionID: SessionApprovalFixture.scope.sessionID, temporary: true)
+        let temporary = try ApprovalOperation(SessionYieldApprovalFixture.operation(arguments, temporary: true),
+                                             expectedScope: temporaryScope, expectedRunID: SessionApprovalFixture.run)
+        XCTAssertNil(temporary.sessionYieldReview)
+    }
+
+    func testConfirmedHandoffReceiptRequiresKnownCleanTerminalRunAndMatchingAction() throws {
+        let fields = SessionYieldApprovalFixture.finishedRun
+        let runID = SessionApprovalFixture.run
+        let scope = SessionApprovalFixture.scope
+        let run = try ConversationRun(.object(fields), expectedID: runID, expectedScope: scope)
+        let receipt = try XCTUnwrap(run.turnHandoff)
+        XCTAssertEqual(receipt.yieldID, SessionYieldApprovalFixture.yieldID)
+        XCTAssertEqual(receipt.sourceRunID, runID)
+        XCTAssertEqual(receipt.controllerSessionID, SessionSendApprovalFixture.targetID)
+        XCTAssertEqual(receipt.expiresAt.timeIntervalSince1970, SessionYieldApprovalFixture.expiry)
+
+        let wrongController = SessionYieldApprovalFixture.proof.merging(["controller_session_id": .string(scope.sessionID)]) { _, changed in changed }
+        let wrongYield = SessionYieldApprovalFixture.proof.merging(["yield_id": .string(String(repeating: "6", count: 32))]) { _, changed in changed }
+        let invalidChanges: [[String: RPCValue]] = [
+            ["cleanup_confirmed": .bool(false)], ["answer": .string("Respuesta incompatible")],
+            ["status": .string("running"), "outcome": .string("pending")], ["action_receipts": .array([])],
+            ["turn_handoff": .object(wrongController)], ["turn_handoff": .object(wrongYield)],
+        ]
+        for change in invalidChanges {
+            let invalid = RPCValue.object(fields.merging(change) { _, changed in changed })
+            XCTAssertThrowsError(try ConversationRun(invalid, expectedID: runID, expectedScope: scope))
+        }
+        let legacy = fields.filter { $0.key != "turn_handoff" }
+        XCTAssertNil(try ConversationRun(.object(legacy), expectedID: runID, expectedScope: scope).turnHandoff)
     }
 
     @MainActor private func fixture(_ card: RPCValue) async throws

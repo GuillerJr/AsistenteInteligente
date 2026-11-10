@@ -96,6 +96,16 @@ class ToolResult:
 
 
 @dataclass(frozen=True)
+class TurnHandoff(ToolResult):
+    """A host adapter recorded intent to end this turn without a final answer."""
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if not self.succeeded or not self.verified or self.error is not None:
+            raise ValueError("turn_handoff_intent_unconfirmed")
+
+
+@dataclass(frozen=True)
 class RunContext:
     run_id: str
     session_id: str
@@ -154,6 +164,7 @@ class ToolDefinition:
     validate: Callable[[Mapping[str, Any]], None]
     execute: Callable[[Mapping[str, Any], asyncio.Event], Awaitable[ToolResult]]
     requires_confirmation: bool = False
+    can_yield: bool = False
 
     def __post_init__(self) -> None:
         if (
@@ -163,6 +174,8 @@ class ToolDefinition:
             raise ValueError("invalid tool name")
         if type(self.requires_confirmation) is not bool:
             raise ValueError("requires_confirmation must be a boolean")
+        if type(self.can_yield) is not bool or (self.can_yield and not self.requires_confirmation):
+            raise ValueError("turn_handoff_requires_confirmation")
 
 
 class RunPhase(StrEnum):
@@ -198,6 +211,7 @@ class RunResult:
     error_type: str | None = None
     failure_cause: RunFailureCause | None = None
     cleanup_confirmed: bool = False
+    handoff_id: str | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "error_type", _safe_error_type(self.error_type))
@@ -205,6 +219,13 @@ class RunResult:
             raise ValueError("invalid runtime failure provenance")
         if type(self.cleanup_confirmed) is not bool:
             raise ValueError("invalid cleanup confirmation")
+        if self.handoff_id is not None and (
+            self.status != "completed" or not self.cleanup_confirmed or self.answer is not None
+            or self.answer_source is not None or self.error is not None or not self.tool_results
+            or not isinstance(self.tool_results[-1], TurnHandoff)
+            or self.tool_results[-1].operation_id != self.handoff_id
+        ):
+            raise ValueError("turn_handoff_result_invalid")
 
     @property
     def action_receipts(self) -> tuple[ToolResult, ...]:
@@ -286,6 +307,11 @@ class _ApprovalDenied(_RunFailure):
 
     def __init__(self) -> None:
         super().__init__("approval_denied")
+
+
+class _TurnYielded(Exception):
+    def __init__(self, operation_id: str) -> None:
+        self.operation_id = operation_id
 
 
 def _arguments_json(value: Mapping[str, Any]) -> str:
@@ -400,6 +426,7 @@ class AgentRuntime:
         handle._entered = True
         results: list[ToolResult] = []
         outcome = RunResult(context.run_id, "cancelled", None, ())
+        handoff_id = None
         try:
             self._check_cancelled(handle)
             # Session ownership is retained through cleanup; unrelated sessions
@@ -419,6 +446,9 @@ class AgentRuntime:
                         context.run_id, "completed", answer, tuple(results),
                         answer_source=answer_source
                     )
+                except _TurnYielded as signal:
+                    handoff_id = signal.operation_id
+                    outcome = RunResult(context.run_id, "completed", None, tuple(results))
                 except asyncio.CancelledError as error:
                     outcome = RunResult(
                         context.run_id,
@@ -456,6 +486,11 @@ class AgentRuntime:
                             if cancellation_type and outcome.error_type is None:
                                 outcome = replace(outcome, error_type=cancellation_type)
                             outcome = replace(outcome, cleanup_confirmed=True)
+                            if handoff_id is not None:
+                                if cancellation_type or handle._cancellation.is_set():
+                                    outcome = replace(outcome, status="cancelled")
+                                else:
+                                    outcome = replace(outcome, handoff_id=handoff_id)
                         except BaseException as error:
                             self._failed_cleanup_sessions.add(context.session_id)
                             outcome = RunResult(
@@ -470,7 +505,8 @@ class AgentRuntime:
                         outcome = replace(outcome, cleanup_confirmed=True)
                     if handle._cancellation.is_set() and outcome.error != "cleanup_failed":
                         outcome = replace(outcome, status="cancelled", answer=None,
-                                          answer_source=None, error=None, failure_cause=None)
+                                          answer_source=None, error=None, failure_cause=None,
+                                          handoff_id=None)
         except asyncio.CancelledError as error:
             outcome = RunResult(
                 context.run_id, "cancelled", None, tuple(results), error_type=type(error).__name__
@@ -657,9 +693,17 @@ class AgentRuntime:
         ):
             record_uncertain("invalid_tool_result")
             raise _RunFailure("invalid_tool_result")
+        if isinstance(result, TurnHandoff) and (
+            not tool.can_yield or grant is None or self._cleanup is None
+            or any(item.effect_status != "known" for item in results)
+        ):
+            record_uncertain("turn_handoff_not_allowed")
+            raise _RunFailure("turn_handoff_not_allowed")
         receipt = replace(result, operation_id=operation_id)
         results.append(receipt)
         if self._on_tool_result:
             self._on_tool_result(context, receipt)
         if result.effect_status == "unknown":
             raise _RunFailure("tool_outcome_unknown")
+        if isinstance(receipt, TurnHandoff):
+            raise _TurnYielded(operation_id)

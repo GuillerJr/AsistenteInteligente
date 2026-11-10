@@ -179,6 +179,16 @@ import SwiftUI
                     Button("Ver tareas delegadas") { inspector.selection = "delegation"; inspector.isPresented = true }
                 }.padding(.horizontal, 24).padding(.vertical, 8)
             }
+            if let handoff = store.visibleTurnHandoff, let source = store.selected?.scope {
+                TurnHandoffView(receipt: handoff, sourceSessionID: source.sessionID,
+                    canOpenController: store.canChangeSession && store.sessions.contains {
+                        $0.id == handoff.controllerSessionID && !$0.temporary && !$0.archived
+                    }, onOpenController: {
+                        Task { await store.selectSession(handoff.controllerSessionID) }
+                    })
+                    .id(handoff.yieldID)
+                    .padding(.horizontal, 24).padding(.vertical, 8)
+            }
             if !store.receipts.isEmpty {
                 ReceiptListView(receipts: store.receipts)
                     .padding(.horizontal, 24)

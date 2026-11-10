@@ -260,10 +260,13 @@ class _ToolTurn:
     media_pending: int = 0
     delivery_failure: CodexError | None = None
     account_epoch: int = 0
+    handoff_armed: bool = False
+    handoff_conflict: bool = False
 
 
 class CodexClient:
     supports_approved_media_handoff = True
+    supports_turn_handoff = True
     provider_id = "codex_chatgpt"
 
     def __init__(self, executable: Path, directory: Path, *, timeout: float = 20,
@@ -549,6 +552,11 @@ class CodexClient:
         ):
             return False
         turn = self._tool_turns.get(params["threadId"])
+        if turn is not None and turn.handoff_armed and params.get("turnId") == turn.turn_id:
+            # The exact turn is closing. Do not release another tool callback or
+            # a tool reply that could start inference before the interrupt lands.
+            turn.handoff_conflict = True
+            return True
         if (turn is None or self._account_revoked or turn.account_epoch != self._account_epoch
                 or identity in self._server_requests or len(turn.tasks) >= 16):
             return False
@@ -605,6 +613,10 @@ class CodexClient:
                 result = await self._deliver_approved_image(params, turn, result)
             await self._write_tool_reply(identity, params, turn, result)
         except BaseException as error:
+            if turn.handoff_armed:
+                # A fallback reply would let the model continue the turn we
+                # are interrupting. This tool call is retired with that turn.
+                return
             if image_delivery:
                 # No second image route or contradictory tool response after a
                 # possibly accepted steer. The chat owns interrupt+settlement.
@@ -1145,6 +1157,7 @@ class CodexClient:
         context_data: str = "",
         memory_context: str = "",
         host_run_id: str | None = None,
+        on_interrupt_settled: Callable[[], None] | None = None,
     ) -> dict:
         """Budget inference separately from finite, cancellable host callbacks.
 
@@ -1311,6 +1324,7 @@ class CodexClient:
             self._tool_turns[thread_id] = tool_turn
         turn_id = None
         settled = False
+        interrupt_observed = False
         try:
             def guard_turn_start() -> None:
                 self._assert_account(epoch)
@@ -1462,13 +1476,21 @@ class CodexClient:
                         else:
                             self._thread_token_totals.pop(thread_id, None)
                         return {"thread_id": thread_id, "answer": answer}
-        except BaseException:
+        except BaseException as error:
             self._thread_token_totals.pop(thread_id, None)
             # An interrupt ACK is not settlement. Retain ownership until its
             # terminal event, or terminate the owned process and quarantine all
             # affected threads. Never replay a possibly accepted turn/start.
             if not settled:
-                stopped = await self._interrupt_and_settle(thread_id, turn_id, queue)
+                notify_interrupted = None
+                if (on_interrupt_settled is not None and tool_turn is not None
+                        and tool_turn.handoff_armed and isinstance(error, asyncio.CancelledError)):
+                    def notify_interrupted():
+                        nonlocal interrupt_observed
+                        interrupt_observed = True
+
+                stopped = await self._interrupt_and_settle(
+                    thread_id, turn_id, queue, on_interrupted=notify_interrupted)
                 if not stopped:
                     self._uncertain_threads.update(self._events)
                     await self._stop_process()
@@ -1479,16 +1501,43 @@ class CodexClient:
             if tool_turn:
                 if tool_turn.budget:
                     tool_turn.budget.closed = True
-                self._tool_turns.pop(thread_id, None)
-                for task in tuple(tool_turn.tasks):
-                    task.cancel()
-                await asyncio.gather(*tuple(tool_turn.tasks), return_exceptions=True)
-                self._finish_tool_diagnostics(tool_turn)
+                # Armed turns keep rejecting new callbacks while the existing
+                # tasks retire. A late request invalidates the handoff proof.
+                if not tool_turn.handoff_armed:
+                    self._tool_turns.pop(thread_id, None)
+                try:
+                    for task in tuple(tool_turn.tasks):
+                        task.cancel()
+                    await asyncio.gather(*tuple(tool_turn.tasks), return_exceptions=True)
+                    self._finish_tool_diagnostics(tool_turn)
+                finally:
+                    if tool_turn.handoff_armed:
+                        self._tool_turns.pop(thread_id, None)
             self._events.pop(thread_id, None)
+            if (interrupt_observed and tool_turn is not None and not tool_turn.handoff_conflict
+                    and on_interrupt_settled is not None):
+                on_interrupt_settled()
 
     def active_turn_id(self, thread_id: str) -> str | None:
         """Return only an owned live turn; never query another Codex thread."""
         return self._active_turn_ids.get(thread_id)
+
+    def assert_turn_handoff(self, run_id: str, *, arm: bool = False) -> None:
+        turns = [(thread_id, turn) for thread_id, turn in self._tool_turns.items()
+                 if turn.host_run_id == run_id]
+        if len(turns) != 1:
+            raise ValueError("provider_handoff_unavailable")
+        (thread_id, turn), = turns
+        if (turn.turn_id is None or self._active_turn_ids.get(thread_id) != turn.turn_id
+                or self._account_revoked or turn.account_epoch != self._account_epoch
+                or turn.handoff_armed or turn.delivery_failure is not None or turn.media_pending
+                or turn.budget is None or turn.budget.outstanding != 1
+                or sum(not task.done() for task in turn.tasks) != 1
+                or any(not reply.acknowledged or reply.write_confirmed is not True
+                       for reply in turn.replies.values())):
+            raise ValueError("provider_handoff_unavailable")
+        if arm:
+            turn.handoff_armed = True
 
     async def steer(self, thread_id: str, expected_turn_id: str, message: str,
                     *, request_id: str) -> dict:
@@ -1525,6 +1574,8 @@ class CodexClient:
         thread_id: str,
         turn_id: str | None,
         queue: asyncio.Queue,
+        *,
+        on_interrupted: Callable[[], None] | None = None,
     ) -> bool:
         if turn_id is None:
             return False
@@ -1536,6 +1587,11 @@ class CodexClient:
                     if method == "disconnected":
                         return False
                     if method == "turn/completed" and params.get("turn", {}).get("id") == turn_id:
+                        if on_interrupted is not None and params.get("turnId", turn_id) != turn_id:
+                            continue
+                        if (on_interrupted is not None
+                                and params["turn"].get("status") == "interrupted"):
+                            on_interrupted()
                         return True
         except (CodexError, OSError, TimeoutError, asyncio.CancelledError):
             return False

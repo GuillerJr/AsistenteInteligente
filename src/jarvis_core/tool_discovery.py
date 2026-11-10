@@ -19,6 +19,7 @@ from jarvis_core.screen_tools import SCREEN_TOOL
 from jarvis_core.secret_management import SECRETS_TOOL
 from jarvis_core.session_admin_tools import SESSIONS_TOOL
 from jarvis_core.session_send import SESSIONS_SEND_TOOL
+from jarvis_core.session_yield import SESSIONS_YIELD_TOOL
 from jarvis_core.setup_assistant import TOOL as SETUP_TOOL
 from jarvis_core.telegram_conversation_tools import TELEGRAM_DELIVERY_TOOLS
 from jarvis_core.telegram_message_tools import MESSAGE, TELEGRAM_MESSAGE_TOOLS
@@ -50,6 +51,7 @@ _SHEDDABLE = (
     "terminal_read", "terminal_list", MESSAGE, "conversations_send", "conversations_list",
     "request_github_credential", SECRETS_TOOL,
     "sessions_history", "sessions_create", "personal_instructions", "skills_read",
+    SESSIONS_YIELD_TOOL,
     "update_goal", "create_goal", "get_goal", "memory_get", "workspace_grep", "workspace_glob",
     "tool_describe", "tool_search",
 )

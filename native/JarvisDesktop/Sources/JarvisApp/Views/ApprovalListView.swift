@@ -31,6 +31,8 @@ private struct ApprovalCard: View {
         let screen = operation.toolName == ScreenLayoutRequest.toolName
             ? ScreenLayoutRequest(argumentsJSON: operation.argumentsJSON) : nil
         let send = operation.sessionSendReview
+        let handoff = operation.sessionYieldReview
+        let sessionActionTitle = handoff?.mode.title ?? send?.mode.title
         let isPDFDownload = operation.toolName == PDFDownloadReview.toolName
         let surfaceTitle = portal?.title ?? screen?.title ?? operation.sessionsReview?.title
         let reviewedTitle = sequence?.title ?? github?.title ?? gatewayReview?.title ?? surfaceTitle
@@ -42,13 +44,13 @@ private struct ApprovalCard: View {
         let standardButtonTitle = waitsForTelegram ? "Enviar y esperar respuesta"
             : (sequence?.isReplay == true ? "Reproducir secuencia"
                 : isPDFDownload ? "Descargar PDF" : "Permitir esta operación")
-        let buttonTitle = send?.mode.buttonTitle ?? standardButtonTitle
+        let buttonTitle = handoff?.mode.buttonTitle ?? send?.mode.buttonTitle ?? standardButtonTitle
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             let expired = operation.isExpired(at: timeline.date)
             VStack(alignment: .leading, spacing: 10) {
                 Label("Tu aprobación es necesaria", systemImage: "hand.raised")
                     .font(.headline)
-                Text(waitsForTelegram ? "Intercambio en Telegram" : (send?.mode.title ?? reviewTitle))
+                Text(waitsForTelegram ? "Intercambio en Telegram" : (sessionActionTitle ?? reviewTitle))
                     .font(.callout.weight(.semibold))
                 if let github { Text(verbatim: github.target).font(.caption).foregroundStyle(.secondary) }
                 if let gatewayReview {
@@ -101,6 +103,8 @@ private struct ApprovalCard: View {
                     DisclosureGroup("Argumentos exactos") { exactArguments }.font(.caption)
                 } else if let send {
                     SessionSendApprovalDetails(review: send, source: operation.scope)
+                } else if let handoff {
+                    SessionYieldApprovalDetails(review: handoff, origin: operation.scope)
                 } else if operation.pdfDownloadReview != nil {
                     Text("URL exacta de descarga").font(.caption).foregroundStyle(.secondary)
                     exactArguments
@@ -109,7 +113,8 @@ private struct ApprovalCard: View {
                 } else if sequence?.isReplay == true || operation.nodeDestination != nil {
                     DisclosureGroup("Identidad y argumentos exactos") { exactArguments }
                         .font(.caption)
-                } else if !isPDFDownload && ![SessionsToolReview.toolName, SessionSendReview.toolName].contains(operation.toolName) {
+                } else if !isPDFDownload && ![SessionsToolReview.toolName, SessionSendReview.toolName,
+                                               SessionYieldReview.toolName].contains(operation.toolName) {
                     Text(telegramText == nil
                          ? "Argumentos exactos de la operación" : "Texto exacto que recibirá el chat")
                         .font(.caption).foregroundStyle(.secondary)
@@ -145,6 +150,7 @@ private struct ApprovalCard: View {
         switch operation.toolName {
         case SessionsToolReview.toolName: "Gestionar conversaciones"
         case SessionSendReview.toolName: "Comunicar conversaciones"
+        case SessionYieldReview.toolName: "Gestionar la cesión del turno"
         default: operation.toolName
         }
     }
@@ -170,6 +176,9 @@ private struct ApprovalCard: View {
         }
         if operation.toolName == SessionSendReview.toolName {
             return "No se pudo confirmar la solicitud de envío entre conversaciones. Pide una revisión nueva."
+        }
+        if operation.toolName == SessionYieldReview.toolName {
+            return "No se pudo confirmar la cesión ni la conversación autorizada. Pide una revisión nueva."
         }
         return "Archivo o destino sin confirmar. La autorización sigue desactivada."
     }
@@ -286,6 +295,51 @@ private struct SessionSendApprovalDetails: View {
                     Text(verbatim: message).font(.callout).textSelection(.enabled)
                 }
                 .accessibilityElement(children: .contain)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+private struct SessionYieldApprovalDetails: View {
+    let review: SessionYieldReview
+    let origin: SessionScope
+
+    var body: some View {
+        let continuesHandoff = review.reference != nil
+        let currentRole = continuesHandoff ? "Esta conversación autorizada" : "Esta conversación"
+        let otherRole = continuesHandoff ? "Conversación que cedió" :
+            (review.mode == .yield ? "Conversación autorizada" : "Conversación consultada")
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: review.mode.effect).font(.callout)
+            Text("\(currentRole) · \(origin.sessionID)")
+                .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(otherRole) · \(review.endpoint.displayTitle)").fontWeight(.semibold)
+                Text(verbatim: review.endpoint.id).monospaced()
+                if let binding = review.endpoint.binding {
+                    Text("Carpeta · \(binding.workspaceID)")
+                    Text("Revisión de sesión \(binding.revision) · generación de seguridad \(binding.generation) · revisión de agente \(binding.agentRevision)")
+                }
+            }.font(.caption).textSelection(.enabled).accessibilityElement(children: .combine)
+            if let reference = review.reference {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Turno cedido · \(reference.sourceRunID)")
+                    Text("Cesión · \(reference.yieldID)")
+                }.font(.caption).textSelection(.enabled).accessibilityElement(children: .combine)
+            }
+            if let seconds = review.seconds {
+                Text(review.mode == .yield ? "Vigencia de la cesión · \(seconds) segundos"
+                     : "Plazo máximo del turno · \(seconds) segundos")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if let text = review.displayText {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(review.mode == .yield ? "Contexto privado para la continuación"
+                         : "Texto exacto de la continuación").font(.caption.weight(.semibold))
+                    Text(verbatim: text).font(.callout).textSelection(.enabled)
+                }.accessibilityElement(children: .contain)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
