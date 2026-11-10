@@ -111,18 +111,30 @@ private final class NativeVaultWindow {
         // Traverse AppKit's tree for this fixture only. Do not query another application or TCC.
         while let object = pending.popLast(), visited.count < 2_000 {
             guard visited.insert(ObjectIdentifier(object)).inserted,
-                  let node = object as? any NSAccessibilityProtocol else { continue }
+                  let owner = object as? any NSObjectProtocol else { continue }
             if let view = object as? NSView {
                 guard view.window === window, !view.isHiddenOrHasHiddenAncestor else { continue }
                 pending.append(contentsOf: view.subviews)
             }
-            if node.isAccessibilityElement() { result.append(node) }
-            for children in [node.accessibilityChildren(), node.accessibilityVisibleChildren(),
-                             node.accessibilityChildrenInNavigationOrder()] {
-                pending.append(contentsOf: (children ?? []).map { $0 as AnyObject })
+            if let node = object as? any NSAccessibilityProtocol, node.isAccessibilityElement() {
+                result.append(node)
+            }
+            // SwiftUI may return AppKit proxies even from the typed navigation array.
+            // Keep the NSArray intact and enumerate objects without bridging its element type.
+            for getter in ["accessibilityChildren", "accessibilityVisibleChildren", "accessibilityChildrenInNavigationOrder"] {
+                guard let children = read(owner, getter) as? NSArray else { continue }
+                for index in 0..<min(children.count, 2_000) {
+                    pending.append(children.object(at: index) as AnyObject)
+                }
             }
         }
         return result
+    }
+
+    private func read(_ node: any NSObjectProtocol, _ name: String) -> AnyObject? {
+        let getter = NSSelectorFromString(name)
+        guard node.responds(to: getter) else { return nil }
+        return node.perform(getter)?.takeUnretainedValue()
     }
 
     func describes(_ node: any NSAccessibilityProtocol, text: String) -> Bool {
@@ -185,6 +197,7 @@ private final class NativeVaultWindow {
         async throws -> any NSAccessibilityProtocol {
         let deadline = ContinuousClock.now.advanced(by: .seconds(6))
         var roles: [String: Int] = [:]
+        var indicators: [String] = []
         while ContinuousClock.now < deadline {
             for _ in 0..<16 {
                 guard let event = app.nextEvent(matching: .appKitDefined, until: .distantPast,
@@ -197,11 +210,14 @@ private final class NativeVaultWindow {
             if app.isActive, app.keyWindow === window, window.isKeyWindow, let found = locate(current) { return found }
             roles = current.reduce(into: [:]) { counts, node in
                 let role = node.accessibilityRole()?.rawValue ?? "unknown"
-                counts[role, default: 0] += 1
+                let subrole = node.accessibilitySubrole()?.rawValue
+                counts[subrole.map { "\(role)/\($0)" } ?? role, default: 0] += 1
             }
+            indicators = ["Bloqueado", "Frase del almacén", "Desbloquear", "Desbloqueado", "Agregar referencia", "Credencial"]
+                .filter { text in current.contains { describes($0, text: text) } }
             try await Task.sleep(for: .milliseconds(35))
         }
-        XCTFail("No se observó \(description). Activa=\(app.isActive), clave=\(app.keyWindow === window), roles=\(roles)")
+        XCTFail("No se observó \(description). Activa=\(app.isActive), clave=\(app.keyWindow === window), controles=\(indicators), roles=\(roles)")
         throw RPCFailure.unavailable
     }
 }
