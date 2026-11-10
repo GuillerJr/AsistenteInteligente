@@ -65,7 +65,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | 21 | `skill_workshop` | Cerrado el recorrido local de creación, archivo, restauración y edición de recursos declarados. Quedan abiertos otros catálogos y la cualificación con Codex real. |
 | 22 | `subagents` | Cerrado el recorrido local de lista, espera, dirección y cancelación de hijos directos, con delegación hasta una segunda generación y revisión del dueño. Quedan abiertos los trabajadores remotos y la cualificación con Codex real. |
 | 23 | `theme` | Cerrado el recorrido de consulta, importación, revisión y aplicación de temas nativos de perfil. Quedan abiertas otras fuentes de importación y la cualificación con Codex real. |
-| 24 | `tts` | Sintetizar voz y entregarla como archivo de audio desde una herramienta. Ya hay lectura y respuesta hablada local. |
+| 24 | `tts` | Cerrado el recorrido de síntesis con voz instalada y entrega revisada de un WAV en el chat de origen. Quedan abiertas la comprobación con Codex real y la entrega a canales. |
 | 25 | `web_search` | Integrar un proveedor elegido que devuelva resultados estructurados con sus referencias. Hoy Jarvis abre y observa la página del buscador. |
 
 ## Herramientas sujetas a decisión o aplazadas
@@ -660,10 +660,37 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   sintético. Quedan abiertas la comprobación en la app con Codex real
   y la importación desde archivos, URLs y plugins. Los perfiles con
   temas guardados requieren un binario compatible con el campo nuevo.
-- **Siguiente**. `tts`, punto 24. Revisar con REA la síntesis de voz y
-  la entrega del archivo desde la herramienta. Definir cómo generar y
-  entregar el audio con la voz local de Jarvis, con un recibo que
-  identifique el archivo y conserve un resultado incierto sin repetirlo.
+- **Cerrado para síntesis local y adjunto**. `tts`, punto 24.
+  OpenClaw `1e3ff30`, lotes estáticos REA OC-39O/P. Jarvis revisa
+  el texto y el idioma exactos, genera WAV PCM16 mono con una voz
+  instalada de macOS y verifica formato, tamaño y SHA-256 antes
+  de adjuntarlo al chat. La síntesis no reproduce el audio. El dueño
+  puede abrir la vista previa o guardar una copia con un nombre nuevo.
+  Una publicación incierta conserva su identidad sin repetición y un
+  cierre nativo sin confirmar mantiene la custodia hasta la desconexión
+  confirmada del trabajador.
+  [Alcance y evidencia REA](PHASE_A_TTS.md)
+- **Validación de `tts`**. CI de `7d80ff12987b1f586ff76ef404879a72d308278f`
+  aprobada. Python registró 4.992 aprobados y 48 omitidos en Ubuntu y
+  5.039 aprobados y uno omitido en macOS. Swift registró 861 casos,
+  una omisión y cero fallos. Los siete casos nuevos pasaron, incluido
+  un WAV generado con una voz Apple instalada en el runner. La primera
+  ejecución pasó la síntesis y detectó una expectativa antigua del
+  plazo nativo. La revisión final verifica 24 s para las acciones
+  ordinarias, 45 s para síntesis y 180 s para inspección de medios.
+  Pasaron el bundle autocontenido y la instalación aislada de wheel y
+  sdist. La selección focal pasó 22 casos con un pico de 3,58 MiB y
+  limpieza confirmada. Incluyó aislamiento, revocación, huellas, cierre
+  incierto y pérdida de acuse.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42879531740)
+- **Límites de `tts`**. El WAV generado en CI prueba el sintetizador
+  nativo. La coordinación entre cliente y herramienta se probó con
+  IPC firmado y un proveedor de modelo sintético. Quedan abiertos el
+  recorrido desde Codex real, la escucha física y el envío a canales.
+- **Siguiente**. `web_search`, punto 25. Revisar con REA el contrato
+  de búsqueda y resultados de OpenClaw. Confirmar qué proveedor
+  admite Jarvis antes de integrarlo y conservar referencias,
+  límites y resultados estructurados en su recorrido.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
