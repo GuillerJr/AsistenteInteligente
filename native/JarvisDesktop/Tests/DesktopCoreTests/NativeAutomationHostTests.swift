@@ -62,7 +62,7 @@ final class NativeAutomationHostTests: XCTestCase {
         XCTAssertEqual(Data(try XCTUnwrap(parsed.arguments["value"]?.string).utf8), Data("CAFÉ".utf8))
     }
 
-    func testOnlySignedMediaWorkCanUseThe180SecondDecoderBudget() throws {
+    func testSignedMediaAndSpeechWorkUseSeparateDeadlineBudgets() throws {
         let payload = Data("{\\rtf1 fixture}".utf8)
         var args = NativeMediaFixtures.args(payload, kind: "document", mime: "application/rtf", name: "fixture.rtf")
         args["operation_id"] = .string(id)
@@ -73,7 +73,16 @@ final class NativeAutomationHostTests: XCTestCase {
             media["remaining_seconds"] = .number(seconds)
             XCTAssertThrowsError(try NativeAutomationWork(.object(media)))
         }
-        for command in NativeAutomationWork.commands.subtracting(["media.inspect"]) {
+        let speechArgs: [String: RPCValue] = ["operation_id": .string(id),
+                                              "text": .string("Prueba local"), "locale": .string("es-ES")]
+        var speech = try XCTUnwrap(work(arguments: speechArgs, command: "speech.synthesize").object)
+        speech["remaining_seconds"] = .number(45)
+        XCTAssertEqual(try NativeAutomationWork(.object(speech)).command, "speech.synthesize")
+        for seconds in [0, 45.01, 180, Double.infinity] {
+            speech["remaining_seconds"] = .number(seconds)
+            XCTAssertThrowsError(try NativeAutomationWork(.object(speech)))
+        }
+        for command in NativeAutomationWork.commands.subtracting(["media.inspect", "speech.synthesize"]) {
             var ordinary = try XCTUnwrap(work(command: command).object)
             ordinary["remaining_seconds"] = .number(24.01)
             XCTAssertThrowsError(try NativeAutomationWork(.object(ordinary)), command)
