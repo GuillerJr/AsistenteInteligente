@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 118 lotes REA con 538 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 120 lotes REA con 549 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -1498,6 +1498,10 @@
         {
           "progress_id": "P-BROWSER-AUTOMATION",
           "scope": "Implementación propia y pruebas de componentes del bloque Mac/navegador; GUI/TCC y gates globales se registran separadamente. No cierra la familia amplia."
+        },
+        {
+          "progress_id": "P-WEB-SEARCH",
+          "scope": "Búsqueda estructurada con Tavily básico, referencia seleccionada en bóveda y aprobación exacta de la consulta, según PHASE_A_WEB_SEARCH.md. Queda pendiente el recorrido con cuenta Tavily y Codex reales."
         }
       ],
       "acceptance": {
@@ -1511,7 +1515,11 @@
         "E047",
         "E048",
         "ev_fb243fa619291280abc90a15b505371284b7a9d4646eb4b8a4ee97dcb097a085",
-        "ev_3c7e85f98d2003f2c62bf8ddd2c7391d57822db6e0cfa4b98c74ac78a1cc2355"
+        "ev_3c7e85f98d2003f2c62bf8ddd2c7391d57822db6e0cfa4b98c74ac78a1cc2355",
+        "ev_27710e88971b1b114e55591978fb50e428f865af1d1587671c65e294c638eb31",
+        "ev_ccccc78f0dfa8d72c8a671ff8ccd34c443ad8f158b85bfb09cbec0038ea51586",
+        "ev_5f6933d3105db7f65f6bb050f83895211cdabab5b0cd183c7d038ffe50ec9c69",
+        "ev_4f4ae2ee9fd602b4b9b422fd4f5ba8281631218145e84d9b21bb1c273f095bd8"
       ],
       "closure_status": "pendiente_equivalencia_productiva"
     },
@@ -16437,8 +16445,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 118,
-      "unique_typescript_paths_in_completed_batches": 536,
+      "static_batches": 120,
+      "unique_typescript_paths_in_completed_batches": 547,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16560,10 +16568,12 @@
         "OC-39M",
         "OC-39N",
         "OC-39O",
-        "OC-39P"
+        "OC-39P",
+        "OC-39Q",
+        "OC-39R"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 538,
+      "unique_ts_js_paths_in_completed_batches": 549,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -16672,7 +16682,8 @@
     "skill_workshop_increment_file": "PHASE_A_SKILL_WORKSHOP.md",
     "subagents_increment_file": "PHASE_A_SUBAGENTS.md",
     "theme_increment_file": "PHASE_A_THEME.md",
-    "tts_increment_file": "PHASE_A_TTS.md"
+    "tts_increment_file": "PHASE_A_TTS.md",
+    "web_search_increment_file": "PHASE_A_WEB_SEARCH.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

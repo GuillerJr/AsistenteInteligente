@@ -3,9 +3,16 @@ import Foundation
 public enum SecretAdapter: String, CaseIterable, Identifiable, Sendable {
     case github
     case telegram
+    case tavily
 
     public var id: Self { self }
-    public var title: String { self == .github ? "GitHub" : "Telegram" }
+    public var title: String {
+        switch self {
+        case .github: "GitHub"
+        case .telegram: "Telegram"
+        case .tavily: "Tavily Search"
+        }
+    }
 }
 
 public struct SecretDestination: Equatable, Sendable {
@@ -24,6 +31,13 @@ public struct SecretDestination: Equatable, Sendable {
         address = "https://api.telegram.org/bot/\(number)"
     }
 
+    public static let tavilySearch = Self(adapter: .tavily, fixedAddress: "https://api.tavily.com/search")
+
+    private init(adapter: SecretAdapter, fixedAddress: String) {
+        self.adapter = adapter
+        address = fixedAddress
+    }
+
     fileprivate init(adapter: SecretAdapter, address: String) throws {
         let destination: Self?
         switch adapter {
@@ -37,6 +51,8 @@ public struct SecretDestination: Equatable, Sendable {
             let prefix = "https://api.telegram.org/bot/"
             guard address.hasPrefix(prefix) else { throw RPCFailure.invalidResponse }
             destination = Self(telegramBotID: String(address.dropFirst(prefix.count)))
+        case .tavily:
+            destination = Self.tavilySearch
         }
         guard let destination, destination.address == address else { throw RPCFailure.invalidResponse }
         self = destination
@@ -52,6 +68,9 @@ public struct SecretDestination: Equatable, Sendable {
         case .telegram:
             guard let colon = value.firstIndex(of: ":") else { return false }
             return TelegramValidation.token(value) && address.hasSuffix("/" + String(value[..<colon]))
+        case .tavily:
+            return value.range(of: #"\Atvly-[A-Za-z0-9_-]{8,248}\z"#,
+                               options: .regularExpression) != nil
         }
     }
 }
@@ -162,6 +181,7 @@ public enum SecretVaultDecision: Equatable, Sendable {
     case denied
     case updated(SecretVaultStatus)
     case connected(SecretVaultStatus, SecretAdapter)
+    case configured(SecretVaultStatus)
 }
 
 public final class SecretVaultClient: Sendable {
@@ -248,14 +268,16 @@ public final class SecretVaultClient: Sendable {
         if case .use(let row) = review.action {
             let status = try SecretVaultStatus(result["vault"])
             let connection = result["connection"]
+            let adapter = row.target.destination.adapter
+            let expectedStatus = adapter == .tavily ? "configured" : "connected"
             guard SecretVaultWire.keys(result, ["vault", "connection"]),
                   SecretVaultWire.keys(connection, ["adapter", "destination", "status"]),
                   status.state == .unlocked,
-                  connection["adapter"].string == row.target.destination.adapter.rawValue,
+                  connection["adapter"].string == adapter.rawValue,
                   connection["destination"].string == row.target.destination.address,
-                  connection["status"].string == "connected", status.references.contains(row),
+                  connection["status"].string == expectedStatus, status.references.contains(row),
                   status.revision == review.expectedRevision else { throw RPCFailure.invalidResponse }
-            return .connected(status, row.target.destination.adapter)
+            return adapter == .tavily ? .configured(status) : .connected(status, adapter)
         }
         let pending = try SecretVaultWire.cleanup(result, keys: ["vault", "secret"])
         let status = try SecretVaultStatus(result["vault"], cleanupPending: pending)

@@ -174,6 +174,7 @@ from jarvis_core.tool_discovery import ToolDiscovery, fit_model_tool_specs
 from jarvis_core.tools import ApprovalAuthority, ToolCatalog, ToolError, current_tool_operation
 from jarvis_core.tts_tools import TTS_TOOL, TTSTools
 from jarvis_core.web import WebError, WebFetchTools, configure_bundled_tls
+from jarvis_core.web_search_tools import WEB_SEARCH_RECEIPT_BYTES, WEB_SEARCH_TOOL, WebSearchTools
 from jarvis_core.workspace import WorkspaceError, WorkspaceTools
 
 _BASE = {"session_id", "temporary"}
@@ -418,6 +419,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.subagent_controls = SubagentControls(self)
         self.theme_tools = ThemeTools(self)
         self.tts_tools = TTSTools(self)
+        self.web_search_tools = WebSearchTools(self)
         self.telegram_conversations = TelegramConversationTools(self)
         self.telegram_messages = TelegramMessageTools(self)
         self._configure_tools()
@@ -457,7 +459,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     def _fresh_approval_required(name):
         return (name in {"telegram_send_attachment", AUTOMATIONS_TOOL, DASHBOARD_TOOL, PDF_TOOL,
                          GITHUB_PUBLISH_TOOL, PORTAL_TOOL, SCREEN_TOOL, SESSIONS_TOOL,
-                         SESSIONS_SEND_TOOL, SESSIONS_YIELD_TOOL, THEME_TOOL, TTS_TOOL}
+                         SESSIONS_SEND_TOOL, SESSIONS_YIELD_TOOL, THEME_TOOL, TTS_TOOL,
+                         WEB_SEARCH_TOOL}
                 or name in _TELEGRAM_APPROVAL_TOOLS
                 or name in SCOPED_FRESH_APPROVALS
                 or name in DEVICE_FRESH_APPROVAL_TOOLS or name in TERMINAL_FRESH_APPROVALS
@@ -529,6 +532,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         specs.append(self.theme_tools.spec())
         definitions.append(self.tts_tools.definition())
         specs.append(self.tts_tools.spec())
+        definitions.append(self.web_search_tools.definition())
+        specs.append(self.web_search_tools.spec())
         self.product_tools = ProductTools(self)
         definitions.extend(self.product_tools.definitions())
         specs.extend(self.product_tools.specs())
@@ -766,7 +771,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 metadata.pop(private_field)
                 preview = json.dumps(metadata, ensure_ascii=False, separators=(",", ":")).encode()
         # Retain the exact work and attachment identities in the durable log.
-        limit = {NODES_TOOL: 768, PDF_TOOL: 3072}.get(
+        limit = {NODES_TOOL: 768, PDF_TOOL: 3072, WEB_SEARCH_TOOL: WEB_SEARCH_RECEIPT_BYTES}.get(
             result.tool_name, 1536 if result.tool_name in BROWSER_FRESH_APPROVALS else 512)
         return {
             **asdict(result),
@@ -816,6 +821,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             if name == THEME_TOOL and not self.theme_tools.allowed(run_id):
                 continue
             if name == TTS_TOOL and not self.tts_tools.allowed(run_id):
+                continue
+            if name == WEB_SEARCH_TOOL and not self.web_search_tools.allowed(run_id):
                 continue
             if name in {"agents_wait", SUBAGENTS_TOOL} and not wait_allowed:
                 continue
@@ -1444,7 +1451,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 and ("run_id" not in params or params["run_id"] == item.run_id)
                 and ((item.tool_name not in {SCREEN_TOOL, SESSIONS_TOOL, SESSIONS_SEND_TOOL,
                                              SESSIONS_YIELD_TOOL, SKILL_WORKSHOP_TOOL,
-                                             THEME_TOOL, TTS_TOOL}
+                                             THEME_TOOL, TTS_TOOL, WEB_SEARCH_TOOL}
                       and not self._is_delegation_review(item))
                      or authenticated_client.get() == self._run_clients.get(item.run_id))
             ]
@@ -1512,6 +1519,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if (item is not None and item.tool_name == TTS_TOOL
                 and authenticated_client.get() != self._run_clients.get(item.run_id)):
             raise RpcError(-32003, "La revisión de voz pertenece al dueño de este turno.")
+        if (item is not None and item.tool_name == WEB_SEARCH_TOOL
+                and authenticated_client.get() != self._run_clients.get(item.run_id)):
+            raise RpcError(-32003, "La revisión de búsqueda pertenece al dueño de este turno.")
         if (item is not None and self._is_delegation_review(item)
                 and authenticated_client.get() != self._run_clients.get(item.run_id)):
             raise RpcError(-32003, "La revisión de la delegación pertenece al dueño de este turno.")
@@ -2136,6 +2146,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             self._automation_run_guards.pop(handle.run_id, None)
             self.session_sends.finish_run(handle.run_id)
             self.session_yields.finish_run(handle.run_id)
+            self.web_search_tools.finish(handle.run_id)
             self._handles.pop(handle.run_id, None)
             self._background_delegations.discard(handle.run_id)
             self._refs.pop(handle.run_id, None)

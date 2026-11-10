@@ -10878,6 +10878,158 @@
           "source_path": "src/agents/embedded-agent-runner/run/tool-media-payloads.ts"
         }
       ]
+    },
+    {
+      "id": "OC-39Q",
+      "topic": "Selección de proveedor, credencial y cancelación de la búsqueda web",
+      "partition_sha256": "984ae4c7af3680aebae5186e0c5d83fdaf17cacec6e1c3bdd77b6f21f6fc2108",
+      "parent_evidence_id": "ev_27710e88971b1b114e55591978fb50e428f865af1d1587671c65e294c638eb31",
+      "summary_evidence_id": "ev_ccccc78f0dfa8d72c8a671ff8ccd34c443ad8f158b85bfb09cbec0038ea51586",
+      "source_paths": [
+        "src/agents/tools/web-search.ts",
+        "src/agents/tools/web-tool-runtime-context.ts",
+        "src/web-search/runtime.ts",
+        "src/web-search/runtime-error.ts",
+        "src/agents/tools/web-search-provider-credentials.ts",
+        "src/secrets/runtime-web-secret-owner.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_WEB_SEARCH.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS inertes, 33494 bytes, 0 fallos de análisis, 3304 nodos AST y 117 hallazgos. Herramienta genérica, configuración efectiva, titular de la credencial y política de alternativas. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/web-search.ts",
+          "bytes": 5098,
+          "sha256": "ced5b6808d6aa0dd8b6b4c428c7918b4ebd3c7044e43b28504732097fd047731",
+          "git_blob_sha1": "3984d9755cbf5be535ecb11d1faab75bab0c2b02"
+        },
+        {
+          "path": "src/agents/tools/web-tool-runtime-context.ts",
+          "bytes": 1895,
+          "sha256": "c0514585de55305835e4670562bfddebdb3da420e4582b1cc4534aa463c8e1db",
+          "git_blob_sha1": "9bd8bad360130ad261bb7efdffcae22bee379c26"
+        },
+        {
+          "path": "src/web-search/runtime.ts",
+          "bytes": 20939,
+          "sha256": "4ad1777c510279beff1985a31a189e9f882c934ccae7684076bd84aa5706ba99",
+          "git_blob_sha1": "d460cfba4e2ad51d8c21d3acb0887a97e0381f64"
+        },
+        {
+          "path": "src/web-search/runtime-error.ts",
+          "bytes": 4458,
+          "sha256": "d618a662eb70cf79a5c45f95c00b4790d3a72c9e409465e4e38e08e6571d292f",
+          "git_blob_sha1": "ae0c578c80b2e547c1f20651b9771d4f3412257a"
+        },
+        {
+          "path": "src/agents/tools/web-search-provider-credentials.ts",
+          "bytes": 895,
+          "sha256": "7936e4fb8d662c97f44aae04ff57c44019d880c7b09180e13be0ef0e19a6fc96",
+          "git_blob_sha1": "557d8a4c3eaeebdf68d3f5a6a3eb259741cdb065"
+        },
+        {
+          "path": "src/secrets/runtime-web-secret-owner.ts",
+          "bytes": 209,
+          "sha256": "b8f8d93193830e8c131679fac136f269662352834b05018a7792a26131f282e5",
+          "git_blob_sha1": "cd51da2ec67eb718448f1b2a34d51f6feb95959f"
+        }
+      ],
+      "semantic_unknowns": 581,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_3fecbedeb0450fd8e72c9e92737b7db6b5ad2891c68131a4158db2f61ba5f586",
+          "node_id": "jag_node_447c4ecec2f4687327e5dbd1caef3d6678da64241a48ed7116787670c6ac9da7",
+          "source_path": "src/agents/tools/web-search.ts"
+        },
+        {
+          "evidence_id": "ev_32f1038f8ca215abf6e6add356cd6ad6575e0d7362e8454e581a83fe38003267",
+          "node_id": "jag_node_0b6d850f84e42f20c98d0d379ac2593d29dd7de38ddcaa7891d78a603c3c8a2a",
+          "source_path": "src/web-search/runtime.ts"
+        },
+        {
+          "evidence_id": "ev_4800e2ed6e4ecbdb1451711c04fa0b80bf344a30fcd30f585cc98c96028e65fa",
+          "node_id": "jag_node_405add8803fc267bdb0460be65a765de1937bafea2e882e04bc128c81b52cf97",
+          "source_path": "src/agents/tools/web-search-provider-credentials.ts"
+        }
+      ]
+    },
+    {
+      "id": "OC-39R",
+      "topic": "Transporte Tavily y normalización de fuentes de búsqueda web",
+      "partition_sha256": "6985ec031432b4d7c22acca144b64f55d15f03d6b92874e04cb17feda70df688",
+      "parent_evidence_id": "ev_5f6933d3105db7f65f6bb050f83895211cdabab5b0cd183c7d038ffe50ec9c69",
+      "summary_evidence_id": "ev_4f4ae2ee9fd602b4b9b422fd4f5ba8281631218145e84d9b21bb1c273f095bd8",
+      "source_paths": [
+        "src/agents/tools/web-search-output.ts",
+        "src/agents/tools/web-search-provider-common.ts",
+        "extensions/tavily/src/tavily-search-provider.ts",
+        "extensions/tavily/src/tavily-client.ts",
+        "extensions/tavily/index.ts",
+        "extensions/tavily/web-search-provider.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_WEB_SEARCH.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS inertes, 50127 bytes, 0 fallos de análisis, 6238 nodos AST y 142 hallazgos. Registro del proveedor, solicitud HTTP acotada y normalización de resultados y citas como contenido externo. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/web-search-output.ts",
+          "bytes": 12624,
+          "sha256": "c42448b9fd1e275df29971c4d7fbde53e09a679c37d1cc134dba5bfd94540b04",
+          "git_blob_sha1": "53c1c7943dcb8a7afa226f0e990746a0eefeba17"
+        },
+        {
+          "path": "src/agents/tools/web-search-provider-common.ts",
+          "bytes": 14067,
+          "sha256": "e046bb7c612c832c39899ea48ba285a1d3187733cc120577e935d05d0dea4c5f",
+          "git_blob_sha1": "26606c09058ee0cd880d7474e2306855f448a2ad"
+        },
+        {
+          "path": "extensions/tavily/src/tavily-search-provider.ts",
+          "bytes": 2798,
+          "sha256": "da3d8338a52c5747e6ad4912c3795e77d989d703826e614feeb74f58f458c760",
+          "git_blob_sha1": "743cba88dd86e79a784ce9e7097d2fad3d1f5d20"
+        },
+        {
+          "path": "extensions/tavily/src/tavily-client.ts",
+          "bytes": 14289,
+          "sha256": "73d08bc0d1c133c3a9b6f3c8b4f38525e498129c6ac35267ef2e74236444424d",
+          "git_blob_sha1": "822ad214663a8cf836a19f94327b5f14b4c7d815"
+        },
+        {
+          "path": "extensions/tavily/index.ts",
+          "bytes": 6268,
+          "sha256": "764ca46bf6f6f768865c9135834d613793e69b31cc76abc2f9e20671851532e7",
+          "git_blob_sha1": "562d48ff0bfff4997ed013b8baea0f4497058283"
+        },
+        {
+          "path": "extensions/tavily/web-search-provider.ts",
+          "bytes": 81,
+          "sha256": "2d293ddd629e3df47b2d5c3ee8758ca0e761e3d03dc6b2950c320e7f1a4cbc17",
+          "git_blob_sha1": "3f5a22cc370b8d854daec7f42db2728ee7a73217"
+        }
+      ],
+      "semantic_unknowns": 1127,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_3a98b8dce61cc8321ae77d8bdd849de58b4554e78630bb35c5e252a1ddaf9222",
+          "node_id": "jag_node_027325d82e5fafb1014a5ae63fc988ccf088234bf08974d292671c22e1f59ac3",
+          "source_path": "src/agents/tools/web-search-output.ts"
+        },
+        {
+          "evidence_id": "ev_0037074ff53ed13aa10b7e73dac5b6c25023b7b8d7d65815e838102c453cb00c",
+          "node_id": "jag_node_9dcd36568273f99db4c4b04271c6ace9d0ce94119545f954880cb9638f7e1949",
+          "source_path": "extensions/tavily/src/tavily-search-provider.ts"
+        },
+        {
+          "evidence_id": "ev_23a8164775106337a7c517435f75a6e5c2b15f1b03fd19b9395bf035c794aa01",
+          "node_id": "jag_node_890b7f16ad659a8db03d3ba1179423cc4202b1a5d762841d04f5d6e6e041876e",
+          "source_path": "extensions/tavily/src/tavily-client.ts"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -10957,9 +11109,11 @@
         "OC-38V",
         "OC-39I",
         "OC-39J",
-        "OC-39L"
+        "OC-39L",
+        "OC-39Q",
+        "OC-39R"
       ],
-      "remaining_note": "Selected sources inform dedicated admission boundaries and source/target binding only. All execution admission paths, MCP/plugins and dependencies remain open. OC-38U/V añaden selecciones de catálogo remoto, identidad de versión y ciclo gestionado de extensiones. Quedan abiertas las dependencias no seleccionadas, las fuentes adicionales y el runtime de OpenClaw. OC-39I/J examinan el ciclo del taller de habilidades, las revisiones y la edición de recursos. Quedan abiertas las rutas de ejecución y las dependencias no seleccionadas. OC-39L examina las reservas de admisión, la profundidad y el origen del resultado. Las rutas de admisión fuera de la selección siguen abiertas."
+      "remaining_note": "Selected sources inform dedicated admission boundaries and source/target binding only. All execution admission paths, MCP/plugins and dependencies remain open. OC-38U/V añaden selecciones de catálogo remoto, identidad de versión y ciclo gestionado de extensiones. Quedan abiertas las dependencias no seleccionadas, las fuentes adicionales y el runtime de OpenClaw. OC-39I/J examinan el ciclo del taller de habilidades, las revisiones y la edición de recursos. Quedan abiertas las rutas de ejecución y las dependencias no seleccionadas. OC-39L examina las reservas de admisión, la profundidad y el origen del resultado. Las rutas de admisión fuera de la selección siguen abiertas. OC-39Q/R examinan selección de proveedor, titular de la credencial, cancelación y fuentes de búsqueda web. Quedan abiertos otros proveedores, las dependencias no seleccionadas y la ejecución de la referencia."
     },
     {
       "id": "SCOPE-05",
@@ -11065,7 +11219,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 538,
+  "rea_parsed_unique_source_files": 549,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -11178,6 +11332,10 @@
     "extensions/memory-core/src/memory/manager-watch-ops.ts",
     "extensions/memory-core/src/memory/manager.ts",
     "extensions/memory-core/src/tools.ts",
+    "extensions/tavily/index.ts",
+    "extensions/tavily/src/tavily-client.ts",
+    "extensions/tavily/src/tavily-search-provider.ts",
+    "extensions/tavily/web-search-provider.ts",
     "extensions/telegram/session-key-api.ts",
     "extensions/telegram/src/action-names.ts",
     "extensions/telegram/src/action-runtime.ts",
@@ -11362,7 +11520,11 @@
     "src/agents/tools/tts-tool.ts",
     "src/agents/tools/video-generate-tool.ts",
     "src/agents/tools/web-fetch.ts",
+    "src/agents/tools/web-search-output.ts",
+    "src/agents/tools/web-search-provider-common.ts",
+    "src/agents/tools/web-search-provider-credentials.ts",
     "src/agents/tools/web-search.ts",
+    "src/agents/tools/web-tool-runtime-context.ts",
     "src/agents/worktrees/checkout-policy.ts",
     "src/agents/worktrees/owner-protection.ts",
     "src/agents/worktrees/registry-publication.ts",
@@ -11550,6 +11712,7 @@
     "src/secrets/resolve.ts",
     "src/secrets/runtime-command-secrets.ts",
     "src/secrets/runtime-owner-assignments.ts",
+    "src/secrets/runtime-web-secret-owner.ts",
     "src/secrets/store/secret-store-expiry.kernel.ts",
     "src/secrets/store/secret-store-metadata.kernel.ts",
     "src/secrets/store/secret-store-write.ts",
@@ -11592,6 +11755,8 @@
     "src/tts/tts.ts",
     "src/web-fetch/content-extractors.runtime.ts",
     "src/web-fetch/runtime.ts",
+    "src/web-search/runtime-error.ts",
+    "src/web-search/runtime.ts",
     "ui/src/app/app-shell-gateway.ts",
     "ui/src/app/canvas-surface-lease.runtime.ts",
     "ui/src/app/custom-theme.ts",

@@ -172,7 +172,7 @@ private struct SecretReferencesSection: View {
     var body: some View {
         Section("Referencias guardadas") {
             if references.isEmpty {
-                Text("Agrega una referencia para guardar una credencial de GitHub o de un bot de Telegram.")
+                    Text("Agrega una referencia para guardar una credencial de GitHub, Telegram o Tavily.")
                     .font(.callout).foregroundStyle(.secondary)
             }
             ForEach(references) { row in
@@ -182,7 +182,9 @@ private struct SecretReferencesSection: View {
                         .font(.callout).foregroundStyle(.secondary)
                         .accessibilityLabel("Destino \(row.target.destination.address)")
                     HStack {
-                        Button("Conectar…") { perform(.use(row), nil) }
+                        Button(row.target.destination.adapter == .tavily ? "Usar para búsquedas…" : "Conectar…") {
+                            perform(.use(row), nil)
+                        }
                             .disabled(!canChange)
                         Button("Rotar…") { rotation = row }
                             .disabled(!canChange || rotation == row)
@@ -241,6 +243,7 @@ private struct SecretVaultNewReferenceSection: View {
         switch adapter {
         case .github: destination = SecretDestination(githubOwner: owner, repository: repository)
         case .telegram: destination = SecretDestination(telegramBotID: botID)
+        case .tavily: destination = .tavilySearch
         }
         guard let destination else { return nil }
         return SecretTarget(label: label, destination: destination)
@@ -253,15 +256,21 @@ private struct SecretVaultNewReferenceSection: View {
                     ForEach(SecretAdapter.allCases) { adapter in Text(adapter.title).tag(adapter) }
                 }
                 TextField("Nombre de la referencia", text: $label)
-                if adapter == .github {
+                switch adapter {
+                case .github:
                     TextField("Dueño u organización", text: $owner)
                     TextField("Repositorio", text: $repository)
-                } else {
+                case .telegram:
                     TextField("ID del bot", text: $botID)
                     Text("El ID son los dígitos anteriores a los dos puntos en el token del bot.")
                         .font(.caption).foregroundStyle(.secondary)
+                case .tavily:
+                    LabeledContent("Destino", value: SecretDestination.tavilySearch.address)
+                    Text("Introduce tu clave de Tavily y selecciona la referencia para usarla en búsquedas revisadas.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-                SecureField("Credencial", text: $value).privacySensitive()
+                SecureField(adapter == .tavily ? "Clave API de Tavily" : "Credencial", text: $value)
+                    .privacySensitive()
                 Button("Revisar referencia…") {
                     guard let target else { return }
                     let submitted = value

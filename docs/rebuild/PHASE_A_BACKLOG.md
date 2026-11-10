@@ -66,7 +66,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | 22 | `subagents` | Cerrado el recorrido local de lista, espera, dirección y cancelación de hijos directos, con delegación hasta una segunda generación y revisión del dueño. Quedan abiertos los trabajadores remotos y la cualificación con Codex real. |
 | 23 | `theme` | Cerrado el recorrido de consulta, importación, revisión y aplicación de temas nativos de perfil. Quedan abiertas otras fuentes de importación y la cualificación con Codex real. |
 | 24 | `tts` | Cerrado el recorrido de síntesis con voz instalada y entrega revisada de un WAV en el chat de origen. Quedan abiertas la comprobación con Codex real y la entrega a canales. |
-| 25 | `web_search` | Integrar un proveedor elegido que devuelva resultados estructurados con sus referencias. Hoy Jarvis abre y observa la página del buscador. |
+| 25 | `web_search` | Implementada la búsqueda estructurada con Tavily básico, referencia elegida en la bóveda y aprobación de cada consulta. Queda abierta la cualificación con Tavily y Codex reales. |
 
 ## Herramientas sujetas a decisión o aplazadas
 
@@ -687,10 +687,26 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   nativo. La coordinación entre cliente y herramienta se probó con
   IPC firmado y un proveedor de modelo sintético. Quedan abiertos el
   recorrido desde Codex real, la escucha física y el envío a canales.
-- **Siguiente**. `web_search`, punto 25. Revisar con REA el contrato
-  de búsqueda y resultados de OpenClaw. Confirmar qué proveedor
-  admite Jarvis antes de integrarlo y conservar referencias,
-  límites y resultados estructurados en su recorrido.
+- **Implementado**. `web_search`, punto 25. OpenClaw `1e3ff30`, lotes
+  estáticos REA OC-39Q/R. Jarvis ofrece Tavily básico en el chat
+  privado y persistente del dueño tras seleccionar una referencia
+  en la bóveda. Cada búsqueda requiere aprobación de la consulta,
+  el destino y el límite exactos. El recibo conserva títulos, URL
+  y extractos como datos externos sin verificar. Un envío incierto
+  conserva ese estado y no se repite automáticamente.
+  [Alcance y evidencia REA](PHASE_A_WEB_SEARCH.md)
+- **Validación focal**. 32 casos aprobados de transporte Tavily,
+  IPC firmado y cruce REA. Pico temporal de 3,65 MiB y limpieza
+  confirmada. Las suites y el bundle se cualifican en GitHub Actions
+  para la revisión exacta.
+  [CI de `main`](https://github.com/GuillerJr/AsistenteInteligente/actions/workflows/ci.yml?query=branch%3Amain)
+- **Cualificación abierta**. Falta recorrer `web_search` desde Codex
+  real con una clave Tavily del dueño en un perfil de prueba y
+  comprobar que una fuente del recibo abre el enlace citado.
+- **Siguiente**. Reconciliar los 25 puntos con el cruce y la matriz
+  de fase A. Separar las cualificaciones reales pendientes, las
+  variantes sin implementar y las decisiones del dueño. Continuar
+  con el primer recorrido aplicable que siga abierto antes de fase B.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 

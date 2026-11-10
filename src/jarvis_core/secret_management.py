@@ -25,6 +25,7 @@ from jarvis_core.runtime import ToolDefinition, ToolResult
 from jarvis_core.scoped_tools import scoped_tools_allowed
 from jarvis_core.secret_vault import SecretVault, SecretVaultError, validate_secret_label
 from jarvis_core.state import ensure_private_directory
+from jarvis_core.tavily_search import TAVILY_SEARCH_ENDPOINT, valid_tavily_key
 from jarvis_core.telegram import _TOKEN, TelegramChannel, TelegramError
 from jarvis_core.tools import ToolSpec
 
@@ -68,6 +69,8 @@ def _destination(adapter, value):
         raw = value.removeprefix(_TELEGRAM)
         if re.fullmatch(r"[1-9][0-9]{0,15}", raw) and int(raw) < 2**52:
             return int(raw)
+    if type(value) is str and adapter == "tavily" and value == TAVILY_SEARCH_ENDPOINT:
+        return value
     raise SecretVaultError("secret_destination_invalid")
 
 
@@ -80,6 +83,8 @@ def _value(value, record):
         not _TOKEN.fullmatch(value)
         or int(value.split(":", 1)[0]) != _destination("telegram", record["destination"])
     ):
+        raise SecretVaultError("secret_value_invalid")
+    if record["adapter"] == "tavily" and not valid_tavily_key(value):
         raise SecretVaultError("secret_value_invalid")
     return value
 
@@ -94,6 +99,7 @@ class SecretManagement:
         self._telegram_link = None
         self._telegram_retired = False
         self._telegram_close = None
+        self._search_link = None
         self._using = set()
         self.github_transport = None  # Host-only injection for synthetic transports.
 
@@ -292,6 +298,11 @@ class SecretManagement:
             adapter=adapter, destination=destination, guard=lambda: self._lease_guard(owner),
         )
         target = _destination(adapter, destination)
+        if adapter == "tavily":
+            guard()
+            lease.assert_current()
+            self._search_link = (owner, lease)
+            return {"adapter": adapter, "destination": destination, "status": "configured"}
         self._using.add(key)
         try:
             if adapter == "github":
@@ -301,6 +312,12 @@ class SecretManagement:
         finally:
             self._using.discard(key)
         return {"adapter": adapter, "destination": destination, "status": "connected"}
+
+    def search_lease(self, owner):
+        link = self._search_link
+        if link is not None and owner == link[0] and self.vault.unlocked_owner == owner:
+            return link[1]
+        return None
 
     async def _connect_github(self, owner, secret_id, target, lease, guard):
         service = self.service
@@ -376,6 +393,9 @@ class SecretManagement:
 
     def _retire_links(self, secret_id=None):
         service = self.service
+        if self._search_link is not None and (
+                secret_id is None or secret_id == self._search_link[1].secret_id):
+            self._search_link = None
         for owner, row in tuple(service.product.github.items()):
             linked = row.get("vault_secret_id")
             if linked is not None and (secret_id is None or linked == secret_id):

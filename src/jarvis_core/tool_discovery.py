@@ -27,6 +27,7 @@ from jarvis_core.telegram_message_tools import MESSAGE, TELEGRAM_MESSAGE_TOOLS
 from jarvis_core.theme_tools import THEME_TOOL
 from jarvis_core.tools import ToolError, ToolSpec
 from jarvis_core.tts_tools import TTS_TOOL
+from jarvis_core.web_search_tools import WEB_SEARCH_TOOL
 
 _SEARCH = "tool_search"
 _DESCRIBE = "tool_describe"
@@ -47,7 +48,8 @@ _SHEDDABLE = (
     "nodes_status",
     DASHBOARD_TOOL,
     "github_publication_files",
-    "skills_search", "agents_wait", SUBAGENTS_TOOL, THEME_TOOL, TTS_TOOL, "automations",
+    "skills_search", "agents_wait", SUBAGENTS_TOOL, THEME_TOOL, TTS_TOOL, WEB_SEARCH_TOOL,
+    "automations",
     "browser_action_batch", "browser_dialog",
     "browser_upload",
     "terminal_resize", "gateway_config", "goals_status", "sessions_list", "skill_workshop",

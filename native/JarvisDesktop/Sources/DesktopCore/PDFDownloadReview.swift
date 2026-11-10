@@ -24,13 +24,13 @@ enum ReviewedPublicHTTPSURL {
         ".onion", ".invalid", ".test", ".example",
     ]
 
-    static func authority(_ raw: String) -> String? {
+    static func authority(_ raw: String, permitsQuery: Bool = false) -> String? {
         guard raw.utf8.count <= 2048, raw.hasPrefix("https://"),
               raw.utf8.allSatisfy({ (33...126).contains($0) }),
               !raw.contains("\\"),
               let parts = URLComponents(string: raw), parts.string == raw,
               parts.host != nil, parts.user == nil, parts.password == nil,
-              parts.port == nil, parts.query == nil, parts.fragment == nil,
+              parts.port == nil, permitsQuery || parts.query == nil, parts.fragment == nil,
               parts.percentEncodedPath.hasPrefix("/")
         else { return nil }
         let authority = String(raw.dropFirst(8).prefix { $0 != "/" })
@@ -46,6 +46,10 @@ enum ReviewedPublicHTTPSURL {
         if authority.allSatisfy({ $0.isNumber || $0 == "." }) {
             return BrowserAutomationPolicy.publicAddress(authority)
         }
+        // Browsers interpret a final numeric label as an IPv4 address, even in alternate spellings.
+        guard let lastLabel = authority.split(separator: ".").last,
+              lastLabel.range(of: #"\A(?:[0-9]+|0x[0-9a-f]*)\z"#,
+                              options: .regularExpression) == nil else { return false }
         return authority.utf8.count <= 253
             && authority.contains(".")
             && !nonPublicSuffixes.contains { authority.hasSuffix($0) }

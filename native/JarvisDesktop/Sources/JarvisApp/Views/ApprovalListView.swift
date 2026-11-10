@@ -38,6 +38,7 @@ private struct ApprovalCard: View {
         let workshop = operation.skillWorkshopReview
         let subagent = operation.subagentControlReview
         let speech = operation.localSpeechReview
+        let search = operation.webSearchReview
         let theme = access.themePreview(operation)
         let sessionActionTitle = handoff?.mode.title ?? send?.mode.title
         let isPDFDownload = operation.toolName == PDFDownloadReview.toolName
@@ -53,7 +54,8 @@ private struct ApprovalCard: View {
                 : isPDFDownload ? "Descargar PDF" : "Permitir esta operación")
         let otherButtonTitle = subagent?.action.buttonTitle ?? workshop?.action.buttonTitle
             ?? handoff?.mode.buttonTitle ?? send?.mode.buttonTitle ?? standardButtonTitle
-        let buttonTitle = speech != nil ? "Generar WAV" : theme?.approvalButtonTitle ?? otherButtonTitle
+        let buttonTitle = search != nil ? "Buscar en Tavily"
+            : speech != nil ? "Generar WAV" : theme?.approvalButtonTitle ?? otherButtonTitle
         let otherTitle = subagent?.action.title ?? workshop?.action.title ?? sessionActionTitle ?? reviewTitle
         let displayedTitle = theme?.approvalTitle ?? otherTitle
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
@@ -120,6 +122,8 @@ private struct ApprovalCard: View {
                     }.frame(maxHeight: 110)
                     Text("Jarvis adjuntará un WAV de hasta 2 MiB y 45 s a esta conversación. Podrás abrirlo o guardarlo después.")
                         .font(.caption)
+                } else if let search {
+                    WebSearchApprovalDetails(review: search, secondary: secondary)
                 } else if operation.pdfDownloadReview != nil {
                     Text("URL exacta de descarga").font(.caption).foregroundStyle(.secondary)
                     exactArguments
@@ -133,7 +137,8 @@ private struct ApprovalCard: View {
                                                SkillWorkshopReview.toolName,
                                                SubagentControlReview.toolName,
                                                ProfileThemeReview.toolName,
-                                               LocalSpeechReview.toolName].contains(operation.toolName) {
+                                               LocalSpeechReview.toolName,
+                                               WebSearchReview.toolName].contains(operation.toolName) {
                     Text(telegramText == nil
                          ? "Argumentos exactos de la operación" : "Texto exacto que recibirá el chat")
                         .font(.caption).foregroundStyle(secondary)
@@ -176,6 +181,7 @@ private struct ApprovalCard: View {
         case SubagentControlReview.toolName: "Controlar una tarea delegada"
         case ProfileThemeReview.toolName: "Cambiar apariencia del perfil"
         case LocalSpeechReview.toolName: "Convertir texto en audio local"
+        case WebSearchReview.toolName: "Buscar fuentes en la web"
         default: operation.toolName
         }
     }
@@ -216,6 +222,9 @@ private struct ApprovalCard: View {
         }
         if operation.toolName == LocalSpeechReview.toolName {
             return "El texto o el idioma de la síntesis no es válido. Pide una solicitud nueva."
+        }
+        if operation.toolName == WebSearchReview.toolName {
+            return "No se pudo confirmar la consulta. Pide una solicitud nueva."
         }
         return "Archivo o destino sin confirmar. La autorización sigue desactivada."
     }
@@ -261,6 +270,25 @@ private struct ApprovalCard: View {
         case "unpin": "Desfijar mensaje"
         default: nil
         }
+    }
+}
+
+private struct WebSearchApprovalDetails: View {
+    let review: WebSearchReview
+    let secondary: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: review.destination).font(.caption).textSelection(.enabled)
+            LabeledContent("Máximo de resultados", value: review.limit.formatted()).font(.caption)
+            Text("Consulta exacta").font(.caption).foregroundStyle(secondary)
+            ScrollView {
+                Text(verbatim: review.query).textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }.frame(maxHeight: 100)
+            Text("Jarvis enviará esta consulta y el límite a Tavily. La petición usa la cuota de la clave seleccionada.")
+                .font(.caption)
+        }.accessibilityElement(children: .contain)
     }
 }
 
