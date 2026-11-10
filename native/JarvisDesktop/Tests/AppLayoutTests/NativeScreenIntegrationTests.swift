@@ -31,19 +31,25 @@ final class NativeScreenIntegrationTests: XCTestCase {
 
         let application = NSApplication.shared
         let previousPolicy = application.activationPolicy()
+        XCTAssertTrue(application.setActivationPolicy(.regular))
+        // XCTest drives the main run loop without entering NSApplication.run().
+        // Finish AppKit launch before ordering a window in that process.
+        if !NSRunningApplication.current.isFinishedLaunching {
+            application.finishLaunching()
+        }
         let hosting = NSHostingView(rootView: ContentView(store: store))
         let window = Self.makeWindow(title: "Jarvis · conversación de prueba", content: hosting)
         let other = Self.makeWindow(title: "Jarvis · ventana de control", content: NSView())
         defer {
+            other.orderOut(nil)
+            other.contentView = nil
             other.close()
-            window.close()
+            window.orderOut(nil)
             window.contentView = nil
+            window.close()
             application.setActivationPolicy(previousPolicy)
         }
-        XCTAssertTrue(application.setActivationPolicy(.regular))
-        application.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
-        try await waitFor("ventana de conversación activa") {
+        try await present(window, in: application, store: store, description: "ventana de conversación activa") {
             store.screen.isCurrentWindow && store.screen.primary == first.scope
         }
 
@@ -65,9 +71,8 @@ final class NativeScreenIntegrationTests: XCTestCase {
         }
 
         let focus = try command("focus", screen: store.screen, fields: ["pane": .string("primary")])
-        other.makeKeyAndOrderFront(nil)
-        try await waitFor("ventana ajena activa con la original visible") {
-            application.isActive && application.keyWindow === other && window.isVisible
+        try await present(other, in: application, store: store, description: "ventana ajena activa") {
+            window.isVisible && !store.screen.isCurrentWindow
         }
         let rejected = try await invoke(client, source: first.scope, args: focus, error: "screen_window_unavailable")
         XCTAssertEqual(rejected, .null)
@@ -75,8 +80,9 @@ final class NativeScreenIntegrationTests: XCTestCase {
         XCTAssertEqual(store.screen.viewID, viewID)
         XCTAssertEqual(store.screen.revision, focus["expected_revision"]?.integer)
 
-        window.makeKeyAndOrderFront(nil)
-        try await waitFor("restauración de la ventana exacta") { store.screen.isCurrentWindow }
+        try await present(window, in: application, store: store, description: "restauración de la ventana exacta") {
+            store.screen.isCurrentWindow
+        }
         let focused = try await invoke(client, source: first.scope, args: focus)
         assertLayout(focused, viewID: viewID, revision: store.screen.revision, primary: first.scope,
                      secondary: second.scope, focused: .primary)
@@ -182,6 +188,35 @@ final class NativeScreenIntegrationTests: XCTestCase {
 
     private func waitFor(_ description: String, condition: () -> Bool) async throws {
         _ = try await poll(description) { condition() ? true : nil }
+    }
+
+    private func present(_ window: NSWindow, in application: NSApplication, store: ChatStore,
+                         description: String, condition: () -> Bool) async throws {
+        window.contentView?.layoutSubtreeIfNeeded()
+        window.makeKeyAndOrderFront(nil)
+        if !application.isActive {
+            application.activate(ignoringOtherApps: true)
+        }
+        let deadline = ContinuousClock.now.advanced(by: .seconds(8))
+        while ContinuousClock.now < deadline {
+            // Dispatch AppKit events for this test process, which has no call to run().
+            for _ in 0..<16 {
+                guard let event = application.nextEvent(matching: .appKitDefined, until: .distantPast,
+                                                         inMode: .default, dequeue: true) else { break }
+                application.sendEvent(event)
+            }
+            if application.isActive, window.isVisible, application.keyWindow !== window { window.makeKey() }
+            if application.isActive, application.keyWindow === window, window.isKeyWindow, condition() { return }
+            window.contentView?.layoutSubtreeIfNeeded()
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        let running = NSRunningApplication.current
+        let detail = "launch=\(running.isFinishedLaunching) active=\(application.isActive) "
+            + "runningActive=\(running.isActive) key=\(window.isKeyWindow) appKeyMatches=\(application.keyWindow === window) "
+            + "visible=\(window.isVisible) miniaturized=\(window.isMiniaturized) "
+            + "viewBound=\(store.screen.viewID != nil) primaryMatches=\(store.screen.primary == store.selected?.scope)"
+        XCTFail("No se observó \(description). \(detail)")
+        throw RPCFailure.unavailable
     }
 
     private func poll<T>(_ description: String, value: () async throws -> T?) async throws -> T {
