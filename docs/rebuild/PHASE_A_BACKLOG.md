@@ -476,10 +476,35 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
 - **Límites de `portal`**. La cualificación amplia de A-62 y los recorridos
   con navegador y servicios reales, WebSocket, subrecursos, LAN e
   ingress o nodos remotos quedan abiertos.
-- **Siguiente**. `screen`, punto 16. Estudiar con REA los contratos para
-  dividir, enfocar y cerrar paneles, mostrar u ocultar superficies y
-  navegar entre sesiones. Cruzarlos con el estado y la autorización
-  de las ventanas nativas de Jarvis y verificar el aislamiento entre chats.
+- **Cerrado para dos paneles y superficies nativas**. `screen`, punto 16.
+  OpenClaw `1e3ff30`, lotes estáticos REA OC-38Y/Z. Jarvis puede dividir
+  a la derecha o abajo, enfocar ambos paneles, cerrar el secundario y
+  navegar a sesiones admitidas. El secundario es de lectura. El principal
+  conserva el compositor y deja las ejecuciones anteriores en su chat.
+  La barra de sesiones, Procesos, navegador, escritorio y Portales se
+  pueden mostrar u ocultar. El trabajador firmado exige la ventana
+  activa, la sesión de origen, la revisión exacta y aprobación de un uso.
+  El acuse comprueba el estado del controlador nativo.
+  [Alcance y evidencia REA](PHASE_A_SCREEN.md)
+- **Validación de `screen`**. CI de `11855d945ac79a70c3e792ffb8520a55fca8426a`
+  aprobada. Python registró 4.807 aprobados y 48 omitidos en Ubuntu y
+  4.854 aprobados y uno omitido en macOS. Swift registró 814 casos,
+  una omisión y cero fallos, con los nueve casos nuevos aprobados.
+  Pasaron el bundle autocontenido y la instalación aislada de wheel y
+  sdist. El focal final pasó 35 casos con un pico de 3,4 MiB y limpieza
+  confirmada. En la primera CI falló un caso de Telegram que intentaba
+  observar el enlace dentro de 120 ms. El ajuste de prueba avanza
+  el reloj monotónico tras observar el estado y conserva las
+  comprobaciones de expiración.
+  [CI aprobada](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42751979577) ·
+  [Diagnóstico de la primera ejecución](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42749709513/job/129610281499)
+- **Límites de `screen`**. Se verificaron IPC, permisos y estado nativo
+  con fixtures. Quedan pendientes el recorrido visual real, las
+  disposiciones de más paneles y la equivalencia amplia de A-60.
+- **Siguiente**. `secrets`, punto 17. Estudiar con REA el almacenamiento
+  y la resolución de referencias a secretos, los adaptadores y la
+  revocación. Cruzarlos con el campo seguro actual de GitHub y probar
+  la separación entre referencias, credenciales y datos del modelo.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
