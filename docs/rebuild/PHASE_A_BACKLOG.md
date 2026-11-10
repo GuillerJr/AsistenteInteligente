@@ -431,10 +431,34 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   firmada por separado. A-56/A-58 conservan la cualificación con un PDF
   público real y la lectura nativa en otros proveedores.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42734361058)
-- **Siguiente**. `plugins`, punto 14. Estudiar con REA el catálogo remoto
-  y las variantes de instalación, configuración y retirada de OpenClaw.
-  Cruzarlas con los controles de extensiones de Jarvis y delimitar las
-  fuentes y tipos que requieren una elección explícita.
+- **Cerrado para el catálogo y las extensiones declarativas de Jarvis**.
+  `plugins`, punto 14. OpenClaw `1e3ff30`, lotes estáticos REA OC-38U/V.
+  Jarvis pide revisiones separadas para consultar el catálogo público,
+  descargar una versión ZIP o TAR del mismo origen y aplicarla. Fija el
+  SHA-256 del catálogo y del archivo, conserva su procedencia y permite
+  instalar, actualizar, configurar por agente, revertir y retirar. Las
+  habilidades, prompts, hooks y descriptores MCP se pueden desactivar por
+  separado. Los servidores MCP autorizados aparte conservan su propia
+  revocación. [Alcance y evidencia REA](PHASE_A_PLUGIN_CATALOG.md)
+- **Validación de `plugins`**. CI de `8d3c29b8ddce57a60551bfab02945068ebce5a23`
+  aprobada. Python registró 4.719 aprobados y 48 omitidos en Ubuntu y
+  4.766 aprobados y uno omitido en macOS. Swift registró 799 casos,
+  una omisión y cero fallos. Pasaron el bundle autocontenido y la
+  instalación aislada de wheel y sdist. Las selecciones focales iniciales
+  pasaron 90 y 31 casos. La selección posterior al ajuste TAR pasó 72,
+  con un pico de 4,0 MiB y limpieza confirmada. La primera ejecución
+  detectó que Python 3.11.18 en Ubuntu evitaba el filtro de cabeceras
+  extendidas. El ajuste comprueba el tipo antes de invocar el lector TAR
+  y añade casos con la cabecera extendida después de una entrada regular.
+  [CI aprobada](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42742618074) ·
+  [Diagnóstico del primer intento](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42741315046/job/129582773444)
+- **Límites de `plugins`**. La cualificación usó TLS y perfiles sintéticos.
+  Quedan abiertos el recorrido con un catálogo público real y la equivalencia
+  amplia de A-42/A-43, que incluye ClawHub, npm y extensiones ejecutables.
+- **Siguiente**. `portal`, punto 15. Estudiar con REA la creación, consulta,
+  caducidad y cierre de enlaces temporales a un servicio de una sesión.
+  Cruzar los límites de destino y autorización con el gateway y las
+  superficies ya implementadas, y verificar el cierre sin afectar otros enlaces.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
