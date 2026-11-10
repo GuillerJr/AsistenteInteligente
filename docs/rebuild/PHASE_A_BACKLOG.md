@@ -64,7 +64,7 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 | 20 | `sessions_yield` | Cerrado el recorrido local de cesión confirmada y continuación única por el chat autorizado. Quedan abiertos el despertar automático y la cualificación con Codex real. |
 | 21 | `skill_workshop` | Cerrado el recorrido local de creación, archivo, restauración y edición de recursos declarados. Quedan abiertos otros catálogos y la cualificación con Codex real. |
 | 22 | `subagents` | Cerrado el recorrido local de lista, espera, dirección y cancelación de hijos directos, con delegación hasta una segunda generación y revisión del dueño. Quedan abiertos los trabajadores remotos y la cualificación con Codex real. |
-| 23 | `theme` | Gestionar e importar temas completos de perfil mediante una herramienta. Ya se puede dar tema a un panel. |
+| 23 | `theme` | Cerrado el recorrido de consulta, importación, revisión y aplicación de temas nativos de perfil. Quedan abiertas otras fuentes de importación y la cualificación con Codex real. |
 | 24 | `tts` | Sintetizar voz y entregarla como archivo de audio desde una herramienta. Ya hay lectura y respuesta hablada local. |
 | 25 | `web_search` | Integrar un proveedor elegido que devuelva resultados estructurados con sus referencias. Hoy Jarvis abre y observa la página del buscador. |
 
@@ -639,10 +639,31 @@ pruebas anteriores de Telegram conservan sus propios recorridos y resultados.
   y un objetivo síncrono por hijo elegible. Se usaron clientes
   firmados y un proveedor sintético. La cualificación con Codex real
   y los trabajadores remotos siguen abiertos.
-- **Siguiente**. `theme`, punto 23. Revisar con REA el formato y
-  recorrido de temas completos de perfil. Identificar cómo importar,
-  revisar y aplicar un tema validado en Jarvis y conservar el tema
-  anterior si se rechaza o falla la operación.
+- **Cerrado para temas nativos de perfil**. `theme`, punto 23.
+  OpenClaw `1e3ff30`, lotes estáticos REA OC-39M/N. Jarvis lista e
+  inspecciona temas, importa una definición con paletas clara y oscura
+  y permite guardarla o activarla en una sola escritura. La tarjeta
+  muestra ambas paletas y el modo, y el cambio requiere una aprobación
+  nueva sobre la revisión exacta del perfil. Rechazar la propuesta o
+  detectar un conflicto conserva la selección vigente.
+  [Alcance y evidencia REA](PHASE_A_THEME.md)
+- **Validación de `theme`**. CI de `3b5aad16f1edf09e80015372b2bfd8c2a0cd6c08`
+  aprobada. Python registró 4.971 aprobados y 48 omitidos en Ubuntu y
+  5.018 aprobados y uno omitido en macOS. Swift registró 854 casos,
+  una omisión y cero fallos, incluidos los seis casos nuevos.
+  Pasaron el bundle autocontenido y la instalación aislada de wheel y
+  sdist. La selección focal pasó 25 casos con un pico de 3,60 MiB y
+  limpieza confirmada. Incluyó contraste, alcance, revocación,
+  persistencia, revisión obsoleta y guardado sin acuse.
+  [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42870552756)
+- **Límites de `theme`**. Se usaron clientes firmados y un proveedor
+  sintético. Quedan abiertas la comprobación en la app con Codex real
+  y la importación desde archivos, URLs y plugins. Los perfiles con
+  temas guardados requieren un binario compatible con el campo nuevo.
+- **Siguiente**. `tts`, punto 24. Revisar con REA la síntesis de voz y
+  la entrega del archivo desde la herramienta. Definir cómo generar y
+  entregar el audio con la voz local de Jarvis, con un recibo que
+  identifique el archivo y conserve un resultado incierto sin repetirlo.
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 
