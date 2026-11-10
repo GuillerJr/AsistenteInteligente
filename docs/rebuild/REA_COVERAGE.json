@@ -9768,6 +9768,157 @@
         }
       ],
       "semantic_unknowns": 2176
+    },
+    {
+      "id": "OC-39C",
+      "topic": "Configuración de varias sesiones y comprobaciones de identidad",
+      "partition_sha256": "b074aa330759507531528f7320da9c6dea9fc27a683574a74cb893b0bc8c18fc",
+      "parent_evidence_id": "ev_59b872991f8a5ba0b9cd06d82696a9fab4eca8732f5be11611728da485b8651f",
+      "summary_evidence_id": "ev_e035fc2ecf9886a2d40b14e499e45d626a51e1ec5c95dbd1b027b8553eadd878",
+      "source_paths": [
+        "src/agents/tools/sessions-tool.ts",
+        "src/agents/tools/sessions-tool-schema.ts",
+        "src/agents/tools/sessions-tool-patch.ts",
+        "packages/gateway-protocol/src/schema/sessions-patch.ts",
+        "src/gateway/server-methods/sessions-patch-engine.ts",
+        "src/gateway/server-methods/sessions-patch-expectations.ts",
+        "src/gateway/server-methods/sessions-patch-groups.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_SESSIONS.md",
+      "execution_observed": false,
+      "coverage": "7 fuentes TS inertes, 101658 bytes, 0 fallos de análisis, 10308 nodos AST y 285 hallazgos. Límite del lote, resolución de destinos, resultados por posición, validación de expectativas y efecto de pertenencia. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/sessions-tool.ts",
+          "bytes": 30798,
+          "sha256": "b7df24c59ae09e8f78bd1a3af015f29dcddfe58cfca4187c83ca60a4bd6fefb2",
+          "git_blob_sha1": "2b44435a513a5ed9a270e02d896b756e9b065151"
+        },
+        {
+          "path": "src/agents/tools/sessions-tool-schema.ts",
+          "bytes": 8324,
+          "sha256": "05ae0452bcedf016640b738a67ed0f1f455d0493bd8165a1eaa1a42a784307f1",
+          "git_blob_sha1": "5351f570fa368d8ca789aa77ac0914864d2a436b"
+        },
+        {
+          "path": "src/agents/tools/sessions-tool-patch.ts",
+          "bytes": 7637,
+          "sha256": "e7d05b22db5a28d5b452cb0e18f23586529fdb02904461a321762390c697a960",
+          "git_blob_sha1": "62c028b621e28fe01a197bddb00584b09cb5ee9f"
+        },
+        {
+          "path": "packages/gateway-protocol/src/schema/sessions-patch.ts",
+          "bytes": 9126,
+          "sha256": "2c1341eb2c8217bf278839a584387139aec730c360c03cfe9bfda764329c9ceb",
+          "git_blob_sha1": "40375d0b77a6b6d65d8a7df3921ba903cf75742a"
+        },
+        {
+          "path": "src/gateway/server-methods/sessions-patch-engine.ts",
+          "bytes": 32531,
+          "sha256": "b208a6fb0f626df9fef9ae7e88aa3d3fc5d705ba57163671457f1b9abeeebc96",
+          "git_blob_sha1": "9621c39ca3dc3ccbd15d87c43377460733b59c3e"
+        },
+        {
+          "path": "src/gateway/server-methods/sessions-patch-expectations.ts",
+          "bytes": 11267,
+          "sha256": "65e913f2b1b815ae93a3ad6d27b60276524bbecd75904a1c5da41f811bac8f50",
+          "git_blob_sha1": "40a00c31db2f978a66cc4c2314e48945ccbd32b1"
+        },
+        {
+          "path": "src/gateway/server-methods/sessions-patch-groups.ts",
+          "bytes": 1975,
+          "sha256": "ec25548d9a9db66a15d484ca83997eb64f3f636afb84097bccc90f38be74d6c9",
+          "git_blob_sha1": "4112718dc1d3bdd4cc856b38283cd132073b3d44"
+        }
+      ],
+      "semantic_unknowns": 2277,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_357bc846496e6ffb0463943ec08594299134dc2c5f8605a804ea83f5e198167e",
+          "node_id": "jag_node_f558c8f3d67fda37671d9bacadf848283ef164e252f8419b5666a79d7c7bc342",
+          "source_path": "src/agents/tools/sessions-tool-patch.ts"
+        }
+      ]
+    },
+    {
+      "id": "OC-39D",
+      "topic": "Catálogo de grupos y asignación de responsables de sesión",
+      "partition_sha256": "4156bd44485bf2bfdc147f8445f374715f6e51f270f4e2a95ec24914f0f12c0e",
+      "parent_evidence_id": "ev_42c8b99a5d14a063016ae2ce63e605be5330138f095a072e1c3af12547232a49",
+      "summary_evidence_id": "ev_86193fb789f8c287e353091aeaf3fa9299f6fc6d750fbbf0dda4b32a98979e45",
+      "source_paths": [
+        "src/gateway/server-methods/sessions-groups.ts",
+        "src/gateway/session-groups.ts",
+        "src/gateway/session-group-catalog.kernel.ts",
+        "src/agents/tools/sessions-owner-profiles.ts",
+        "src/gateway/server-methods/sessions-mutations.ts",
+        "src/gateway/session-identity-projection.ts",
+        "src/config/sessions/session-accessor.sqlite-owner.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_SESSIONS.md",
+      "execution_observed": false,
+      "coverage": "7 fuentes TS inertes, 73550 bytes, 0 fallos de análisis, 8849 nodos AST y 275 hallazgos. Catálogo y pertenencia, revisión de autoridad por destino, perfiles de humanos y agentes y escritura SQL del responsable. Quedan abiertos los imports fuera de la selección y el runtime.",
+      "source_files": [
+        {
+          "path": "src/gateway/server-methods/sessions-groups.ts",
+          "bytes": 7670,
+          "sha256": "d6c22750fa34af3cf728466f45b9d24cc3c5ad40e7747288b3808201632ab1f7",
+          "git_blob_sha1": "09ddbf5c2a083417e7a0b50a416c3a4670597260"
+        },
+        {
+          "path": "src/gateway/session-groups.ts",
+          "bytes": 8395,
+          "sha256": "c6760693640a4469e646e4b3f5d581f2aa8c0b10a52285c86750c930ae685d43",
+          "git_blob_sha1": "b6546a5f6376c757a33b5c28d89ed57937bf9282"
+        },
+        {
+          "path": "src/gateway/session-group-catalog.kernel.ts",
+          "bytes": 11259,
+          "sha256": "7ec7c6e086f908ce976ab78ee082d54f3be7b34d52ee21f87fb8669d5ab32633",
+          "git_blob_sha1": "cf7eb0f14180151e85d444d7f0fc05ea2c5c8081"
+        },
+        {
+          "path": "src/agents/tools/sessions-owner-profiles.ts",
+          "bytes": 1459,
+          "sha256": "40d538350d8e2696d64963b825ec5992939cf7f2364a132f389fefed4f180e42",
+          "git_blob_sha1": "47027dea94da51e344b9e5fb4b6b5b826e9bb4f2"
+        },
+        {
+          "path": "src/gateway/server-methods/sessions-mutations.ts",
+          "bytes": 24801,
+          "sha256": "2f007adf8d4c583b5074e439f7f3c2272be521b3eb26c7de04ec4cf9953074d9",
+          "git_blob_sha1": "ef68017e56c4e4fa61d52f419a5891cf5ffad2b5"
+        },
+        {
+          "path": "src/gateway/session-identity-projection.ts",
+          "bytes": 14089,
+          "sha256": "7620cd1673aa0b55fedfa9cd27aa27c6c4dc6703012e804ac71025c8563b4c82",
+          "git_blob_sha1": "0bb0ff988d807bd5f60d7adeeffaf337df0b2e22"
+        },
+        {
+          "path": "src/config/sessions/session-accessor.sqlite-owner.ts",
+          "bytes": 5877,
+          "sha256": "510761d77a56c55923068e3e015dd2e12415657f6ccbee2e9821a89cf580bbf0",
+          "git_blob_sha1": "6b274d3fae5d2fef9d03ecd22428d5926f455d02"
+        }
+      ],
+      "semantic_unknowns": 1870,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_369c693746992388ff5204b04e9ed2d82fb496d6e2f7e93f69d2c74e4519c091",
+          "node_id": "jag_node_b7160befd233c190078a0f41f310ee756243dfe7768ae182abf45c1739171e08",
+          "source_path": "src/config/sessions/session-accessor.sqlite-owner.ts"
+        },
+        {
+          "evidence_id": "ev_7ca1b0dba6c9cabd0108754ee7bc1b0823cefc62d8346a8f4772d922b0ef70a3",
+          "node_id": "jag_node_e75c266d408fad68f476c61caa1550525f3cf811e1d54ac13f2f1a0f0b3bb667",
+          "source_path": "src/gateway/session-groups.ts"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -9802,9 +9953,11 @@
         "OC-38Q",
         "OC-38W",
         "OC-38X",
-        "OC-38Y"
+        "OC-38Y",
+        "OC-39C",
+        "OC-39D"
       ],
-      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta."
+      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos."
     },
     {
       "id": "SCOPE-03",
@@ -9933,7 +10086,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 455,
+  "rea_parsed_unique_source_files": 468,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -10074,6 +10227,7 @@
     "packages/gateway-protocol/src/schema/portals.ts",
     "packages/gateway-protocol/src/schema/secrets.ts",
     "packages/gateway-protocol/src/schema/session-github-publication.ts",
+    "packages/gateway-protocol/src/schema/sessions-patch.ts",
     "packages/gateway-protocol/src/schema/ui-command.ts",
     "packages/memory-host-sdk/src/host/memory-schema-base.ts",
     "packages/memory-host-sdk/src/host/memory-schema-provenance.ts",
@@ -10169,12 +10323,15 @@
     "src/agents/tools/sessions-create-tool.ts",
     "src/agents/tools/sessions-history-tool.ts",
     "src/agents/tools/sessions-list-tool.ts",
+    "src/agents/tools/sessions-owner-profiles.ts",
     "src/agents/tools/sessions-search-tool.ts",
     "src/agents/tools/sessions-send-communication-endpoint.ts",
     "src/agents/tools/sessions-send-tool.a2a.ts",
     "src/agents/tools/sessions-send-tool.delivery.ts",
     "src/agents/tools/sessions-send-tool.ts",
     "src/agents/tools/sessions-spawn-tool.ts",
+    "src/agents/tools/sessions-tool-patch.ts",
+    "src/agents/tools/sessions-tool-schema.ts",
     "src/agents/tools/sessions-tool.ts",
     "src/agents/tools/sessions-yield-tool.ts",
     "src/agents/tools/skill-workshop-tool.ts",
@@ -10206,6 +10363,7 @@
     "src/commands/backup-verify.ts",
     "src/commands/doctor-sqlite-maintenance-lock.ts",
     "src/config/gateway-portal-ingress.ts",
+    "src/config/sessions/session-accessor.sqlite-owner.ts",
     "src/config/sessions/session-parent-fork.ts",
     "src/cron/active-hours.ts",
     "src/cron/schedule.ts",
@@ -10265,6 +10423,11 @@
     "src/gateway/server-methods/restart.ts",
     "src/gateway/server-methods/secrets.ts",
     "src/gateway/server-methods/session-create-project.ts",
+    "src/gateway/server-methods/sessions-groups.ts",
+    "src/gateway/server-methods/sessions-mutations.ts",
+    "src/gateway/server-methods/sessions-patch-engine.ts",
+    "src/gateway/server-methods/sessions-patch-expectations.ts",
+    "src/gateway/server-methods/sessions-patch-groups.ts",
     "src/gateway/server-methods/sessions-rewind.ts",
     "src/gateway/server-methods/system-agent-approval.ts",
     "src/gateway/server-methods/system-agent-session-owner.ts",
@@ -10278,6 +10441,9 @@
     "src/gateway/server.ts",
     "src/gateway/server/hooks-event-dispatch.ts",
     "src/gateway/server/hooks-request-handler.ts",
+    "src/gateway/session-group-catalog.kernel.ts",
+    "src/gateway/session-groups.ts",
+    "src/gateway/session-identity-projection.ts",
     "src/gateway/session-observer.ts",
     "src/gateway/terminal/session-manager.ts",
     "src/gateway/ui-command-target.ts",

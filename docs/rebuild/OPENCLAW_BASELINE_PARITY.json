@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 102 lotes REA con 442 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 106 lotes REA con 468 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -716,6 +716,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Creación aprobada y catálogo de hijas acotado a la sesión activa. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "OC-39C/D. Lote atómico de fijación y agrupación por título y revisión exactos. Catálogo de grupos por dueño y espacio, con revisión del conjunto al renombrar o retirar. Alcance y límites en PHASE_A_SESSIONS.md."
         }
       ],
       "acceptance": {
@@ -743,6 +747,13 @@
             "E287",
             "E288"
           ]
+        },
+        {
+          "batch_id": "OC-39C",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_59b872991f8a5ba0b9cd06d82696a9fab4eca8732f5be11611728da485b8651f",
+          "summary_evidence_id": "ev_e035fc2ecf9886a2d40b14e499e45d626a51e1ec5c95dbd1b027b8553eadd878",
+          "scope": "Fuentes inertes de configuración en lote, expectativas y resultados del gateway. Quedan abiertos los clientes y el runtime."
         }
       ]
     },
@@ -818,6 +829,10 @@
         {
           "progress_id": "P-PRODUCT-COORDINATION",
           "scope": "Dos clientes locales Ed25519 admitidos, membresía read/collaborate, revocación y atribución solicitante/aprobador. No usuarios OS múltiples, atestación Apple ni colaboración cloud."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "OC-39D. Asignación revisada de responsabilidad a un cliente local admitido o a un agente configurado. Conserva el dueño de acceso, membresía, contexto y proveedor. Alcance y límites en PHASE_A_SESSIONS.md."
         }
       ],
       "acceptance": {
@@ -856,6 +871,13 @@
           "reference_evidence": [
             "E287"
           ]
+        },
+        {
+          "batch_id": "OC-39D",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_42c8b99a5d14a063016ae2ce63e605be5330138f095a072e1c3af12547232a49",
+          "summary_evidence_id": "ev_86193fb789f8c287e353091aeaf3fa9299f6fc6d750fbbf0dda4b32a98979e45",
+          "scope": "Fuentes inertes del catálogo, pertenencia y persistencia de la responsabilidad. Quedan abiertos otros clientes y el runtime."
         }
       ]
     },
@@ -16301,8 +16323,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 104,
-      "unique_typescript_paths_in_completed_batches": 453,
+      "static_batches": 106,
+      "unique_typescript_paths_in_completed_batches": 466,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16410,10 +16432,12 @@
         "OC-38Y",
         "OC-38Z",
         "OC-39A",
-        "OC-39B"
+        "OC-39B",
+        "OC-39C",
+        "OC-39D"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 455,
+      "unique_ts_js_paths_in_completed_batches": 468,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -16515,7 +16539,8 @@
     },
     "portal_increment_file": "PHASE_A_PORTAL.md",
     "screen_increment_file": "PHASE_A_SCREEN.md",
-    "secrets_increment_file": "PHASE_A_SECRETS.md"
+    "secrets_increment_file": "PHASE_A_SECRETS.md",
+    "sessions_increment_file": "PHASE_A_SESSIONS.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

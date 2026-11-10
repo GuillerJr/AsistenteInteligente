@@ -134,6 +134,7 @@ from jarvis_core.secure_credentials import (
     SecureCredentialTools,
     github_credential_tool_allowed,
 )
+from jarvis_core.session_admin_tools import SESSIONS_TOOL, SessionAdminTools, sessions_tool_allowed
 from jarvis_core.session_coordination_types import CoordinationError
 from jarvis_core.session_goal_tools import (
     SESSION_GOAL_FRESH_APPROVALS,
@@ -438,7 +439,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     @staticmethod
     def _fresh_approval_required(name):
         return (name in {"telegram_send_attachment", AUTOMATIONS_TOOL, DASHBOARD_TOOL, PDF_TOOL,
-                         GITHUB_PUBLISH_TOOL, PORTAL_TOOL, SCREEN_TOOL}
+                         GITHUB_PUBLISH_TOOL, PORTAL_TOOL, SCREEN_TOOL, SESSIONS_TOOL}
                 or name in _TELEGRAM_APPROVAL_TOOLS
                 or name in SCOPED_FRESH_APPROVALS
                 or name in DEVICE_FRESH_APPROVAL_TOOLS or name in TERMINAL_FRESH_APPROVALS
@@ -502,7 +503,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         specs.extend(self.product_tools.specs())
         for toolset in (ScopedTools(self), ToolDiscovery(self), self.device_model_tools,
                         self.setup_assistant,
-                        SessionGoalTools(self), self.continuation_tools, self.secure_credentials,
+                        SessionGoalTools(self), SessionAdminTools(self), self.continuation_tools,
+                        self.secure_credentials,
                         self.secrets,
                         self.telegram_conversations, self.telegram_messages):
             definitions.extend(toolset.definitions())
@@ -696,6 +698,11 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     def _receipt(result: ToolResult) -> dict:
         raw = result.output.encode()
         preview = raw
+        if result.tool_name == SESSIONS_TOOL and raw:
+            details = json.loads(raw)
+            preview = json.dumps({"action": details["action"],
+                                  "session_count": len(details.get("sessions", []))},
+                                 separators=(",", ":")).encode()
         private_field = {"desktop_sequence": "plan", TURN_NAME: "reply_text",
                          SCREEN_TOOL: "screen", SECRETS_TOOL: "references"}.get(result.tool_name)
         if private_field is not None and raw:
@@ -774,6 +781,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             if name in PORTAL_MODEL_TOOLS and not portal_tools_allowed(self, run_id):
                 continue
             if name == SCREEN_TOOL and not screen_tools_allowed(self, run_id):
+                continue
+            if name == SESSIONS_TOOL and not sessions_tool_allowed(self, run_id):
                 continue
             if name == SECRETS_TOOL and not secrets_tool_allowed(self, run_id):
                 continue
@@ -1363,7 +1372,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 for item in entries
                 if self._refs.get(item.run_id) == ref
                 and ("run_id" not in params or params["run_id"] == item.run_id)
-                and (item.tool_name != SCREEN_TOOL
+                and (item.tool_name not in {SCREEN_TOOL, SESSIONS_TOOL}
                      or authenticated_client.get() == self._run_clients.get(item.run_id))
             ]
         }
@@ -1417,6 +1426,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if (item is not None and item.tool_name == SCREEN_TOOL
                 and authenticated_client.get() != self._run_clients.get(item.run_id)):
             raise RpcError(-32003, "La revisión de pantalla pertenece a quien inició este turno.")
+        if (item is not None and item.tool_name == SESSIONS_TOOL
+                and authenticated_client.get() != self._run_clients.get(item.run_id)):
+            raise RpcError(-32003, "La revisión de sesiones pertenece a quien inició este turno.")
         reviewed = params.get("destination_digest")
         review_field = None
         if item is not None:

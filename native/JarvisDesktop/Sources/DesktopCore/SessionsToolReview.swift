@@ -1,0 +1,165 @@
+import Foundation
+
+/// The exact session administration arguments shown before a one-use approval.
+public struct SessionsToolReview: Equatable, Sendable {
+    public struct Target: Identifiable, Equatable, Sendable {
+        public let id: String
+        public let revision: Int
+        public let title: String
+        public var displayTitle: String { SessionsToolReview.visibleText(title) }
+
+        fileprivate init(_ value: RPCValue) throws {
+            guard SessionsToolReview.keys(value, ["session_id", "expected_revision", "expected_title"]),
+                  let id = value["session_id"].string, ManagementValidation.identifier(id),
+                  let revision = value["expected_revision"].integer, revision > 0,
+                  let title = value["expected_title"].string, ManagementValidation.text(title, limit: 512)
+            else { throw RPCFailure.invalidResponse }
+            self.id = id
+            self.revision = revision
+            self.title = title
+        }
+    }
+
+    public static let toolName = "sessions"
+    public let title: String
+    public let effect: String
+    public let fields: [String]
+    public let targets: [Target]
+
+    public init?(argumentsJSON: String) {
+        guard argumentsJSON.utf8.count <= 32_768,
+              let value = try? JSONDecoder().decode(RPCValue.self, from: Data(argumentsJSON.utf8)),
+              let review = try? Self(value) else { return nil }
+        self = review
+    }
+
+    private init(_ value: RPCValue) throws {
+        guard let action = value["action"].string, let object = value.object else {
+            throw RPCFailure.invalidResponse
+        }
+        if action == "list" {
+            let offset = object["offset"] ?? .number(0)
+            let limit = object["limit"] ?? .number(8)
+            guard Set(object.keys).isSubset(of: ["action", "offset", "limit", "group_name"]),
+                  let start = offset.integer, (0...20_000).contains(start),
+                  let count = limit.integer, (1...8).contains(count) else { throw RPCFailure.invalidResponse }
+            title = "Consultar conversaciones y grupos"
+            effect = "Codex recibirá metadatos de esta carpeta, incluidos títulos, grupos y responsables."
+            var lines = ["Desde la posición \(start + 1) · hasta \(count) conversaciones"]
+            if let group = object["group_name"] { lines.append("Grupo · \(try Self.groupName(group))") }
+            fields = lines
+            targets = []
+            return
+        }
+
+        let base: Set<String> = ["action", "workspace_id", "security_generation"]
+        guard let workspace = value["workspace_id"].string, ManagementValidation.identifier(workspace),
+              let generation = value["security_generation"].integer, generation >= 0 else {
+            throw RPCFailure.invalidResponse
+        }
+        var lines = ["Carpeta \(workspace) · generación \(generation)"]
+        switch action {
+        case "patch_many":
+            let changes = value["changes"]
+            guard let patch = changes.object, !patch.isEmpty,
+                  Set(patch.keys).isSubset(of: ["pinned", "group"]) else { throw RPCFailure.invalidResponse }
+            let group = patch["group"]
+            let changesGroup = group?.string != nil
+            var fields = base.union(["targets", "changes"])
+            if changesGroup { fields.insert("group_id") }
+            guard Self.keys(value, fields) else { throw RPCFailure.invalidResponse }
+            if let pinned = patch["pinned"] {
+                guard let enabled = pinned.bool else { throw RPCFailure.invalidResponse }
+                lines.append(enabled ? "Fijar conversaciones" : "Desfijar conversaciones")
+            }
+            if let group {
+                if group == .null { lines.append("Quitar del grupo actual") }
+                else {
+                    lines.append("Mover al grupo · \(try Self.groupName(group))")
+                    lines.append(try Self.groupIdentity(value["group_id"]))
+                }
+            }
+            title = "Cambiar configuración de conversaciones"
+            effect = "Jarvis aplicará el cambio al lote completo si todas las revisiones siguen vigentes."
+            targets = try Self.targetRows(value["targets"], minimum: 1)
+        case "group_create":
+            guard Self.keys(value, base.union(["name"])) else { throw RPCFailure.invalidResponse }
+            lines.append("Grupo · \(try Self.groupName(value["name"]))")
+            title = "Crear grupo"
+            effect = "Jarvis añadirá el grupo vacío a esta carpeta."
+            targets = []
+        case "group_rename", "group_delete":
+            let rename = action == "group_rename"
+            var expected = base.union(["name", "group_id", "expected_group_revision", "targets"])
+            if rename { expected.insert("new_name") }
+            let id = value["group_id"]
+            guard Self.keys(value, expected), let revision = value["expected_group_revision"].integer,
+                  id == .null ? revision == 0 : revision > 0 else { throw RPCFailure.invalidResponse }
+            lines.append("Grupo · \(try Self.groupName(value["name"]))")
+            lines.append("\(try Self.groupIdentity(id)) · revisión \(revision)")
+            if rename { lines.append("Nuevo nombre · \(try Self.groupName(value["new_name"]))") }
+            title = rename ? "Renombrar grupo" : "Eliminar grupo"
+            effect = rename ? "Las conversaciones indicadas pasarán al grupo con el nuevo nombre."
+                : "Las conversaciones indicadas se conservarán sin grupo."
+            targets = try Self.targetRows(value["targets"], minimum: 0)
+        case "assign_owner":
+            guard Self.keys(value, base.union(["target", "assignee"])) else { throw RPCFailure.invalidResponse }
+            let assignee = value["assignee"]
+            if assignee == .null {
+                title = "Retirar responsable"
+            } else {
+                guard Self.keys(assignee, ["kind", "id"]), let kind = assignee["kind"].string,
+                      let id = assignee["id"].string else { throw RPCFailure.invalidResponse }
+                switch kind {
+                case "client" where ProductCoordinationValidation.clientID(id):
+                    lines.append("Cliente responsable · \(id)")
+                case "agent" where ManagementValidation.identifier(id, agent: true)
+                    && !id.contains(where: \.isNewline):
+                    lines.append("Agente responsable · \(id)")
+                default: throw RPCFailure.invalidResponse
+                }
+                title = "Asignar responsable"
+            }
+            effect = "La asignación registra la responsabilidad. El acceso sigue bajo los permisos de la conversación."
+            targets = [try Target(value["target"])]
+        default: throw RPCFailure.invalidResponse
+        }
+        fields = lines
+    }
+
+    fileprivate static func keys(_ value: RPCValue, _ expected: Set<String>) -> Bool {
+        value.object.map { Set($0.keys) == expected } == true
+    }
+
+    private static func groupName(_ value: RPCValue) throws -> String {
+        guard let name = value.string, ManagementValidation.text(name, limit: 128) else {
+            throw RPCFailure.invalidResponse
+        }
+        return visibleText(name)
+    }
+
+    private static func visibleText(_ value: String) -> String {
+        value.unicodeScalars.map { scalar in
+            switch scalar.properties.generalCategory {
+            case .control, .format, .lineSeparator, .paragraphSeparator:
+                return "\\u{\(String(scalar.value, radix: 16))}"
+            default:
+                return String(scalar)
+            }
+        }.joined()
+    }
+
+    private static func groupIdentity(_ value: RPCValue) throws -> String {
+        if value == .null { return "Grupo existente sin identificador" }
+        guard let id = value.string, ManagementValidation.identifier(id) else { throw RPCFailure.invalidResponse }
+        return "Identificador del grupo \(id)"
+    }
+
+    private static func targetRows(_ value: RPCValue, minimum: Int) throws -> [Target] {
+        let rows = try ManagementValidation.rows(value, limit: 8, parse: Target.init)
+        guard rows.count >= minimum, Set(rows.map(\.id)).count == rows.count else {
+            throw RPCFailure.invalidResponse
+        }
+        return rows
+    }
+}

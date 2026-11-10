@@ -27,6 +27,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from jarvis_core.session_administration import CoordinationAdministration
 from jarvis_core.session_coordination_budgets import CoordinationBudgets
 from jarvis_core.session_coordination_messages import CoordinationMessages
 from jarvis_core.session_coordination_types import (
@@ -47,6 +48,7 @@ from jarvis_core.state import (
 from jarvis_core.workspace import WorkspaceTools
 
 _APPLICATION_ID = 0x4A435244  # JCRD: Jarvis coordination, never a StateStore DB.
+_SCHEMA_VERSION = 2
 _SCHEMA = """
 CREATE TABLE workspaces (
  workspace_id TEXT PRIMARY KEY, name TEXT NOT NULL, path TEXT NOT NULL,
@@ -104,9 +106,23 @@ CREATE TABLE run_requests (
  run_id TEXT PRIMARY KEY, reservation_id TEXT NOT NULL UNIQUE
 );
 """
+_ADMINISTRATION_SCHEMA = """
+CREATE TABLE session_groups (
+ group_id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces,
+ owner_id TEXT NOT NULL, name TEXT NOT NULL, revision INTEGER NOT NULL,
+ UNIQUE(workspace_id,owner_id,name)
+);
+CREATE TABLE session_assignments (
+ session_id TEXT PRIMARY KEY REFERENCES session_links ON DELETE CASCADE,
+ kind TEXT NOT NULL CHECK(kind IN('client','agent')), assignee_id TEXT NOT NULL,
+ assigned_by TEXT NOT NULL
+);
+"""
 
 
-class SessionCoordinationStore(CoordinationMessages, CoordinationBudgets):
+class SessionCoordinationStore(
+    CoordinationMessages, CoordinationBudgets, CoordinationAdministration
+):
     def __init__(self, path, *, assert_client, assert_session, assert_idle,
                  authorize_change=None, clock_ns=time.time_ns, limits=None):
         self.path = Path(path)
@@ -183,10 +199,16 @@ class SessionCoordinationStore(CoordinationMessages, CoordinationBudgets):
         connection.execute("PRAGMA secure_delete=ON")
 
     @staticmethod
-    def _initialize(connection):
-        connection.executescript("BEGIN IMMEDIATE;" + _SCHEMA
+    def _initialize(connection, *, version=_SCHEMA_VERSION):
+        administration = _ADMINISTRATION_SCHEMA if version == _SCHEMA_VERSION else ""
+        connection.executescript("BEGIN IMMEDIATE;" + _SCHEMA + administration
                                  + f"PRAGMA application_id={_APPLICATION_ID};"
-                                 "PRAGMA user_version=1;COMMIT;")
+                                 + f"PRAGMA user_version={version};COMMIT;")
+
+    @staticmethod
+    def _upgrade_administration(connection):
+        connection.executescript("BEGIN IMMEDIATE;" + _ADMINISTRATION_SCHEMA
+                                 + f"PRAGMA user_version={_SCHEMA_VERSION};COMMIT;")
 
     def _connection(self, temporary):
         if type(temporary) is not bool:
@@ -221,13 +243,17 @@ class SessionCoordinationStore(CoordinationMessages, CoordinationBudgets):
             self._configure(connection)
             if created:
                 self._initialize(connection)
-            elif (connection.execute("PRAGMA application_id").fetchone()[0] != _APPLICATION_ID
-                  or connection.execute("PRAGMA user_version").fetchone()[0] != 1
-                  or connection.execute("PRAGMA quick_check(1)").fetchone()[0] != "ok"
-                  or connection.execute("PRAGMA foreign_key_check").fetchone() is not None):
-                raise CoordinationError("coordination_database_invalid")
+            else:
+                version = connection.execute("PRAGMA user_version").fetchone()[0]
+                if (connection.execute("PRAGMA application_id").fetchone()[0] != _APPLICATION_ID
+                        or version not in {1, _SCHEMA_VERSION}
+                        or connection.execute("PRAGMA quick_check(1)").fetchone()[0] != "ok"
+                        or connection.execute("PRAGMA foreign_key_check").fetchone() is not None):
+                    raise CoordinationError("coordination_database_invalid")
             if connection.execute("PRAGMA journal_mode=DELETE").fetchone()[0] != "delete":
                 raise CoordinationError("coordination_database_invalid")
+            if not created and version == 1:
+                self._upgrade_administration(connection)
             # No auto retry after restart: dispatched work retains its full
             # reservation until host evidence reconciles cleanup and usage.
             connection.execute(
@@ -443,6 +469,8 @@ class SessionCoordinationStore(CoordinationMessages, CoordinationBudgets):
                     # Membership reviewed for one workspace cannot silently
                     # expose a different physical directory to collaborators.
                     connection.execute("DELETE FROM members WHERE session_id=?", (ref.session_id,))
+                    connection.execute("DELETE FROM session_assignments WHERE session_id=?",
+                                       (ref.session_id,))
                 connection.execute("UPDATE session_links SET workspace_id=?,group_name=?,"
                                    "pinned=?,revision=revision+1,"
                                    "security_generation=security_generation+? WHERE session_id=?",

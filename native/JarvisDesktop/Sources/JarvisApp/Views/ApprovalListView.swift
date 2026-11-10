@@ -31,9 +31,10 @@ private struct ApprovalCard: View {
         let screen = operation.toolName == ScreenLayoutRequest.toolName
             ? ScreenLayoutRequest(argumentsJSON: operation.argumentsJSON) : nil
         let isPDFDownload = operation.toolName == PDFDownloadReview.toolName
-        let reviewedTitle = sequence?.title ?? github?.title ?? gatewayReview?.title ?? portal?.title ?? screen?.title
+        let surfaceTitle = portal?.title ?? screen?.title ?? operation.sessionsReview?.title
+        let reviewedTitle = sequence?.title ?? github?.title ?? gatewayReview?.title ?? surfaceTitle
         let reviewTitle = reviewedTitle ?? telegramMessageTitle ?? operation.nodeDestination.map { NodeApprovalDetails.title($0.command) }
-            ?? (isPDFDownload ? "Descargar un PDF público" : operation.toolName)
+            ?? (isPDFDownload ? "Descargar un PDF público" : fallbackTitle)
         let canApprove = DesktopSequenceReview.supports(operation.toolName)
             ? sequence != nil : access.mayApprove(operation)
         let waitsForTelegram = operation.telegramDestination?.timeoutSeconds != nil
@@ -93,6 +94,9 @@ private struct ApprovalCard: View {
                     Text(verbatim: screen.detail(source: operation.scope))
                         .font(.caption).textSelection(.enabled)
                     DisclosureGroup("Argumentos exactos") { exactArguments }.font(.caption)
+                } else if let review = operation.sessionsReview {
+                    SessionApprovalDetails(review: review, source: operation.scope)
+                    DisclosureGroup("Argumentos exactos") { exactArguments }.font(.caption)
                 } else if operation.pdfDownloadReview != nil {
                     Text("URL exacta de descarga").font(.caption).foregroundStyle(.secondary)
                     exactArguments
@@ -101,7 +105,7 @@ private struct ApprovalCard: View {
                 } else if sequence?.isReplay == true || operation.nodeDestination != nil {
                     DisclosureGroup("Identidad y argumentos exactos") { exactArguments }
                         .font(.caption)
-                } else if !isPDFDownload {
+                } else if !isPDFDownload && operation.toolName != SessionsToolReview.toolName {
                     Text(telegramText == nil
                          ? "Argumentos exactos de la operación" : "Texto exacto que recibirá el chat")
                         .font(.caption).foregroundStyle(.secondary)
@@ -133,6 +137,10 @@ private struct ApprovalCard: View {
         }
     }
 
+    private var fallbackTitle: String {
+        operation.toolName == SessionsToolReview.toolName ? "Gestionar conversaciones" : operation.toolName
+    }
+
     private var unavailableReview: String {
         if DesktopSequenceReview.supports(operation.toolName) {
             return "La solicitud de escritorio no se puede verificar. Recházala y vuelve a pedir el plan."
@@ -148,6 +156,9 @@ private struct ApprovalCard: View {
         }
         if operation.toolName == ScreenLayoutRequest.toolName {
             return "No se pudo confirmar el panel y el destino de la operación. Solicita una revisión nueva."
+        }
+        if operation.toolName == SessionsToolReview.toolName {
+            return "No se pudo confirmar la solicitud de conversaciones. Pide una revisión nueva."
         }
         return "Archivo o destino sin confirmar. La autorización sigue desactivada."
     }
@@ -193,6 +204,32 @@ private struct ApprovalCard: View {
         case "unpin": "Desfijar mensaje"
         default: nil
         }
+    }
+}
+
+private struct SessionApprovalDetails: View {
+    let review: SessionsToolReview
+    let source: SessionScope
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: review.effect).font(.callout)
+            Text("Conversación de origen · \(source.sessionID)")
+                .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+            Text(verbatim: review.fields.joined(separator: "\n"))
+                .font(.caption).textSelection(.enabled)
+            ForEach(review.targets) { target in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: target.displayTitle).font(.caption.weight(.semibold))
+                    Text("\(target.id) · revisión \(target.revision)")
+                        .font(.caption.monospaced()).foregroundStyle(.secondary)
+                }
+                .textSelection(.enabled)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .contain)
     }
 }
 

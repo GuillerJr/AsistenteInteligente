@@ -145,6 +145,7 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
     public let telegramDestination: TelegramApprovalDestination?
     public let nodeDestination: NodeApprovalDestination?
     public let pdfDownloadReview: PDFDownloadReview?
+    public let sessionsReview: SessionsToolReview?
     public var isTelegramConversation: Bool { TelegramApprovalDestination.tools.contains(toolName) }
 
     public init(_ value: RPCValue, expectedScope: SessionScope, expectedRunID: String?) throws {
@@ -184,6 +185,8 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
                   Self.hex(requester, count: 64) else { throw RPCFailure.invalidResponse }
             requesterClientID = requester
         }
+        sessionsReview = name == SessionsToolReview.toolName && !expectedScope.temporary && requesterClientID != nil
+            ? SessionsToolReview(argumentsJSON: arguments) : nil
     }
 
     public func isExpired(at now: Date) -> Bool { now >= expiresAt }

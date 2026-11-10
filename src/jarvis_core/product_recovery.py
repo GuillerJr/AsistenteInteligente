@@ -53,6 +53,7 @@ _COORD_TABLES = (
     "workspaces", "session_links", "members", "messages", "message_requests",
     "message_correlations", "budget_limits", "reservations", "run_requests",
 )
+_COORD_ADMIN_TABLES = ("session_groups", "session_assignments")
 _INTERACTION_TABLES = ("product_format", "product_records")
 
 
@@ -125,11 +126,12 @@ def decode_product_document(data, *, limits=None):
     return value
 
 
-def _reference_schema(role):
+def _reference_schema(role, *, coordination_version=session_coordination._SCHEMA_VERSION):
     connection = sqlite3.connect(":memory:", isolation_level=None)
     try:
         if role == "coordination":
-            session_coordination.SessionCoordinationStore._initialize(connection)
+            session_coordination.SessionCoordinationStore._initialize(
+                connection, version=coordination_version)
         else:
             state.StateStore._initialize(connection)
             for statement in product_interactions._SCHEMA:
@@ -141,12 +143,14 @@ def _reference_schema(role):
         connection.close()
 
 
-def _schema_columns(role):
+def _schema_columns(role, *, coordination_version=session_coordination._SCHEMA_VERSION):
     connection = sqlite3.connect(":memory:", isolation_level=None)
     try:
         if role == "coordination":
-            session_coordination.SessionCoordinationStore._initialize(connection)
-            tables = _COORD_TABLES
+            session_coordination.SessionCoordinationStore._initialize(
+                connection, version=coordination_version)
+            tables = (_COORD_TABLES if coordination_version == 1 else
+                      _COORD_TABLES + _COORD_ADMIN_TABLES)
         else:
             state.StateStore._initialize(connection)
             for statement in product_interactions._SCHEMA:
@@ -159,7 +163,10 @@ def _schema_columns(role):
 
 
 def _validate_tables(role, value, limits):
-    columns = _schema_columns(role)
+    legacy = (role == "coordination" and isinstance(value, dict)
+              and value.keys() == set(_COORD_TABLES))
+    coordination_version = 1 if legacy else session_coordination._SCHEMA_VERSION
+    columns = _schema_columns(role, coordination_version=coordination_version)
     if not isinstance(value, dict) or set(value) != set(columns):
         raise ProductRecoveryError("product_recovery_tables_invalid")
     count = 0
@@ -345,10 +352,15 @@ def _dump_sqlite(data, role, checkpoint, limits):
         connection.execute("PRAGMA trusted_schema=OFF")
         connection.execute("PRAGMA temp_store=MEMORY")
         connection.set_progress_handler(progress, 1000)
+        version = session_coordination._SCHEMA_VERSION
+        if role == "coordination":
+            version = connection.execute("PRAGMA user_version").fetchone()[0]
+            if version not in {1, session_coordination._SCHEMA_VERSION}:
+                raise ProductRecoveryError("product_recovery_schema_unsupported")
         actual = {row[0]: (row[1], " ".join(row[2].split()) if row[2] else None)
                   for row in connection.execute(
                       "SELECT name,type,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'")}
-        if actual != _reference_schema(role):
+        if actual != _reference_schema(role, coordination_version=version):
             raise ProductRecoveryError("product_recovery_schema_unsupported")
         expected_id = (session_coordination._APPLICATION_ID if role == "coordination"
                        else state._APPLICATION_ID)
@@ -362,7 +374,7 @@ def _dump_sqlite(data, role, checkpoint, limits):
             if any(connection.execute(f'SELECT count(*) FROM "{table}"').fetchone()[0]
                    for table in ("sessions", "runs", "messages", "events")):
                 raise ProductRecoveryError("product_recovery_unexpected_conversation_data")
-        tables = _schema_columns(role)
+        tables = _schema_columns(role, coordination_version=version)
         result, count = {}, 0
         for table, columns in tables.items():
             count += connection.execute(f'SELECT count(*) FROM "{table}"').fetchone()[0]
