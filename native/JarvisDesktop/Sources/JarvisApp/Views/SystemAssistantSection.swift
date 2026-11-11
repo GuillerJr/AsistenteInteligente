@@ -68,7 +68,7 @@ struct SystemAssistantSection: View {
                 guard version == assistant.context else { return }
                 let access = url.startAccessingSecurityScopedResource()
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
-                await assistant.prepareWorkspace(path: url.resolvingSymlinksInPath().path)
+                await assistant.prepareWorkspace(selection: url)
             }
         }
         .fileDialogMessage("Selecciona una carpeta para revisar su uso como predeterminada del perfil.")

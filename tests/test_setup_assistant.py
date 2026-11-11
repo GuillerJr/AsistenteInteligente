@@ -102,8 +102,14 @@ def folder(root, name):
     return path
 
 
-async def test_setup_status_and_doctor_are_local_and_sanitized(assistant, monkeypatch):
+@pytest.mark.parametrize("bundled_layout", [False, True])
+async def test_setup_status_and_doctor_are_local_and_sanitized(
+    assistant, monkeypatch, bundled_layout,
+):
     service, owner, peer, root, _ = assistant
+    if bundled_layout:
+        for name in ("runtime-home", "tmp"):
+            (folder(service.directory, name) / "runtime-fixture").write_text("SYNTHETIC")
     configuration = service.config.path
     original = configuration.read_bytes() if configuration.exists() else None
     storage = oracle(service.directory)
@@ -129,9 +135,29 @@ async def test_setup_status_and_doctor_are_local_and_sanitized(assistant, monkey
     assert report["effect"] == "read_only_diagnostic"
     assert report["profile_id"] == status["profile_id"]
     assert report["checks"] and str(root) not in json.dumps(report)
+    assert {check["role"] for check in report["checks"]}.isdisjoint({"runtime-home", "tmp"})
     assert not (await owner.call("maintenance.pending"))["pending"]
     assert oracle(service.directory) == storage
     assert (configuration.read_bytes() if configuration.exists() else None) == original
+
+
+@pytest.mark.parametrize(("name", "kind"), [
+    ("runtime-home", "file"), ("tmp", "symlink"), ("tmp", "nonprivate_directory"),
+])
+async def test_doctor_refuses_unsafe_bundled_runtime_entries(assistant, name, kind):
+    service, owner, _, root, _ = assistant
+    entry = service.directory / name
+    if kind == "file":
+        entry.touch(mode=0o600)
+    elif kind == "symlink":
+        entry.symlink_to(folder(root, "external"), target_is_directory=True)
+    else:
+        entry.mkdir(mode=0o700)
+        entry.chmod(0o755)
+
+    settled = await finished(owner, await owner.call("doctor.report"))
+    assert settled["phase"] == "failed", settled
+    assert settled["error_code"] == "profile_inventory_unclassified"
 
 
 async def test_exact_workspace_approval_applies_to_profile_default_only(assistant):

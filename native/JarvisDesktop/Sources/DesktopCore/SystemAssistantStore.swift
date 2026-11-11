@@ -53,7 +53,19 @@ public final class SystemAssistantStore {
         } catch { report(error, version: version) }
     }
 
-    public func prepareWorkspace(path: String) async {
+    public func prepareWorkspace(selection: URL) async {
+        guard client != nil, !blocksInteraction, !visibleViews.isEmpty else { return }
+        // Foundation can spell a physical path through an alias such as /tmp.
+        // The service reviews the canonical path with descriptor-based checks.
+        guard selection.isFileURL,
+              let path = try? ManagementValidation.physicalPath(selection.path) else {
+            errorMessage = "No se pudo acceder a la carpeta seleccionada. Elígela de nuevo."
+            return
+        }
+        await prepareWorkspace(path: path)
+    }
+
+    func prepareWorkspace(path: String) async {
         guard let client, !blocksInteraction, !hasLiveReview, !visibleViews.isEmpty else { return }
         let version = context
         isRequesting = true; decisionSent = false; review = nil; result = nil; errorMessage = nil

@@ -40,6 +40,29 @@ final class SystemAssistantTests: XCTestCase {
         XCTAssertThrowsError(try SystemWorkspaceResult(.object(fields), review: review))
     }
 
+    @MainActor func testSelectedFolderReviewSendsPhysicalPathEvenThroughTmpAlias() async throws {
+        let files = FileManager.default
+        let parent = files.temporaryDirectory.appendingPathComponent("jarvis-setup-" + UUID().uuidString)
+        let folder = parent.appendingPathComponent("workspace", isDirectory: true)
+        let alias = parent.appendingPathComponent("selection", isDirectory: true)
+        try files.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? files.removeItem(at: parent) }
+        try files.createSymbolicLink(at: alias, withDestinationURL: folder)
+        let path = try ManagementValidation.physicalPath(parent.path) + "/workspace"
+
+        let backend = SetupScript(disconnect: false, reviewedPath: path)
+        let store = SystemAssistantStore()
+        store.configure(MaintenanceClient(request: { try await backend.call($0, $1) }))
+        store.setVisible(UUID(), visible: true)
+
+        await store.prepareWorkspace(selection: alias)
+
+        let requests = await backend.recorded("setup.workspace.review")
+        XCTAssertEqual(requests, [["path": .string(path)]])
+        XCTAssertEqual(store.review?.path, path)
+        XCTAssertNil(store.errorMessage)
+    }
+
     @MainActor func testLostDecisionAcknowledgementReadsResultWithoutResending() async throws {
         let backend = SetupScript(disconnect: true)
         let store = SystemAssistantStore(maxPolls: 3, pause: {})
@@ -105,14 +128,15 @@ private enum SetupFixture {
         "provider": .object(["selected": .bool(false), "required": .bool(true)]),
         "maintenance_blocked": .bool(false),
     ])
-    static let review = RPCValue.object([
+    static var review: RPCValue { review(path: "/private/tmp/jarvis-selected") }
+    static func review(path: String) -> RPCValue { .object([
         "profile_id": .string("synthetic_profile"), "generation": .number(7),
         "review_id": .string(id), "review_digest": .string(digest), "expires_in_seconds": .number(90),
         "before": .object(["path": .string("/private/tmp/jarvis-private"), "available": .bool(true),
                            "private_default": .bool(true)]),
-        "workspace": .object(["path": .string("/private/tmp/jarvis-selected"),
+        "workspace": .object(["path": .string(path),
                               "device": .string("16777230"), "inode": .string("18446744073709551615")]),
-    ])
+    ]) }
     static func result(_ state: String) -> RPCValue {
         .object(["review_id": .string(id), "review_digest": .string(digest), "status": .string(state),
                  "workspace": state == "applied" ? .object(["path": .string("/private/tmp/jarvis-selected"),
@@ -126,14 +150,17 @@ private actor SetupScript {
     private var allowed = false
     private var reads = 0
     private let disconnect: Bool
+    private let reviewedPath: String
 
-    init(disconnect: Bool) { self.disconnect = disconnect }
+    init(disconnect: Bool, reviewedPath: String = "/private/tmp/jarvis-selected") {
+        self.disconnect = disconnect; self.reviewedPath = reviewedPath
+    }
 
     func call(_ method: String, _ params: [String: RPCValue]) throws -> RPCValue {
         calls.append((method, params))
         switch method {
         case "setup.status": return SetupFixture.status
-        case "setup.workspace.review": return SetupFixture.review
+        case "setup.workspace.review": return SetupFixture.review(path: reviewedPath)
         case "setup.workspace.decide":
             allowed = params["allow"] == .bool(true)
             if disconnect { throw RPCFailure.disconnected }

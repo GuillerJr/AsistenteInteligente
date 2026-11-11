@@ -591,6 +591,7 @@ def _json_staging(service, staging):
 
 def _inventory(service, *, full_admission=True, staging=None):
     staged = None if staging is None else _json_staging(service, staging)
+    runtime_directories = {"runtime-home", "tmp"}
     root_allowed = {"profile.lock", "configuration.json", "configuration.lock",
                     "maintenance.json", "maintenance.json.lock", "transport.token", "service.sock",
                     "provider", "mcp", "workspace", "profiles", "telegram", "auth.json",
@@ -606,13 +607,24 @@ def _inventory(service, *, full_admission=True, staging=None):
         root_allowed.update(name + suffix for suffix in (
             "", ".lock", ".init.lock", ".runner.lock", "-journal", "-wal", "-shm",
         ))
-    entries = set(os.listdir(service.profile_lease._directory.fd))
+    profile_directory = service.profile_lease._directory
+    entries = set(os.listdir(profile_directory.fd))
     if full_admission:
         service.profile_lease.check_bootstrap_ready()
     else:
         service.profile_lease.assert_admission_current()
-    if entries - root_allowed:
+    if entries - root_allowed - runtime_directories:
         raise HostProfileError("profile_inventory_unclassified")
+    # The bundled launcher creates these private HOME and TMPDIR directories.
+    # They are runtime state, outside the diagnostic and portable source set.
+    for name in entries & runtime_directories:
+        try:
+            info = os.stat(name, dir_fd=profile_directory.fd, follow_symlinks=False)
+        except OSError:
+            raise HostProfileError("profile_inventory_unclassified") from None
+        if (not stat.S_ISDIR(info.st_mode) or stat.S_IMODE(info.st_mode) != 0o700
+                or info.st_uid != os.getuid() or info.st_dev != profile_directory.identity.device):
+            raise HostProfileError("profile_inventory_unclassified")
     if ".jarvis-vault" in entries:
         # A vault is private state and never a backup source.
         with Directory(service.profile_lease.root / ".jarvis-vault"):
