@@ -408,6 +408,22 @@ async def test_jarvis_setup_model_cannot_inject_path_or_operation(assistant):
 
 
 @pytest.mark.parametrize("assistant", ["repair"], indirect=True)
+async def test_doctor_reports_corrupt_cold_memory_without_repairing_it(assistant):
+    service, owner, peer, _, _ = assistant
+    original = oracle(service.directory)
+
+    settled = await finished(owner, await owner.call("doctor.report"))
+
+    assert settled["phase"] == "complete", settled
+    report = settled["result"]["report"]
+    assert report["status"] == "corrupt" and report["effect"] == "read_only_diagnostic"
+    memory = next(row for row in report["checks"] if row["role"] == "memory")
+    assert memory["status"] == "corrupt" and memory["code"] == "doctor_sqlite_corrupt"
+    assert "preserve_corrupt_resource" in report["suggestions"]
+    assert oracle(service.directory) == original and not peer.calls
+
+
+@pytest.mark.parametrize("assistant", ["repair"], indirect=True)
 @pytest.mark.parametrize("allow", [False, True])
 async def test_repair_uses_existing_exact_host_review_and_keeps_original(assistant, allow):
     service, owner, peer, root, _ = assistant

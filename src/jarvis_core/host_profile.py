@@ -899,9 +899,15 @@ class FrozenSources:
             self.assert_current(cut)
             if row.cold and row.cold.snapshot_eligible:
                 bounded = self._remaining_image_limits(limits, used)
-                data, digest = row.cold.capture_image(
-                    context, bounded, lambda: self.assert_current(cut),
-                )
+                if row.role == "memory" and row.cold.eligible:
+                    data, digest = row.cold.read_image(
+                        context, bounded, lambda: self.assert_current(cut),
+                        diagnose_corrupt_memory=True,
+                    )
+                else:
+                    data, digest = row.cold.capture_image(
+                        context, bounded, lambda: self.assert_current(cut),
+                    )
                 used += len(data)
                 images.append(DoctorSqliteImage(row.role, "image", row.fingerprint[1:3],
                                                data, digest))

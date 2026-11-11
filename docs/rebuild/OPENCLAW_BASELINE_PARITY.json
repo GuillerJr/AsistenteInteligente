@@ -3046,7 +3046,7 @@
         },
         {
           "progress_id": "P-SYSTEM-ASSISTANT",
-          "scope": "Asistente del sistema dedicado en Mantenimiento. jarvis_setup orienta al dueño desde un chat local persistente. El cambio de carpeta de trabajo predeterminada exige revisión firmada y revalidación del perfil, la identidad física del destino y la configuración. Diagnóstico y reparación de copia reutilizan los controles de mantenimiento. La prueba con cuenta real e instalación limpia sigue abierta. Ver PHASE_A_SYSTEM_ASSISTANT.md."
+          "scope": "Asistente del sistema en Mantenimiento. Un bundle autocontenido de cualificación y un perfil limpio acreditaron el primer turno con Codex real, la cancelación sin escritura y el siguiente turno. La revisión de carpeta corregida, el diagnóstico de memoria y la restauración de una copia reparada en un perfil desarmado también se comprobaron. Quedan las variantes de la referencia fuera del recorrido elegido. Ver PHASE_A_SYSTEM_ASSISTANT.md."
         }
       ],
       "acceptance": {

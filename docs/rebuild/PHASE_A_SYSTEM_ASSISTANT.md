@@ -70,7 +70,50 @@ se conservan en el servicio actual. Ante un guardado incierto, Jarvis
 bloquea otro cambio desde el asistente. Al reiniciar, el dueño puede
 comprobar la configuración que quedó guardada.
 
-A-69 conserva pendiente la cualificación en una instalación limpia con
-acceso real del dueño y el alcance de otros asistentes, proveedores y
-variantes de reparación de la referencia.
+## Prueba en un perfil limpio con Codex real
+
+En macOS 27.2 se abrió una copia de cualificación del bundle
+autocontenido de `44f092e9`, con firma de prueba, Python y Codex incluidos,
+y estado y proveedor vacíos. El dueño completó el acceso oficial. El
+primer turno usó `jarvis_setup` con `goal=configure`. La respuesta de Codex
+indicó en español «Ajustes → Mantenimiento → Asistente del sistema».
+El recibo confirmó que la guía no aplicó cambios. En otro turno, Jarvis
+esperó aprobación para una escritura sintética. «Cancelar» asentó el
+turno y confirmó su limpieza. El resultado remoto quedó sin confirmar,
+el archivo no se creó y un tercer turno respondió en la misma
+conversación. [Bundle inicial y CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43066928612)
+
+El primer bundle reveló dos fallos. El selector de macOS devolvía el alias
+`/tmp` al resolver una carpeta física en `/private/tmp`. Se pudo proseguir
+con la ruta exacta mediante el IPC firmado del perfil de prueba. En
+`f95fb4c7`, el selector mostró la ruta física y se verificaron tanto el
+rechazo de la primera revisión como el guardado tras una autorización
+nueva. Doctor también rechazaba los directorios privados de ejecución
+del propio bundle. Se incorporaron al inventario por metadatos, con
+comprobación de propiedad, permisos y tipo. Su contenido queda fuera
+del diagnóstico y de la copia portable.
+[Bundle corregido](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43076424401)
+
+Después del primer cierre se sembró una divergencia en el índice derivado
+de memoria del perfil sintético. Desde Doctor se abrió Recuperación.
+Tras la aprobación de prueba, Jarvis preparó una copia nueva que
+reconstruyó una fila del índice. Se verificó la copia por bytes y SHA-256
+y se restauró en un perfil separado y desarmado. Una comprobación independiente encontró
+la fila recuperada y la respuesta posterior a la cancelación, cotejó el
+manifiesto y confirmó que el SHA-256 del original seguía intacto.
+
+Con esa misma divergencia, el diagnóstico original abortaba antes de
+mostrar qué recurso estaba dañado. La corrección se volvió a probar en
+la app nativa de desarrollo exportada por CI, con el servicio Python
+corregido y el proveedor desconectado. Doctor completó un informe de sólo
+lectura, señaló «Integridad inválida» en Memoria y abrió Recuperación
+en esa base. La regresión firmada comprueba el diagnóstico y que el
+original permanezca intacto. Los respaldos conservan la validación estricta.
+
+Pasaron 32 casos focales del asistente y recuperación. Cerraron las
+tres sesiones de prueba, se liberó el bloqueo del perfil y se desmontó
+el volumen temporal. El recibo del ensayo conserva SHA-256
+`6ad065ee3beffb49afdf5e123f4e20e76677af9ece6520c211aaabc68e0d940d`.
+Quedan pendientes las variantes de otros asistentes, proveedores y
+reparaciones de la referencia.
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)

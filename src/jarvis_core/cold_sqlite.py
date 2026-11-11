@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from jarvis_core.recovery_fs import Directory, FileIdentity, PinnedFile, private_file
-from jarvis_core.recovery_sqlite import inspect_sqlite_snapshot
+from jarvis_core.recovery_sqlite import SnapshotError, inspect_sqlite_snapshot
 
 _NAMES = {"state": "jarvis.sqlite3", "memory": "memory.sqlite3", "schedules": "schedules.sqlite3"}
 _SUFFIXES = ("", "-wal", "-shm", "-journal")
@@ -121,7 +121,7 @@ class ColdFamily:
                 raise ColdSqliteError("profile_sqlite_family_changed")
             parent.check()
 
-    def read_image(self, context, limits, check_current):
+    def read_image(self, context, limits, check_current, *, diagnose_corrupt_memory=False):
         if not self.eligible:
             raise ColdSqliteError("profile_cold_sqlite_unavailable")
 
@@ -139,8 +139,16 @@ class ColdFamily:
                 data = source.read(checkpoint)
                 source.check()
                 checkpoint()
-        # Validate the immutable RAM image; never patch a cold WAL header.
-        inspect_sqlite_snapshot(self.role, data, check_current=checkpoint, limits=limits.sqlite())
+        # Portable sources remain strict. Doctor can pass these same pinned
+        # bytes to its read-only inspector for one known corrupt-content verdict.
+        try:
+            inspect_sqlite_snapshot(
+                self.role, data, check_current=checkpoint, limits=limits.sqlite(),
+            )
+        except SnapshotError as error:
+            if not (diagnose_corrupt_memory and self.role == "memory"
+                    and error.code == "snapshot_memory_content_invalid"):
+                raise
         checkpoint()
         return data, hashlib.sha256(data).hexdigest()
 
