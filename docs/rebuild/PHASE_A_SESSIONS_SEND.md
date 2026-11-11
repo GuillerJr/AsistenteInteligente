@@ -70,7 +70,26 @@ destino es texto del modelo. El recibo durable conserva la correlación
 y omite ese texto.
 
 La reanudación de este incremento usa un sucesor de un envío ya cerrado.
-Quedan abiertas la pausa del proveedor, `sessions_yield`, los
-trabajadores y los destinos externos, así como la comprobación con
-Codex real. El backlog registra por separado la validación sintética de
-Jarvis y la investigación estática de la referencia.
+La cesión de un turno activo tiene su propio contrato en
+[`sessions_yield`](PHASE_A_SESSIONS_YIELD.md). Quedan abiertas la pausa
+del mismo turno en el proveedor, la comprobación con Codex real, los
+trabajadores y los destinos externos.
+
+## Cualificación entre dos chats de prueba
+
+El caso de `68665850fb147424c708c31a3ebcad9d7c1b4ca1` usa el
+servicio real de Jarvis, IPC firmado y SQLite con un proveedor sintético.
+Dos chats privados persistentes, A y B, reciben marcadores distintos.
+Cada operación pasa por la aprobación exacta del chat de origen.
+[CI remota](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42936970198) ·
+[Caso de integración](../../tests/test_session_send_service.py)
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Guía | Con un turno directo de B todavía activo, A entregó la guía al hilo y turno exactos del proveedor. El acuse confirmó la aceptación mientras B seguía ejecutándose. La respuesta posterior quedó atribuida al turno de B. |
+| Inicio | A inició un turno en B mediante `followup`. El envío identificó la ejecución de B y recuperó su respuesta. El turno recibió el historial de B y un catálogo vacío de herramientas. |
+| Reanudación única | `resume` creó un sucesor con otro identificador en el mismo hilo del envío vinculado y registró una sola vez el consumo del predecesor exacto. Un segundo intento aprobado, tras reabrir el perfil, devolvió `session_send_predecessor_unavailable` con efecto conocido. B conservó tres ejecuciones. |
+| Correlación durable | Al abrir una nueva instancia del servicio sobre el mismo perfil físico, `status` en A recuperó cada respuesta mediante su par `source_run_id` y `send_id`. Los tres recibos conservaron sus identificadores y la huella SHA-256 del resultado completo. Su vista durable omitió la respuesta. B no pudo consultar el enlace de A. |
+
+El focal local pasó 39 casos, con un pico de 4.845.568 bytes y limpieza
+confirmada. [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)

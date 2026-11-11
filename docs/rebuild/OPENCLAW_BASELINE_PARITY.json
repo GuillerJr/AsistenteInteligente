@@ -1033,6 +1033,10 @@
           "scope": "OC-39E/F. Envío local revisado que inicia, guía o continúa un turno de otro chat privado del mismo dueño y carpeta. Correlación durable con la ejecución exacta, plazo y revocación antes del envío. El sucesor consume una sola vez el antecedente y el acuse de guía se conserva separado. Alcance en PHASE_A_SESSIONS_SEND.md."
         },
         {
+          "progress_id": "P-SESSIONS-SEND-QA",
+          "scope": "68665850, CI 42936970198. IPC firmado y un proveedor sintético acreditaron el inicio, la guía del turno activo exacto y la reanudación de un solo uso entre A y B. Al reabrir el perfil, cada vínculo conservó su respuesta y recibo. El intento repetido no inició otro turno. Alcance en PHASE_A_SESSIONS_SEND.md. La familia amplia sigue abierta."
+        },
+        {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-39G/H. Cesión revisada con contexto textual congelado y cierre confirmado del turno. El controlador exacto consume una sola vez la cesión y el sucesor de inferencia continúa en el origen. Alcance y límites en PHASE_A_SESSIONS_YIELD.md."
         },
