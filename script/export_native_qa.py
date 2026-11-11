@@ -272,7 +272,8 @@ def export_native_qa(app: Path, output: Path, *, source_commit: str, run_id: str
     result_app.mkdir(mode=0o755)
     identity = 'local.jarvis.qa.native.' + source_commit[:12]
     info = dict(original_info)
-    for key in ('JarvisRuntimeManifestSHA256', 'JarvisQualificationConfigurationSHA256'):
+    for key in ('JarvisRuntimeManifestSHA256', 'JarvisQualificationConfigurationSHA256',
+                'CFBundleIconFile'):
         info.pop(key, None)
     info.update(JarvisDistributionChannel='development', CFBundleIdentifier=identity,
                 CFBundleName='Jarvis QA Nativa', CFBundleDisplayName='Jarvis QA Nativa')

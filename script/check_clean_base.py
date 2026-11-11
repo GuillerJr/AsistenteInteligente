@@ -66,7 +66,10 @@ def _native_source(path: PurePosixPath) -> bool:
     inside = path.relative_to(NATIVE_ROOT)
     if not inside.parts or any(part in {".build", ".swiftpm"} for part in inside.parts):
         return False
-    return inside.suffix in {".swift", ".plist", ".md"}
+    return (
+        inside.suffix in {".swift", ".plist", ".md"}
+        or inside == PurePosixPath("Resources/Jarvis.icns")
+    )
 
 
 def _native_files(root: Path) -> dict[str, bytes]:

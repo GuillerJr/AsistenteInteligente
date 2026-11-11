@@ -130,6 +130,7 @@ def corpus(tmp_path):
         "CFBundleIdentifier": SOURCE_ID, "CFBundleName": "Jarvis",
         "CFBundleDisplayName": "Jarvis", "CFBundlePackageType": "APPL",
         "CFBundleExecutable": "Jarvis", "LSMinimumSystemVersion": "14.0",
+        "CFBundleIconFile": "Jarvis.icns",
         "NSMicrophoneUsageDescription": "Permiso sintético de prueba.",
         "NSSpeechRecognitionUsageDescription": "Reconocimiento sintético de prueba.",
         "JarvisDistributionChannel": "self-contained",
@@ -143,6 +144,7 @@ def corpus(tmp_path):
     }
     qualification = app / "Contents/Resources/JarvisRuntimeQualification.json"
     qualification.write_text(json.dumps(report))
+    (app / "Contents/Resources/Jarvis.icns").write_bytes(b"synthetic app icon")
     (app / "Contents/Resources/auth.json").write_bytes(PRIVATE_MARKER)
     environment = {"GITHUB_ACTIONS": "true", "GITHUB_SHA": COMMIT,
                    "GITHUB_RUN_ID": RUN_ID, "RUNNER_TEMP": str(runner)}
@@ -206,6 +208,7 @@ def test_native_export_contains_only_fixed_code_and_new_seal(corpus):
     assert info["CFBundleIdentifier"] == BUNDLE_ID
     assert info["CFBundleName"] == "Jarvis QA Nativa"
     assert info["JarvisDistributionChannel"] == "development"
+    assert "CFBundleIconFile" not in info
     assert "JarvisRuntimeManifestSHA256" not in info
     assert "JarvisQualificationConfigurationSHA256" not in info
     assert value["format"] == "jarvis-native-qa-ci/1"

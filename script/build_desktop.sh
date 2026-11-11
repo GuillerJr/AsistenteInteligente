@@ -89,8 +89,9 @@ JARVIS_BIN_DIR="$(swift build --build-system native --disable-sandbox ${JARVIS_S
   --scratch-path "$JARVIS_BUILD_DIR/swift" --cache-path "$JARVIS_BUILD_DIR/cache" \
   --config-path "$JARVIS_BUILD_DIR/config" --security-path "$JARVIS_BUILD_DIR/security" \
   --arch arm64 --show-bin-path)"
-mkdir -p "$JARVIS_APP_PATH/Contents/MacOS"
+mkdir -p "$JARVIS_APP_PATH/Contents/MacOS" "$JARVIS_APP_PATH/Contents/Resources"
 cp "$JARVIS_BIN_DIR/Jarvis" "$JARVIS_APP_PATH/Contents/MacOS/Jarvis"
+cp "$JARVIS_REPO_DIR/native/JarvisDesktop/Resources/Jarvis.icns" "$JARVIS_APP_PATH/Contents/Resources/"
 if [[ "${JARVIS_BUILD_QA_LAUNCHER:-0}" == 1 ]]; then
   mkdir -p "$JARVIS_APP_PATH/Contents/Helpers"
   cp "$JARVIS_BIN_DIR/JarvisQALauncher" "$JARVIS_APP_PATH/Contents/Helpers/JarvisQALauncher"
@@ -103,6 +104,7 @@ data = {
     "CFBundleIdentifier": "com.jarvis.desktop.baseline",
     "CFBundleName": "Jarvis", "CFBundleDisplayName": "Jarvis",
     "CFBundleExecutable": "Jarvis", "CFBundlePackageType": "APPL",
+    "CFBundleIconFile": "Jarvis.icns",
     "CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "1",
     "LSMinimumSystemVersion": "14.0", "NSPrincipalClass": "NSApplication",
     "LSUIElement": False, "NSHighResolutionCapable": True,

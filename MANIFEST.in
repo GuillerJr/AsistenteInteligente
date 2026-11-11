@@ -4,5 +4,6 @@ recursive-include script *.py *.sh
 include script/runtime_artifacts.json
 recursive-include tests *.py
 recursive-include native/JarvisDesktop *.swift *.plist *.md
+include native/JarvisDesktop/Resources/Jarvis.icns
 prune native/JarvisDesktop/.build
 prune native/JarvisDesktop/.swiftpm
