@@ -94,7 +94,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | La integración firmada verificó creación, edición, archivo, restauración y reversión con bytes y huellas exactos. La habilitación en la biblioteca exigió una confirmación separada. [Taller](PHASE_A_SKILL_WORKSHOP.md#cualificación-del-ciclo-y-la-habilitación) | Quedan otros catálogos o carpetas, recursos binarios y variantes de versionado fuera del contrato. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y revisión de cada efecto. |
 | 22 `subagents` | A-20 Subagentes y objetivos, A-67 Workers remotos opcional | La integración firmada comprobó las dos generaciones locales, las aprobaciones desde el chat raíz, los recibos correlacionados tras reabrir y la cancelación en cascada. [Subagentes](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local) | Workers externos y swarm distribuido requieren elegir otro alcance. | Queda repetir el recorrido en Jarvis con Codex real. Acceso oficial y aprobación de los efectos reales si corresponde. |
 | 23 `theme` | A-61 Temas y dashboards | La integración firmada en macOS comprobó la importación, el renderizado de las dos paletas, la aplicación aprobada de ambos modos, la persistencia tras reabrir y el rechazo sin cambios. [Temas](PHASE_A_THEME.md#cualificación-de-temas-en-macos) | Faltan importación desde archivos, URL o plugins y otros formatos del ámbito amplio. | Queda el recorrido en una ventana abierta de Jarvis con Codex real. Acceso oficial y aprobación del cambio real. |
-| 24 `tts` | A-55 TTS y voz, A-58 Reproducción relacionada | Síntesis local y WAV verificado en el chat. Una voz Apple instalada generó un WAV en CI. [Síntesis](PHASE_A_TTS.md) | Falta entrega directa del resultado a canales. Los motores de voz remotos requieren una elección. | Invocar desde Codex, abrir o guardar el adjunto y confirmar su escucha física. El dueño confirma la escucha y el acceso oficial si se requiere. La síntesis no necesita micrófono. |
+| 24 `tts` | A-55 TTS y voz, A-58 Reproducción relacionada | Codex real generó el WAV en el chat. Jarvis abrió la vista previa y guardó una copia idéntica. El dueño confirmó que escuchó la frase completa. [Síntesis](PHASE_A_TTS.md#cualificación-del-wav-con-codex-real) | Falta entrega directa del resultado a canales. Los motores de voz remotos requieren una elección. | Recorrido local verificado. La entrega a canales y los motores remotos tienen su propia cualificación. |
 | 25 `web_search` | A-33 Búsqueda y referencias, A-38 Bóveda relacionada | Tavily básico con aprobación exacta, títulos, enlaces y extractos externos. [Búsqueda](PHASE_A_WEB_SEARCH.md) | El proveedor elegido está integrado. Las alternativas requieren elección propia. | Buscar desde Codex con una clave Tavily real y abrir una fuente del recibo. El dueño selecciona la clave en la bóveda y aprueba la consulta y el uso de cuota. |
 
 ## Herramientas sujetas a decisión o aplazadas
@@ -233,10 +233,16 @@ conservó la configuración y un cliente nuevo recuperó el tema activo
 tras reabrir el servicio.
 [Evidencia de `theme`](PHASE_A_THEME.md#cualificación-de-temas-en-macos)
 
-**Siguiente**. Cualificar `tts` (punto 24, A-55 y A-58 relacionada).
-Generar un WAV desde el chat de prueba, abrirlo o guardar el adjunto y
-confirmar la escucha. Preparar el perfil antes del acceso oficial a
-Codex si lo pide. La fase B permanece aplazada.
+**A-55 y A-58, `tts` comprobado con Codex real**. Jarvis generó el
+WAV desde el chat, abrió su vista previa y lo guardó con bytes
+idénticos. El dueño oyó la frase completa desde el reproductor nativo.
+[Evidencia de `tts`](PHASE_A_TTS.md#cualificación-del-wav-con-codex-real)
+
+**Siguiente**. Cualificar `web_search` (punto 25, A-33 y A-38
+relacionada). Desde un perfil de prueba, consultar Tavily con una
+referencia autorizada y abrir una fuente del recibo. El dueño
+selecciona la clave en la bóveda y aprueba la consulta y su cuota.
+La fase B permanece aplazada.
 
 ## Cómo retomar el trabajo
 
@@ -829,10 +835,11 @@ cada recorrido.
   limpieza confirmada. Incluyó aislamiento, revocación, huellas, cierre
   incierto y pérdida de acuse.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42879531740)
-- **Límites de `tts`**. El WAV generado en CI prueba el sintetizador
-  nativo. La coordinación entre cliente y herramienta se probó con
-  IPC firmado y un proveedor de modelo sintético. Quedan abiertos el
-  recorrido desde Codex real, la escucha física y el envío a canales.
+- **Cualificación posterior de `tts`**. Codex real pidió un WAV de
+  voz local en el chat de prueba. Se cotejaron la copia guardada, los
+  bytes del adjunto y su recibo. El dueño confirmó la escucha completa
+  del original. Quedan abiertos los motores remotos y el envío a
+  canales. [Resultados](PHASE_A_TTS.md#cualificación-del-wav-con-codex-real)
 - **Implementado**. `web_search`, punto 25. OpenClaw `1e3ff30`, lotes
   estáticos REA OC-39Q/R. Jarvis ofrece Tavily básico en el chat
   privado y persistente del dueño tras seleccionar una referencia

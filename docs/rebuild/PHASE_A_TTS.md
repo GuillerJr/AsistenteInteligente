@@ -72,3 +72,41 @@ ese adjunto. La reproducción, la captura de micrófono, las voces
 remotas y la entrega a un canal quedan fuera de este contrato. La
 cancelación o revocación previa a la publicación detiene el trabajo.
 Un resultado incierto queda registrado sin repetición automática.
+
+## Cualificación del WAV con Codex real
+
+Se abrió una copia de Jarvis en un perfil privado nuevo de macOS
+27.2 arm64. El binario nativo de `354cf272` procede del artefacto
+de desarrollo `13866606747` y se verificaron la firma y las huellas
+antes de lanzarlo. Las fuentes de producto y el lock coinciden con
+`578398e8`, que añade las pruebas de este recorrido. El dueño inició
+sesión en OpenAI y Jarvis mostró «Codex con ChatGPT conectado».
+[CI del binario](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43041856207)
+
+| Paso | Resultado |
+| --- | --- |
+| Generar desde el chat | Codex solicitó `tts` una vez para «Jarvis confirma la prueba de voz. El marcador es topacio cuarenta y dos.» en `es-ES`. La tarjeta mostró el texto exacto y la aprobación quedó registrada. |
+| Abrir | «Vista previa» abrió el adjunto original `voz-acc5a3e6a4f4.wav` en el reproductor local y mostró 176.050 bytes y su huella. |
+| Guardar | «Guardar WAV…» creó una copia nueva. El manifiesto y el recibo señalan el mismo adjunto. El archivo guardado coincide byte por byte con el original y tiene SHA-256 `99504f1449bfaf1a970281fc39a41671e591efb99ecfa1c6f190c72a22483149`. |
+| Escuchar | El reproductor de Jarvis recorrió los 3,991 s del original por la salida predeterminada de macOS. El dueño reprodujo el adjunto y confirmó que oyó la frase completa con «topacio cuarenta y dos». El WAV decodificado contiene 88.003 muestras PCM16 mono a 22.050 Hz. |
+
+El turno `2326add9cd18468991459f0941c39878` terminó con un único
+recibo `tts` verificado y con efecto conocido. Su ID de operación
+`acc5a3e6a4f44648abaf6ad9d929b96a` coincide con el ID del adjunto.
+La app cerró normalmente, el bloqueo del perfil quedó libre y se
+desmontó la cuota APFS privada. El supervisor registró cinco procesos
+propios observados y 211.406.848 bytes de pico en la cuota.
+
+La selección focal de Python aprobó 22 casos en 5,24 s, con un
+pico de 3.878.912 bytes y limpieza confirmada. El caso nuevo recupera
+el WAV exacto de dos bloques al reabrir, con el recibo y el manifiesto
+originales. La prueba Swift genera audio con una voz Apple instalada,
+abre el adjunto con AVFoundation y guarda una copia idéntica. Pasó
+en 2,949 s dentro de los 879 casos Swift sin fallos. Ubuntu aprobó
+5.039 pruebas Python con 48 omitidas y macOS aprobó 5.086 con una
+omitida. Pasaron el bundle autocontenido y la instalación aislada
+de wheel y sdist.
+[CI de las pruebas](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43050252667)
+
+Quedan abiertos los motores remotos, la entrega directa a canales
+y la cualificación de las demás capacidades de A-55 y A-58.

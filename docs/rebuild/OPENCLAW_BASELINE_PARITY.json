@@ -2414,6 +2414,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-39O/P. Síntesis local revisada con voz instalada de macOS y entrega de WAV validado en el chat de origen. La operación y el adjunto comparten identidad, los bloques efímeros se descartan al cierre y la publicación incierta no se reintenta. Alcance en PHASE_A_TTS.md."
+        },
+        {
+          "progress_id": "P-TTS-REAL-QA",
+          "scope": "Jarvis nativo 354cf272 y Codex real generaron un WAV es-ES aprobado. Coincidieron adjunto, recibo y copia guardada. El dueño confirmó la escucha de la frase completa en el reproductor nativo. Las pruebas del cliente y del servicio están en 578398e8, CI 43050252667. Alcance en PHASE_A_TTS.md."
         }
       ],
       "acceptance": {
@@ -2524,6 +2528,10 @@
         {
           "progress_id": "P-DOCUMENTS-MEDIA",
           "scope": "El punto 13 añade acceso a un PDF en una URL HTTPS pública exacta, con aprobación nueva, límites, identidad de adjunto y procedencia. Alcance en PHASE_A_PUBLIC_PDF.md. El recorrido remoto real y otros tipos de recursos siguen pendientes."
+        },
+        {
+          "progress_id": "P-TTS-REAL-QA",
+          "scope": "La vista previa nativa abrió el WAV original generado desde el chat con Codex real. El dueño confirmó la escucha completa y se verificó la copia guardada contra el SHA-256 del adjunto. Alcance en PHASE_A_TTS.md."
         }
       ],
       "acceptance": {
