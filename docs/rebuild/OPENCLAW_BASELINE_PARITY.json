@@ -2716,6 +2716,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-39M/N. Catálogo, inspección, importación y selección de temas nativos de perfil. Validación de paletas y contraste, revisión nativa, aprobación nueva, revisión de estado y escritura atómica. Alcance en PHASE_A_THEME.md."
+        },
+        {
+          "progress_id": "P-THEME-QA",
+          "scope": "354cf272, CI 43041856207. IPC firmado y renderizado SwiftUI en macOS con un proveedor sintético. Se comprobaron ambas paletas de revisión, aplicación aprobada en claro y oscuro, rechazo sin cambios y recuperación tras reabrir el servicio. Alcance en PHASE_A_THEME.md. La prueba en una ventana abierta con Codex real y la familia amplia siguen abiertas."
         }
       ],
       "acceptance": {

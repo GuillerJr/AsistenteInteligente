@@ -93,7 +93,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 20 `sessions_yield` | A-20 Coordinación, A-08/A-12 relacionadas | La integración acreditó cierre confirmado, contexto de A, autorización de B, rechazo desde C y reanudación única tras reabrir el perfil. [Cesión](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats) | Falta despertar automáticamente al padre al terminar una tarea hija. Retomar el mismo turno remoto depende de soporte oficial. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y revisión de cada efecto. |
 | 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | La integración firmada verificó creación, edición, archivo, restauración y reversión con bytes y huellas exactos. La habilitación en la biblioteca exigió una confirmación separada. [Taller](PHASE_A_SKILL_WORKSHOP.md#cualificación-del-ciclo-y-la-habilitación) | Quedan otros catálogos o carpetas, recursos binarios y variantes de versionado fuera del contrato. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y revisión de cada efecto. |
 | 22 `subagents` | A-20 Subagentes y objetivos, A-67 Workers remotos opcional | La integración firmada comprobó las dos generaciones locales, las aprobaciones desde el chat raíz, los recibos correlacionados tras reabrir y la cancelación en cascada. [Subagentes](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local) | Workers externos y swarm distribuido requieren elegir otro alcance. | Queda repetir el recorrido en Jarvis con Codex real. Acceso oficial y aprobación de los efectos reales si corresponde. |
-| 23 `theme` | A-61 Temas y dashboards | Catálogo, importación declarativa, revisión y aplicación de paletas de perfil claras y oscuras. [Temas](PHASE_A_THEME.md) | Faltan importación desde archivos, URL o plugins y otros formatos del ámbito amplio. | Con Codex real, importar y aplicar un tema en la ventana macOS, comprobar ambos modos, persistencia y rechazo sin cambio. Acceso oficial y aprobación del cambio real. |
+| 23 `theme` | A-61 Temas y dashboards | La integración firmada en macOS comprobó la importación, el renderizado de las dos paletas, la aplicación aprobada de ambos modos, la persistencia tras reabrir y el rechazo sin cambios. [Temas](PHASE_A_THEME.md#cualificación-de-temas-en-macos) | Faltan importación desde archivos, URL o plugins y otros formatos del ámbito amplio. | Queda el recorrido en una ventana abierta de Jarvis con Codex real. Acceso oficial y aprobación del cambio real. |
 | 24 `tts` | A-55 TTS y voz, A-58 Reproducción relacionada | Síntesis local y WAV verificado en el chat. Una voz Apple instalada generó un WAV en CI. [Síntesis](PHASE_A_TTS.md) | Falta entrega directa del resultado a canales. Los motores de voz remotos requieren una elección. | Invocar desde Codex, abrir o guardar el adjunto y confirmar su escucha física. El dueño confirma la escucha y el acceso oficial si se requiere. La síntesis no necesita micrófono. |
 | 25 `web_search` | A-33 Búsqueda y referencias, A-38 Bóveda relacionada | Tavily básico con aprobación exacta, títulos, enlaces y extractos externos. [Búsqueda](PHASE_A_WEB_SEARCH.md) | El proveedor elegido está integrado. Las alternativas requieren elección propia. | Buscar desde Codex con una clave Tavily real y abrir una fuente del recibo. El dueño selecciona la clave en la bóveda y aprueba la consulta y el uso de cuota. |
 
@@ -227,11 +227,16 @@ hijo y del nieto. Los resultados y decisiones se recuperaron al reabrir.
 La cancelación propagó el cierre y esperó la limpieza del nieto.
 [Evidencia de `subagents`](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local)
 
-**Siguiente**. Cualificar `theme` (punto 23, A-61). En un perfil de
-prueba, importar un tema, revisar ambas paletas, aplicarlo en macOS y
-comprobar persistencia y rechazo sin cambio. Preparar el caso aislado
-antes del acceso oficial a Codex si el perfil lo pide. La fase B
-permanece aplazada.
+**A-61, `theme` comprobado en macOS**. SwiftUI renderizó ambas paletas
+en la revisión y mostró el modo aplicado en Ajustes. El rechazo
+conservó la configuración y un cliente nuevo recuperó el tema activo
+tras reabrir el servicio.
+[Evidencia de `theme`](PHASE_A_THEME.md#cualificación-de-temas-en-macos)
+
+**Siguiente**. Cualificar `tts` (punto 24, A-55 y A-58 relacionada).
+Generar un WAV desde el chat de prueba, abrirlo o guardar el adjunto y
+confirmar la escucha. Preparar el perfil antes del acceso oficial a
+Codex si lo pide. La fase B permanece aplazada.
 
 ## Cómo retomar el trabajo
 
@@ -793,10 +798,14 @@ cada recorrido.
   limpieza confirmada. Incluyó contraste, alcance, revocación,
   persistencia, revisión obsoleta y guardado sin acuse.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42870552756)
-- **Límites de `theme`**. Se usaron clientes firmados y un proveedor
-  sintético. Quedan abiertas la comprobación en la app con Codex real
-  y la importación desde archivos, URLs y plugins. Los perfiles con
-  temas guardados requieren un binario compatible con el campo nuevo.
+- **Cualificación posterior de `theme`**. Las pruebas de `354cf272`
+  usaron IPC firmado y un proveedor sintético para comprobar las dos
+  paletas en la revisión, los modos aplicados, la persistencia y el
+  rechazo sin cambios. Quedan la comprobación en una ventana abierta
+  con Codex real y la importación desde archivos, URLs y plugins.
+  Los perfiles con temas guardados requieren un binario compatible
+  con el campo nuevo.
+  [Resultados](PHASE_A_THEME.md#cualificación-de-temas-en-macos)
 - **Cerrado para síntesis local y adjunto**. `tts`, punto 24.
   OpenClaw `1e3ff30`, lotes estáticos REA OC-39O/P. Jarvis revisa
   el texto y el idioma exactos, genera WAV PCM16 mono con una voz

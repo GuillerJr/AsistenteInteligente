@@ -90,5 +90,37 @@ requiere un binario que reconozca ese campo.
 
 Este incremento cubre datos declarativos de apariencia en macOS.
 La importación desde archivos, URLs o plugins, los recursos CSS y
-las fuentes externas quedan abiertos. El renderizado físico y la
-ejecución con Codex real requieren validación separada.
+las fuentes externas quedan abiertos.
+
+## Cualificación de temas en macOS
+
+La prueba de `354cf272` conecta el servicio de Jarvis y el cliente
+de escritorio por IPC firmado. Usa un perfil aislado y un proveedor
+sintético. SwiftUI renderiza fuera de pantalla las vistas de
+producción de revisión y de apariencia de Ajustes en macOS.
+
+| Paso | Comprobación |
+| --- | --- |
+| Revisar e importar | La propuesta muestra las paletas clara y oscura. Se verifican los píxeles de fondo, superficie y acento en cada muestra. La aprobación guarda el tema y conserva la selección vigente. |
+| Aplicar en claro y oscuro | Cada modo exige una aprobación propia. La apariencia de Ajustes renderiza los colores del modo seleccionado incluso con el esquema opuesto en su entorno. El servicio registra la decisión y el recibo de cada cambio en la ejecución correspondiente. |
+| Rechazar | Rechazar otra importación que proponía cambiar al modo claro deja intactos la revisión, el catálogo y la selección oscura. La prueba nativa vuelve a comprobar la paleta activa. |
+| Reiniciar | Se cierra y reabre el servicio con el mismo perfil. Un cliente de escritorio nuevo recupera el tema, la revisión y el modo oscuro, y vuelve a renderizar su paleta. La prueba Python comprueba que los bytes de `configuration.json` se mantienen tras el rechazo y la reapertura. |
+
+La selección Python focal pasó 20 casos en 8,18 s. El supervisor
+registró un pico temporal de 3.739.648 bytes y confirmó la limpieza.
+La primera ejecución aprobó las decisiones y la persistencia, pero
+falló al comparar colores con `NSBitmapImageRep`. El control corregido
+convierte el renderizado a sRGB explícito antes de comparar los bytes
+opacos de la captura. [CI inicial](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43039402700)
+
+Ubuntu aprobó 5.038 pruebas Python con 48 omitidas. macOS aprobó
+5.085 con una omitida. Swift registró 879 casos sin fallos y el
+caso nuevo de temas pasó en 3,407 s. También pasaron la compilación
+del bundle autocontenido y la instalación aislada de wheel y sdist.
+[CI de la corrección](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43041856207)
+
+[Prueba de renderizado](../../native/JarvisDesktop/Tests/AppLayoutTests/ProfileThemeTests.swift) ·
+[Prueba de persistencia](../../tests/test_profile_themes.py)
+
+Quedan la comprobación en una ventana abierta de Jarvis con Codex
+autenticado y la cualificación de las demás capacidades de A-61.
