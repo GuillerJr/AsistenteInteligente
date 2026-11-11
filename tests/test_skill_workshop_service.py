@@ -1,12 +1,14 @@
 """Signed IPC and a synthetic model for the skill workshop lifecycle."""
 
 import asyncio
+import base64
 import hashlib
 import json
 from uuid import uuid4
 
 import pytest
 from test_product_service import (
+    ProductPeer,
     decide,
     initialize,
     model_tool_output,
@@ -16,8 +18,10 @@ from test_product_service import (
     settle,
 )
 
+from jarvis_core.client_identity import ClientIdentity
 from jarvis_core.private_json import PrivateJsonError
-from jarvis_core.protocol import RpcError
+from jarvis_core.protocol import LocalRpcClient, RpcError
+from jarvis_core.service import JarvisService
 
 __all__ = ["product_connection"]
 
@@ -54,9 +58,18 @@ async def _apply(client, peer, ref, action, **arguments):
     return peer.scoped_outputs.get(message, [None])[0], receipt
 
 
-async def test_workshop_creates_edits_archives_restores_and_keeps_resource_versions(
-        product_connection):
-    service, client, peer, *_ = product_connection
+async def _check_resource(client, record, text):
+    payload = await client.call("skills.resource", {**_native_selector(record), "path": PATH})
+    resource = payload["resource"]
+    raw = text.encode()
+    assert resource["path"] == PATH and resource["bytes"] == len(raw)
+    assert base64.b64decode(resource["content_base64"], validate=True) == raw
+    assert resource["sha256"] == hashlib.sha256(raw).hexdigest()
+
+
+async def test_workshop_preserves_reviewed_lifecycle_and_keeps_activation_separate(
+        product_connection, monkeypatch):
+    service, client, peer, _, identity, _ = product_connection
     await initialize(client)
     ref = await new_session(client)
     value, _ = await _apply(client, peer, ref, "create", text=MANIFEST)
@@ -83,11 +96,13 @@ async def test_workshop_creates_edits_archives_restores_and_keeps_resource_versi
                             text="NO DEBE CAMBIAR", expected_resource_sha256="0" * 64)
     assert not stale["success"]
     assert service.skills.get("jarvis", edited["skill_id"]).record.revision == 2
+    replacement = "segunda versión"
     changed, _ = await _apply(client, peer, ref, "write_file", **_selector(edited), path=PATH,
-                              text="segunda versión", expected_resource_sha256=original_hash)
+                              text=replacement, expected_resource_sha256=original_hash)
     newest = model_tool_output(changed)["skill"]
+    assert not newest["enabled"]
 
-    archived, _ = await _apply(client, peer, ref, "archive", **_selector(newest))
+    archived, archive_run = await _apply(client, peer, ref, "archive", **_selector(newest))
     parked = model_tool_output(archived)["skill"]
     assert parked["archived"] and not parked["enabled"] and parked["revision"] == 4
     listing, receipt = await _apply(client, peer, ref, "list", query="taller")
@@ -97,17 +112,86 @@ async def test_workshop_creates_edits_archives_restores_and_keeps_resource_versi
     }
     with pytest.raises(RpcError):
         await client.call("skills.enable", {**_native_selector(parked), "enabled": True})
-    restored, _ = await _apply(client, peer, ref, "restore", **_selector(parked))
-    live = model_tool_output(restored)["skill"]
-    assert (live["archived"], live["enabled"], live["revision"]) == (False, False, 5)
-    rolled = (await client.call("skills.rollback", {
-        **_native_selector(live), "target_revision": 2,
-    }))["skill"]
-    contents, _ = await _apply(client, peer, ref, "view", **_selector(rolled), path=PATH)
-    assert model_tool_output(contents)["resource"]["text"] == body
-    native_parked = (await client.call("skills.archive", _native_selector(rolled)))["skill"]
-    native_live = (await client.call("skills.restore", _native_selector(native_parked)))["skill"]
-    assert native_parked["archived"] and not native_live["archived"] and not native_live["enabled"]
+    profile = service.directory
+    await client.aclose()
+    await service.aclose()
+
+    reopened_peer = ProductPeer()
+    reopened = JarvisService(profile, reopened_peer, bootstrap_public_key=identity.public_key)
+    reopened_peer.service = reopened
+    provider_context = {}
+    original_chat = reopened_peer.chat
+
+    async def observe_context(message, **options):
+        provider_context[message] = options["context_data"]
+        return await original_chat(message, **options)
+
+    monkeypatch.setattr(reopened_peer, "chat", observe_context)
+    try:
+        await reopened.start()
+        async with LocalRpcClient(profile, identity=identity) as owner:
+            await initialize(owner)
+            durable = await settle(owner, ref, archive_run["run_id"])
+            assert durable["action_receipts"] == archive_run["action_receipts"]
+            listing, _ = await _apply(owner, reopened_peer, ref, "list", query="taller")
+            assert model_tool_output(listing)["skills"] == [parked]
+            await _check_resource(owner, parked, replacement)
+
+            restored, _ = await _apply(owner, reopened_peer, ref, "restore", **_selector(parked))
+            live = model_tool_output(restored)["skill"]
+            assert live == {**newest, "revision": 5}
+            await _check_resource(owner, live, replacement)
+            rolled = (await owner.call("skills.rollback", {
+                **_native_selector(live), "target_revision": edited["revision"],
+            }))["skill"]
+            assert (rolled["archived"], rolled["enabled"], rolled["revision"]) == (False, False, 6)
+            assert rolled["sha256"] == edited["sha256"]
+            await _check_resource(owner, rolled, body)
+
+            enable = {**_native_selector(rolled), "enabled": True}
+            denied_prompt = "Intento del modelo de habilitar la habilidad"
+            reopened_peer.scoped_calls[denied_prompt] = [("skills.enable", enable)]
+            denied = await owner.call("runs.start", {**ref, "message": denied_prompt})
+            run = await settle(owner, ref, denied["run_id"])
+            assert run["error"] == "tool_not_offered" and not run["action_receipts"]
+
+            read_key = ClientIdentity.generate()
+            review = await owner.call("clients.review", {"public_key": read_key.public_key,
+                                                        "scope": "read", "expected_revision": 1})
+            await owner.call("clients.admit", {key: review[key]
+                                               for key in ("review_id", "review_digest")})
+            async with LocalRpcClient(profile, identity=read_key) as reader:
+                skills = await reader.call("skills.list", {"agent_id": "jarvis"})
+                assert skills["skills"] == [rolled]
+                with pytest.raises(RpcError) as forbidden:
+                    await reader.call("skills.enable", enable)
+                assert forbidden.value.code == -32003
+
+            with pytest.raises(RpcError):
+                await owner.call("skills.enable", {**_native_selector(live), "enabled": True})
+            skills = await owner.call("skills.list", {"agent_id": "jarvis"})
+            assert skills["skills"] == [rolled]
+            assert "MARCADOR_MANIFIESTO_PRIVADO" not in provider_context[denied_prompt]
+
+            enabled = (await owner.call("skills.enable", enable))["skill"]
+            assert enabled["enabled"] and enabled["revision"] == rolled["revision"] + 1
+            active_prompt = "Turno posterior a la habilitación independiente"
+            active = await owner.call("runs.start", {**ref, "message": active_prompt})
+            assert (await settle(owner, ref, active["run_id"]))["status"] == "completed"
+            assert "MARCADOR_MANIFIESTO_PRIVADO" in provider_context[active_prompt]
+            await _check_resource(owner, enabled, body)
+
+            native_parked = (await owner.call("skills.archive", _native_selector(enabled)))["skill"]
+            assert native_parked["archived"] and not native_parked["enabled"]
+            native_live = await owner.call("skills.restore", _native_selector(native_parked))
+            assert not native_live["skill"]["archived"] and not native_live["skill"]["enabled"]
+            await _check_resource(owner, native_live["skill"], body)
+            restored_prompt = "Turno posterior a restaurar una habilidad antes habilitada"
+            active = await owner.call("runs.start", {**ref, "message": restored_prompt})
+            assert (await settle(owner, ref, active["run_id"]))["status"] == "completed"
+            assert "MARCADOR_MANIFIESTO_PRIVADO" not in provider_context[restored_prompt]
+    finally:
+        await reopened.aclose()
 
 
 async def test_workshop_denial_and_revocation_at_publication_leave_registry_unchanged(

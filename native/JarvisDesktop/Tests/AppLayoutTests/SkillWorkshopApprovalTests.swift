@@ -38,7 +38,7 @@ private enum WorkshopFixture {
     }
 
     static func descriptor(revision: Int = 7, archived: RPCValue? = nil,
-                           enabled: Bool = false) -> RPCValue {
+                           enabled: Bool = false, hash: String = WorkshopFixture.hash) -> RPCValue {
         var value: [String: RPCValue] = [
             "skill_id": .string(skill), "agent_id": .string("jarvis"), "name": .string("Guía local"),
             "description": .string("Prueba"), "revision": .number(Double(revision)), "sha256": .string(hash),
@@ -64,6 +64,39 @@ private actor WorkshopWire {
             return .object(["accepted": .bool(true)])
         default: throw RPCFailure.invalidResponse
         }
+    }
+}
+
+private actor SkillActivationWire {
+    private let hash = ManagementValidation.digest(WorkshopFixture.manifest)
+    private var enabled = false
+    private(set) var requests: [String] = []
+    private(set) var activations: [[String: RPCValue]] = []
+
+    func request(_ method: String, _ params: [String: RPCValue]) throws -> RPCValue {
+        requests.append(method)
+        switch method {
+        case "skills.get":
+            return .object(["skill": descriptor, "text": .string(WorkshopFixture.manifest)])
+        case "skills.enable":
+            activations.append(params)
+            enabled = true
+            return .object(["skill": descriptor])
+        case "agents.list":
+            return .object(["agents": .array([.object(["agent_id": .string("jarvis"),
+                "name": .string("Jarvis"), "instructions": .string(""), "revision": .number(1)])])])
+        case "schedules.list":
+            return .object(["schedules": .array([]), "configuration_hash": .string(hash),
+                "runner_running": .bool(false), "workspace_id": .string(hash)])
+        case "skills.list":
+            return .object(["skills": .array([descriptor])])
+        default:
+            throw RPCFailure.invalidResponse
+        }
+    }
+
+    private var descriptor: RPCValue {
+        WorkshopFixture.descriptor(revision: enabled ? 8 : 7, archived: .bool(false), enabled: enabled, hash: hash)
     }
 }
 
@@ -190,6 +223,49 @@ final class SkillWorkshopApprovalTests: XCTestCase {
         } catch {
             XCTAssertEqual(error as? RPCFailure, .invalidResponse)
         }
+    }
+
+    @MainActor func testEnablingRestoredSkillRequiresNewOwnerReviewBeforeSendingExactRevision() async throws {
+        let hash = ManagementValidation.digest(WorkshopFixture.manifest)
+        let restored = try SkillDescriptor(WorkshopFixture.descriptor(archived: .bool(false), hash: hash))
+        let wire = SkillActivationWire()
+        var allow = false
+        var reviewedDetails: [String] = []
+        let store = ManagementStore(confirmReview: { title, action, detail, current in
+            XCTAssertEqual(title, "Habilitar skill")
+            XCTAssertEqual(action, "Confirmar cambio")
+            XCTAssertTrue(current())
+            reviewedDetails.append(detail)
+            return allow
+        })
+        store.configure(ManagementClient(request: { try await wire.request($0, $1) }), runtimeIsActive: { true })
+        store.skills = [restored]
+
+        await store.enableSkill(restored)
+        let cancelledRequests = await wire.requests
+        XCTAssertEqual(cancelledRequests, ["skills.get"])
+        XCTAssertEqual(reviewedDetails.count, 1)
+        XCTAssertEqual(store.skills, [restored])
+
+        allow = true
+        await store.enableSkill(restored)
+        let activations = await wire.activations
+        let requests = await wire.requests
+        let expected = restored.revisionParams.merging(["enabled": .bool(true)]) { _, enabled in enabled }
+        XCTAssertEqual(activations, [expected])
+        XCTAssertEqual(requests, ["skills.get", "skills.get", "skills.enable", "agents.list", "schedules.list", "skills.list"])
+        XCTAssertEqual(reviewedDetails.count, 2)
+        for detail in reviewedDetails {
+            let sections = detail.components(separatedBy: "\n\nManifiesto de esta versión:\n")
+            XCTAssertEqual(sections.count, 2)
+            let reviewed = try JSONDecoder().decode(RPCValue.self, from: Data(sections[0].utf8))
+            XCTAssertEqual(reviewed, .object(expected))
+            XCTAssertEqual(sections.last, WorkshopFixture.manifest)
+        }
+        XCTAssertEqual(store.skills.first?.enabled, true)
+        XCTAssertEqual(store.skills.first?.revision, restored.revision + 1)
+        XCTAssertNil(store.errorMessage)
+        await store.close()
     }
 
     @MainActor private func fixture(_ card: RPCValue) async throws -> (AccessStore, WorkshopWire, ApprovalOperation) {

@@ -5,6 +5,8 @@ import Observation
 
 @MainActor @Observable
 final class ManagementStore {
+    typealias Confirmation = @MainActor (String, String, String, () -> Bool) -> Bool
+
     var agents: [AgentDescriptor] = []
     var selectedAgentID = "jarvis"
     var skills: [SkillDescriptor] = []
@@ -25,6 +27,13 @@ final class ManagementStore {
     @ObservationIgnored var runtimeIsActive: @Sendable () -> Bool = { false }
     @ObservationIgnored var generation = 0
     @ObservationIgnored private var historyRequest = 0
+    @ObservationIgnored private let confirmReview: Confirmation
+
+    init(confirmReview: @escaping Confirmation = { title, action, detail, current in
+        OwnerManagementReview.confirm(title: title, action: action, detail: detail, isCurrent: current)
+    }) {
+        self.confirmReview = confirmReview
+    }
 
     func configure(client: LocalRPCClient) { configure(ManagementClient(transport: client), runtimeIsActive: { client.isActive }) }
     func configure(_ client: ManagementClient, runtimeIsActive: @escaping @Sendable () -> Bool) {
@@ -373,9 +382,10 @@ final class ManagementStore {
         isChanging = true; generation += 1
         let version = generation
         defer { isChanging = false }
-        guard OwnerManagementReview.confirm(title: title, action: action,
-            detail: detail ?? "Revisa esta operación exacta. No autoriza herramientas ni ejecución de scripts.\n\n" + ManagementValidation.json(.object(params)),
-            isCurrent: { self.runtimeIsActive() && self.generation == version }) else { return false }
+        let current = { self.runtimeIsActive() && self.generation == version }
+        guard confirmReview(title, action,
+            detail ?? "Revisa esta operación exacta. No autoriza herramientas ni ejecución de scripts.\n\n"
+                + ManagementValidation.json(.object(params)), current), current() else { return false }
         var success = false
         do {
             let result = try await client.mutate(method, params: params)
