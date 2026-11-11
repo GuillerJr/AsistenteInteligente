@@ -1,5 +1,7 @@
+import AppKit
 import DesktopCore
 import Foundation
+import SwiftUI
 import XCTest
 @testable import JarvisApp
 
@@ -210,5 +212,206 @@ final class ProfileThemeTests: XCTestCase {
         await gate.release()
         await refresh.value
         XCTAssertNil(access.profileTheme)
+    }
+
+    @MainActor func testSignedThemeLifecycleRendersReviewAndBothModesAcrossRestart() async throws {
+        _ = NSApplication.shared
+        let service = try ThemeIntegrationService()
+        addTeardownBlock { try await service.close() }
+        try await service.start()
+        let scope = try await service.scope()
+        let access = connectedAccess(service, scope: scope)
+        await access.refreshProfileTheme(force: true)
+        let initial = try XCTUnwrap(access.profileTheme)
+        XCTAssertNil(initial.active)
+        XCTAssertTrue(initial.themes.isEmpty)
+
+        let id = "bahia-qa"
+        let theme = try ProfileThemeDefinition(ThemeFixture.definition())
+        var importArguments = ThemeFixture.install(id)
+        importArguments["expected_revision"] = .number(Double(initial.revision))
+        let importing = try await proposed(importArguments, client: service.client, access: access, scope: scope)
+        let review = try XCTUnwrap(access.themePreview(importing))
+        XCTAssertEqual(review.approvalTitle, "Importar tema al perfil")
+        XCTAssertEqual(review.approvalButtonTitle, "Importar tema")
+        XCTAssertEqual(review.definition, theme)
+        XCTAssertFalse(review.apply)
+        XCTAssertEqual(access.profileTheme, initial)
+        let preview = try bitmap(ProfileThemeApprovalDetails(preview: review).frame(width: 430))
+        assertRendered(preview, theme.light)
+        assertRendered(preview, theme.dark)
+
+        await access.decide(importing, allow: true)
+        try await assertSaved(importing, client: service.client)
+        await access.refreshProfileTheme(force: true)
+        let imported = try XCTUnwrap(access.profileTheme)
+        XCTAssertEqual(imported.revision, initial.revision + 1)
+        XCTAssertEqual(imported.themes, [id: theme])
+        XCTAssertEqual(imported.selectedID, initial.selectedID)
+
+        var active = imported
+        for mode: ProfileThemeMode in [.light, .dark] {
+            let request = try await proposed([
+                "action": .string("set"), "id": .string(id), "mode": .string(mode.rawValue),
+                "expected_revision": .number(Double(active.revision)),
+            ], client: service.client, access: access, scope: scope)
+            let choice = try XCTUnwrap(access.themePreview(request))
+            XCTAssertEqual(choice.approvalButtonTitle, "Aplicar tema")
+            XCTAssertEqual(choice.definition, theme)
+            XCTAssertEqual(choice.previousMode, active.mode)
+            XCTAssertEqual(choice.mode, mode)
+            XCTAssertEqual(access.profileTheme, active)
+            await access.decide(request, allow: true)
+            try await assertSaved(request, client: service.client)
+            await access.refreshProfileTheme(force: true)
+            let selected = try XCTUnwrap(access.profileTheme)
+            XCTAssertEqual(selected.revision, active.revision + 1)
+            XCTAssertEqual(selected.selectedID, id)
+            XCTAssertEqual(selected.mode, mode)
+            XCTAssertEqual(selected.themes, imported.themes)
+            try assertActiveRendering(access, theme: theme, mode: mode)
+            active = selected
+        }
+
+        var deniedArguments = ThemeFixture.install("tema-rechazado")
+        deniedArguments["expected_revision"] = .number(Double(active.revision))
+        deniedArguments["mode"] = .string("light")
+        deniedArguments["apply"] = .bool(true)
+        let denied = try await proposed(deniedArguments, client: service.client, access: access, scope: scope)
+        XCTAssertEqual(access.themePreview(denied)?.approvalButtonTitle, "Importar y aplicar")
+        XCTAssertEqual(access.themePreview(denied)?.previousMode, .dark)
+        await access.decide(denied, allow: false)
+        let deniedRun = try await terminal(denied, client: service.client)
+        XCTAssertEqual(deniedRun["error"], .string("approval_denied"))
+        XCTAssertEqual(deniedRun["action_receipts"].array, [])
+        XCTAssertTrue(access.approvals.isEmpty)
+        await access.refreshProfileTheme(force: true)
+        XCTAssertEqual(access.profileTheme, active)
+        try assertActiveRendering(access, theme: theme, mode: .dark)
+
+        await access.close()
+        try await service.restart()
+        let reopened = connectedAccess(service, scope: scope)
+        await reopened.refreshProfileTheme(force: true)
+        XCTAssertEqual(reopened.profileTheme, active)
+        try assertActiveRendering(reopened, theme: theme, mode: .dark)
+        await reopened.close()
+    }
+
+    @MainActor private func connectedAccess(_ service: ThemeIntegrationService, scope: SessionScope) -> AccessStore {
+        let client = service.client
+        let access = AccessStore(request: { try await client.call($0, params: $1) })
+        access.toolsEnabled = true
+        access.setContext(scope)
+        return access
+    }
+
+    @MainActor private func proposed(_ arguments: [String: RPCValue], client: LocalRPCClient,
+                                     access: AccessStore, scope: SessionScope) async throws -> ApprovalOperation {
+        var start = scope.params
+        start["message"] = .string(ManagementValidation.json(.object(arguments)))
+        let response = try await client.call("runs.start", params: start)
+        let runID = try XCTUnwrap(response["run_id"].string)
+        let deadline = ContinuousClock.now.advanced(by: .seconds(6))
+        while ContinuousClock.now < deadline {
+            try await access.refreshApprovals(runID: runID)
+            if let operation = access.approvals.first {
+                XCTAssertEqual(access.approvals.count, 1)
+                XCTAssertEqual(operation.toolName, ProfileThemeReview.toolName)
+                XCTAssertEqual(try JSONDecoder().decode(RPCValue.self, from: Data(operation.argumentsJSON.utf8)),
+                               .object(arguments))
+                XCTAssertTrue(access.mayApprove(operation))
+                XCTAssertTrue(access.requiresFreshApproval(operation))
+                return operation
+            }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        return try XCTUnwrap(access.approvals.first, "No llegó la revisión firmada del tema.")
+    }
+
+    @MainActor private func terminal(_ operation: ApprovalOperation, client: LocalRPCClient) async throws -> RPCValue {
+        var query = operation.scope.params
+        query["run_id"] = .string(operation.runID)
+        let deadline = ContinuousClock.now.advanced(by: .seconds(6))
+        while ContinuousClock.now < deadline {
+            let run = try await client.call("runs.get", params: query)["run"]
+            if ["completed", "failed", "cancelled", "interrupted"].contains(run["status"].string ?? "") {
+                return run
+            }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTFail("El turno del tema no llegó a un estado terminal.")
+        throw RPCFailure.unavailable
+    }
+
+    @MainActor private func assertSaved(_ operation: ApprovalOperation, client: LocalRPCClient) async throws {
+        let run = try await terminal(operation, client: client)
+        XCTAssertEqual(run["status"], .string("completed"))
+        let receipts = try XCTUnwrap(run["action_receipts"].array)
+        XCTAssertEqual(receipts.count, 1)
+        let receipt = try XCTUnwrap(receipts.first)
+        XCTAssertEqual(receipt["tool_name"], .string(ProfileThemeReview.toolName))
+        XCTAssertEqual(receipt["succeeded"], .bool(true))
+        let effectID = try XCTUnwrap(receipt["operation_id"].string)
+        XCTAssertTrue(ManagementValidation.identifier(effectID))
+        var query = operation.scope.params
+        query["run_id"] = .string(operation.runID)
+        let history = try await client.call("events.poll", params: query)
+        let decisions = try XCTUnwrap(history["events"].array).filter {
+            $0["kind"].string == "approval.decision_recorded"
+        }
+        XCTAssertEqual(decisions.count, 1)
+        XCTAssertEqual(decisions.first?["payload"]["approval_id"], .string(operation.id))
+        XCTAssertEqual(decisions.first?["payload"]["accepted"], .bool(true))
+        XCTAssertEqual(receipt["verified"], .bool(true))
+        XCTAssertEqual(receipt["effect_status"], .string("known"))
+    }
+
+    @MainActor private func assertActiveRendering(_ access: AccessStore, theme: ProfileThemeDefinition,
+                                                  mode: ProfileThemeMode) throws {
+        let active = mode == .dark ? theme.dark : theme.light
+        let opposite = mode == .dark ? theme.light : theme.dark
+        let rendered = try bitmap(
+            VStack {
+                ProfileThemeSettingsSection(status: access.profileTheme)
+            }.frame(width: 430)
+                .modifier(ProfileAppearance(access: access, enabled: true))
+                .environment(\.colorScheme, mode == .dark ? .light : .dark)
+        )
+        assertRendered(rendered, active)
+        XCTAssertEqual(pixelCount(rendered, rgb: opposite.rgb(.accent)), 0)
+    }
+
+    @MainActor private func bitmap<Content: View>(_ view: Content) throws -> NSBitmapImageRep {
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 1
+        return NSBitmapImageRep(cgImage: try XCTUnwrap(renderer.cgImage))
+    }
+
+    private func assertRendered(_ image: NSBitmapImageRep, _ palette: ProfileThemePalette,
+                                file: StaticString = #filePath, line: UInt = #line) {
+        for role: ProfileThemePalette.Role in [.background, .surface, .accent] {
+            XCTAssertGreaterThan(pixelCount(image, rgb: palette.rgb(role)), 12,
+                                 "No se renderizó el color \(palette.hex(role)) de \(role.title).",
+                                 file: file, line: line)
+        }
+    }
+
+    private func pixelCount(_ image: NSBitmapImageRep, rgb: UInt32) -> Int {
+        let red = CGFloat((rgb >> 16) & 255) / 255
+        let green = CGFloat((rgb >> 8) & 255) / 255
+        let blue = CGFloat(rgb & 255) / 255
+        let tolerance = 2.0 / 255
+        var count = 0
+        for y in stride(from: 0, to: image.pixelsHigh, by: 2) {
+            for x in stride(from: 0, to: image.pixelsWide, by: 2) {
+                guard let color = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB),
+                      color.alphaComponent > 0.98, abs(color.redComponent - red) <= tolerance,
+                      abs(color.greenComponent - green) <= tolerance,
+                      abs(color.blueComponent - blue) <= tolerance else { continue }
+                count += 1
+            }
+        }
+        return count
     }
 }

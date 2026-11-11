@@ -169,27 +169,50 @@ async def test_theme_catalogue_import_activate_and_restore_are_separate_and_revi
     }
 
 
-async def test_theme_atomic_import_is_isolated_and_persistent_across_service_restart(
+async def test_theme_atomic_import_and_mode_change_survive_rejection_and_service_restart(
         product_connection):
     _, primary, _, root, identity, _ = product_connection
     path = root / "t"
-    selection = {"id": "noche", "mode": "dark"}
+    configuration = path / "configuration.json"
+    dark_selection = {"id": "noche", "mode": "dark"}
     theme = {"id": "noche", "definition": DEFINITION}
-    expected = {"revision": 1, "selection": selection, "themes": [theme]}
+    dark_snapshot = {"revision": 1, "selection": dark_selection, "themes": [theme]}
+    light_selection = {"id": "noche", "mode": "light"}
+    light_snapshot = {"revision": 2, "selection": light_selection, "themes": [theme]}
     async with _profile(path, identity) as (client, peer):
         await initialize(client)
         ref = await new_session(client)
         response, receipt = await _approved(
             client, peer, ref, _import("noche", apply=True, mode="dark"))
         assert model_tool_output(response) == {
-            "revision": 1, "selection": selection, "theme": theme,
+            "revision": 1, "selection": dark_selection, "theme": theme,
             "application": "saved", "permits_replay": False,
         }
         assert receipt["action_receipts"][0]["succeeded"] is True
-        assert await _status(client) == expected
+        assert await _status(client) == dark_snapshot
+
+        pending, approval = await _review(client, peer, ref, _select("noche", 1, "light"))
+        assert await _status(client) == dark_snapshot
+        assert (await decide(client, ref, approval))["accepted"]
+        [receipt] = (await settle(client, ref, pending["request_id"]))["action_receipts"]
+        assert receipt["succeeded"] is True
+        assert await _status(client) == light_snapshot
+
+        saved_configuration = configuration.read_bytes()
+        pending, approval = await _review(
+            client, peer, ref, _import("rechazado", 2, apply=True, mode="dark"))
+        assert (await client.call("approvals.decide", {
+            **ref, "approval_id": approval["approval_id"], "digest": approval["digest"],
+            "allow": False,
+        }))["accepted"]
+        result = await settle(client, ref, pending["request_id"])
+        assert result["error"] == "approval_denied"
+        assert await _status(client) == light_snapshot
+        assert configuration.read_bytes() == saved_configuration
         assert await _status(primary) == EMPTY
     async with _profile(path, identity) as (client, _):
-        assert await _status(client) == expected
+        assert await _status(client) == light_snapshot
+        assert configuration.read_bytes() == saved_configuration
         assert await _status(primary) == EMPTY
 
 
