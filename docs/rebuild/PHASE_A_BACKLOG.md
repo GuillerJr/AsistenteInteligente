@@ -95,7 +95,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 22 `subagents` | A-20 Subagentes y objetivos, A-67 Workers remotos opcional | La integración firmada comprobó las dos generaciones locales, las aprobaciones desde el chat raíz, los recibos correlacionados tras reabrir y la cancelación en cascada. [Subagentes](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local) | Workers externos y swarm distribuido requieren elegir otro alcance. | Queda repetir el recorrido en Jarvis con Codex real. Acceso oficial y aprobación de los efectos reales si corresponde. |
 | 23 `theme` | A-61 Temas y dashboards | La integración firmada en macOS comprobó la importación, el renderizado de las dos paletas, la aplicación aprobada de ambos modos, la persistencia tras reabrir y el rechazo sin cambios. [Temas](PHASE_A_THEME.md#cualificación-de-temas-en-macos) | Faltan importación desde archivos, URL o plugins y otros formatos del ámbito amplio. | Queda el recorrido en una ventana abierta de Jarvis con Codex real. Acceso oficial y aprobación del cambio real. |
 | 24 `tts` | A-55 TTS y voz, A-58 Reproducción relacionada | Codex real generó el WAV en el chat. Jarvis abrió la vista previa y guardó una copia idéntica. El dueño confirmó que escuchó la frase completa. [Síntesis](PHASE_A_TTS.md#cualificación-del-wav-con-codex-real) | Falta entrega directa del resultado a canales. Los motores de voz remotos requieren una elección. | Recorrido local verificado. La entrega a canales y los motores remotos tienen su propia cualificación. |
-| 25 `web_search` | A-33 Búsqueda y referencias, A-38 Bóveda relacionada | Tavily básico con aprobación exacta, títulos, enlaces y extractos externos. [Búsqueda](PHASE_A_WEB_SEARCH.md) | El proveedor elegido está integrado. Las alternativas requieren elección propia. | Buscar desde Codex con una clave Tavily real y abrir una fuente del recibo. El dueño selecciona la clave en la bóveda y aprueba la consulta y el uso de cuota. |
+| 25 `web_search` | A-33 Búsqueda y referencias, A-38 Bóveda relacionada | Recibo estructurado probado por IPC firmado, con las fuentes completas y sus URL exactas. Jarvis ofrece búsqueda en navegador sin clave mediante `browser_search`. [Búsqueda](PHASE_A_WEB_SEARCH.md#seguimiento-del-punto-25) | Elegir una ruta sin clave para los resultados estructurados. SearXNG requiere una instancia con JSON habilitado. | El dueño descartó Tavily. Sigue pendiente la prueba con Codex real de una fuente del recibo estructurado. |
 
 ## Herramientas sujetas a decisión o aplazadas
 
@@ -238,11 +238,12 @@ WAV desde el chat, abrió su vista previa y lo guardó con bytes
 idénticos. El dueño oyó la frase completa desde el reproductor nativo.
 [Evidencia de `tts`](PHASE_A_TTS.md#cualificación-del-wav-con-codex-real)
 
-**Siguiente**. Cualificar `web_search` (punto 25, A-33 y A-38
-relacionada). Desde un perfil de prueba, consultar Tavily con una
-referencia autorizada y abrir una fuente del recibo. El dueño
-selecciona la clave en la bóveda y aprueba la consulta y su cuota.
-La fase B permanece aplazada.
+**Siguiente**. Retomar `web_search` (punto 25, A-33). El dueño
+descartó Tavily y pidió una ruta sin clave. `browser_search` ya puede
+abrir el buscador elegido. Para cualificar las fuentes estructuradas
+queda elegir una alternativa y probar desde Codex real la consulta,
+el recibo y la apertura de una fuente. La fase B permanece aplazada.
+[Opciones sin clave](PHASE_A_WEB_SEARCH.md#seguimiento-del-punto-25)
 
 ## Cómo retomar el trabajo
 
@@ -856,9 +857,11 @@ cada recorrido.
   cruce REA aprobó 32 casos, con un pico temporal de 3,65 MiB y
   limpieza confirmada.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42884582151)
-- **Cualificación abierta**. Falta recorrer `web_search` desde Codex
-  real con una clave Tavily del dueño en un perfil de prueba y
-  comprobar que una fuente del recibo abre el enlace citado.
+- **Cualificación abierta**. `bcbd286e` comprueba que el recibo firmado
+  conserva las ocho fuentes con sus URL exactas. El dueño descartó la
+  prueba con Tavily. Falta comprobar la búsqueda estructurada con
+  Codex real mediante una alternativa sin clave y abrir una fuente
+  del recibo. [Seguimiento](PHASE_A_WEB_SEARCH.md#seguimiento-del-punto-25)
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 

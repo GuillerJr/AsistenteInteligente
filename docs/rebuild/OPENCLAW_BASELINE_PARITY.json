@@ -1517,7 +1517,11 @@
         },
         {
           "progress_id": "P-WEB-SEARCH",
-          "scope": "Búsqueda estructurada con Tavily básico, referencia seleccionada en bóveda y aprobación exacta de la consulta, según PHASE_A_WEB_SEARCH.md. Queda pendiente el recorrido con cuenta Tavily y Codex reales."
+          "scope": "Búsqueda estructurada con Tavily básico, referencia seleccionada en bóveda y aprobación exacta de la consulta, según PHASE_A_WEB_SEARCH.md."
+        },
+        {
+          "progress_id": "P-WEB-SEARCH",
+          "scope": "bcbd286e, incluido en 20582123 con CI 43056526237 aprobada. La prueba sintética por IPC firmado conserva ocho fuentes con enlaces exactos y recibo íntegro. El dueño descartó Tavily y pidió registrar las rutas sin clave. La prueba real de búsqueda estructurada y apertura de una fuente sigue pendiente."
         }
       ],
       "acceptance": {

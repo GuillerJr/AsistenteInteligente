@@ -70,7 +70,35 @@ revocación detienen la operación. Si el envío pudo haber ocurrido y queda
 sin confirmar, el recibo conserva esa incertidumbre y la herramienta
 carece de reintentos y proveedores de respaldo.
 
-La validación en CI puede comprobar el contrato con respuestas sintéticas,
-incluidos los límites y el rechazo de solicitudes sin autoridad. Una
-búsqueda real requiere una clave Tavily del dueño y la aprobación de la
-consulta que saldría del Mac.
+## Seguimiento del punto 25
+
+El dueño descartó usar Tavily para la prueba real y pidió una vía
+sin clave. Jarvis reabrió el perfil aislado de macOS y confirmó la
+conexión de Codex con ChatGPT. La búsqueda real de `web_search` y la
+apertura de una fuente de su recibo siguen pendientes.
+
+La prueba de `bcbd286e` comprueba que un recibo firmado conserva las
+ocho fuentes, el orden, las URL exactas y la huella de la respuesta
+aunque su tamaño supere el de la vista previa. Los 33 casos focales
+pasaron con un pico temporal de 3.698.688 bytes y limpieza confirmada.
+[Prueba del recibo](../../tests/test_web_search_tools.py) ·
+[CI del commit](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43054090375)
+
+La primera ejecución aprobó 5.040 pruebas Python en Ubuntu, además de
+la compilación de macOS y Swift. Un nuevo push a `main` canceló Python
+en macOS. La prueba de búsqueda sigue íntegra en `20582123`, que
+aprobó la CI completa. Ubuntu registró 5.040 pruebas Python aprobadas
+y 48 omitidas. macOS registró 5.087 aprobadas y una omitida. Swift
+ejecutó 879 casos sin fallos. También pasaron el bundle autocontenido
+y la instalación aislada del paquete.
+[CI aprobada](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43056526237)
+
+| Ruta sin clave adicional | Alcance |
+| --- | --- |
+| `browser_search` | En «Mac y navegador → Buscador elegido» se puede elegir DuckDuckGo, Bing o Google. Jarvis abre la consulta aprobada en una pestaña privada y devuelve una observación de navegador. |
+| SearXNG | Una instancia de confianza con JSON habilitado puede devolver fuentes estructuradas para un futuro adaptador de `web_search`. La instancia recibe la consulta aprobada. [API oficial](https://docs.searxng.org/dev/search_api.html) |
+| Búsqueda integrada de Codex | Usa la cuenta conectada si el modelo y las políticas de la cuenta la admiten. App Server informa acciones de búsqueda y la documentación vigente carece de un punto de aprobación previa por consulta. [Búsqueda de Codex](https://learn.chatgpt.com/docs/web-search) · [App Server](https://learn.chatgpt.com/docs/app-server#approvals) |
+
+SearXNG documenta que muchas instancias públicas deshabilitan JSON.
+Para una futura prueba de A-33, conviene usar una instancia cuyo
+operador y configuración se conozcan. [Formatos de búsqueda](https://docs.searxng.org/dev/search_api.html#search-api)
