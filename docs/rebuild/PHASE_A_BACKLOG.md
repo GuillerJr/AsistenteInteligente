@@ -90,7 +90,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | --- | --- | --- | --- | --- |
 | 18 `sessions` | A-14 Catálogo de sesiones, A-17 Propiedad y colaboración | La integración firmada acreditó el lote, la asignación, la persistencia tras reabrir el perfil y el rechazo de revisiones obsoletas. El responsable siguió sin acceso al historial. [Sesiones](PHASE_A_SESSIONS.md#cualificación-del-lote-y-la-responsabilidad) | Quedan el orden explícito, los valores predeterminados de grupo y otros campos de la referencia. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y aprobación de la mutación real. |
 | 19 `sessions_send` | A-20 Coordinación, A-09/A-50 relacionadas | La integración firmada entre A y B acreditó el inicio, la guía del turno activo, la reanudación única y la consulta de cada resultado después de reabrir el perfil. [Envío entre sesiones](PHASE_A_SESSIONS_SEND.md#cualificación-entre-dos-chats-de-prueba) | Falta pausar el mismo turno del proveedor, condicionado a su soporte oficial. Los destinos externos tienen alcance propio. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y revisión de cada efecto. |
-| 20 `sessions_yield` | A-20 Coordinación, A-08/A-12 relacionadas | Cesión con cierre confirmado y continuación única, en un hilo nuevo del proveedor, desde el chat controlador autorizado. [Cesión](PHASE_A_SESSIONS_YIELD.md) | Falta despertar automáticamente al padre al terminar una tarea hija. Retomar el mismo turno remoto depende de soporte oficial. | Con Codex real, comprobar contexto y destino conservados, cierre confirmado y rechazo desde otro chat. Acceso oficial y revisión si corresponde. |
+| 20 `sessions_yield` | A-20 Coordinación, A-08/A-12 relacionadas | La integración acreditó cierre confirmado, contexto de A, autorización de B, rechazo desde C y reanudación única tras reabrir el perfil. [Cesión](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats) | Falta despertar automáticamente al padre al terminar una tarea hija. Retomar el mismo turno remoto depende de soporte oficial. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y revisión de cada efecto. |
 | 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | Crea, archiva, restaura y revierte habilidades del agente, con edición de recursos declarados UTF-8 y habilitación aparte. [Taller](PHASE_A_SKILL_WORKSHOP.md) | Quedan otros catálogos o carpetas, recursos binarios y variantes de versionado fuera del contrato. | Desde Codex, crear, editar, archivar, restaurar y revertir una habilidad de QA. Verificar que sigue deshabilitada hasta su aprobación. Acceso oficial y revisión si corresponde. |
 | 22 `subagents` | A-20 Subagentes y objetivos, A-67 Workers remotos opcional | Lista, espera, guía y cancela hijos directos, con delegación local de hasta dos generaciones. [Subagentes](PHASE_A_SUBAGENTS.md) | El corte local está implementado. Workers externos y swarm distribuido requieren elegir otro alcance. | Padre, hijo y nieto con Codex real. Verificar aprobación en la raíz, correlación y cancelación en cascada. Acceso oficial y revisión si corresponde. |
 | 23 `theme` | A-61 Temas y dashboards | Catálogo, importación declarativa, revisión y aplicación de paletas de perfil claras y oscuras. [Temas](PHASE_A_THEME.md) | Faltan importación desde archivos, URL o plugins y otros formatos del ámbito amplio. | Con Codex real, importar y aplicar un tema en la ventana macOS, comprobar ambos modos, persistencia y rechazo sin cambio. Acceso oficial y aprobación del cambio real. |
@@ -209,12 +209,18 @@ enlaces conservaron su ejecución y respuesta exactas. El segundo
 intento de reanudar no inició otro turno.
 [Evidencia de `sessions_send`](PHASE_A_SESSIONS_SEND.md#cualificación-entre-dos-chats-de-prueba)
 
-**Siguiente**. Cualificar `sessions_yield` (punto 20, A-20 con A-08 y
-A-12 relacionadas). Comprobar el cierre confirmado del turno cedido,
-el contexto conservado, la reanudación única desde el chat autorizado
-y el rechazo desde otro chat. Preparar los perfiles y casos de CI
-antes del acceso oficial a Codex si el perfil lo pide. La fase B
-permanece aplazada.
+**A-20, `sessions_yield` comprobado**. El cierre confirmado habilitó
+la cesión. Tras reabrir el perfil, sólo el chat autorizado pudo
+reanudarla. El único sucesor se ejecutó en el chat de origen con el
+contexto conservado y su resultado se recuperó después de otro reinicio.
+[Evidencia de `sessions_yield`](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats)
+
+**Siguiente**. Cualificar `skill_workshop` (punto 21, A-45 con A-44
+relacionada) con una habilidad de prueba. Comprobar creación, edición
+de un recurso, archivo, restauración y reversión de versión. Verificar
+que la habilidad siga deshabilitada hasta una aprobación separada.
+Preparar el perfil y los casos de CI antes del acceso oficial a Codex
+si el perfil lo pide. La fase B permanece aplazada.
 
 ## Cómo retomar el trabajo
 
@@ -702,10 +708,13 @@ cada recorrido.
   aislamiento, caducidad, reinicio y consumo único. El cliente oficial
   de Jarvis se probó contra un servidor de protocolo sintético.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42836287552)
-- **Límites de `sessions_yield`**. La continuación usa un hilo nuevo del
-  proveedor con el contexto conservado. Quedan abiertos la suspensión
-  del mismo turno remoto, el despertar automático por tareas hijas y
-  la comprobación con Codex real.
+- **Cualificación posterior de `sessions_yield`**. La CI de `03b8ccf6`
+  comprobó el cierre confirmado, el contexto del origen y el destino
+  exacto. La cesión rechazó un intento desde otro chat y sólo abrió un
+  sucesor. La respuesta y su recibo persistieron tras reabrir el perfil.
+  Quedan la suspensión del mismo turno, el despertar automático por
+  tareas hijas y la comprobación con Codex real.
+  [Resultados](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats)
 - **Cerrado para el taller local del agente**. `skill_workshop`, punto 21.
   OpenClaw `1e3ff30`, lotes estáticos REA OC-39I/J. Jarvis crea y
   restaura habilidades deshabilitadas, archiva sin borrar sus versiones

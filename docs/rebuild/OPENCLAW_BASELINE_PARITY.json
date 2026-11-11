@@ -1041,6 +1041,10 @@
           "scope": "OC-39G/H. Cesión revisada con contexto textual congelado y cierre confirmado del turno. El controlador exacto consume una sola vez la cesión y el sucesor de inferencia continúa en el origen. Alcance y límites en PHASE_A_SESSIONS_YIELD.md."
         },
         {
+          "progress_id": "P-SESSIONS-YIELD-QA",
+          "scope": "03b8ccf6, CI 43025377784. IPC firmado y un proveedor sintético acreditaron el cierre confirmado, el contexto de origen, el rechazo desde otro chat y la reanudación única por el controlador autorizado. El resultado y el recibo del sucesor persistieron al reabrir el perfil. Alcance en PHASE_A_SESSIONS_YIELD.md. La familia amplia sigue abierta."
+        },
+        {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-39K/L. Control revisado de hijos directos y delegación local a dos niveles con linaje, plazo y presupuesto acotados. La cancelación propaga el cierre y la dirección exige el turno activo exacto. Alcance y límites en PHASE_A_SUBAGENTS.md."
         }

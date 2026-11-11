@@ -72,3 +72,26 @@ explícita entre chats. Quedan abiertos el despertar automático de un
 padre, las rutas de tareas hijas y la suspensión del mismo turno remoto.
 La revisión de la referencia es estática. El backlog registra por
 separado los resultados de CI y la cualificación con Codex real.
+
+## Cualificación de la cesión entre chats
+
+El caso de `03b8ccf631d72fb370180e644d4154be7f41fb44` usa el
+servicio real de Jarvis, IPC firmado y SQLite con un proveedor sintético.
+El chat A cede el turno, el chat B queda autorizado para reanudar y
+el chat C intenta usar la misma referencia.
+[CI remota](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43025377784) ·
+[Caso de integración](../../tests/test_session_yield_service.py)
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Cierre confirmado | Mientras faltaba la confirmación del proveedor, el turno de A seguía en curso, el estado de la cesión era `closing` y la reanudación se rechazó. Al confirmar el cierre, el turno terminó sin respuesta final y su recibo asentó la cesión exacta, la limpieza y la identidad de B. |
+| Contexto y destino | Tras reabrir el mismo perfil físico, B conservó la autorización. El sucesor se abrió en A, en un hilo nuevo y sin herramientas. Recibió el historial conservado, la entrada original y el punto de continuación. El historial de B y C quedó fuera de ese contexto. |
+| Otro chat | El intento aprobado desde C recibió `session_yield_link_unavailable` antes de despachar. B todavía pudo consultar la cesión en estado `ready`. |
+| Reanudación única | La segunda reapertura conservó un solo registro de consumo ligado a la ejecución de B y al sucesor de A. B recuperó la respuesta del sucesor exacto. El recibo durable conservó su huella y omitió el texto. Una nueva aprobación de la misma cesión recibió `session_yield_not_ready` sin iniciar otro turno. |
+
+El focal local pasó 33 casos, con un pico de 4.493.312 bytes y limpieza
+confirmada. Incluyó el cliente Codex de Jarvis contra un servidor de
+protocolo sintético que comprueba la interrupción terminal exacta, el
+acuse sin cierre y la identidad del turno.
+[Prueba de protocolo](../../tests/test_yield_runtime.py) ·
+[Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)
