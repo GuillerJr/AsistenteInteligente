@@ -83,3 +83,26 @@ lee respaldos de ambos formatos como historial inerte. Los ejecutables
 anteriores a v2 requieren una copia de coordinación compatible para
 abrir ese perfil. La cualificación de este incremento usa un cliente
 firmado y un proveedor sintético.
+
+## Cualificación del lote y la responsabilidad
+
+El caso de `4a2ac55b084ced989a81dfaa27bea8ad38c12787` usa el
+servicio real de Jarvis, IPC firmado, SQLite y un proveedor sintético.
+Un chat privado de control administra dos chats persistentes de prueba.
+[CI remota](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42933430843) ·
+[Caso de integración](../../tests/test_session_admin_service.py)
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Lote | La aprobación identificó ambos chats, sus títulos y sus revisiones. `patch_many` fijó y agrupó los dos en el grupo revisado y avanzó una revisión en cada uno. |
+| Responsable | `assign_owner` guardó el cliente admitido y la identidad que hizo la asignación. El dueño pudo leer el marcador del chat A. El responsable recibió un catálogo vacío y se le denegó el historial de A. |
+| Persistencia | Se cerró el servicio y se abrió una instancia nueva sobre el mismo dispositivo e inodo. La consulta firmada recuperó el grupo con sus dos chats, sus revisiones, su fijación y la asignación. Los recibos del lote y de la asignación conservaron su resumen y el SHA-256 del resultado entregado al proveedor de prueba. |
+| Revisión obsoleta | Con el lote pendiente, otra conexión firmada cambió B. El lote y una asignación posterior que usaban la revisión anterior de B devolvieron `coordination_revision_changed` con efecto conocido. A conservó su estado y B conservó el cambio de la segunda conexión. |
+
+La CI pasó en Ubuntu y macOS con 5.035 y 5.082 casos Python aprobados,
+respectivamente. Pasaron los 876 casos XCTest y el bundle. El focal local
+pasó 55 casos, con un pico de 10.006.528 bytes y limpieza confirmada.
+
+Quedan pendientes el recorrido con Codex real, los campos de configuración
+adicionales, el orden explícito y los valores predeterminados del catálogo.
+[Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)

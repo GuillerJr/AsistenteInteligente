@@ -720,6 +720,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-39C/D. Lote atómico de fijación y agrupación por título y revisión exactos. Catálogo de grupos por dueño y espacio, con revisión del conjunto al renombrar o retirar. Alcance y límites en PHASE_A_SESSIONS.md."
+        },
+        {
+          "progress_id": "P-SESSIONS-ADMIN-QA",
+          "scope": "4a2ac55b, CI 42933430843. IPC firmado y SQLite recuperaron el lote, el grupo, las revisiones y los recibos al reabrir el mismo perfil. Una revisión obsoleta de B rechazó todo el lote. Alcance en PHASE_A_SESSIONS.md. La familia amplia sigue abierta."
         }
       ],
       "acceptance": {
@@ -833,6 +837,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-39D. Asignación revisada de responsabilidad a un cliente local admitido o a un agente configurado. Conserva el dueño de acceso, membresía, contexto y proveedor. Alcance y límites en PHASE_A_SESSIONS.md."
+        },
+        {
+          "progress_id": "P-SESSIONS-ADMIN-QA",
+          "scope": "4a2ac55b, CI 42933430843. La responsabilidad y su atribución persistieron. El cliente responsable no obtuvo catálogo ni historial del dueño. La asignación con revisión obsoleta se rechazó. Alcance en PHASE_A_SESSIONS.md. La familia amplia sigue abierta."
         }
       ],
       "acceptance": {
