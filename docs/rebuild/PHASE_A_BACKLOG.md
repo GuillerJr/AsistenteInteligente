@@ -91,7 +91,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 18 `sessions` | A-14 Catálogo de sesiones, A-17 Propiedad y colaboración | La integración firmada acreditó el lote, la asignación, la persistencia tras reabrir el perfil y el rechazo de revisiones obsoletas. El responsable siguió sin acceso al historial. [Sesiones](PHASE_A_SESSIONS.md#cualificación-del-lote-y-la-responsabilidad) | Quedan el orden explícito, los valores predeterminados de grupo y otros campos de la referencia. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y aprobación de la mutación real. |
 | 19 `sessions_send` | A-20 Coordinación, A-09/A-50 relacionadas | La integración firmada entre A y B acreditó el inicio, la guía del turno activo, la reanudación única y la consulta de cada resultado después de reabrir el perfil. [Envío entre sesiones](PHASE_A_SESSIONS_SEND.md#cualificación-entre-dos-chats-de-prueba) | Falta pausar el mismo turno del proveedor, condicionado a su soporte oficial. Los destinos externos tienen alcance propio. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y revisión de cada efecto. |
 | 20 `sessions_yield` | A-20 Coordinación, A-08/A-12 relacionadas | La integración acreditó cierre confirmado, contexto de A, autorización de B, rechazo desde C y reanudación única tras reabrir el perfil. [Cesión](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats) | Falta despertar automáticamente al padre al terminar una tarea hija. Retomar el mismo turno remoto depende de soporte oficial. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y revisión de cada efecto. |
-| 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | Crea, archiva, restaura y revierte habilidades del agente, con edición de recursos declarados UTF-8 y habilitación aparte. [Taller](PHASE_A_SKILL_WORKSHOP.md) | Quedan otros catálogos o carpetas, recursos binarios y variantes de versionado fuera del contrato. | Desde Codex, crear, editar, archivar, restaurar y revertir una habilidad de QA. Verificar que sigue deshabilitada hasta su aprobación. Acceso oficial y revisión si corresponde. |
+| 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | La integración firmada verificó creación, edición, archivo, restauración y reversión con bytes y huellas exactos. La habilitación en la biblioteca exigió una confirmación separada. [Taller](PHASE_A_SKILL_WORKSHOP.md#cualificación-del-ciclo-y-la-habilitación) | Quedan otros catálogos o carpetas, recursos binarios y variantes de versionado fuera del contrato. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y revisión de cada efecto. |
 | 22 `subagents` | A-20 Subagentes y objetivos, A-67 Workers remotos opcional | Lista, espera, guía y cancela hijos directos, con delegación local de hasta dos generaciones. [Subagentes](PHASE_A_SUBAGENTS.md) | El corte local está implementado. Workers externos y swarm distribuido requieren elegir otro alcance. | Padre, hijo y nieto con Codex real. Verificar aprobación en la raíz, correlación y cancelación en cascada. Acceso oficial y revisión si corresponde. |
 | 23 `theme` | A-61 Temas y dashboards | Catálogo, importación declarativa, revisión y aplicación de paletas de perfil claras y oscuras. [Temas](PHASE_A_THEME.md) | Faltan importación desde archivos, URL o plugins y otros formatos del ámbito amplio. | Con Codex real, importar y aplicar un tema en la ventana macOS, comprobar ambos modos, persistencia y rechazo sin cambio. Acceso oficial y aprobación del cambio real. |
 | 24 `tts` | A-55 TTS y voz, A-58 Reproducción relacionada | Síntesis local y WAV verificado en el chat. Una voz Apple instalada generó un WAV en CI. [Síntesis](PHASE_A_TTS.md) | Falta entrega directa del resultado a canales. Los motores de voz remotos requieren una elección. | Invocar desde Codex, abrir o guardar el adjunto y confirmar su escucha física. El dueño confirma la escucha y el acceso oficial si se requiere. La síntesis no necesita micrófono. |
@@ -215,12 +215,17 @@ reanudarla. El único sucesor se ejecutó en el chat de origen con el
 contexto conservado y su resultado se recuperó después de otro reinicio.
 [Evidencia de `sessions_yield`](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats)
 
-**Siguiente**. Cualificar `skill_workshop` (punto 21, A-45 con A-44
-relacionada) con una habilidad de prueba. Comprobar creación, edición
-de un recurso, archivo, restauración y reversión de versión. Verificar
-que la habilidad siga deshabilitada hasta una aprobación separada.
-Preparar el perfil y los casos de CI antes del acceso oficial a Codex
-si el perfil lo pide. La fase B permanece aplazada.
+**A-45, `skill_workshop` comprobado**. Restaurar conservó los bytes de
+la última versión y revertir recuperó los de la anterior. La habilidad
+siguió deshabilitada. Cancelar la confirmación nativa impidió enviar
+la habilitación y el siguiente intento exigió una confirmación nueva.
+[Evidencia de `skill_workshop`](PHASE_A_SKILL_WORKSHOP.md#cualificación-del-ciclo-y-la-habilitación)
+
+**Siguiente**. Cualificar `subagents` (punto 22, A-20 con A-67
+opcional). Comprobar padre, hijo y nieto en un perfil de prueba, la
+aprobación en la raíz, la correlación de resultados y la cancelación
+en cascada. Preparar el perfil y los casos de CI antes del acceso
+oficial a Codex si el perfil lo pide. La fase B permanece aplazada.
 
 ## Cómo retomar el trabajo
 
@@ -733,10 +738,12 @@ cada recorrido.
   confirmada. Cubrió huellas obsoletas, aislamiento, revocación en el
   corte de publicación, pérdida del acuse y reversión del recurso.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42842488844)
-- **Límites de `skill_workshop`**. Se usaron clientes firmados y un
-  proveedor sintético. Quedan abiertos la cualificación con Codex
-  real, la edición de binarios y otros catálogos o carpetas. Los
-  registros nuevos requieren un binario compatible para abrirse.
+- **Cualificación posterior de `skill_workshop`**. La CI de `1b05f176`
+  acreditó el ciclo completo y la confirmación separada de la
+  habilitación en la biblioteca. Los recursos de cada versión se
+  cotejaron por bytes y huella. Quedan Codex real, la edición de
+  binarios y otros catálogos o carpetas.
+  [Resultados](PHASE_A_SKILL_WORKSHOP.md#cualificación-del-ciclo-y-la-habilitación)
 - **Cerrado para coordinación local**. `subagents`, punto 22.
   OpenClaw `1e3ff30`, lotes estáticos REA OC-39K/L. Jarvis lista y
   espera hijos directos de un objetivo exacto, dirige su turno activo

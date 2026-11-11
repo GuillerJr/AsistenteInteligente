@@ -1947,6 +1947,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-39I/J. Taller local con creación, archivado, restauración y edición de recursos declarados por agente, revisión y huellas. La creación y la restauración quedan deshabilitadas y la reversión conserva archivos completos. Alcance y límites en PHASE_A_SKILL_WORKSHOP.md."
+        },
+        {
+          "progress_id": "P-SKILL-WORKSHOP-QA",
+          "scope": "1b05f176, CI 43029067845. IPC firmado y un proveedor sintético acreditaron creación, edición, archivo, restauración y reversión con bytes y huellas exactos. La prueba Swift comprobó que cancelar la confirmación separada impide enviar la habilitación. Alcance en PHASE_A_SKILL_WORKSHOP.md. La familia amplia sigue abierta."
         }
       ],
       "acceptance": {

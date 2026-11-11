@@ -74,3 +74,28 @@ bibliotecas y los workers remotos.
 La versión actual del almacén lee los registros anteriores. Un binario
 previo a este incremento requiere una copia compatible para abrir un
 registro con habilidades creadas o archivadas desde el taller.
+
+## Cualificación del ciclo y la habilitación
+
+La CI de `1b05f176f95d1bf985398d2abb0c8f7b117f55cf` ejecutó la
+integración de Jarvis con IPC firmado y proveedor sintético. El caso
+Swift comprobó el flujo de habilitación de la biblioteca nativa con
+decisiones sintéticas y un transporte de prueba.
+[CI remota](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43029067845)
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Creación y edición | El taller creó una habilidad deshabilitada, escribió dos versiones de un recurso UTF-8 declarado y rechazó una huella obsoleta. |
+| Archivo y restauración | El archivo conservó el recibo y la segunda versión del recurso al reabrir el perfil. Restaurar recuperó sus bytes y huella exactos y dejó la habilidad deshabilitada. Después de archivar y volver a restaurar una habilidad que estaba habilitada, su manifiesto quedó fuera del siguiente turno. |
+| Reversión | La operación del dueño `skills.rollback` recuperó los bytes y la huella de la primera versión del recurso. La habilidad seguía deshabilitada. |
+| Confirmación independiente | Cancelar la confirmación nativa mantuvo la habilidad deshabilitada y evitó enviar `skills.enable`. Un nuevo intento revisó identidad, revisión, huella y manifiesto, y envió exactamente una habilitación al aceptarse. |
+| Autoridad de la habilitación | El modelo no recibió `skills.enable`. El cliente firmado de lectura y una revisión obsoleta fueron rechazados. El cliente firmado del dueño habilitó la versión vigente con una solicitud separada, y su manifiesto apareció en el siguiente turno. |
+
+Pasaron 877 casos XCTest sin fallos. El focal local pasó 37 casos, con
+un pico de 3.883.008 bytes y limpieza confirmada. La confirmación de la
+biblioteca forma parte de la app. La RPC de habilitación comprueba la
+autoridad del cliente firmado del dueño y la revisión exacta del
+registro. La comprobación con Codex real queda abierta.
+[Integración firmada](../../tests/test_skill_workshop_service.py) ·
+[Prueba nativa](../../native/JarvisDesktop/Tests/AppLayoutTests/SkillWorkshopApprovalTests.swift) ·
+[Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)
