@@ -6,11 +6,11 @@ pendientes de cualificación nativa y la fase B sigue aplazada.
 
 | Fila | Implementación en Jarvis | Alcance de la comprobación |
 | --- | --- | --- |
-| A-04 | Gateway de nodos TLS 1.3, huella del certificado, origen IPv4 limitado, Bonjour optativo, cliente nativo y CLI | TLS real con sockets locales en CI, intento de suplantación, origen no admitido, desconexión y DNS-SD en loopback Ubuntu. Falta la red entre dos Macs físicos y su autorización de red local. |
+| A-04 | Gateway de nodos TLS 1.3, huella del certificado, origen IPv4 limitado, Bonjour optativo, cliente nativo y CLI | TLS real con cliente nativo entre dos perfiles de un Mac, huella incorrecta, reinicio, reconexión y revocación. DNS-SD en loopback Ubuntu. Queda la LAN entre dos Macs y su autorización de red local. |
 | A-37 | Elección explícita de monitor o ventana, vista de un frame, acción de traer la ventana elegida al frente y panel local | La acción conserva identidad de la superficie y no cambia de destino. Falta cualificar cambios físicos de pantalla, permisos TCC y las variantes móviles aplazadas. |
-| A-51 | Alta de clave Ed25519, revisión de emparejamiento, lista de capacidades, revocación, invocación y recibos de trabajo | Pruebas firmadas con identidades sintéticas separadas. Falta ejecutar y observar un efecto en un Mac físico emparejado remotamente. |
-| A-52 | Foto de cámara elegida, observación de una superficie, ubicación, aviso y transferencia de un archivo seleccionado | Adaptadores nativos y pruebas de contrato/archivos. Los casos físicos de cámara, ubicación, aviso y permisos siguen sin cualificar. |
-| A-53 | Catálogo explícito de sesiones alojadas, presencia con vencimiento y cola por nodo | Pruebas de desconexión, reinicio, exclusión entre nodos y resultados inciertos. El Mac anuncia sólo la sesión de su panel, sin importar el historial personal. |
+| A-51 | Alta de clave Ed25519, revisión de emparejamiento, lista de capacidades, revocación, invocación y recibos de trabajo | Emparejamiento, efectos nativos de canvas y archivos, y revocación observados entre perfiles. Queda repetirlo entre dos equipos físicos. |
+| A-52 | Foto de cámara elegida, observación de una superficie, ubicación, aviso y transferencia de un archivo seleccionado | Selectores y transferencias nativas en ambos sentidos. Los efectos físicos de cámara, pantalla, ubicación y aviso, y sus permisos, siguen pendientes. |
+| A-53 | Catálogo explícito de sesiones alojadas, presencia con vencimiento y cola por nodo | Desconexión, reinicio, reconexión y entrega de trabajo en cola al panel nativo. Queda verificar la cola tras un corte de LAN entre equipos. |
 | A-80 | Registro y estado del conector Telegram; inventario separado de entradas de referencia | Pruebas de catálogo y cancelación. Los casos anteriores de Telegram conservan su evidencia. No se eligen otros conectores por mostrar su nombre. [Detalle](PHASE_A_CONNECTOR_CATALOG.md). |
 
 ## Uso
@@ -131,9 +131,11 @@ la comprobación firmada posterior a su aprobación local, vuelve a validar
 la huella y crea sólo el archivo elegido sin sobrescribir. El resultado
 incierto conserva su estado sin reintento automático.
 
-La validación de este recorrido utiliza nodos, archivos y decisiones
-sintéticas. La verificación de permisos TCC y efectos físicos entre
-dos Macs permanece abierta en A-51/A-52/A-53. Los clips, la grabación
+La validación del chat utiliza nodos, archivos y decisiones sintéticas.
+La prueba con la app del nodo y el servicio anfitrión se registra en
+[Dos perfiles en un Mac](#dos-perfiles-en-un-mac). La verificación de
+permisos TCC y efectos físicos entre dos Macs permanece abierta en
+A-51/A-52/A-53. Los clips, la grabación
 continua, los controles PTZ, las transferencias de directorios y la
 invocación genérica no quedan cubiertos por este incremento.
 
@@ -231,16 +233,36 @@ La ejecución focal usó 3.440.640 bytes de pico, con cierre confirmado y
 recibo SHA-256
 `8f9010c8cc854041b34270321a2a5c97ee5787d53675ac3ace10a04512b81d88`.
 
-En un segundo recorrido se usaron un servicio anfitrión y la app nativa
-del nodo, iniciados por separado dentro de un volumen temporal. Ambos
-usaron las fuentes de `20582123` y estados y claves nuevos. La app de la
-[CI de esa revisión](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43056526237)
-envió su solicitud firmada sobre TLS y el anfitrión admitió la clave
-comparada con la del perfil nodo. Al leer por accesibilidad el panel
-después del diálogo, la app se cerró con `EXC_BAD_ACCESS` y una pila
-recursiva de SwiftUI y AppKit. La revisión simplifica el etiquetado del
-mensaje de estado en ese panel. Hace falta confirmar el efecto en la app
-y completar canvas y el selector de archivos con el trabajador nativo.
+En el recorrido nativo se usaron un servicio anfitrión por IPC firmado
+y la app macOS del nodo. Cada uno tuvo su propio proceso, estado y claves
+en un volumen temporal. El bundle `20582123` se cerró dos veces al
+consultar el estado del panel por accesibilidad tras el diálogo de enlace.
+El informe del sistema mostró `EXC_BAD_ACCESS` y una pila recursiva de
+SwiftUI y AppKit. Se sustituyó la etiqueta dinámica del texto seleccionable
+por su texto accesible nativo y un identificador estable. En el bundle
+`e871ee4e` se leyeron correctamente tanto el estado de enlace como el
+error ante una huella incorrecta.
+[Bundle y compilación remota](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43064655236).
+
+- El anfitrión comparó el ID del nodo con la clave del perfil de destino
+  y admitió el enlace. El nodo anunció `mac-desktop` por TLS. Tras
+  desconectarlo, se dejó un trabajo en cola y se reinició el listener.
+  El nodo volvió al mismo destino y huella, recibió el trabajo y lo
+  rechazó localmente. El recibo quedó en `denied`, con efecto `none`.
+- Se observaron dos páginas públicas en la misma ventana WebKit. Los
+  recibos de apertura, navegación y cierre tuvieron revisiones 1, 2 y 3.
+  Con un segundo canvas visible se revocó el vínculo. La ventana se
+  cerró y el nodo rechazó un nuevo enlace incluso con la huella correcta.
+- El selector nativo envió un archivo de 33 bytes al anfitrión y eligió
+  el destino nuevo de otro de 35 bytes. Se cotejaron los bytes recibidos
+  y el SHA-256 en ambos sentidos. Las órdenes partieron del IPC firmado
+  del perfil sintético y cada operación se revisó en la app del nodo.
+
+El supervisor encontró una lectura transitoria de metadatos al cerrar.
+Una comprobación posterior confirmó que ambos procesos y sockets habían
+terminado y que se podían adquirir los dos bloqueos del perfil. Se
+desmontó el volumen y se retiró la imagen temporal. El acta conserva
+SHA-256 `71e9caba61c829b4729ca77436b11414d6075e193201e099d5df76087144bf5f`.
 
 El recorrido local dejó Bonjour desactivado. Con dos equipos físicos
 queda probar el descubrimiento en una LAN privada con el permiso de red
