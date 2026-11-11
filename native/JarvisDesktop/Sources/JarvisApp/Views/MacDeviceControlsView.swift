@@ -17,7 +17,7 @@ import SwiftUI
             nodeSection
             if !controls.status.isEmpty {
                 Text(controls.status).font(.callout).textSelection(.enabled)
-                    .accessibilityLabel("Estado de superficies y dispositivos: \(controls.status)")
+                    .accessibilityIdentifier("jarvis.node.status")
             }
             if let data = controls.preview, let image = NSImage(data: data) {
                 DisclosureGroup("Última imagen de esta revisión") {

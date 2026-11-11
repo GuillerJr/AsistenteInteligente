@@ -213,3 +213,40 @@ explícito. El gateway exige ahora el CIDR canónico en la revisión. Las suites
 y el bundle se ejecutan en CI. Ninguna de
 estas comprobaciones usa cuentas, conversaciones, cámara o permisos del Mac
 del dueño.
+
+## Dos perfiles en un Mac
+
+El 11 de noviembre de 2026 se ejecutó una regresión focal en macOS 27.2,
+con dos servicios Jarvis, sockets IPC firmados, claves y certificados
+independientes y TLS real en `127.0.0.1`. El perfil B no pudo usar la
+autoridad ni consultar el recibo del perfil A. Pasaron el rechazo de una
+huella distinta, el alta aprobada, el reinicio con la misma huella, la
+reconexión, la entrega única del trabajo en cola y el rechazo tras revocar.
+Los archivos de prueba viajaron en ambos sentidos con bytes y SHA-256
+comprobados. El trabajador de esta regresión simuló las decisiones y los
+recibos de canvas y ejercitó las revisiones 1, 2 y 3 y el rechazo de una
+revisión incorrecta. [Prueba reproducible](../../tests/test_node_profiles_loopback.py).
+
+La ejecución focal usó 3.440.640 bytes de pico, con cierre confirmado y
+recibo SHA-256
+`8f9010c8cc854041b34270321a2a5c97ee5787d53675ac3ace10a04512b81d88`.
+
+En un segundo recorrido se usaron un servicio anfitrión y la app nativa
+del nodo, iniciados por separado dentro de un volumen temporal. Ambos
+usaron las fuentes de `20582123` y estados y claves nuevos. La app de la
+[CI de esa revisión](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43056526237)
+envió su solicitud firmada sobre TLS y el anfitrión admitió la clave
+comparada con la del perfil nodo. Al leer por accesibilidad el panel
+después del diálogo, la app se cerró con `EXC_BAD_ACCESS` y una pila
+recursiva de SwiftUI y AppKit. La revisión simplifica el etiquetado del
+mensaje de estado en ese panel. Hace falta confirmar el efecto en la app
+y completar canvas y el selector de archivos con el trabajador nativo.
+
+El recorrido local dejó Bonjour desactivado. Con dos equipos físicos
+queda probar el descubrimiento en una LAN privada con el permiso de red
+local, confirmar la huella por separado en cada extremo, interrumpir y
+restaurar esa red, y comprobar revocación y entrega única de la cola.
+También queda observar el canvas, el cierre al revocar, las transferencias
+y los permisos y efectos de cámara, pantalla y ubicación en el Mac
+destinatario. El trabajo entre perfiles no cambia el estado de paridad
+de A-04 ni de A-51 a A-53.
