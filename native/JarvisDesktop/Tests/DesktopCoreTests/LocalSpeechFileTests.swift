@@ -26,6 +26,49 @@ private actor SpeechWire {
     }
 }
 
+private struct SpeechAttachmentWire: Sendable {
+    private static let attachmentID = String(repeating: "c", count: 32)
+    let scope: SessionScope
+    let wav: Data
+    let digest: String
+    let manifest: RPCValue
+
+    init(scope: SessionScope, wav: Data) {
+        let digest = MediaFilePolicy.digest(wav)
+        self.scope = scope
+        self.wav = wav
+        self.digest = digest
+        manifest = .object([
+            "format": .string("jarvis-attachment/2"), "attachment_id": .string(Self.attachmentID),
+            "session_id": .string(scope.sessionID), "temporary": .bool(scope.temporary),
+            "workspace_id": .string(String(repeating: "d", count: 64)),
+            "name": .string("voz-cccccccccccc.wav"), "mime": .string("audio/wav"),
+            "kind": .string("audio"), "byte_length": .number(Double(wav.count)),
+            "sha256": .string(digest), "source": .string(LocalSpeechReview.attachmentSource),
+            "revoked": .bool(false), "imported_at_unix_ms": .number(1_793_300_000_000),
+            "catalog_sequence": .number(1), "ingress_run_id": .string(String(repeating: "e", count: 32)),
+            "source_kind": .string("audio"),
+        ])
+    }
+
+    func request(_ method: String, _ params: [String: RPCValue]) throws -> RPCValue {
+        if method == "media.list", params == scope.params {
+            return .object(["attachments": .array([manifest]),
+                "workspace_files_included_in_profile_backup": .bool(false), "temporary_storage": .string("memory_only")])
+        }
+        guard method == "media.playback.read", params["session_id"] == .string(scope.sessionID),
+              params["temporary"] == .bool(scope.temporary), params["attachment_id"] == .string(Self.attachmentID),
+              params["sha256"] == .string(digest), let offset = params["offset"]?.integer,
+              (0..<wav.count).contains(offset) else { throw RPCFailure.invalidResponse }
+        let end = min(offset + 131_072, wav.count)
+        return .object(["attachment": manifest, "offset": .number(Double(offset)),
+            "next_offset": .number(Double(end)), "complete": .bool(end == wav.count),
+            "data_base64": .string(wav.subdata(in: offset..<end).base64EncodedString()),
+            "payload_mime": .string("audio/wav"), "payload_sha256": .string(digest),
+            "byte_length": .number(Double(wav.count))])
+    }
+}
+
 final class LocalSpeechFileTests: XCTestCase {
     private let scope = SessionScope(sessionID: String(repeating: "a", count: 32), temporary: false)
     private let operation = String(repeating: "b", count: 32)
@@ -142,7 +185,7 @@ final class LocalSpeechFileTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: url), wav)
     }
 
-    @MainActor func testInstalledSystemVoiceRendersCanonicalWAVWithoutPlayback() async throws {
+    @MainActor func testInstalledVoiceWAVOpensFromChatAttachmentAndSavesExactBytes() async throws {
         let available = Set(AVSpeechSynthesisVoice.speechVoices().map(\.language)).sorted()
         guard let locale = (["es-ES", "en-US"] + available).first(where: {
             LocalSpeechReview.accepts(text: "Jarvis", locale: $0)
@@ -154,5 +197,43 @@ final class LocalSpeechFileTests: XCTestCase {
         XCTAssertTrue(wav.dropFirst(44).contains { $0 != 0 })
         try LocalSpeechWAV.validate(wav)
         XCTAssertTrue(renderer.confirmCleanup())
+
+        let wire = SpeechAttachmentWire(scope: scope, wav: wav)
+        let store = MediaAttachmentsStore(request: { try wire.request($0, $1) }, isActive: { true })
+        await store.setContext(scope: scope, revision: "tts-qa")
+        XCTAssertEqual(store.attachments.count, 1)
+        let attachment = try XCTUnwrap(store.attachments.first)
+        XCTAssertEqual(attachment.scope, scope)
+        XCTAssertEqual(attachment.source, LocalSpeechReview.attachmentSource)
+        await store.openPreview(attachment)
+        XCTAssertNil(store.errorMessage)
+        let preview = try XCTUnwrap(store.preview)
+        let metadata = try MediaPreviewMetadata(preview)
+        XCTAssertEqual(preview.attachment, attachment)
+        XCTAssertEqual(preview.data, wav)
+        XCTAssertFalse(metadata.isDerived)
+        XCTAssertEqual(metadata.playbackSHA256, wire.digest)
+
+        let source = try MemoryMediaAsset(data: preview.data, mimeType: metadata.playbackMIME)
+        defer { source.close() }
+        let tracks = try await source.asset.loadTracks(withMediaType: .audio)
+        let duration = try await source.asset.load(.duration).seconds
+        XCTAssertEqual(tracks.count, 1)
+        XCTAssertGreaterThan(duration, 0)
+        XCTAssertLessThanOrEqual(duration, 45)
+
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false,
+                                                attributes: [.posixPermissions: 0o700])
+        defer { try? FileManager.default.removeItem(at: root) }
+        let saved = root.appendingPathComponent(attachment.name)
+        let destination = try MacDeviceFile(url: saved, mode: .create)
+        try destination.createSpeechWAV(preview.data, sha256: attachment.sha256)
+        let exported = try Data(contentsOf: saved)
+        XCTAssertEqual(exported, wav)
+        XCTAssertEqual(MediaFilePolicy.digest(exported), metadata.sourceSHA256)
+        let audio = try AVAudioFile(forReading: saved)
+        XCTAssertEqual(audio.fileFormat.channelCount, 1)
+        XCTAssertGreaterThan(audio.length, 0)
     }
 }

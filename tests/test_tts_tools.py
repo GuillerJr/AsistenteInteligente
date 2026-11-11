@@ -9,6 +9,7 @@ from uuid import uuid4
 import pytest
 from test_media_tools import native_request, native_work
 from test_product_service import (
+    ProductPeer,
     coordinate,
     decide,
     initialize,
@@ -24,6 +25,7 @@ from jarvis_core.client_identity import ClientIdentity
 from jarvis_core.media_attachments import AttachmentStore
 from jarvis_core.media_documents import MediaError
 from jarvis_core.protocol import LocalRpcClient, RpcError
+from jarvis_core.service import JarvisService
 
 HOST = "d" * 32
 CHUNK_BYTES = 65_536
@@ -198,6 +200,68 @@ async def test_tts_publishes_one_verified_audio_attachment_in_the_origin_chat(tt
         await client.call("automation.claim", request)
     assert (await _complete(client, request, result)) == completed  # ACK only.
     assert (await client.call("media.list", origin))["attachments"] == [row]
+
+
+async def test_tts_attachment_and_receipt_remain_readable_without_synthesis_after_reopen(
+        product_connection):
+    service, client, peer, _, identity, _ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    payload = _wav(frames=100_000)
+    await _attach(client)
+    try:
+        run, card = await _pending(client, peer, ref)
+        request, _ = await _approve(client, ref, card)
+        await _claim(client, request)
+        await _stage(client, request, payload)
+        await _complete(client, request, _worker_result(payload))
+        [receipt] = (await settle(client, ref, run["request_id"]))["action_receipts"]
+        [attachment] = (await client.call("media.list", ref))["attachments"]
+    finally:
+        await client.call("automation.detach", {"host_id": HOST, "cleanup_confirmed": True})
+
+    output = json.loads(receipt["output"])
+    assert receipt["succeeded"] and receipt["verified"]
+    assert output["attachment_id"] == attachment["attachment_id"]
+    assert output["sha256"] == attachment["sha256"] == _digest(payload)
+    await client.aclose()
+    await service.aclose()
+
+    restarted_peer = ProductPeer()
+    restarted = JarvisService(service.directory, restarted_peer,
+                              bootstrap_public_key=identity.public_key)
+    restarted_peer.service = restarted
+    try:
+        await restarted.start()
+        async with LocalRpcClient(
+            service.directory, identity=identity, max_frame_bytes=1024 * 1024
+        ) as owner:
+            await initialize(owner)
+            assert not (await owner.call("automation.status", {}))["connected"]
+            assert (await owner.call("media.list", ref))["attachments"] == [attachment]
+            assert (await settle(owner, ref, run["request_id"]))["action_receipts"] == [receipt]
+            for method in ("media.read", "media.playback.read"):
+                read = {
+                    **ref, "attachment_id": output["attachment_id"], "sha256": output["sha256"],
+                }
+                prefix = await owner.call(method, {**read, "offset": 0})
+                assert not prefix["complete"] and 0 < prefix["next_offset"] < len(payload)
+                suffix = await owner.call(method, {**read, "offset": prefix["next_offset"]})
+                assert prefix["offset"] == 0 and suffix["offset"] == prefix["next_offset"]
+                assert suffix["complete"] and suffix["next_offset"] == len(payload)
+                assert prefix["attachment"] == suffix["attachment"] == attachment
+                observed = b"".join(base64.b64decode(chunk["data_base64"], validate=True)
+                                    for chunk in (prefix, suffix))
+                assert observed == payload
+                assert _digest(observed) == output["sha256"]
+                if method == "media.playback.read":
+                    for chunk in (prefix, suffix):
+                        assert chunk["payload_mime"] == "audio/wav"
+                        assert chunk["payload_sha256"] == output["sha256"]
+                        assert chunk["byte_length"] == output["bytes"]
+            assert not restarted_peer.calls
+    finally:
+        await restarted.aclose()
 
 
 async def test_tts_denial_never_queues_work_or_publishes_audio(tts_service):
