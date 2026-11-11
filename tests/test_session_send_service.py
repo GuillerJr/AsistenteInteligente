@@ -1,6 +1,7 @@
 """Signed IPC, actual runtime and a synthetic provider for sessions_send."""
 
 import asyncio
+import hashlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -8,6 +9,7 @@ from uuid import uuid4
 
 import pytest
 from test_product_service import (
+    ProductPeer,
     decide,
     initialize,
     model_tool_output,
@@ -18,6 +20,8 @@ from test_product_service import (
 )
 
 from jarvis_core.codex import CodexClient
+from jarvis_core.protocol import LocalRpcClient
+from jarvis_core.service import JarvisService
 from jarvis_core.state import SessionRef
 from jarvis_core.tools import ToolError
 
@@ -162,6 +166,166 @@ async def test_signed_steer_returns_ack_without_cancelling_active_destination(
     observed = model_tool_output(correlated)
     assert observed["reply"] == "Respuesta del turno preexistente"
     assert observed["reply_attributed_to_steering"] is False and len(steers) == 1
+
+
+async def test_signed_sessions_send_correlates_all_three_turns_and_keeps_resume_claim_after_restart(
+        product_connection, monkeypatch):
+    service, client, peer, _, identity, _ = product_connection
+    await initialize(client)
+    origin = await new_session(client, title="Origen A de QA")
+    dest = await new_session(client, title="Destino sintético")
+    source_history = "Historial privado sintético de A"
+    dest_history = "Historial privado sintético de B"
+    service.store.append_message(SessionRef(origin["session_id"]), "user", source_history)
+    service.store.append_message(SessionRef(dest["session_id"]), "user", dest_history)
+    direct, followup, successor = "turno directo de B", "envío de A a B", "sucesor de A en B"
+    guide, thread, provider_turn = "guía exacta para B", "hilo-destino-qa", "turno-destino-qa"
+    linked_thread = "hilo-envios-qa"
+    answers = {
+        message: f"Resultado de B para {message}" for message in (direct, followup, successor)
+    }
+    active, release = asyncio.Event(), asyncio.Event()
+    requests, steers, receipts = [], [], {}
+    original_chat = peer.chat
+
+    async def chat(message, **options):
+        if message not in answers:
+            return await original_chat(message, **options)
+        requests.append((message, options["thread_id"], options["tool_specs"], options["history"]))
+        if message == direct:
+            options["on_thread"](thread)
+            active.set()
+            await release.wait()
+            return {"thread_id": thread, "answer": answers[message]}
+        if options["thread_id"] is None:
+            options["on_thread"](linked_thread)
+        return {"thread_id": linked_thread, "answer": answers[message]}
+
+    async def steer(thread_id, turn_id, message, *, request_id):
+        steers.append((thread_id, turn_id, message, request_id))
+        return {"turn_id": turn_id, "accepted": True}
+
+    def active_turn(thread_id):
+        return provider_turn if thread_id == thread and active.is_set() else None
+
+    async def send(arguments):
+        run, output = await _run(client, peer, origin, arguments)
+        result = model_tool_output(output)
+        [receipt] = run["action_receipts"]
+        assert result["source_run_id"] == run["run_id"]
+        assert result["target_session_id"] == dest["session_id"]
+        assert result["permits_replay"] is False
+        assert receipt["operation_id"] == result["send_id"]
+        full_output = output["contentItems"][1]["text"].split(":\n", 1)[1].encode()
+        assert receipt["output_sha256"] == hashlib.sha256(full_output).hexdigest()
+        assert json.loads(receipt["output"]) == {
+            key: value for key, value in result.items() if key != "reply"
+        }
+        receipts[run["run_id"]] = receipt
+        return result
+
+    monkeypatch.setattr(peer, "chat", chat)
+    monkeypatch.setattr(peer, "steer", steer, raising=False)
+    monkeypatch.setattr(peer, "active_turn_id", active_turn, raising=False)
+    direct_run = (await client.call("runs.start", {**dest, "message": direct}))["run_id"]
+    try:
+        await asyncio.wait_for(active.wait(), 5)
+        target = await _inspect(client, peer, origin, dest)
+        assert target["active_run_id"] == direct_run
+        guided = await send({
+            "mode": "steer", "target": target["target"], "expected_run_id": direct_run,
+            "message": guide, "timeout_seconds": 1,
+        })
+        assert guided["target_run_id"] == direct_run and guided["send_id"] != direct_run
+        assert guided["status"] == guided["steering_status"] == "accepted"
+        assert guided["target_status"] == "running" and "reply" not in guided
+        assert guided["reply_attributed_to_steering"] is False
+        assert steers == [(thread, provider_turn, guide, guided["send_id"])]
+    finally:
+        release.set()
+    assert (await settle(client, dest, direct_run))["answer"] == answers[direct]
+
+    target = await _inspect(client, peer, origin, dest)
+    assert target["active_run_id"] is None and not target["busy"]
+    arguments = {
+        "mode": "followup", "target": target["target"], "message": followup, "timeout_seconds": 5,
+    }
+    first = await send(arguments)
+    assert first["target_run_id"] == first["send_id"] and first["reply"] == answers[followup]
+    resume = {**arguments, **_link(first), "mode": "resume", "message": successor}
+    next_send = await send(resume)
+    assert next_send["target_run_id"] == next_send["send_id"] != first["target_run_id"]
+    assert next_send["reply"] == answers[successor]
+    assert [row[:3] for row in requests[1:]] == [
+        (followup, None, []), (successor, linked_thread, []),
+    ]
+    assert dest_history in json.dumps(requests[1][3], ensure_ascii=False) and requests[2][3] == []
+    assert all(source_history not in json.dumps(history, ensure_ascii=False)
+               for _, _, _, history in requests)
+
+    profile = service.directory
+    physical = profile.stat()
+    await client.aclose()
+    await service.aclose()
+    reopened_peer = ProductPeer()
+    reopened = JarvisService(profile, reopened_peer, bootstrap_public_key=identity.public_key)
+    reopened_peer.service = reopened
+    await reopened.start()
+    try:
+        reopened_identity = reopened.directory.stat()
+        assert (reopened_identity.st_dev, reopened_identity.st_ino) == (
+            physical.st_dev, physical.st_ino,
+        )
+        async with LocalRpcClient(profile, identity=identity) as signed:
+            await initialize(signed)
+            for sent, message in ((guided, direct), (first, followup), (next_send, successor)):
+                source = await settle(signed, origin, sent["source_run_id"])
+                assert source["action_receipts"] == [receipts[sent["source_run_id"]]]
+                _, output = await _run(signed, reopened_peer, origin, {
+                    "mode": "status", **_link(sent),
+                })
+                status = model_tool_output(output)
+                assert _link(status) == _link(sent)
+                assert status["target_run_id"] == sent["target_run_id"]
+                target_run = await settle(signed, dest, status["target_run_id"])
+                assert target_run["status"] == status["status"] == "completed"
+                assert target_run["answer"] == status["reply"] == answers[message]
+                assert status["reply_source"] == "destination_model"
+                if sent is guided:
+                    assert status["steering_status"] == "accepted"
+                    assert status["reply_attributed_to_steering"] is False
+            events = (await signed.call("events.poll", {
+                **origin, "run_id": next_send["source_run_id"],
+            }))["events"]
+            claims = [row["payload"] for row in events
+                      if row["kind"] == "session_send.resume_claim"]
+            assert claims == [{"send_id": next_send["send_id"]}]
+            assert reopened.store.session_send_record(
+                SessionRef(origin["session_id"]), next_send["source_run_id"], next_send["send_id"],
+            )["intent"]["predecessor"] == _link(first)
+            rejected, output = await _run(signed, reopened_peer, origin, resume)
+            assert not output["success"]
+            [refusal] = rejected["action_receipts"]
+            assert refusal["error"] == "session_send_predecessor_unavailable"
+            assert refusal["effect_status"] == "known"
+            transcript = await signed.call("sessions.messages", dest)
+            assert {row["run_id"] for row in transcript["runs"]} == {
+                direct_run, first["target_run_id"], next_send["target_run_id"],
+            }
+            assert [row["text"] for row in transcript["messages"] if row["role"] == "user"] == [
+                dest_history, direct, followup, successor,
+            ]
+            source_messages = (await signed.call("sessions.messages", origin))["messages"]
+            assert {row["text"] for row in source_messages}.isdisjoint(
+                {dest_history, *answers, *answers.values()},
+            )
+            _, wrong_source = await _run(signed, reopened_peer, dest, {
+                "mode": "status", **_link(next_send),
+            })
+            assert not wrong_source["success"]
+            assert answers[successor] not in json.dumps(wrong_source, ensure_ascii=False)
+    finally:
+        await reopened.aclose()
 
 
 @pytest.mark.parametrize("withdraw", ["timeout", "cancel", "revoke"])
