@@ -92,7 +92,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 19 `sessions_send` | A-20 Coordinación, A-09/A-50 relacionadas | La integración firmada entre A y B acreditó el inicio, la guía del turno activo, la reanudación única y la consulta de cada resultado después de reabrir el perfil. [Envío entre sesiones](PHASE_A_SESSIONS_SEND.md#cualificación-entre-dos-chats-de-prueba) | Falta pausar el mismo turno del proveedor, condicionado a su soporte oficial. Los destinos externos tienen alcance propio. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y revisión de cada efecto. |
 | 20 `sessions_yield` | A-20 Coordinación, A-08/A-12 relacionadas | La integración acreditó cierre confirmado, contexto de A, autorización de B, rechazo desde C y reanudación única tras reabrir el perfil. [Cesión](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats) | Falta despertar automáticamente al padre al terminar una tarea hija. Retomar el mismo turno remoto depende de soporte oficial. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y revisión de cada efecto. |
 | 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | La integración firmada verificó creación, edición, archivo, restauración y reversión con bytes y huellas exactos. La habilitación en la biblioteca exigió una confirmación separada. [Taller](PHASE_A_SKILL_WORKSHOP.md#cualificación-del-ciclo-y-la-habilitación) | Quedan otros catálogos o carpetas, recursos binarios y variantes de versionado fuera del contrato. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y revisión de cada efecto. |
-| 22 `subagents` | A-20 Subagentes y objetivos, A-67 Workers remotos opcional | Lista, espera, guía y cancela hijos directos, con delegación local de hasta dos generaciones. [Subagentes](PHASE_A_SUBAGENTS.md) | El corte local está implementado. Workers externos y swarm distribuido requieren elegir otro alcance. | Padre, hijo y nieto con Codex real. Verificar aprobación en la raíz, correlación y cancelación en cascada. Acceso oficial y revisión si corresponde. |
+| 22 `subagents` | A-20 Subagentes y objetivos, A-67 Workers remotos opcional | La integración firmada comprobó las dos generaciones locales, las aprobaciones desde el chat raíz, los recibos correlacionados tras reabrir y la cancelación en cascada. [Subagentes](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local) | Workers externos y swarm distribuido requieren elegir otro alcance. | Queda repetir el recorrido en Jarvis con Codex real. Acceso oficial y aprobación de los efectos reales si corresponde. |
 | 23 `theme` | A-61 Temas y dashboards | Catálogo, importación declarativa, revisión y aplicación de paletas de perfil claras y oscuras. [Temas](PHASE_A_THEME.md) | Faltan importación desde archivos, URL o plugins y otros formatos del ámbito amplio. | Con Codex real, importar y aplicar un tema en la ventana macOS, comprobar ambos modos, persistencia y rechazo sin cambio. Acceso oficial y aprobación del cambio real. |
 | 24 `tts` | A-55 TTS y voz, A-58 Reproducción relacionada | Síntesis local y WAV verificado en el chat. Una voz Apple instalada generó un WAV en CI. [Síntesis](PHASE_A_TTS.md) | Falta entrega directa del resultado a canales. Los motores de voz remotos requieren una elección. | Invocar desde Codex, abrir o guardar el adjunto y confirmar su escucha física. El dueño confirma la escucha y el acceso oficial si se requiere. La síntesis no necesita micrófono. |
 | 25 `web_search` | A-33 Búsqueda y referencias, A-38 Bóveda relacionada | Tavily básico con aprobación exacta, títulos, enlaces y extractos externos. [Búsqueda](PHASE_A_WEB_SEARCH.md) | El proveedor elegido está integrado. Las alternativas requieren elección propia. | Buscar desde Codex con una clave Tavily real y abrir una fuente del recibo. El dueño selecciona la clave en la bóveda y aprueba la consulta y el uso de cuota. |
@@ -221,11 +221,17 @@ siguió deshabilitada. Cancelar la confirmación nativa impidió enviar
 la habilitación y el siguiente intento exigió una confirmación nueva.
 [Evidencia de `skill_workshop`](PHASE_A_SKILL_WORKSHOP.md#cualificación-del-ciclo-y-la-habilitación)
 
-**Siguiente**. Cualificar `subagents` (punto 22, A-20 con A-67
-opcional). Comprobar padre, hijo y nieto en un perfil de prueba, la
-aprobación en la raíz, la correlación de resultados y la cancelación
-en cascada. Preparar el perfil y los casos de CI antes del acceso
-oficial a Codex si el perfil lo pide. La fase B permanece aplazada.
+**A-20, `subagents` comprobado**. El panel de escritorio mantuvo el
+chat raíz y dirigió las aprobaciones a las ejecuciones exactas del
+hijo y del nieto. Los resultados y decisiones se recuperaron al reabrir.
+La cancelación propagó el cierre y esperó la limpieza del nieto.
+[Evidencia de `subagents`](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local)
+
+**Siguiente**. Cualificar `theme` (punto 23, A-61). En un perfil de
+prueba, importar un tema, revisar ambas paletas, aplicarlo en macOS y
+comprobar persistencia y rechazo sin cambio. Preparar el caso aislado
+antes del acceso oficial a Codex si el perfil lo pide. La fase B
+permanece aplazada.
 
 ## Cómo retomar el trabajo
 
@@ -762,10 +768,14 @@ cada recorrido.
   limpieza confirmada. Incluyó aprobación y revocación, aislamiento,
   plazo, cancelación en cascada y pérdida de recibo sin reejecución.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42855155814)
-- **Límites de `subagents`**. Dos generaciones locales bajo el origen
-  y un objetivo síncrono por hijo elegible. Se usaron clientes
-  firmados y un proveedor sintético. La cualificación con Codex real
-  y los trabajadores remotos siguen abiertos.
+- **Cualificación posterior de `subagents`**. Las pruebas de
+  `612dee73` enlazaron las aprobaciones desde la raíz con el hijo y el
+  nieto, compararon las respuestas y recibos tras reabrir el perfil y
+  verificaron el cierre en cascada, también mediante `subagents.stop`.
+  El límite sigue siendo dos generaciones locales y un objetivo
+  síncrono por hijo elegible. Se usaron clientes firmados y un
+  proveedor sintético. Codex real y los trabajadores remotos siguen abiertos.
+  [Resultados](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local)
 - **Cerrado para temas nativos de perfil**. `theme`, punto 23.
   OpenClaw `1e3ff30`, lotes estáticos REA OC-39M/N. Jarvis lista e
   inspecciona temas, importa una definición con paletas clara y oscura

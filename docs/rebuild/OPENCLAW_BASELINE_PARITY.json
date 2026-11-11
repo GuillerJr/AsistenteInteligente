@@ -1047,6 +1047,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-39K/L. Control revisado de hijos directos y delegación local a dos niveles con linaje, plazo y presupuesto acotados. La cancelación propaga el cierre y la dirección exige el turno activo exacto. Alcance y límites en PHASE_A_SUBAGENTS.md."
+        },
+        {
+          "progress_id": "P-SUBAGENTS-QA",
+          "scope": "612dee73, CI 43034827394. IPC firmado, panel de escritorio y proveedor sintético comprobaron padre, hijo y nieto, aprobaciones desde la raíz, recibos correlacionados tras reabrir y cierre en cascada después de la limpieza. Alcance en PHASE_A_SUBAGENTS.md. La comprobación con Codex real y la familia amplia siguen abiertas."
         }
       ],
       "acceptance": {

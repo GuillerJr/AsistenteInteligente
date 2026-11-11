@@ -87,3 +87,30 @@ vigente antes de decidir. Un objetivo raíz en segundo plano puede
 tener hijos que deleguen de forma síncrona. Cada objetivo anidado
 espera sus propios recibos. Quedan abiertos los trabajadores remotos
 y la comprobación con Codex real.
+
+## Cualificación de la delegación recursiva local
+
+Las pruebas de `612dee73` usan perfiles sintéticos nuevos, SQLite y el
+servicio real de Jarvis por IPC firmado. Las respuestas del proveedor y
+las decisiones de aprobación son de prueba.
+
+| Criterio | Qué se comprueba |
+| --- | --- |
+| Padre → hijo → nieto | El proveedor del padre propone la primera delegación. El hijo sólo puede proponer la segunda dentro del presupuesto restante; al nieto no se le ofrece otra delegación. |
+| Aprobaciones en la raíz | El almacén del panel de escritorio permanece en el chat raíz y presenta por separado la delegación del hijo y la escritura del nieto. Cada decisión conserva la sesión y la ejecución exactas; el servicio rechaza una decisión enviada con la sesión incorrecta. Antes de aprobar la escritura, el archivo no existe. |
+| Resultados correlacionados | Cada resultado incluye el objetivo, las ejecuciones enlazadas y la huella de la respuesta. Al reabrir el perfil se recuperan los tres recibos y las tres decisiones con sus identidades. La respuesta del modelo se conserva como reporte; la escritura del nieto se comprueba por bytes. Reabrir no genera llamadas al proveedor. |
+| Cancelación en cascada | Desde la raíz se solicita cancelar el objetivo, o se aprueba `subagents.stop` para el hijo exacto de un objetivo en segundo plano. El acuse de la solicitud llega antes del cierre. Mientras el nieto sigue limpiando, ambos objetivos permanecen abiertos; después se recuperan los tres recibos terminales con limpieza confirmada y sin repetir al nieto. El caso de plazo conserva el mismo corte de limpieza. |
+
+La selección focal pasó **26 casos** en 21,37 s. El supervisor registró
+3.874.816 bytes de pico temporal, fuentes intactas y limpieza confirmada.
+En la [CI del commit](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43034827394),
+Ubuntu registró 5.038 pruebas Python aprobadas y 48 omitidas; macOS,
+5.085 aprobadas y una omitida. Swift registró 878 casos sin fallos,
+incluido el caso nuevo de aprobación desde el panel raíz. Pasaron la
+compilación del bundle autocontenido y las instalaciones aisladas de
+wheel y sdist.
+
+Pruebas: [IPC firmado y reapertura](../../tests/test_subagent_recursion.py) ·
+[Panel de escritorio con el servicio real](../../native/JarvisDesktop/Tests/DesktopCoreTests/DelegationIntegrationTests.swift).
+El recorrido no usa una ventana con Codex autenticado. Esa comprobación,
+los trabajadores remotos y la equivalencia amplia de A-20 siguen abiertos.
