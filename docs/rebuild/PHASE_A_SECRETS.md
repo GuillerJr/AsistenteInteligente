@@ -68,8 +68,32 @@ el fallo de la escritura del fallo al refrescar después de confirmarla.
    [Autenticación GitHub](https://docs.github.com/en/rest/authentication/authenticating-to-the-rest-api) ·
    [API de bots de Telegram](https://core.telegram.org/bots/api#authorizing-your-bot)
 
-La cualificación de este incremento usa credenciales y transportes
-sintéticos. La comprobación con cuentas reales, el Llavero de macOS,
-los orígenes `env`, `file` y `exec`, la salida genérica y la
-equivalencia productiva amplia de A-38 quedan pendientes.
+## Cualificación de la bóveda local
+
+La CI de `74314d590d90bc9cbe7e1b61d4db74ef4847b3d7` ejecutó el
+recorrido con credenciales sintéticas en perfiles desechables. La prueba
+nativa montó la vista de producción en una ventana AppKit y usó el
+servicio real de Jarvis por IPC firmado. La prueba Python usó la bóveda,
+SQLite y el adaptador Tavily de producción con DNS, transporte y
+proveedor de prueba. [CI remota](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42927253889)
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Campo seguro | La ventana mostró «Bloqueado» y un campo de frase vacío con celda segura y eco de puntos. Al asignar una frase sintética directamente al control AppKit, sus valores de accesibilidad y los del árbol observado omitieron el texto. |
+| Reinicio | Cerró el servicio y abrió otro proceso sobre el mismo perfil físico. La bóveda inició bloqueada y ocultó las referencias. El desbloqueo explícito por IPC firmado recuperó la referencia original. Una revisión anterior al reinicio fue rechazada. |
+| Revocación | Revocar la referencia de Tavily antes de aprobar la consulta pendiente impidió resolver DNS, abrir la conexión o enviar bytes. El intento produjo un recibo de fallo conocido y la revisión no admitió repetición. Una consulta nueva dejó de ofrecer la herramienta. |
+| Recibos | El recibo exitoso conservó su huella tras el reinicio. El adaptador descartó los ecos deliberados de la clave en un extracto y un enlace. La frase y la clave estuvieron ausentes de los recibos, los resultados entregados al modelo sintético y los archivos comprobados del perfil. |
+| Etiqueta | El servicio firmado rechazó guardar una credencial incluida dentro de su etiqueta pública, tal como ya hacía la app. El estado conservó su revisión y el archivo cifrado siguió sin contener el valor en claro. |
+
+Pasaron 876 casos XCTest sin fallos. El focal local pasó 39 casos, con
+un pico de 4.038.656 bytes y limpieza confirmada.
+[Prueba de ventana](../../native/JarvisDesktop/Tests/AppLayoutTests/NativeSecretVaultIntegrationTests.swift) ·
+[Prueba del adaptador y recibos](../../tests/test_web_search_tools.py) ·
+[Regresión de etiqueta](../../tests/test_secret_management.py)
+
+La comprobación de interfaz cubre el campo de desbloqueo y el estado
+bloqueado. Quedan pendientes los recorridos de alta y rotación de
+credenciales en la app, las cuentas reales, el Llavero de macOS, los
+orígenes `env`, `file` y `exec`, la salida genérica y la equivalencia
+productiva amplia de A-38.
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)

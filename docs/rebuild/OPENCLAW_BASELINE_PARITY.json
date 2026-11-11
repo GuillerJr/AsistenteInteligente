@@ -1685,6 +1685,10 @@
         {
           "progress_id": "P-WEB-SEARCH",
           "scope": "El punto 25 añade la referencia de Tavily con destino fijo y selección revisada en la bóveda. La CI de 5a2fd070 cubre selección, revocación y aislamiento con datos sintéticos. Queda pendiente el uso de una clave real. Alcance en PHASE_A_WEB_SEARCH.md."
+        },
+        {
+          "progress_id": "P-SECRETS-NATIVE-QA",
+          "scope": "74314d59, CI 42927253889. La ventana AppKit comprobó el campo de desbloqueo protegido y el reinicio bloqueado del mismo perfil. La integración firmada de Tavily acreditó revocación antes del despacho y recibos sin secretos. El servicio rechazó guardar una credencial incluida en la etiqueta pública. Alcance en PHASE_A_SECRETS.md. La familia amplia sigue abierta."
         }
       ],
       "acceptance": {

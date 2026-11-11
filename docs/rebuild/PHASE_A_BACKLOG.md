@@ -82,7 +82,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 14 `plugins` | A-42 Ciclo de vida, A-43 Catálogo e instalación | Catálogo HTTPS y paquetes declarativos con huellas. Instalación, actualización, configuración, reversión y retirada revisadas. [Catálogo](PHASE_A_PLUGIN_CATALOG.md) | ClawHub, npm y extensiones ejecutables requieren un contrato de admisión y una fuente elegida. | Publicar o elegir un catálogo de QA y recorrer desde la app el ciclo completo, verificando procedencia y revocación. El dueño aprueba origen, huellas y aplicación. |
 | 15 `portal` | A-62 Portales y vistas | WebKit y un servicio HTTP de prueba acreditaron el GET exacto, el aislamiento por IPC firmado, el cierre y la caducidad a los 15 s. El cierre en curso corta los sockets sin detener el origen ni el portal del otro chat. [Portales](PHASE_A_PORTAL.md#cualificación-del-portal-local-con-navegador) | Faltan subrecursos, redirecciones y WebSocket para aplicaciones completas. LAN, ingress y nodos remotos requieren definir el alcance. | El recorrido local pedido está comprobado con navegador real y recursos de QA. La equivalencia amplia de A-62 conserva sus otros recorridos. |
 | 16 `screen` | A-60 Sesiones y paneles, A-37 Superficies relacionada | La ventana nativa de QA acreditó dos paneles apilados, foco, navegación entre chats, cierre y acuse de la ventana exacta mediante IPC firmado. El secundario conserva sólo lectura. [Pantallas](PHASE_A_SCREEN.md#cualificación-de-la-ventana-nativa) | Falta la disposición de más de dos paneles y sus variantes de acoplamiento. | El recorrido pedido pasó en macOS con chats sintéticos, sin credenciales ni TCC nuevo. Queda la cualificación productiva amplia de A-60. |
-| 17 `secrets` | A-38 Secretos, A-33 relacionada por Tavily | Bóveda cifrada por dueño, referencias versionadas, bloqueo, rotación y revocación local. Adaptadores GitHub, Telegram y Tavily. [Bóveda](PHASE_A_SECRETS.md) · [Tavily](PHASE_A_WEB_SEARCH.md) | Quedan fuera del contrato actual el Llavero de macOS, los orígenes `env`, `file` y `exec`, y la salida genérica. | Probar las referencias reales por separado, reinicio bloqueado, revocación antes del siguiente despacho y recibos sin el valor. El dueño escribe frase de paso y credenciales en la app. La revocación en el emisor es independiente. |
+| 17 `secrets` | A-38 Secretos, A-33 relacionada por Tavily | La prueba nativa acreditó el campo de desbloqueo protegido y el reinicio bloqueado. La integración de Tavily comprobó la revocación antes del siguiente despacho y los recibos sin valores secretos. [Bóveda](PHASE_A_SECRETS.md#cualificación-de-la-bóveda-local) · [Tavily](PHASE_A_WEB_SEARCH.md) | Quedan el Llavero de macOS, los orígenes `env`, `file` y `exec`, y la salida genérica. | Quedan por comprobar el alta, la rotación en la app y el uso de referencias con cuentas reales. El dueño escribe la frase de paso y las credenciales de esas cuentas. La revocación en el emisor es independiente. |
 
 ### Sesiones, herramientas del perfil y resultados
 
@@ -190,12 +190,19 @@ y mantuvo la revisión de la original. La familia sigue parcial para
 disposiciones más amplias.
 [Evidencia de `screen`](PHASE_A_SCREEN.md#cualificación-de-la-ventana-nativa)
 
-**Siguiente**. Cualificar la bóveda local de `secrets` (punto 17, A-38)
-en un perfil nativo de prueba. Comprobar el campo seguro, el reinicio
-bloqueado, la revocación de una referencia sintética antes del siguiente
-despacho y la ausencia de su valor en los recibos. Agrupar los recorridos
-de Codex, Telegram, GitHub, Tavily o dos Macs cuando estén disponibles
-sus perfiles, credenciales o dispositivos. La fase B permanece aplazada.
+**A-38, bóveda local comprobada**. La ventana nativa mostró el campo
+seguro y el bloqueo tras reiniciar el mismo perfil. La integración
+firmada de Tavily acreditó la revocación antes del siguiente despacho y
+los recibos sin secretos. La familia sigue parcial para los recorridos
+con cuentas reales y las variantes de almacenamiento y resolución.
+[Evidencia de `secrets`](PHASE_A_SECRETS.md#cualificación-de-la-bóveda-local)
+
+**Siguiente**. Cualificar `sessions` (punto 18, A-14 y A-17) con chats de
+prueba. Comprobar el lote, la asignación de responsable, la persistencia
+y el rechazo de una revisión obsoleta sin ampliar permisos. Preparar
+los perfiles y los casos de CI antes del acceso oficial a Codex si el
+perfil lo pide. Agrupar los demás recorridos cuando estén disponibles
+sus credenciales o dispositivos. La fase B permanece aplazada.
 
 ## Cómo retomar el trabajo
 
@@ -606,12 +613,13 @@ cada recorrido.
   limpieza confirmada. Se verificaron el reinicio bloqueado, el rechazo
   de destinos y la revocación antes del despacho.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42758351599)
-- **Límites de `secrets`**. Se usaron credenciales y transportes
-  sintéticos. Quedan abiertos la comprobación con cuentas reales,
-  el Llavero de macOS, los orígenes `env`, `file` y `exec`, la salida
-  genérica y la equivalencia productiva amplia de A-38. La revocación
-  retira la autorización local y la credencial conserva su ciclo en
-  el emisor.
+- **Cualificación posterior de `secrets`**. La CI de `74314d59` comprobó
+  el campo seguro y el bloqueo al reiniciar el perfil de prueba. Se
+  verificaron la revocación antes del siguiente despacho de Tavily, los
+  recibos sin valores secretos y el rechazo de etiquetas que contienen
+  la credencial. Quedan abiertos el uso con cuentas reales y la
+  equivalencia productiva amplia de A-38.
+  [Resultados](PHASE_A_SECRETS.md#cualificación-de-la-bóveda-local)
 - **Cerrado para fijación y grupos en lote y asignación de responsabilidad**.
   `sessions`, punto 18. OpenClaw `1e3ff30`, lotes estáticos REA OC-39C/D.
   Desde un chat privado durable del dueño, Jarvis pide aprobación nueva
