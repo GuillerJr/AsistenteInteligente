@@ -22,6 +22,12 @@ final class DelegationIntegrationTests: XCTestCase {
         on_thread(options.get('thread_id') or 'synthetic_'+uuid4().hex)
         if message=='escribe':
           await on_tool_call('workspace_write',{'path':'coordinacion.txt','text':'JARVIS HIJO 7319'})
+        elif message=='coordina nieto':
+          await on_tool_call('agents_delegate',{'objective':'Objetivo nieto',
+            'max_steps':2,'timeout_seconds':15,'children':[{'agent_id':'jarvis',
+            'expected_revision':1,'message':'escribe como nieto','max_steps':2}]})
+        elif message=='escribe como nieto':
+          await on_tool_call('workspace_write',{'path':'nieto.txt','text':'JARVIS NIETO 4826'})
         elif message=='limpieza':
           try: await self.release.wait()
           finally:
@@ -170,6 +176,88 @@ final class DelegationIntegrationTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: profile + "/workspace/coordinacion.txt")), bytes)
         await reopened.close()
         let secondStopped = await secondHost.stop(); XCTAssertEqual(secondStopped, .stopped)
+    }
+
+    @MainActor
+    private func nextApproval(in store: DelegationStore) async throws -> ApprovalOperation {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        while ContinuousClock.now < deadline {
+            await store.refresh()
+            if let operation = store.approvals.first {
+                XCTAssertEqual(store.approvals.count, 1)
+                return operation
+            }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        return try XCTUnwrap(store.approvals.first, store.errorMessage ?? "No llegó la aprobación.")
+    }
+
+    @MainActor
+    func testRootStoreApprovesChildDelegationAndGrandchildEffectThroughSignedService() async throws {
+        let profile = try directory(), host = try await startHost(profile)
+        let transport = LocalRPCClient(stateDirectory: profile), client = DelegationClient(transport: transport)
+        let product = try await transport.call("product.initialize")
+        let workspace = try XCTUnwrap(product["workspaces"].array?.first)
+        let workspaceID = try XCTUnwrap(workspace["workspace_id"].string)
+        let created = try await transport.call("sessions.create", params: [
+            "title": .string("Raíz sintética"), "workspace_id": .string(workspaceID)])
+        let scope = SessionScope(sessionID: try XCTUnwrap(created["session"]["session_id"].string),
+                                 temporary: false)
+        let store = DelegationStore()
+        store.configure(transport)
+        store.setScope(scope)
+        await store.start(objective: "Delegación desde la raíz",
+                          children: [.init(agentID: "jarvis", agentRevision: 1,
+                                           message: "coordina nieto", maxSteps: 8)],
+                          maxSteps: 8, timeout: 30)
+
+        let childApproval = try await nextApproval(in: store)
+        let initial = try XCTUnwrap(store.goal)
+        let child = try XCTUnwrap(initial.children.first)
+        XCTAssertEqual(childApproval.toolName, "agents_delegate")
+        XCTAssertEqual(childApproval.scope.sessionID, child.sessionID)
+        XCTAssertEqual(childApproval.runID, child.runID)
+        let before = try await transport.call("fixture.coordination.trace")
+        XCTAssertEqual(before["calls"].array?.compactMap { $0["message"].string }, ["coordina nieto"])
+        await store.decide(childApproval, allow: true)
+
+        let leafApproval = try await nextApproval(in: store)
+        let live = try XCTUnwrap(store.goal)
+        let leaf = try XCTUnwrap(live.approvalDescendants.first)
+        XCTAssertEqual(store.scope, scope)
+        XCTAssertEqual(live.id, initial.id)
+        XCTAssertEqual(leaf.parentRunID, child.runID)
+        XCTAssertEqual(leafApproval.scope.sessionID, leaf.sessionID)
+        XCTAssertEqual(leafApproval.runID, leaf.runID)
+        XCTAssertEqual(leafApproval.toolName, "workspace_write")
+        let path = try XCTUnwrap(workspace["path"].string) + "/nieto.txt"
+        XCTAssertFalse(FileManager.default.fileExists(atPath: path))
+        await store.decide(leafApproval, allow: true)
+
+        let completed = try await final(client, live)
+        let childResult = try XCTUnwrap(completed.children.first)
+        let nestedGoals = try await client.list(scope: childApproval.scope)
+        XCTAssertEqual(nestedGoals.count, 1)
+        let nested = try await client.get(XCTUnwrap(nestedGoals.first))
+        let leafResult = try XCTUnwrap(nested.children.first)
+        XCTAssertEqual(completed.status, "completed")
+        XCTAssertEqual(childResult.runID, childApproval.runID)
+        XCTAssertEqual(childResult.answer, "Reporte del modelo propio: coordina nieto")
+        XCTAssertEqual(nested.parentRunID, childResult.runID)
+        XCTAssertEqual(nested.status, "completed")
+        XCTAssertEqual(leafResult.runID, leafApproval.runID)
+        XCTAssertEqual(leafResult.sessionID, leafApproval.scope.sessionID)
+        XCTAssertEqual(leafResult.answer, "Reporte del modelo propio: escribe como nieto")
+        XCTAssertEqual(leafResult.receipts.map(\.toolName), ["workspace_write"])
+        XCTAssertEqual(leafResult.receipts.first?.verified, true)
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: path)), Data("JARVIS NIETO 4826".utf8))
+        XCTAssertTrue(completed.approvalDescendants.isEmpty)
+        let after = try await transport.call("fixture.coordination.trace")
+        XCTAssertEqual(after["calls"].array?.compactMap { $0["message"].string },
+                       ["coordina nieto", "escribe como nieto"])
+        await store.close()
+        let stopped = await host.stop()
+        XCTAssertEqual(stopped, .stopped)
     }
 
     @MainActor

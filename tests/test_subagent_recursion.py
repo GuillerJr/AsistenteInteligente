@@ -1,14 +1,18 @@
 """Signed end-to-end local delegation with synthetic accounts and effects."""
 
 import asyncio
+import hashlib
+import json
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
 from test_product_service import (
+    ProductPeer,
     coordinate,
     decide,
     initialize,
+    model_tool_output,
     new_session,
     pending_approval,
     settle,
@@ -17,6 +21,7 @@ from test_product_service import product_connection as product_connection
 
 from jarvis_core.client_identity import ClientIdentity
 from jarvis_core.protocol import LocalRpcClient, RpcError
+from jarvis_core.service import JarvisService
 from jarvis_core.state import SessionRef, StateError
 
 
@@ -66,7 +71,9 @@ def install_peer(peer, scripts):
         offers[message] = {row["name"]: row for row in options["tool_specs"]}
         reply = await original(message, **options)
         if script := scripts.get(message):
-            await script(options)
+            answer = await script(options)
+            if answer is not None:
+                reply["answer"] = answer
         return reply
 
     peer.chat = scripted
@@ -90,46 +97,54 @@ async def test_local_recursive_delegation_reserves_own_budget_and_fresh_approval
         tool="workspace_write", arguments=leaf_write, client_id=identity.client_id,
         agent_id="jarvis", workspace_id=runtime_workspace.workspace_id,
         session_id=ref["session_id"], temporary=False, mode="always")
+    replies = {}
 
     async def delegate_root(options):
         options["on_event"]("usage.update", {"run_total_tokens": 2})
-        await options["on_tool_call"]("agents_delegate", delegation_to("hijo", steps=8))
+        replies["raíz"] = await options["on_tool_call"](
+            "agents_delegate", delegation_to("hijo", steps=8))
         options["on_event"]("usage.final", {"run_total_tokens": 2})
+        return "RESPUESTA SINTÉTICA RAÍZ 3182"
 
     async def delegate_child(options):
         options["on_event"]("usage.update", {"run_total_tokens": 3})
-        await options["on_tool_call"]("agents_delegate", delegation_to("nieto", steps=3))
+        replies["hijo"] = await options["on_tool_call"](
+            "agents_delegate", delegation_to("nieto", steps=3))
         options["on_event"]("usage.final", {"run_total_tokens": 3})
+        return "RESPUESTA SINTÉTICA HIJO 6174"
 
     async def leaf(options):
         await options["on_tool_call"]("workspace_write", leaf_write)
         options["on_event"]("usage.final", {"run_total_tokens": 1})
+        return "RESPUESTA SINTÉTICA NIETO 9431"
 
     offers = install_peer(peer, {"raíz": delegate_root, "hijo": delegate_child, "nieto": leaf})
     run_id = (await client.call("runs.start", {**ref, "message": "raíz"}))["run_id"]
     root_approval = await pending_approval(client, ref, run_id)
     assert root_approval["tool_name"] == "agents_delegate" and len(peer.calls) == 1
     assert await decide(client, ref, root_approval) == {"accepted": True}
-    root = await goal_with_child(client, ref, run_id)
+    root = await read_goal(client, ref, await goal_with_child(client, ref, run_id))
     child = child_ref(root)
     child_run = root["children"][0]["run_id"]
     child_approval = await pending_approval(client, child, child_run)
     assert child_approval["tool_name"] == "agents_delegate" and len(peer.calls) == 2
     assert "background" not in offers["hijo"]["agents_delegate"]["inputSchema"]["properties"]
+    assert await decide(client, ref, child_approval) == {"accepted": False}
     with pytest.raises(RpcError, match="aprobación nueva"):
         await client.call("approvals.decide", {**child,
             "approval_id": child_approval["approval_id"], "digest": child_approval["digest"],
             "allow": True, "remember": "session"})
     assert await decide(client, child, child_approval) == {"accepted": True}
     nested = await goal_with_child(client, child, child_run)
-    grandchild = child_ref(nested)
-    grandchild_run = nested["children"][0]["run_id"]
+    [route] = (await read_goal(client, ref, root))["approval_descendants"]
+    grandchild = {"session_id": route["session_id"], "temporary": root["temporary"]}
+    grandchild_run = route["run_id"]
+    assert route["parent_run_id"] == child_run
+    assert grandchild == child_ref(nested) and grandchild_run == nested["children"][0]["run_id"]
     leaf_approval = await pending_approval(client, grandchild, grandchild_run)
     assert leaf_approval["tool_name"] == "workspace_write"
-    assert (await read_goal(client, ref, root))["approval_descendants"] == [{
-        "parent_run_id": child_run, "session_id": grandchild["session_id"],
-        "run_id": grandchild_run,
-    }]
+    assert leaf_approval["arguments"] == leaf_write
+    assert await decide(client, child, leaf_approval) == {"accepted": False}
     assert "agents_delegate" not in offers["nieto"]
     assert all(row["thread_id"] is None for row in peer.calls)
     assert all(not row["history"] for row in peer.calls)
@@ -154,6 +169,60 @@ async def test_local_recursive_delegation_reserves_own_budget_and_fresh_approval
     assert leaf_budget["parent_reservation_id"] == child_budget["reservation_id"]
     reserved = [row["reserved_tokens"] for row in (root_budget, child_budget, leaf_budget)]
     assert reserved == [30, 28, 25]
+
+    await client.aclose()
+    await service.aclose()
+    reopened_peer = ProductPeer()
+    reopened = JarvisService(service.directory, reopened_peer,
+                             bootstrap_public_key=identity.public_key)
+    reopened_peer.service = reopened
+    try:
+        await reopened.start()
+        async with LocalRpcClient(service.directory, identity=identity) as owner:
+            await initialize(owner)
+            for target, receipt, approval, answer in (
+                (ref, root_receipt, root_approval, "RESPUESTA SINTÉTICA RAÍZ 3182"),
+                (child, child_receipt, child_approval, "RESPUESTA SINTÉTICA HIJO 6174"),
+                (grandchild, leaf_receipt, leaf_approval, "RESPUESTA SINTÉTICA NIETO 9431"),
+            ):
+                assert await settle(owner, target, receipt["run_id"]) == receipt
+                assert (receipt["answer"], receipt["answer_source"]) == (answer, "model")
+                assert receipt["cleanup_confirmed"]
+                events = (await owner.call("events.poll", {
+                    **target, "run_id": receipt["run_id"],
+                }))["events"]
+                assert [row["payload"] for row in events
+                        if row["kind"] == "approval.decision_recorded"] == [{
+                    "approval_id": approval["approval_id"], "accepted": True,
+                    "approver_client_id": identity.client_id,
+                }]
+            for target, goal, name, source, descendant, downstream in (
+                (ref, root, "raíz", root_receipt, child, child_receipt),
+                (child, nested, "hijo", child_receipt, grandchild, leaf_receipt),
+            ):
+                result = await read_goal(owner, target, goal)
+                assert result["settled"] and not result["permits_replay"]
+                assert result["parent_run_id"] == source["run_id"]
+                assert result["approval_descendants"] == []
+                payload = model_tool_output(replies[name])
+                assert payload["goal_id"] == result["goal_id"]
+                assert payload["parent_run_id"] == result["parent_run_id"]
+                [observed] = result["children"]
+                assert payload["children"] == [observed]
+                assert (observed["session_id"], observed["run_id"]) == (
+                    descendant["session_id"], downstream["run_id"])
+                assert observed["answer"] == downstream["answer"]
+                assert observed["answer_source"] == "model"
+                assert observed["answer_sha256"] == hashlib.sha256(
+                    downstream["answer"].encode()).hexdigest()
+                [delegation_receipt] = source["action_receipts"]
+                assert not delegation_receipt["verified"]
+                raw = json.loads(replies[name]["contentItems"][0]["text"])["output"]
+                assert delegation_receipt["output_sha256"] == hashlib.sha256(
+                    raw.encode()).hexdigest()
+            assert not reopened_peer.calls
+    finally:
+        await reopened.aclose()
 
 
 @pytest.mark.parametrize("reason", ["budget", "background", "denied"])
@@ -213,7 +282,7 @@ async def test_recursive_tool_is_not_offered_outside_private_durable_owner_linea
     assert (await read_goal(client, ref, root))["approval_descendants"] == []
 
 
-@pytest.mark.parametrize("stop", ["cancel", "deadline"])
+@pytest.mark.parametrize("stop", ["cancel", "deadline", "subagents"])
 async def test_root_cancels_recursive_tree_and_waits_for_leaf_cleanup(product_connection, stop):
     service, client, peer, _, _, _ = product_connection
     await initialize(client)
@@ -235,8 +304,21 @@ async def test_root_cancels_recursive_tree_and_waits_for_leaf_cleanup(product_co
     install_peer(peer, {"hijo ocupado": child_script, "nieto ocupado": leaf_script})
     try:
         timeout = 3 if stop == "deadline" else 20
-        started = await start_manual(
-            client, ref, delegation_to("hijo ocupado", steps=6, timeout=timeout))
+        spec = delegation_to("hijo ocupado", steps=6, timeout=timeout,
+                             background=stop == "subagents")
+        if stop == "subagents":
+            prompt = "Delegación de prueba en segundo plano"
+            peer.scoped_calls[prompt] = [("agents_delegate", spec)]
+            launch = (await client.call("runs.start", {**ref, "message": prompt}))["run_id"]
+            approval = await pending_approval(client, ref, launch)
+            assert approval["arguments"] == spec
+            assert (await decide(client, ref, approval))["accepted"]
+            assert (await settle(client, ref, launch))["status"] == "completed"
+            [reply] = peer.scoped_outputs[prompt]
+            started = model_tool_output(reply)
+            assert started["background"] and started["parent_run_id"] != launch
+        else:
+            started = await start_manual(client, ref, spec)
         root_run = started["parent_run_id"]
         root = await goal_with_child(client, ref, root_run)
         child = child_ref(root)
@@ -252,11 +334,28 @@ async def test_root_cancels_recursive_tree_and_waits_for_leaf_cleanup(product_co
                 **ref, "parent_run_id": root_run, "goal_id": root["goal_id"],
             })
             assert result["accepted"]
+        if stop == "subagents":
+            arguments = {"action": "stop", "goal_id": root["goal_id"],
+                         "parent_run_id": root_run, "child_run_id": child_run}
+            prompt = "Cancelación de prueba desde la raíz"
+            peer.scoped_calls[prompt] = [("subagents", arguments)]
+            control = (await client.call("runs.start", {**ref, "message": prompt}))["run_id"]
+            approval = await pending_approval(client, ref, control)
+            assert approval["tool_name"] == "subagents" and approval["arguments"] == arguments
+            assert not leaf_cleaning.is_set()
+            assert (await decide(client, ref, approval))["accepted"]
+            control_receipt = await settle(client, ref, control)
+            assert control_receipt["status"] == "completed"
+            [receipt] = control_receipt["action_receipts"]
+            assert json.loads(receipt["output"]) == {
+                **arguments, "status": "cancellation_requested", "permits_replay": False,
+            }
         await asyncio.wait_for(leaf_cleaning.wait(), 5)
         assert not (await read_goal(client, ref, root))["settled"]
         assert not (await read_goal(client, child, nested))["settled"]
-        with pytest.raises(RpcError):
-            await client.call("runs.start", {**ref, "message": "no adelantar limpieza"})
+        if stop != "subagents":
+            with pytest.raises(RpcError):
+                await client.call("runs.start", {**ref, "message": "no adelantar limpieza"})
     finally:
         release.set()
     root_receipt = await settle(client, ref, root_run)
@@ -266,7 +365,15 @@ async def test_root_cancels_recursive_tree_and_waits_for_leaf_cleanup(product_co
     assert child_receipt["status"] in {"cancelled", "failed"}
     assert leaf_receipt["status"] in {"cancelled", "failed"}
     assert all(row["cleanup_confirmed"] for row in (root_receipt, child_receipt, leaf_receipt))
-    assert (await read_goal(client, ref, root))["settled"]
+    root_final = await read_goal(client, ref, root)
+    nested_final = await read_goal(client, child, nested)
+    assert root_final["settled"] and nested_final["settled"]
+    assert not root_final["permits_replay"] and not nested_final["permits_replay"]
+    assert (root_final["children"][0]["run_id"], root_final["children"][0]["status"]) == (
+        child_run, child_receipt["status"])
+    assert (nested_final["children"][0]["run_id"], nested_final["children"][0]["status"]) == (
+        grandchild_run, leaf_receipt["status"])
+    assert [call["message"] for call in peer.calls].count("nieto ocupado") == 1
     assert not service._delegated_child_runs
 
 
