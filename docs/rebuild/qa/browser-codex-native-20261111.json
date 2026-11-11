@@ -1,0 +1,112 @@
+{
+  "schema": "jarvis.browser-codex-native-qa.v1",
+  "date": "2026-11-11",
+  "source_commit": "7a3f05359465e17b3a75ca34ffb11c9de66c0f8d",
+  "ci_run": "43079101784",
+  "development_artifact_id": "13883996265",
+  "artifact_zip_sha256": "55e1c51b650bc39bf811d6793d6fef118256d15b92d3623f148031585cb96947",
+  "signed_executable_sha256": "21583be41dde22eae2ccf3752ec511a7539755c376730e51bd2fb9ce087744de",
+  "macos_build": "26B123",
+  "chrome_version": "157.0.8103.50",
+  "provider": "official_codex_chatgpt",
+  "scenario": "synthetic_loopback_only",
+  "separate_chats": true,
+  "fixture_source_sha256": "26b86422d5e92de9633ee2fa891835f523cdde27c173db170caa5bc5f12d9e3b",
+  "fixture_events_sha256": "203e3f2cc9ae19812ede50baee44bdd16757786f0fcce19ccb52a6116379efdd",
+  "engines": {
+    "webkit": {
+      "completed": true,
+      "provider_thread_present": true,
+      "durable_receipts": 8,
+      "reviewed_output_sha256": {
+        "confirm": "c43ba825da3cb7e707d769945de103b203e958a447ea3bcf5a1b593551021fb1",
+        "prompt": "6cfddc373bdd5607fd5e035f61f492f9b74d7ee6ac8abb9974faec7f877775ff",
+        "upload": "1b834880157cf1f74d24b7ed40ba9b24314a5c4664012c44e6121571ab31ec24",
+        "batch": "be05451f425f00a1507ea07b6ba5d94e76976071c234322b96b8bbb69509838a"
+      },
+      "server_events": [
+        {
+          "event": "loaded",
+          "ready": true
+        },
+        {
+          "accepted": true,
+          "event": "confirm"
+        },
+        {
+          "cancelled": false,
+          "event": "prompt",
+          "matches": true
+        },
+        {
+          "event": "upload",
+          "expected_bytes": true,
+          "expected_filename": true,
+          "sha256": "7cb16eb3d8a395a31d6b11e48f1c0866a227486730af9bb4f1bce7cf5efbdc5c",
+          "size": 29
+        },
+        {
+          "event": "batch",
+          "first_matches": true,
+          "second_matches": true,
+          "sequence": [
+            "first",
+            "second",
+            "click"
+          ]
+        }
+      ]
+    },
+    "chrome": {
+      "completed": true,
+      "provider_thread_present": true,
+      "durable_receipts": 9,
+      "reviewed_output_sha256": {
+        "confirm": "142e17b08d3e1a7431024bbd0c9d286a22ea5632f99148f0c37e7626fd264606",
+        "prompt": "355ee1c22d4c8c8bec058767b18a9f890d1b0b4193568701db850165d8dcdca9",
+        "upload": "7b4d716dacb21a572ea6c7386f1f6d2e49290d4df92e4b9e31ac8d65a9d1e1f3",
+        "batch": "c6ad1f12d9594cdeb6b6a543c58524856a1eb405f7531ce426d83650f88df753"
+      },
+      "server_events": [
+        {
+          "event": "loaded",
+          "ready": true
+        },
+        {
+          "accepted": true,
+          "event": "confirm"
+        },
+        {
+          "cancelled": false,
+          "event": "prompt",
+          "matches": true
+        },
+        {
+          "event": "upload",
+          "expected_bytes": true,
+          "expected_filename": true,
+          "sha256": "7cb16eb3d8a395a31d6b11e48f1c0866a227486730af9bb4f1bce7cf5efbdc5c",
+          "size": 29
+        },
+        {
+          "event": "batch",
+          "first_matches": true,
+          "second_matches": true,
+          "sequence": [
+            "first",
+            "second",
+            "click"
+          ]
+        }
+      ]
+    }
+  },
+  "resources": {
+    "quota_bytes": 1073700864,
+    "peak_allocated_bytes": 222597120,
+    "app_exit_confirmed": true,
+    "custody_closed": true,
+    "temporary_volume_detached": true,
+    "temporary_image_removed": true
+  }
+}

@@ -1556,7 +1556,7 @@
         },
         {
           "progress_id": "P-TOOL-CROSSWALK",
-          "scope": "OC-38C/D: carga revisada en formularios, diálogos WebKit ligados al clic y lotes con comprobación por paso. Alcance finito en PHASE_A_BROWSER_AUTOMATION.md."
+          "scope": "OC-38C/D: carga revisada en formularios, diálogos WebKit ligados al clic y lotes con comprobación por paso. Codex real los ejecutó desde la app en WebKit privado; un servidor local confirmó las respuestas, los bytes y el orden. Alcance y recibo en PHASE_A_BROWSER_AUTOMATION.md."
         }
       ],
       "acceptance": {
@@ -1590,7 +1590,7 @@
         },
         {
           "progress_id": "P-BROWSER-DIALOG-CDP",
-          "scope": "OC-39S/T. Respuesta aprobada a un diálogo principal de una pestaña Chrome/CDP vinculada, con referencia del control, marcador de clic y comprobación antes del envío. Contrato y límites en PHASE_A_BROWSER_AUTOMATION.md. Quedan abiertos el recorrido en la app con Codex real y el relay por extensión."
+          "scope": "OC-39S/T. Respuesta aprobada a un diálogo principal de una pestaña Chrome/CDP vinculada, con referencia del control, marcador de clic y comprobación antes del envío. Codex real ejecutó confirmación, prompt, carga y lote en Chrome aislado y el servidor local confirmó los efectos. Contrato y recibo en PHASE_A_BROWSER_AUTOMATION.md. Queda abierto el relay por extensión."
         }
       ],
       "acceptance": {

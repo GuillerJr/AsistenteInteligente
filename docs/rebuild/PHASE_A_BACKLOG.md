@@ -63,7 +63,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | --- | --- | --- | --- | --- |
 | 1 `agents_wait` | A-20 Subagentes y objetivos | Espera acotada de un objetivo exacto desde el mismo chat privado, con recibo y cancelación. | El recorrido elegido está completo en código. La delegación en segundo plano con presupuesto queda fuera del contrato actual. | Codex real debe observar un objetivo, agotar un plazo y cancelar una espera sin cancelar el trabajo. Acceso oficial si el perfil de QA lo pide. |
 | 2 `automations` | A-46 Automatizaciones, A-47 Flujos relacionada | Continuación única y rearme de la ocurrencia activa con aprobación y limpieza confirmada. El panel ya gestiona programación y pausas. [Automatización](PHASE_A_AUTOMATION.md#continuaciones-y-rearme-desde-el-chat) | El recorrido elegido está completo en código. El control general de tareas por el agente es una variante. | Ejecutar la continuación y el rearme desde Codex, comprobar el vencimiento y la reanudación tras reiniciar. Las pruebas reales anteriores de cron, heartbeat y flujos cubren otros recorridos. Acceso oficial si el perfil lo pide y aprobación de la tarea real. |
-| 3 `browser` | A-34 Navegador administrado, A-35 Navegador existente | Cargas y lotes revisados en WebKit y CDP. Respuesta a diálogos del marco principal en WebKit y en una pestaña Chrome/CDP vinculada, con aprobación nueva. [Diálogos CDP](PHASE_A_BROWSER_AUTOMATION.md#respuesta-a-diálogos-de-chrome-mediante-cdp) | Relay por extensión y otras variantes de navegación conservan su propio alcance. | Desde Codex real, comprobar la tarjeta de aprobación, el diálogo y su efecto independiente en WebKit y Chrome aislados. Quedan por cualificar la carga y el lote desde Codex en Chrome. El dueño aprueba los efectos reales y completa el acceso oficial si hace falta. |
+| 3 `browser` | A-34 Navegador administrado, A-35 Navegador existente | Cargas y lotes revisados en WebKit y CDP. Respuesta a diálogos del marco principal en WebKit y en una pestaña Chrome/CDP vinculada, con aprobación nueva. | Quedan el relay por extensión y las variantes fuera del contrato, incluidos diálogos de otros marcos y perfiles del navegador. | Codex real completó en ambos motores la confirmación, el diálogo de texto, la carga y el lote. Cada efecto tuvo aprobación propia y el servidor local confirmó el resultado. No queda otra prueba para este recorrido aislado. [Evidencia](PHASE_A_BROWSER_AUTOMATION.md#cualificación-de-webkit-y-chrome-con-codex-real) |
 | 4 `canvas` | A-52 Superficies del nodo, A-62 Portales y vistas, A-61 relacionada | Mostrar, navegar y ocultar HTTPS público en WebKit aislado, con doble revisión. [Canvas remoto](PHASE_A_REMOTE_NODES.md#canvas-remoto) | El recorrido elegido está completo en código. Queda abierta la variante de canvas interactivo con contenido propio y otros destinos. | El nodo nativo abrió dos páginas, mantuvo la identidad de la ventana al navegar y la cerró por orden y al revocar. En dos equipos físicos queda repetirlo por LAN y confirmar la ventana y el cierre en el Mac de destino. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
 | 5 `computer` | A-36 Escritorio, A-37 Superficies | Registro y reproducción de hasta ocho acciones AX verificadas en una ventana. La QA anterior ya acreditó acciones individuales y observación. [Secuencias](PHASE_A_MAC_AUTOMATION.md#secuencias-de-interacción) | El recorrido AX elegido está completo en código. Grabación global o reproducción entre ventanas quedan fuera de ese contrato. | Grabar y reproducir contra otra app de prueba y detenerse tras un cambio de ventana o revocación. El dueño concede Accesibilidad y, si se verifica el fotograma, observación de pantalla. |
 | 6 `conversations_turn` | A-50 Conversaciones externas y A2A | Envío aprobado por Telegram y retorno de una respuesta directa al turno exacto. [Intercambios](PHASE_A_TELEGRAM_VOICE_MEDIA.md#intercambios-correlacionados) | La correlación de Telegram está implementada. Falta el intercambio autenticado entre gateways de la familia amplia, con transporte por elegir. | Bot real, respuesta al mensaje exacto en el mismo chat o tema y descarte de respuestas ajenas o tardías. El dueño introduce el token si falta, autoriza la ruta y participa con la cuenta si la respuesta lo requiere. |
@@ -170,12 +170,12 @@ cierre de cada familia siguen en la [matriz general](OPENCLAW_BASELINE_PARITY.js
 
 ## Punto de reanudación
 
-**A-35, diálogo CDP implementado**. Se mantiene la aprobación exacta y
-se vuelve a comprobar la autoridad antes del clic y de responder. Queda
-el recorrido en la app con Codex real. La cualificación del relay por
-extensión se mantiene separada. La selección focal de IPC y cruce REA
-aprobó 21 casos, con un pico de 3,43 MiB y limpieza confirmada.
-[Contrato vigente](PHASE_A_BROWSER_AUTOMATION.md#respuesta-a-diálogos-de-chrome-mediante-cdp)
+**A-34/A-35, navegador comprobado con Codex real**. Dos chats de prueba
+completaron confirmación, diálogo de texto, carga y lote con aprobación
+nativa. El servidor local confirmó ambos diálogos, el SHA-256 de cada
+carga y el orden del lote en WebKit y Chrome aislados. Quedan el relay
+por extensión y las variantes de las familias amplias.
+[Evidencia](PHASE_A_BROWSER_AUTOMATION.md#cualificación-de-webkit-y-chrome-con-codex-real)
 
 **A-62, portal local comprobado**. WebKit abrió el destino aprobado y
 el IPC firmado rechazó desde B recuperar o cerrar el enlace de A.

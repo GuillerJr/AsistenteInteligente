@@ -304,3 +304,34 @@ sitios web posibles. El transporte existente es una página CDP elegida; no es
 un relay universal de extensiones ni defensa contra malware con el mismo usuario.
 Los permisos reales, la app personal y la cuenta del dueño no se usaron en estas
 pruebas. La cualificación integrada registra aparte lo observado desde SwiftUI.
+
+## Cualificación de WebKit y Chrome con Codex real
+
+El 11 de noviembre de 2026, dos chats de Jarvis QA Nativa usaron el cliente
+oficial de Codex con ChatGPT. Se ejecutó el bundle de desarrollo firmado de
+[`7a3f0535`, CI 43079101784](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43079101784)
+en macOS 27.2. Jarvis abrió WebKit no persistente y adjuntó sólo el ID de la
+pestaña creada para esta prueba en Chrome 157.0.8103.50, con un directorio de
+datos nuevo. El bundle de desarrollo admitió únicamente el origen HTTP local
+del fixture. No se usaron pestañas, archivos ni perfiles personales del navegador.
+
+| Acción solicitada por Codex | Recibo de Jarvis | Comprobación independiente en ambos motores |
+| --- | --- | --- |
+| Confirmación y diálogo de texto | Dos diálogos resueltos y aceptados en la pestaña aprobada. | La página registró una confirmación afirmativa y el texto esperado, una vez cada uno. |
+| Carga en un formulario | Archivo seleccionado y despacho conocido; el recibo no afirma verificar la transferencia del sitio. | El servidor recibió una vez los 29 bytes y confirmó el nombre y el SHA-256 esperado. |
+| Lote de dos rellenos y un clic | Tres pasos, sin índice de fallo. Los rellenos se verificaron en el DOM; para el clic se registró el despacho. | El servidor recibió ambos valores exactos y la secuencia relleno, relleno, clic, una sola vez. |
+
+Las ocho operaciones revisadas mostraron argumentos exactos y exigieron
+aprobación individual en el chat de origen. Los dos turnos terminaron y
+conservaron un hilo del proveedor y recibos durables (8 en WebKit, 9 en Chrome,
+incluidas la apertura o conexión y las observaciones). La huella de cada
+salida de operación revisada coincidió con su recibo. Se cerraron Jarvis,
+Chrome y el servidor, se confirmó la liberación del perfil y se desmontó y
+eliminó la imagen temporal. Pico del volumen supervisado: 212,3 MiB.
+[Recibo resumido](qa/browser-codex-native-20261111.json).
+
+Esta prueba cubre el flujo A-34/A-35 desde Codex con páginas sintéticas y
+ambos motores reales. Siguen abiertas las variantes de relay por extensión,
+otros marcos, ventanas emergentes y sitios con autenticación. La CI prueba
+los componentes y compila; el recorrido autenticado se acreditó en el Mac
+con el artefacto indicado.
