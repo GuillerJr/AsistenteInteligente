@@ -1,4 +1,5 @@
 import AppKit
+import CoreGraphics
 import DesktopCore
 import Foundation
 import SwiftUI
@@ -237,7 +238,7 @@ final class ProfileThemeTests: XCTestCase {
         XCTAssertEqual(review.definition, theme)
         XCTAssertFalse(review.apply)
         XCTAssertEqual(access.profileTheme, initial)
-        let preview = try bitmap(ProfileThemeApprovalDetails(preview: review).frame(width: 430))
+        let preview = try renderedColors(ProfileThemeApprovalDetails(preview: review).frame(width: 430))
         assertRendered(preview, theme.light)
         assertRendered(preview, theme.dark)
 
@@ -371,7 +372,7 @@ final class ProfileThemeTests: XCTestCase {
                                                   mode: ProfileThemeMode) throws {
         let active = mode == .dark ? theme.dark : theme.light
         let opposite = mode == .dark ? theme.light : theme.dark
-        let rendered = try bitmap(
+        let rendered = try renderedColors(
             VStack {
                 ProfileThemeSettingsSection(status: access.profileTheme)
             }.frame(width: 430)
@@ -382,36 +383,51 @@ final class ProfileThemeTests: XCTestCase {
         XCTAssertEqual(pixelCount(rendered, rgb: opposite.rgb(.accent)), 0)
     }
 
-    @MainActor private func bitmap<Content: View>(_ view: Content) throws -> NSBitmapImageRep {
+    @MainActor private func renderedColors<Content: View>(_ view: Content) throws -> [UInt32: Int] {
         let renderer = ImageRenderer(content: view)
         renderer.scale = 1
-        return NSBitmapImageRep(cgImage: try XCTUnwrap(renderer.cgImage))
-    }
-
-    private func assertRendered(_ image: NSBitmapImageRep, _ palette: ProfileThemePalette,
-                                file: StaticString = #filePath, line: UInt = #line) {
-        for role: ProfileThemePalette.Role in [.background, .surface, .accent] {
-            XCTAssertGreaterThan(pixelCount(image, rgb: palette.rgb(role)), 12,
-                                 "No se renderizó el color \(palette.hex(role)) de \(role.title).",
-                                 file: file, line: line)
-        }
-    }
-
-    private func pixelCount(_ image: NSBitmapImageRep, rgb: UInt32) -> Int {
-        let red = CGFloat((rgb >> 16) & 255) / 255
-        let green = CGFloat((rgb >> 8) & 255) / 255
-        let blue = CGFloat(rgb & 255) / 255
-        let tolerance = 2.0 / 255
-        var count = 0
-        for y in stride(from: 0, to: image.pixelsHigh, by: 2) {
-            for x in stride(from: 0, to: image.pixelsWide, by: 2) {
-                guard let color = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB),
-                      color.alphaComponent > 0.98, abs(color.redComponent - red) <= tolerance,
-                      abs(color.greenComponent - green) <= tolerance,
-                      abs(color.blueComponent - blue) <= tolerance else { continue }
-                count += 1
+        renderer.colorMode = .nonLinear
+        let image = try XCTUnwrap(renderer.cgImage)
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let rgba = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        // The theme values are encoded sRGB. Color-manage the rendered image
+        // into that space before comparing its opaque bytes to the definition.
+        let context = try XCTUnwrap(CGContext(data: nil, width: image.width, height: image.height,
+            bitsPerComponent: 8, bytesPerRow: image.width * 4, space: space, bitmapInfo: rgba))
+        context.setBlendMode(.copy)
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let bytes = try XCTUnwrap(context.data?.assumingMemoryBound(to: UInt8.self))
+        var colors: [UInt32: Int] = [:]
+        for y in stride(from: 0, to: image.height, by: 2) {
+            for x in stride(from: 0, to: image.width, by: 2) {
+                let offset = y * context.bytesPerRow + x * 4
+                guard bytes[offset + 3] == 255 else { continue }
+                let color = UInt32(bytes[offset]) << 16 | UInt32(bytes[offset + 1]) << 8 | UInt32(bytes[offset + 2])
+                colors[color, default: 0] += 1
             }
         }
-        return count
+        return colors
+    }
+
+    private func assertRendered(_ colors: [UInt32: Int], _ palette: ProfileThemePalette,
+                                file: StaticString = #filePath, line: UInt = #line) {
+        for role: ProfileThemePalette.Role in [.background, .surface, .accent] {
+            let count = pixelCount(colors, rgb: palette.rgb(role))
+            if count <= 12 {
+                let observed = colors.sorted { $0.value > $1.value }.prefix(8)
+                    .map { String(format: "#%06X (%d)", $0.key, $0.value) }.joined(separator: ", ")
+                XCTFail("Se esperaban píxeles \(palette.hex(role)) de \(role.title). Muestra sRGB: \(observed)",
+                        file: file, line: line)
+            }
+        }
+    }
+
+    private func pixelCount(_ colors: [UInt32: Int], rgb: UInt32) -> Int {
+        colors.reduce(0) { count, entry in
+            func matches(_ shift: UInt32) -> Bool {
+                abs(Int((entry.key >> shift) & 255) - Int((rgb >> shift) & 255)) <= 2
+            }
+            return matches(16) && matches(8) && matches(0) ? count + entry.value : count
+        }
     }
 }
