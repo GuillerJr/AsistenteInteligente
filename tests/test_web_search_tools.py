@@ -126,6 +126,48 @@ async def test_web_search_requires_exact_fresh_approval_and_retains_sources(prod
     assert transport.wire == [(QUERY, 2, KEY)]
 
 
+async def test_web_search_receipt_preserves_all_openable_sources_above_preview_limit(
+    product_connection, monkeypatch,
+):
+    _, client, model, *_ = product_connection
+    results = [{
+        "rank": rank,
+        "title": f"Documentación de prueba {rank}",
+        "url": f"https://example.org/referencia/{rank}?idioma=es&pagina={rank}",
+        "snippet": ("Información pública, edición en español. " * 8).strip(),
+    } for rank in range(1, 9)]
+    reply = response(json.dumps({"results": [
+        {"title": row["title"], "url": row["url"], "content": row["snippet"]}
+        for row in results
+    ]}, ensure_ascii=False).encode())
+    writer, events, _, _ = endpoint(monkeypatch, reply)
+    await initialize(client)
+    await _configure(client)
+    ref = await new_session(client)
+    run = await _start(client, model, ref, query=QUERY, limit=8)
+    card = await pending_approval(client, ref, run["request_id"])
+    assert not events
+    assert (await client.call("approvals.decide", _choice(ref, card)))["accepted"]
+
+    settled = await settle(client, ref, run["request_id"])
+    [receipt] = settled["action_receipts"]
+    [model_reply] = model.scoped_outputs[run["message"]]
+    assert settled["status"] == "completed" and receipt["succeeded"] and not receipt["verified"]
+    assert receipt["effect_status"] == "known" and not receipt["output_truncated"]
+    raw = receipt["output"].encode()
+    assert receipt["output_bytes"] == len(raw) > 512
+    assert receipt["output_sha256"] == hashlib.sha256(raw).hexdigest()
+    assert json.loads(raw) == model_tool_output(model_reply) == {
+        "provider": "tavily", "results": results,
+        "source_status": "external_unverified", "permits_replay": False,
+    }
+    [request] = writer.requests
+    assert json.loads(request.split(b"\r\n\r\n", 1)[1])["max_results"] == 8
+    assert [event for event in events if isinstance(event, tuple) and event[0] == "resolve"] == [
+        ("resolve", "api.tavily.com"),
+    ]
+
+
 async def test_web_search_only_offered_to_selected_private_owner(product_connection):
     service, client, model, root, _, clients = product_connection
     transport = service.web_search_tools.transport = SearchPeer()
