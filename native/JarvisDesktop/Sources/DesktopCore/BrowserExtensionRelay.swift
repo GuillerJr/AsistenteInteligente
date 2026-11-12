@@ -16,7 +16,7 @@ public final class BrowserExtensionRelay {
 
     @ObservationIgnored private var listener: NWListener?
     @ObservationIgnored private var startup: CheckedContinuation<(port: Int, code: String), Error>?
-    @ObservationIgnored private var expiry: Task<Void, Never>?
+    @ObservationIgnored private var expiry: DispatchWorkItem?
     @ObservationIgnored private var expiresAt: ContinuousClock.Instant?
     @ObservationIgnored private var candidates: [UUID: BrowserExtensionRelayPeer] = [:]
     @ObservationIgnored private var linked: BrowserExtensionRelayPeer?
@@ -76,8 +76,7 @@ public final class BrowserExtensionRelay {
                     }
                 }
                 candidate.start(queue: .main)
-                expiry = Task { [weak self, weak candidate] in
-                    do { try await Task.sleep(for: .seconds(5)) } catch { return }
+                expiry = Self.schedule(after: .seconds(5)) { [weak self, weak candidate] in
                     guard let self, let candidate, self.listener === candidate, self.startup != nil else {
                         return
                     }
@@ -100,9 +99,7 @@ public final class BrowserExtensionRelay {
         code = invitation
         expiresAt = .now.advanced(by: lifetime)
         expiry?.cancel()
-        expiry = Task { [weak self, weak listener] in
-            guard let duration = self?.lifetime else { return }
-            do { try await Task.sleep(for: duration) } catch { return }
+        expiry = Self.schedule(after: lifetime) { [weak self, weak listener] in
             guard let self, let listener, self.listener === listener else { return }
             self.stop()
         }
@@ -120,10 +117,7 @@ public final class BrowserExtensionRelay {
             if self.linked === peer { self.stop() }
         }
         peer.start()
-        let timeout = Task { [weak peer] in
-            do { try await Task.sleep(for: .seconds(4)) } catch { return }
-            peer?.close()
-        }
+        let timeout = Self.schedule(after: .seconds(4)) { [weak peer] in peer?.close() }
         Task { [weak self, weak peer] in
             defer { timeout.cancel() }
             guard let peer else { return }
@@ -135,6 +129,15 @@ public final class BrowserExtensionRelay {
                 peer.close()
             }
         }
+    }
+
+    private static func schedule(after delay: Duration,
+                                 _ action: @escaping @MainActor @Sendable () -> Void) -> DispatchWorkItem {
+        let parts = delay.components
+        let interval = Double(parts.seconds) + Double(parts.attoseconds) / 1e18
+        let work = DispatchWorkItem { MainActor.assumeIsolated { action() } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, interval), execute: work)
+        return work
     }
 
     private struct Hello: Decodable {

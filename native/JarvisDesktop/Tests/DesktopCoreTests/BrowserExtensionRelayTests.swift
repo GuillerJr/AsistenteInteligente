@@ -28,15 +28,19 @@ final class BrowserExtensionRelayTests: XCTestCase {
     }
 
     private func received(_ peer: BrowserExtensionRelayPeer) async throws -> Data {
-        try await withThrowingTaskGroup(of: Data.self) { group in
-            group.addTask { try await peer.receive() }
-            group.addTask {
-                try await Task.sleep(for: .seconds(3))
-                throw BrowserAutomationError.unavailable
-            }
-            defer { group.cancelAll() }
-            let result = try await group.next()
-            return try XCTUnwrap(result)
+        let deadline = RelayReceiveDeadline()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak deadline, weak peer] in
+            guard let deadline else { return }
+            deadline.expired = true
+            peer?.close()
+        }
+        do {
+            return try await peer.receive()
+        } catch {
+            // A fixture deadline is a test failure, not a successful rejection
+            // by the relay.
+            if deadline.expired { throw RelayFixtureFailure.receiveTimeout }
+            throw error
         }
     }
 
@@ -92,17 +96,23 @@ final class BrowserExtensionRelayTests: XCTestCase {
         defer { relay.stop() }
         let invitation = try await relay.start()
         let wrongCode = (invitation.code.first == "0" ? "1" : "0") + String(invitation.code.dropFirst())
-        let badClients = [
-            try client(port: invitation.port, origin: "https://example.com"),
-            try client(port: invitation.port, protocols: ["different-protocol"]),
-            try client(port: invitation.port),
+        let badInvitations = [
+            ("https://example.com", [BrowserExtensionRelay.subprotocol], invitation.code),
+            (BrowserExtensionRelay.origin, ["different-protocol"], invitation.code),
+            (BrowserExtensionRelay.origin, [BrowserExtensionRelay.subprotocol], wrongCode),
         ]
-        defer { for socket in badClients { socket.close() } }
-        for (index, socket) in badClients.enumerated() {
-            let value = index == 2 ? wrongCode : invitation.code
-            _ = try? await socket.send(hello(code: value, targetID: differentTarget))
-            do { _ = try await received(socket); XCTFail("invalid connection received ready") }
-            catch { try await waitUntil { socket.closed } }
+        for (origin, protocols, code) in badInvitations {
+            let socket = try client(port: invitation.port, origin: origin, protocols: protocols)
+            defer { socket.close() }
+            _ = try? await socket.send(hello(code: code, targetID: differentTarget))
+            do {
+                _ = try await received(socket)
+                XCTFail("invalid connection received ready")
+            } catch RelayFixtureFailure.receiveTimeout {
+                XCTFail("invalid connection stalled instead of closing")
+            } catch {
+                XCTAssertTrue(socket.closed)
+            }
             XCTAssertNil(relay.targetID)
             XCTAssertEqual(relay.code, invitation.code)
         }
@@ -231,4 +241,13 @@ final class BrowserExtensionRelayTests: XCTestCase {
             try await socket.send(reply)
         }
     }
+}
+
+@MainActor
+private final class RelayReceiveDeadline {
+    var expired = false
+}
+
+private enum RelayFixtureFailure: Error {
+    case receiveTimeout
 }

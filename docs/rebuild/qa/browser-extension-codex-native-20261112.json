@@ -1,0 +1,74 @@
+{
+  "schema": "jarvis.browser-extension-codex-native-qa.v1",
+  "date": "2026-11-12",
+  "source_commit": "5ab3e92970c0ca6f17541ce1564e1c74492d9ced",
+  "ci_run": "43235572014",
+  "development_artifact_id": "13952168539",
+  "artifact_zip_sha256": "600fb966fe23af2e6f0420193263ee1c2167793a332c65d053f70a039fb3ff6b",
+  "signed_executable_sha256": "73d01a900e3c674c78c1290e5c7357613692569e63808b4177a91bd809340c6f",
+  "chrome_version": "157.0.8103.78",
+  "extension_id": "jnchcajmapjegjmmkgobjocafhkdpfmk",
+  "provider": "official_codex_chatgpt",
+  "scenario": "one_selected_tab_two_synthetic_chats",
+  "browser_attach_relay_succeeded": true,
+  "native_popup_revocation": true,
+  "completed_turns": 3,
+  "durable_browser_receipts": 10,
+  "selected_tab_events": [
+    {
+      "event": "loaded",
+      "ready": true
+    },
+    {
+      "accepted": true,
+      "event": "confirm"
+    },
+    {
+      "cancelled": false,
+      "event": "prompt",
+      "matches": true
+    },
+    {
+      "event": "upload",
+      "expected_bytes": true,
+      "expected_filename": true,
+      "sha256": "7cb16eb3d8a395a31d6b11e48f1c0866a227486730af9bb4f1bce7cf5efbdc5c",
+      "size": 29
+    },
+    {
+      "event": "batch",
+      "first_matches": true,
+      "second_matches": true,
+      "sequence": [
+        "first",
+        "second",
+        "click"
+      ]
+    }
+  ],
+  "unselected_tab_effects": 0,
+  "fixture_events_sha256": "26849674b473e45b7f76e7e2ba54490784f98bca87828810ec41ca0affad991d",
+  "reviewed_output_sha256": {
+    "confirm": "b41719d2cc4fc38e1591e82f6b22ad28b31b1830aa21c926af19e0ec26c420f5",
+    "prompt": "8743488b72e836996237044c7fb85bff94c584b0b6733b9cf9d9e9bded21cff1",
+    "upload": "6af4595932d75da4a0c94aa56c5ba2c0b12506771ade198f0219891893520a9e",
+    "batch": "0d0070c2611a82d9eb24a6f2dfb0a43bbe961ee59e98c9f9eddbba4869327901"
+  },
+  "other_chat_while_linked": {
+    "error": "browser_tab_unavailable",
+    "effect_status": "known",
+    "output_sha256": "d9524b88fd6a1fcc26deeb7a5d6b020d9941329b73acc47b09785df9964014f8"
+  },
+  "owner_chat_after_extension_revocation": {
+    "error": "browser_tab_unavailable",
+    "effect_status": "known",
+    "output_sha256": "1b32157715bf23747ce5e885753b436a472817806df1c3ba69ab7e006fbe52e4"
+  },
+  "resources": {
+    "quota_bytes": 1073700864,
+    "peak_allocated_bytes": 228151296,
+    "custody_closed": true,
+    "temporary_volume_detached": true,
+    "temporary_image_removed": true
+  }
+}

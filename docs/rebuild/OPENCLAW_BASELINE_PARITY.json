@@ -1594,7 +1594,7 @@
         },
         {
           "progress_id": "P-BROWSER-AUTOMATION",
-          "scope": "Relay de extensión propio con una pestaña elegida y un chat, invitación efímera, validación del documento y desconexión sin reconectar. Referencia REA y límites en PHASE_A_BROWSER_AUTOMATION.md. Cualificación nativa desde Codex real pendiente."
+          "scope": "Relay de extensión propio con una pestaña elegida y un chat, invitación efímera, validación del documento y desconexión sin reconectar. Codex real confirmó dos diálogos, carga y lote en Chrome aislado, sin efectos en la pestaña de control. Otra conversación y el chat original después de revocar recibieron un rechazo sin efecto. Referencia REA, recibo y límites en PHASE_A_BROWSER_AUTOMATION.md."
         }
       ],
       "acceptance": {

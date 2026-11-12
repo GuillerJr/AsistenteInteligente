@@ -331,10 +331,10 @@ eliminó la imagen temporal. Pico del volumen supervisado: 212,3 MiB.
 [Recibo resumido](qa/browser-codex-native-20261111.json).
 
 Esta prueba cubre el flujo A-34/A-35 desde Codex con páginas sintéticas y
-ambos motores reales. Siguen abiertas las variantes de relay por extensión,
-otros marcos, ventanas emergentes y sitios con autenticación. La CI prueba
-los componentes y compila; el recorrido autenticado se acreditó en el Mac
-con el artefacto indicado.
+ambos motores reales. La extensión se verificó después, en el apartado
+siguiente. Siguen abiertas las variantes de otros marcos, ventanas
+emergentes y sitios con autenticación. La CI prueba los componentes y
+compila; los recorridos autenticados se acreditan en el Mac.
 
 ## Enlace de una pestaña con la extensión de Chrome
 
@@ -352,7 +352,9 @@ se importó el código de la referencia. Jarvis elige una sola pestaña y un
 solo chat; no adopta los permisos por grupo ni el acceso general.
 
 1. Carga la carpeta `browser/jarvis-relay-extension` como extensión
-   desempaquetada en Chrome. Para probarla, usa un perfil nuevo.
+   desempaquetada en Chrome 155 o posterior. La CI publica la carpeta
+   en el artefacto `jarvis-chrome-extension-<commit>`. Para probarla,
+   usa un perfil nuevo.
 2. En Jarvis, abre el chat → «Mac y navegador» → «Preparar enlace con
    Chrome…». Revisa la invitación. El puerto y el código caducan a los
    dos minutos; el código se consume al conectar.
@@ -376,3 +378,32 @@ recorridos. En el relay se admiten observación y acciones de la página
 actual, con los contratos de lote, diálogo principal y carga revisada.
 Navegación, historial, descargas y cambios de pestaña requieren otro
 recorrido. No se admite acceso a cookies, otros marcos ni otros destinos.
+
+## Cualificación del relay con Codex real
+
+El 12 de noviembre de 2026 se usó el bundle firmado de desarrollo de
+[`5ab3e929`, CI 43235572014](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43235572014)
+con su extensión propia y Chrome 157.0.8103.78 en un perfil vacío.
+El popup real enlazó la pestaña elegida al chat A mediante la invitación
+de Jarvis. Codex oficial invocó `browser_attach_relay` con aprobación
+nativa y no recibió el código ni un endpoint CDP.
+
+En el chat A, Codex resolvió una confirmación y un diálogo de texto,
+cargó el archivo sintético y ejecutó un lote de dos rellenos y un clic.
+El servidor confirmó una vez cada resultado, los 29 bytes y el SHA-256
+de la carga, y los dos valores en orden. La otra pestaña de Chrome sólo
+registró su propia carga inicial. Mientras el enlace seguía activo, una
+observación aprobada en el chat B recibió `browser_tab_unavailable`.
+Tras pulsar «Revocar acceso» en el popup, la misma observación desde A
+también recibió ese rechazo. Ningún intento produjo efectos nuevos.
+
+Los tres turnos terminaron con Codex real y conservaron diez recibos
+durables. Se cerraron Jarvis, Chrome y el servidor de prueba; se confirmó
+la liberación del perfil y se eliminó el volumen temporal. Pico supervisado:
+217,6 MiB. [Recibo resumido](qa/browser-extension-codex-native-20261112.json).
+
+La compilación de ese artefacto pasó. En la suite Swift de la misma
+ejecución, tres casos registraron `CancellationError` al cancelar el
+temporizador de una invitación ya consumida. El cierre de los temporizadores
+se cambió a cancelación sin excepción, con los mismos plazos. Las pruebas
+distinguen el rechazo del par de un timeout de su propio cliente.
