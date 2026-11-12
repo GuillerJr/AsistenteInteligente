@@ -70,5 +70,18 @@
     "custody_closed": true,
     "temporary_volume_detached": true,
     "temporary_image_removed": true
+  },
+  "post_timer_change_smoke": {
+    "source_commit": "cf51448f4d18563b3927feaf2cf43e846017f14d",
+    "ci_run": "43241092707",
+    "development_artifact_id": "13954358382",
+    "artifact_zip_sha256": "d258ca08b8b1ec58e986e22752ac985d16c5417ffc4b8db0a22f488ad16ead33",
+    "signed_executable_sha256": "7c94b00fac75eb2841c988b6ae988a42da9bec449c897375bb4700abbf310b6c",
+    "browser_attach_relay_succeeded": true,
+    "confirmation_observed": true,
+    "revoked_in_jarvis": true,
+    "observe_after_revocation_error": "browser_tab_unavailable",
+    "custody_closed": true,
+    "temporary_image_removed": true
   }
 }

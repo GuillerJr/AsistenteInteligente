@@ -405,5 +405,10 @@ la liberación del perfil y se eliminó el volumen temporal. Pico supervisado:
 La compilación de ese artefacto pasó. En la suite Swift de la misma
 ejecución, tres casos registraron `CancellationError` al cancelar el
 temporizador de una invitación ya consumida. El cierre de los temporizadores
-se cambió a cancelación sin excepción, con los mismos plazos. Las pruebas
-distinguen el rechazo del par de un timeout de su propio cliente.
+se cambió a cancelación sin excepción, con los mismos plazos. Con el bundle
+[`cf51448f`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43241092707),
+Codex real volvió a enlazar y resolver una confirmación. Revocar desde
+Jarvis invalidó la referencia; el nuevo volumen temporal también se eliminó.
+El diagnóstico de Swift de esa ejecución aisló un fallo del cliente
+sintético al enviar. La prueba posterior usa una negociación WebSocket
+explícita y distingue el rechazo del par de un timeout del cliente.

@@ -8,17 +8,18 @@ final class BrowserExtensionRelayTests: XCTestCase {
     private let target = String(repeating: "a", count: 32)
     private let differentTarget = String(repeating: "b", count: 32)
 
-    private func client(port: Int, origin: String = BrowserExtensionRelay.origin,
-                        protocols: [String] = [BrowserExtensionRelay.subprotocol]) throws -> BrowserExtensionRelayPeer {
-        let parameters = NWParameters.tcp
-        let options = NWProtocolWebSocket.Options()
-        options.setAdditionalHeaders([("Origin", origin)])
-        options.setSubprotocols(protocols)
-        parameters.defaultProtocolStack.applicationProtocols.insert(options, at: 0)
-        let endpoint = try XCTUnwrap(NWEndpoint.Port(rawValue: UInt16(port)))
-        let peer = BrowserExtensionRelayPeer(NWConnection(host: "127.0.0.1", port: endpoint, using: parameters))
-        peer.start()
-        return peer
+    private func client(port: Int) async throws -> RelayFixtureSocket {
+        let socket = try RelayFixtureSocket(port: port)
+        do {
+            guard try await socket.upgrade(origin: BrowserExtensionRelay.origin,
+                                           subprotocol: BrowserExtensionRelay.subprotocol) else {
+                throw RelayFixtureFailure.invalidHandshake
+            }
+            return socket
+        } catch {
+            socket.close()
+            throw error
+        }
     }
 
     private func hello(code: String, targetID: String) throws -> Data {
@@ -57,10 +58,10 @@ final class BrowserExtensionRelayTests: XCTestCase {
         defer { relay.stop() }
         let invitation = try await relay.start()
         XCTAssertEqual(invitation.code.utf8.count, 64)
-        let socket = try client(port: invitation.port)
+        let socket = try await client(port: invitation.port)
         defer { socket.close() }
         try await socket.send(hello(code: invitation.code, targetID: target))
-        let ready = try await received(socket)
+        let ready = try await socket.receive()
         let decoded = try JSONSerialization.jsonObject(with: ready) as? [String: Any]
         XCTAssertEqual(decoded?["type"] as? String, "ready")
         XCTAssertEqual(decoded?["version"] as? Int, 1)
@@ -73,7 +74,7 @@ final class BrowserExtensionRelayTests: XCTestCase {
         XCTAssertThrowsError(try relay.take(targetID: target))
         let request = Data(#"{"id":1,"method":"Page.enable","params":{}}"#.utf8)
         try await worker.send(request)
-        let dispatched = try await received(socket)
+        let dispatched = try await socket.receive()
         XCTAssertEqual(dispatched, request)
         let response = Data(#"{"id":1,"result":{}}"#.utf8)
         try await socket.send(response)
@@ -96,31 +97,32 @@ final class BrowserExtensionRelayTests: XCTestCase {
         defer { relay.stop() }
         let invitation = try await relay.start()
         let wrongCode = (invitation.code.first == "0" ? "1" : "0") + String(invitation.code.dropFirst())
-        let badInvitations = [
-            ("https://example.com", [BrowserExtensionRelay.subprotocol], invitation.code),
-            (BrowserExtensionRelay.origin, ["different-protocol"], invitation.code),
-            (BrowserExtensionRelay.origin, [BrowserExtensionRelay.subprotocol], wrongCode),
+        let badUpgrades = [
+            ("https://example.com", BrowserExtensionRelay.subprotocol),
+            (BrowserExtensionRelay.origin, "different-protocol"),
         ]
-        for (origin, protocols, code) in badInvitations {
-            let socket = try client(port: invitation.port, origin: origin, protocols: protocols)
+        for (origin, subprotocol) in badUpgrades {
+            let socket = try RelayFixtureSocket(port: invitation.port)
             defer { socket.close() }
-            _ = try? await socket.send(hello(code: code, targetID: differentTarget))
-            do {
-                _ = try await received(socket)
-                XCTFail("invalid connection received ready")
-            } catch RelayFixtureFailure.receiveTimeout {
-                XCTFail("invalid connection stalled instead of closing")
-            } catch {
-                XCTAssertTrue(socket.closed)
-            }
+            let upgraded = try await socket.upgrade(origin: origin, subprotocol: subprotocol)
+            XCTAssertFalse(upgraded)
             XCTAssertNil(relay.targetID)
             XCTAssertEqual(relay.code, invitation.code)
         }
+        let invalid = try await client(port: invitation.port)
+        defer { invalid.close() }
+        try await invalid.send(hello(code: wrongCode, targetID: differentTarget))
+        do {
+            _ = try await invalid.receive()
+            XCTFail("invalid code received ready")
+        } catch RelayFixtureFailure.connectionClosed {}
+        XCTAssertNil(relay.targetID)
+        XCTAssertEqual(relay.code, invitation.code)
 
-        let good = try client(port: invitation.port)
+        let good = try await client(port: invitation.port)
         defer { good.close() }
         try await good.send(hello(code: invitation.code, targetID: target))
-        _ = try await received(good)
+        _ = try await good.receive()
         try await waitUntil { relay.targetID == target }
         XCTAssertNil(relay.code)
         good.close()
@@ -151,10 +153,10 @@ final class BrowserExtensionRelayTests: XCTestCase {
         try await browser.beginExtensionLink(sessionID: owner)
         let port = try XCTUnwrap(relay.port)
         let code = try XCTUnwrap(relay.code)
-        let socket = try client(port: port)
+        let socket = try await client(port: port)
         defer { socket.close() }
         try await socket.send(hello(code: code, targetID: target))
-        _ = try await received(socket)
+        _ = try await socket.receive()
         try await waitUntil { relay.targetID == target }
 
         func arguments(session: String, _ fields: [String: RPCValue]) -> [String: RPCValue] {
@@ -206,11 +208,11 @@ final class BrowserExtensionRelayTests: XCTestCase {
         XCTAssertEqual(effectChecks, completedChecks)
     }
 
-    private func answerAttachment(_ socket: BrowserExtensionRelayPeer, origin: String) async throws {
+    private func answerAttachment(_ socket: RelayFixtureSocket, origin: String) async throws {
         let methods = ["Target.getTargetInfo", "Page.enable", "Target.getTargetInfo",
                        "Page.getFrameTree", "Page.createIsolatedWorld", "Runtime.evaluate"]
         for method in methods {
-            let message = try await received(socket)
+            let message = try await socket.receive()
             let request = try JSONDecoder().decode(RPCValue.self, from: message)
             XCTAssertEqual(request["method"].string, method)
             let response: RPCValue
@@ -250,4 +252,157 @@ private final class RelayReceiveDeadline {
 
 private enum RelayFixtureFailure: Error {
     case receiveTimeout
+    case connectionClosed
+    case invalidHandshake
+    case invalidFrame
+}
+
+/// A client for the owned loopback fixture. Writing the upgrade explicitly
+/// keeps Network.framework's client header normalization out of the test.
+@MainActor
+private final class RelayFixtureSocket {
+    private let connection: NWConnection
+    private let port: Int
+    private var buffer = Data()
+    private let headerEnd = Data("\r\n\r\n".utf8)
+    private let frameLimit = 256 * 1024
+
+    init(port: Int) throws {
+        self.port = port
+        let endpoint = try XCTUnwrap(NWEndpoint.Port(rawValue: UInt16(port)))
+        connection = NWConnection(host: "127.0.0.1", port: endpoint, using: .tcp)
+        connection.start(queue: .main)
+    }
+
+    func close() { connection.cancel() }
+
+    func upgrade(origin: String, subprotocol: String) async throws -> Bool {
+        try await bounded {
+            // Fixed RFC example nonce and its matching accept value. The
+            // invitation in the first WebSocket frame is still generated anew.
+            let request = [
+                "GET /jarvis-browser-relay HTTP/1.1", "Host: 127.0.0.1:\(port)",
+                "Upgrade: websocket", "Connection: Upgrade", "Sec-WebSocket-Version: 13",
+                "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==",
+                "Origin: \(origin)", "Sec-WebSocket-Protocol: \(subprotocol)", "", "",
+            ].joined(separator: "\r\n")
+            let response: Data
+            do {
+                try await write(Data(request.utf8))
+                while buffer.range(of: headerEnd) == nil {
+                    guard buffer.count < 8192 else { throw RelayFixtureFailure.invalidHandshake }
+                    try await fill()
+                }
+                guard let end = buffer.range(of: headerEnd), end.upperBound - buffer.startIndex <= 8192 else {
+                    throw RelayFixtureFailure.invalidHandshake
+                }
+                response = Data(buffer[..<end.lowerBound])
+                buffer.removeFirst(end.upperBound - buffer.startIndex)
+            } catch RelayFixtureFailure.connectionClosed {
+                return false
+            }
+            let lines = String(decoding: response, as: UTF8.self).components(separatedBy: "\r\n")
+            let status = lines.first?.split(separator: " ") ?? []
+            guard status.count >= 2, status[0] == "HTTP/1.1", let code = Int(status[1]) else {
+                throw RelayFixtureFailure.invalidHandshake
+            }
+            guard code == 101 else { return false }
+            func header(_ name: String) -> [String] {
+                lines.dropFirst().compactMap { line in
+                    let parts = line.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+                    guard parts.count == 2, parts[0].lowercased() == name else { return nil }
+                    return parts[1].trimmingCharacters(in: .whitespaces)
+                }
+            }
+            guard header("sec-websocket-accept") == ["s3pPLMBiTxaQ9kYGzzhZRbK+xOo="],
+                  header("sec-websocket-protocol") == [subprotocol] else {
+                throw RelayFixtureFailure.invalidHandshake
+            }
+            return true
+        }
+    }
+
+    func send(_ payload: Data) async throws {
+        guard (1...65_535).contains(payload.count) else { throw RelayFixtureFailure.invalidFrame }
+        var frame = Data([0x81])
+        if payload.count < 126 { frame.append(0x80 | UInt8(payload.count)) }
+        else {
+            frame.append(contentsOf: [0xfe, UInt8(payload.count >> 8), UInt8(payload.count & 0xff)])
+        }
+        let mask = (0..<4).map { _ in UInt8.random(in: .min ... .max) }
+        frame.append(contentsOf: mask)
+        frame.append(contentsOf: payload.enumerated().map { $0.element ^ mask[$0.offset % 4] })
+        try await bounded { try await write(frame) }
+    }
+
+    func receive() async throws -> Data {
+        try await bounded {
+            let header = Array(try await read(2))
+            if header[0] == 0x88 { throw RelayFixtureFailure.connectionClosed }
+            guard header[0] == 0x81, header[1] & 0x80 == 0 else {
+                throw RelayFixtureFailure.invalidFrame
+            }
+            let length: UInt64
+            switch header[1] {
+            case 126:
+                length = try await read(2).reduce(0) { ($0 << 8) | UInt64($1) }
+            case 127:
+                length = try await read(8).reduce(0) { ($0 << 8) | UInt64($1) }
+            default: length = UInt64(header[1])
+            }
+            guard (1...UInt64(frameLimit)).contains(length) else { throw RelayFixtureFailure.invalidFrame }
+            return try await read(Int(length))
+        }
+    }
+
+    private func bounded<T>(_ work: () async throws -> T) async throws -> T {
+        let deadline = RelayReceiveDeadline()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self, weak deadline] in
+            guard let deadline else { return }
+            deadline.expired = true
+            self?.close()
+        }
+        do { return try await work() }
+        catch {
+            if deadline.expired { throw RelayFixtureFailure.receiveTimeout }
+            throw error
+        }
+    }
+
+    private func read(_ count: Int) async throws -> Data {
+        while buffer.count < count { try await fill() }
+        let result = Data(buffer.prefix(count))
+        buffer.removeFirst(count)
+        return result
+    }
+
+    private func fill() async throws {
+        let data: Data = try await withCheckedThrowingContinuation { continuation in
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { data, _, complete, error in
+                if let data, !data.isEmpty { continuation.resume(returning: data) }
+                else if let error { continuation.resume(throwing: Self.failure(error)) }
+                else if complete { continuation.resume(throwing: RelayFixtureFailure.connectionClosed) }
+                else { continuation.resume(throwing: RelayFixtureFailure.invalidFrame) }
+            }
+        }
+        guard buffer.count + data.count <= frameLimit + 8192 else { throw RelayFixtureFailure.invalidFrame }
+        buffer.append(data)
+    }
+
+    private func write(_ data: Data) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            connection.send(content: data, completion: .contentProcessed { error in
+                if let error { continuation.resume(throwing: Self.failure(error)) }
+                else { continuation.resume() }
+            })
+        }
+    }
+
+    nonisolated private static func failure(_ error: NWError) -> Error {
+        switch error {
+        case .posix(.ECONNRESET), .posix(.ECONNABORTED), .posix(.EPIPE):
+            return RelayFixtureFailure.connectionClosed
+        default: return error
+        }
+    }
 }
