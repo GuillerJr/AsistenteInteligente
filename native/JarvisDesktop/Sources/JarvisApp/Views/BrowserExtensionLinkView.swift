@@ -1,3 +1,4 @@
+import AppKit
 import DesktopCore
 import SwiftUI
 
@@ -24,8 +25,16 @@ struct BrowserExtensionLinkView: View {
                     Text(String(port)).font(.body.monospacedDigit()).textSelection(.enabled)
                 }
                 LabeledContent("Código de enlace") {
-                    Text(code).font(.caption.monospaced()).textSelection(.enabled)
+                    Text(code).font(.caption.monospaced()).textSelection(.enabled).privacySensitive()
                 }
+                Button("Copiar código de enlace") {
+                    guard relay.code == code else { return }
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(code, forType: .string)
+                }
+            } else if relay.port != nil && ownsLink {
+                Text("Confirmando la conexión con Chrome…")
+                    .font(.caption).foregroundStyle(.secondary)
             } else if relay.port != nil {
                 Text("Hay un enlace reservado para otro chat.")
                     .font(.caption).foregroundStyle(.secondary)

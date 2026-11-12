@@ -87,11 +87,17 @@ function fixture() {
       childFrames: [{ frame: { id: "child-frame", url: "https://child.example/" } }],
     },
   } : method === "Page.createIsolatedWorld" ? { executionContextId: 18 } : {};
+  let beforeLookup;
   const browser = {
     runtime: { id: extensionID, getURL: (file) => extensionURL + file, onMessage: events("message") },
     action: { setBadgeText: async () => {} },
     tabs: {
-      get: async (id) => tabs.get(id),
+      get: async (id) => {
+        const wait = beforeLookup;
+        beforeLookup = undefined;
+        if (wait) await wait();
+        return tabs.get(id);
+      },
       onRemoved: events("removed"), onReplaced: events("replaced"), onUpdated: events("updated"),
     },
     debugger: {
@@ -139,7 +145,17 @@ function fixture() {
     return { socket, targetID: hello.target_id, result: await result };
   };
   return { attached, detached, commands, callbacks, tabs, connect, message, sockets,
-    setForward(callback) { forward = callback; } };
+    setForward(callback) { forward = callback; },
+    pauseNextLookup() {
+      let start, release;
+      const started = new Promise((resolve) => { start = resolve; });
+      const gate = new Promise((resolve) => { release = resolve; });
+      beforeLookup = () => {
+        start();
+        return gate;
+      };
+      return { started, release };
+    } };
 }
 
 async function request(socket, id, method, params) {
@@ -203,24 +219,39 @@ test("changing the granted document discards an in-flight response and revokes o
   assert.deepEqual(relay.detached, [{ tabId: 23 }]);
 });
 
-test("a dialog can be answered only between a matching main-frame event and the approved click's end", async () => {
-  const relay = fixture();
-  const { socket, targetID } = await relay.connect();
+async function addSyntheticBinding(socket) {
   assert.ok((await request(socket, 1, "Page.getFrameTree", {})).result);
   assert.ok((await request(socket, 2, "Page.createIsolatedWorld", {
     frameId: "main-frame", worldName: "JarvisBrowser." + uuid, grantUniveralAccess: false,
   })).result);
   const name = "__jarvisDialog_" + uuid;
   assert.ok((await request(socket, 3, "Runtime.addBinding", { name, executionContextId: 18 })).result);
-  assert.ok((await request(socket, 4, "Page.handleJavaScriptDialog", { accept: true })).error);
-  let finish;
+  return name;
+}
+
+async function dispatchSyntheticClick(relay, socket, id, name) {
+  let finish, start;
+  const dispatched = new Promise((resolve) => { start = resolve; });
   relay.setForward((_tab, method) => method === "Runtime.evaluate" ?
-    new Promise((resolve) => { finish = resolve; }) : {});
-  socket.receive({ id: 5, method: "Runtime.evaluate", params: evaluate("action", {
+    new Promise((resolve) => {
+      finish = resolve;
+      start();
+    }) : {});
+  socket.receive({ id, method: "Runtime.evaluate", params: evaluate("action", {
     expected_origin: origin, snapshot_id: snapshot, ref: "r2", action: "click", dialog_binding: name,
   }) });
-  await setImmediate();
+  await dispatched;
   relay.callbacks.event({ tabId: 23 }, "Runtime.bindingCalled", { name, executionContextId: 18, payload: "begin" });
+  return finish;
+}
+
+test("a dialog can be answered only between a matching main-frame event and the approved click's end",
+  { timeout: 5_000 }, async () => {
+  const relay = fixture();
+  const { socket, targetID } = await relay.connect();
+  const name = await addSyntheticBinding(socket);
+  assert.ok((await request(socket, 4, "Page.handleJavaScriptDialog", { accept: true })).error);
+  const finish = await dispatchSyntheticClick(relay, socket, 5, name);
   const opening = { type: "prompt", url: page, message: "Synthetic dialog" };
   relay.callbacks.event({ tabId: 29 }, "Page.javascriptDialogOpening", { ...opening, frameId: "main-frame" });
   relay.callbacks.event({ tabId: 23 }, "Page.javascriptDialogOpening", { ...opening, frameId: "child-frame" });
@@ -238,4 +269,27 @@ test("a dialog can be answered only between a matching main-frame event and the 
   socket.close();
   await setImmediate();
   assert.deepEqual(relay.detached, [{ tabId: 23 }]);
+});
+
+test("local dialog dismissal during the tab check prevents a late debugger command", { timeout: 5_000 }, async () => {
+  const relay = fixture();
+  const { socket, targetID } = await relay.connect();
+  const name = await addSyntheticBinding(socket);
+  const finish = await dispatchSyntheticClick(relay, socket, 4, name);
+  const opened = { type: "confirm", url: page, message: "Synthetic dialog", frameId: "main-frame" };
+  relay.callbacks.event({ tabId: 23 }, "Page.javascriptDialogOpening", opened);
+  assert.ok((await request(socket, 5, "Target.getTargetInfo", { targetId: targetID })).result);
+  const lookup = relay.pauseNextLookup();
+  socket.receive({ id: 6, method: "Page.handleJavaScriptDialog", params: { accept: true } });
+  await lookup.started;
+  relay.callbacks.event({ tabId: 23 }, "Page.javascriptDialogClosed", { frameId: "main-frame", result: false });
+  relay.callbacks.event({ tabId: 23 }, "Page.javascriptDialogOpening", { ...opened, message: "Replacement" });
+  lookup.release();
+  await setImmediate();
+  assert.equal(socket.messages.find((message) => message.id === 6).error.message, "relay_rejected");
+  assert.ok((await request(socket, 7, "Page.handleJavaScriptDialog", { accept: true })).error);
+  assert.equal(relay.commands.some(([, method]) => method === "Page.handleJavaScriptDialog"), false);
+  finish({});
+  await setImmediate();
+  socket.close();
 });

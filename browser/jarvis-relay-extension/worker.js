@@ -42,7 +42,7 @@ export function installRelay(browser, Socket = WebSocket) {
       return null;
     }
     if (current !== lease || lease.phase === "closing") return null;
-    if (tab.id !== lease.tabID || tab.incognito || tab.url !== lease.url ||
+    if (!tab || tab.id !== lease.tabID || tab.incognito || tab.url !== lease.url ||
         tab.pendingUrl !== undefined || tab.status === "loading" || (requireActive && !tab.active)) {
       revoke(lease);
       return null;
@@ -66,10 +66,16 @@ export function installRelay(browser, Socket = WebSocket) {
     }
     if (command.dialog !== undefined) {
       lease.dialog = {
-        binding: command.dialog, began: false, ended: false, opened: false, handled: false, kind: null,
+        binding: command.dialog, began: false, ended: false, opened: false, closed: false,
+        handled: false, kind: null,
       };
     }
-    if (method === "Page.handleJavaScriptDialog") lease.dialog.handled = true;
+    if (method === "Page.handleJavaScriptDialog") {
+      // Chrome may report a local dismissal while the exact-tab lookup awaits.
+      const dialog = command.dialogToHandle;
+      if (lease.dialog !== dialog || dialog.closed || dialog.ended || dialog.handled) throw new Error();
+      dialog.handled = true;
+    }
     const result = await browser.debugger.sendCommand({ tabId: lease.tabID }, method, command.params);
     if (method === "Page.getFrameTree") {
       const frame = result?.frameTree?.frame;
@@ -251,7 +257,8 @@ export function installRelay(browser, Socket = WebSocket) {
       dialog.kind = params.type;
       emit(lease, { method, params });
     } else if (method === "Page.javascriptDialogClosed" && params.frameId === lease.frameID &&
-               dialog.opened && typeof params.result === "boolean") {
+               dialog.opened && !dialog.closed && typeof params.result === "boolean") {
+      dialog.closed = true;
       emit(lease, { method, params });
     }
   });

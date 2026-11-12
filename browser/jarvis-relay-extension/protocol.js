@@ -192,11 +192,13 @@ export async function validatedCommand(method, params, lease) {
       break;
     case "Page.handleJavaScriptDialog": {
       const dialog = lease.dialog;
-      if (!dialog?.opened || !dialog.began || dialog.ended || dialog.handled ||
+      if (!dialog?.opened || !dialog.began || dialog.ended || dialog.closed || dialog.handled ||
           !fields(params, ["accept"], ["promptText"]) || typeof params.accept !== "boolean" ||
           (dialog.kind === "alert" && !params.accept)) break;
       const prompt = dialog.kind === "prompt" && params.accept;
-      if (prompt ? limitedText(params.promptText, 2048) : !Object.hasOwn(params, "promptText")) return { params };
+      if (prompt ? limitedText(params.promptText, 2048) : !Object.hasOwn(params, "promptText")) {
+        return { params, dialogToHandle: dialog };
+      }
       break;
     }
   }
