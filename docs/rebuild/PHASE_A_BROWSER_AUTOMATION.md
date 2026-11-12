@@ -335,3 +335,44 @@ ambos motores reales. Siguen abiertas las variantes de relay por extensión,
 otros marcos, ventanas emergentes y sitios con autenticación. La CI prueba
 los componentes y compila; el recorrido autenticado se acreditó en el Mac
 con el artefacto indicado.
+
+## Enlace de una pestaña con la extensión de Chrome
+
+REA examinó diez blobs del commit fijado de OpenClaw `1e3ff306`, desde
+el popup hasta la conexión, el depurador y la retirada del acceso.
+El [resumen estático](REA_COVERAGE.json) conserva el contexto de los lotes
+previos. La partición nueva devolvió la evidencia
+`ev_818d11b7fb235fb975a2e66ecc6a8e83e1bc2899afb211bc6c63907cc4d38314`
+y el resumen
+`ev_8aaae123510cdb1290c5d161f5662eb8126469f79e2581e58a0c36b1c1a4e88c`:
+108.005 bytes, cero fallos de parseo y 2.913 incógnitas semánticas.
+La lectura del popup, del transporte y del ciclo de la pestaña separó
+la autenticación del relay del permiso sobre la página. No se ejecutó ni
+se importó el código de la referencia. Jarvis elige una sola pestaña y un
+solo chat; no adopta los permisos por grupo ni el acceso general.
+
+1. Carga la carpeta `browser/jarvis-relay-extension` como extensión
+   desempaquetada en Chrome. Para probarla, usa un perfil nuevo.
+2. En Jarvis, abre el chat → «Mac y navegador» → «Preparar enlace con
+   Chrome…». Revisa la invitación. El puerto y el código caducan a los
+   dos minutos; el código se consume al conectar.
+3. En la pestaña elegida, abre la extensión «Jarvis · Pestaña vinculada»
+   desde la barra de Chrome. Introduce allí el puerto y el código y pulsa
+   «Vincular esta pestaña». Al aceptar el enlace, Jarvis muestra una referencia
+   opaca. Pasa al chat esa referencia y el origen de la página para que
+   solicite `browser_attach_relay`. El código se queda fuera del chat.
+4. Revisa las operaciones en el chat de origen. Puedes revocar el enlace
+   en Jarvis o desde la extensión. Cerrar o navegar en la pestaña retira
+   el acceso. Hay que preparar un vínculo nuevo para otro documento.
+
+El servidor WebSocket abre un puerto efímero sólo en `127.0.0.1` y exige
+el origen de la extensión, el subprotocolo y un código aleatorio de un uso.
+El vínculo vive en memoria. La extensión no solicita acceso a todos los
+sitios, se adjunta únicamente a la pestaña seleccionada y aplica una lista
+cerrada de operaciones; el modelo no puede enviar comandos CDP ni scripts.
+El host liga la referencia del relay al chat en sus argumentos firmados.
+La sesión directa de CDP y WebKit siguen disponibles por sus propios
+recorridos. En el relay se admiten observación y acciones de la página
+actual, con los contratos de lote, diálogo principal y carga revisada.
+Navegación, historial, descargas y cambios de pestaña requieren otro
+recorrido. No se admite acceso a cookies, otros marcos ni otros destinos.

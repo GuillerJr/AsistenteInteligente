@@ -38,6 +38,8 @@ struct AutomationControlView: View {
                     }
                 }
                 Divider()
+                BrowserExtensionLinkView(store: store)
+                Divider()
                 Text("Buscador elegido").font(.subheadline.bold())
                 Text("Elige explícitamente un servicio. Se enviará el texto de la consulta a esa URL sólo al autorizar browser_search.")
                     .font(.caption)

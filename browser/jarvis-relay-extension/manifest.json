@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Jarvis · Pestaña vinculada",
+  "version": "0.1.0",
+  "description": "Vincula una pestaña de Chrome con Jarvis mediante un código de un solo uso.",
+  "minimum_chrome_version": "118",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjzHYHVwycDgAYJP8GPesQgcDc/Hvq/+eXuwHUcH9IC+TVP1g7NLdorkzTregTmB2w/bGPPYscdZxAIVH8Wej2AD0J9/XjXjh+z3ryYVKqH3BblFKm9OyvHFL0FllUJ6dbTYO4qQTI0KhIwPeA5JfC6rbQelEMOu3WFGbrmbh+L+T3UGnL3sKOHkC4oIdaBYkTM2u6e7yja0GxOdvVoE4w2ZVb3P2ua+AKDp+ax4i2n7sfCEalhmyamu36wIQ4O2Vg3BM0xvkr0DNdC4iAmpIuzgefeixPMyZCVoYLoMyYPRUYige/+fACHpiGa8BR5etKkZOy8bDYdwF3QsIoAbN8wIDAQAB",
+  "permissions": ["activeTab", "debugger"],
+  "incognito": "not_allowed",
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Vincular pestaña con Jarvis",
+    "default_popup": "popup.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src ws://127.0.0.1:*; object-src 'none'"
+  }
+}

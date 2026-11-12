@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vincular pestaña con Jarvis</title>
+    <link rel="stylesheet" href="popup.css">
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Vincular pestaña con Jarvis</h1>
+      <p id="instructions">Abre el enlace de Chrome en Jarvis y copia aquí los dos valores.</p>
+      <form id="pair" aria-describedby="instructions">
+        <div class="field">
+          <label for="port">Puerto local</label>
+          <input id="port" name="port" type="text" inputmode="numeric" pattern="[0-9]{4,5}"
+                 maxlength="5" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <label for="code">Código de un solo uso</label>
+          <input id="code" name="code" type="password" pattern="[a-f0-9]{64}" maxlength="64"
+                 autocomplete="off" autocapitalize="none" spellcheck="false" required>
+        </div>
+        <button id="connect" type="submit">Vincular esta pestaña</button>
+      </form>
+      <button id="revoke" type="button" class="secondary" hidden>Revocar acceso</button>
+      <p id="status" role="status" aria-live="polite" hidden></p>
+    </main>
+  </body>
+</html>

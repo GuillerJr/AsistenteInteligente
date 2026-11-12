@@ -33,7 +33,7 @@ public struct NativeAutomationWork: Sendable {
         self.command = command; self.arguments = approvedArguments
     }
     public static let commands: Set<String> = ["desktop.resolve", "desktop.windows", "desktop.observe", "desktop.action", "desktop.sequence",
-        "browser_open", "browser_attach", "browser_observe", "browser_action", "browser_navigate",
+        "browser_open", "browser_attach", "browser_attach_relay", "browser_observe", "browser_action", "browser_navigate",
         "browser_history", "browser_close", "browser_search", "browser_download", "browser_upload",
         "browser_dialog", "browser_action_batch", "media.inspect", "screen.layout", "speech.synthesize"]
     public static func maximumSeconds(_ command: String) -> Double {
@@ -67,6 +67,9 @@ private extension RPCValue {
     public private(set) var browserStatus: RPCValue = .null
     public private(set) var permissions: RPCValue = .null
     public var searchTemplate = ""
+    public let extensionRelay = BrowserExtensionRelay()
+    public private(set) var relaySessionID: String?
+    public private(set) var relayLinkStarting = false
     @ObservationIgnored public var mediaTranscriber: (@MainActor (Data, String, String, String, String) async throws -> LocalAudioTranscript)?
     @ObservationIgnored private var speechRenderer: MacLocalSpeechFileRenderer?
     @ObservationIgnored public var screenDispatcher: ScreenDispatcher?
@@ -109,7 +112,8 @@ private extension RPCValue {
         self.testOrigins = testOrigins
         desktop = MacAutomationExecutor(allowOwnTestWindow: !testOrigins.isEmpty)
         request = { try await transport.call($0, params: $1) }
-        browser = BrowserAutomationExecutor(testOrigins: testOrigins)
+        browser = BrowserAutomationExecutor(testOrigins: testOrigins, showWindows: true,
+                                            canvasOnly: false, extensionRelay: extensionRelay)
         media = NativeMediaExecutor()
         desktop.beforeEffect = { [weak self] id in
             guard let self else { throw RPCFailure.disconnected }; try await self.checkEffect(id)
@@ -128,6 +132,23 @@ private extension RPCValue {
             return try await transcribe(data, name, mime, digest, locale)
         }
         testMode = !testOrigins.isEmpty
+    }
+
+    public func beginBrowserExtensionLink(sessionID: String) async {
+        guard connected, !lifecycleBusy, !relayLinkStarting, extensionRelay.port == nil else { return }
+        relayLinkStarting = true
+        defer { relayLinkStarting = false }
+        relaySessionID = sessionID
+        do { try await browser.beginExtensionLink(sessionID: sessionID) }
+        catch {
+            relaySessionID = nil
+            errorMessage = "No se pudo abrir el enlace local con Chrome. Inténtalo de nuevo."
+        }
+    }
+
+    public func endBrowserExtensionLink() {
+        browser.endExtensionLink()
+        relaySessionID = nil
     }
 
     public func start() async {
@@ -198,6 +219,7 @@ private extension RPCValue {
                 connected = false; statusText = "Automatización desconectada · no se repetirán acciones"
                 errorMessage = error.localizedDescription
                 speechWork?.task.cancel()
+                endBrowserExtensionLink()
                 await desktop.reset(); await browser.reset(); await media.reset()
                 break
             }
@@ -337,7 +359,9 @@ private extension RPCValue {
     }
 
     private static func settledBrowserFailure(_ error: Error, command: String) -> String? {
-        guard reviewedBrowserCommands.contains(command), let issue = error as? BrowserAutomationError else { return nil }
+        guard let issue = error as? BrowserAutomationError else { return nil }
+        if command.hasPrefix("browser_"), case .unknownTab = issue { return "browser_tab_unavailable" }
+        guard reviewedBrowserCommands.contains(command) || command == "browser_attach_relay" else { return nil }
         switch issue {
         case .invalidArguments: return "browser_arguments_invalid"
         case .forbiddenURL, .deniedAddress: return "browser_destination_denied"
@@ -461,6 +485,7 @@ private extension RPCValue {
         for id in Array(active.keys) {
             await desktop.cancel(operationID: id); await browser.cancel(operationID: id); await media.cancel(operationID: id)
         }
+        endBrowserExtensionLink()
         await desktop.reset(); await browser.reset(); await media.reset()
         for task in Array(active.values) { await task.value }
         guard speechRenderer?.confirmCleanup() != false else {

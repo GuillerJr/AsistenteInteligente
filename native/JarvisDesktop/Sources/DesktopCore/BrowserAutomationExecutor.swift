@@ -12,6 +12,9 @@ public final class BrowserAutomationExecutor {
     private let policy: BrowserAutomationPolicy
     private let showWindows: Bool
     private let canvasOnly: Bool
+    private let extensionRelay: BrowserExtensionRelay?
+    private var relayOwnerID: String?
+    private var activeSessionID: String?
     private var tabs: [String: BrowserAutomationTab] = [:]
     private var submitted: Set<String> = []
     private var cancelled: Set<String> = []
@@ -29,22 +32,43 @@ public final class BrowserAutomationExecutor {
     private var downloadSession: URLSession?
 
     public convenience init(testOrigins: Set<String> = [], showWindows: Bool = true) {
-        self.init(testOrigins: testOrigins, showWindows: showWindows, canvasOnly: false)
+        self.init(testOrigins: testOrigins, showWindows: showWindows, canvasOnly: false, extensionRelay: nil)
     }
 
-    init(testOrigins: Set<String>, showWindows: Bool, canvasOnly: Bool) {
+    init(testOrigins: Set<String>, showWindows: Bool, canvasOnly: Bool, extensionRelay: BrowserExtensionRelay? = nil) {
         policy = BrowserAutomationPolicy(testOrigins: testOrigins)
         self.showWindows = showWindows
         self.canvasOnly = canvasOnly
+        self.extensionRelay = extensionRelay
     }
 
-    public func execute(_ command: String, arguments: [String: RPCValue]) async throws -> RPCValue {
+    func beginExtensionLink(sessionID: String) async throws {
+        guard ManagementValidation.identifier(sessionID), let extensionRelay,
+              activeOperation == nil else { throw BrowserAutomationError.busy }
+        endExtensionLink()
+        relayOwnerID = sessionID
+        do { _ = try await extensionRelay.start() }
+        catch { endExtensionLink(); throw error }
+    }
+
+    func endExtensionLink() {
+        relayOwnerID = nil
+        extensionRelay?.stop()
+        for tab in tabs.values.filter({ $0.relayOwnerID != nil }) {
+            tab.cdp?.close()
+            tabs.removeValue(forKey: tab.id)
+        }
+    }
+
+    public func execute(_ command: String, arguments raw: [String: RPCValue]) async throws -> RPCValue {
+        var arguments = raw
+        let sessionID = arguments.removeValue(forKey: "browser_session_id")?.string
         if command == "browser_status", !canvasOnly {
-            guard arguments.isEmpty || Set(arguments.keys) == ["operation_id"] else {
+            guard sessionID == nil, arguments.isEmpty || Set(arguments.keys) == ["operation_id"] else {
                 throw BrowserAutomationError.invalidArguments
             }
-            return .object(["tabs": .array(tabs.values.sorted { $0.id < $1.id }.map { tab in
-                .object(["tab_id": .string(tab.id), "mode": .string(tab.cdp == nil ? "managed" : "attached"),
+            return .object(["tabs": .array(tabs.values.filter { $0.relayOwnerID == nil }.sorted { $0.id < $1.id }.map { tab in
+                .object(["tab_id": .string(tab.id), "mode": .string(tab.mode),
                          "connected": .bool(true), "snapshot_available": .bool(tab.snapshotID != nil)])
             }), "active": .bool(activeOperation != nil), "private_managed_profile": .bool(true)])
         }
@@ -58,9 +82,10 @@ public final class BrowserAutomationExecutor {
         // canvas revision already make the close effect one-shot.
         if !closesCanvas { submitted.insert(operation) }
         activeOperation = operation
+        activeSessionID = sessionID
         let currentEpoch = epoch
         defer {
-            activeOperation = nil; activeTab = nil; cancelled.remove(operation)
+            activeOperation = nil; activeTab = nil; activeSessionID = nil; cancelled.remove(operation)
             let waiters = idleWaiters
             idleWaiters.removeAll()
             for waiter in waiters { waiter.resume() }
@@ -103,6 +128,7 @@ public final class BrowserAutomationExecutor {
     public func reset() async {
         epoch += 1
         if let activeOperation { cancelled.insert(activeOperation) }
+        endExtensionLink()
         let closing = Array(tabs.values)
         for tab in closing { tab.page?.close(); tab.cdp?.close() }
         for tab in closing { await tab.page?.waitForEvaluationCleanup() }
@@ -161,7 +187,13 @@ public final class BrowserAutomationExecutor {
 
     private func selected(_ args: [String: RPCValue]) throws -> BrowserAutomationTab {
         let id = try string(args, "tab_id", max: 32)
-        guard let tab = tabs[id] else { throw BrowserAutomationError.unknownTab }
+        guard let tab = tabs[id], tab.relayOwnerID == nil || tab.relayOwnerID == activeSessionID else {
+            throw BrowserAutomationError.unknownTab
+        }
+        if tab.relayOwnerID != nil, tab.cdp?.closed != false {
+            tabs.removeValue(forKey: id)
+            throw BrowserAutomationError.unknownTab
+        }
         activeTab = id
         return tab
     }
@@ -253,24 +285,26 @@ public final class BrowserAutomationExecutor {
             let target = try string(args, "target_id", max: 128)
             try await checkEffect()
             let connection = try BrowserAutomationCDP(endpoint: url, targetID: target)
-            do {
-                let info = try await connection.call("Target.getTargetInfo", params: ["targetId": .string(target)])
-                guard info["targetInfo"]["targetId"].string == target,
-                      info["targetInfo"]["type"].string == "page",
-                      let location = info["targetInfo"]["url"].string else { throw BrowserAutomationError.unknownTab }
-                _ = try policy.validate(location)
-                _ = try await connection.call("Page.enable")
-                let id = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
-                let tab = BrowserAutomationTab(id: id); tab.cdp = connection
-                tabs[id] = tab; activeTab = id
-                return try await observe(tab, expectedOrigin: BrowserAutomationPolicy.origin(policy.validate(location)))
-            } catch { connection.close(); throw error }
+            return try await attach(connection)
+        case "browser_attach_relay":
+            try check(args, ["target_id", "expected_origin"], required: ["target_id", "expected_origin"])
+            let target = try string(args, "target_id", max: 32)
+            let origin = try admittedOrigin(args)
+            guard tabs.count < 8, ManagementValidation.identifier(target),
+                  let owner = activeSessionID, owner == relayOwnerID, let extensionRelay,
+                  extensionRelay.targetID == target else { throw BrowserAutomationError.unknownTab }
+            try await checkEffect()
+            guard owner == relayOwnerID else { throw BrowserAutomationError.unknownTab }
+            let peer = try extensionRelay.take(targetID: target)
+            return try await attach(BrowserAutomationCDP(relay: peer, targetID: target),
+                                    owner: owner, expectedOrigin: origin)
         case "browser_observe":
             try check(args, ["tab_id", "expected_origin"], required: ["tab_id", "expected_origin"])
             return try await observe(selected(args), expectedOrigin: admittedOrigin(args))
         case "browser_navigate":
             try check(args, ["tab_id", "url", "expected_origin"], required: ["tab_id", "url", "expected_origin"])
             let tab = try selected(args), url = try policy.validate(string(args, "url"))
+            guard tab.relayOwnerID == nil else { throw BrowserAutomationError.unsupported }
             try await validatePage(tab, expectedOrigin: admittedOrigin(args))
             tab.snapshotID = nil
             if let page = tab.page { try await checkEffect(); try await page.navigate(url) }
@@ -308,6 +342,7 @@ public final class BrowserAutomationExecutor {
         case "browser_history":
             try check(args, ["tab_id", "direction", "expected_origin"], required: ["tab_id", "direction", "expected_origin"])
             let tab = try selected(args), direction = try string(args, "direction", max: 8)
+            guard tab.relayOwnerID == nil else { throw BrowserAutomationError.unsupported }
             guard direction == "back" || direction == "forward" else { throw BrowserAutomationError.invalidArguments }
             let origin = try admittedOrigin(args)
             try await validatePage(tab, expectedOrigin: origin)
@@ -344,6 +379,7 @@ public final class BrowserAutomationExecutor {
         case "browser_download":
             try check(args, ["tab_id", "url", "expected_origin"], required: ["tab_id", "url", "expected_origin"])
             let tab = try selected(args), origin = try admittedOrigin(args)
+            guard tab.relayOwnerID == nil else { throw BrowserAutomationError.unsupported }
             try await validatePage(tab, expectedOrigin: origin)
             let url = try policy.validate(string(args, "url"))
             guard BrowserAutomationPolicy.origin(url) == origin else { throw BrowserAutomationError.staleSnapshot }
@@ -426,8 +462,22 @@ public final class BrowserAutomationExecutor {
     private func performAction(_ args: [String: RPCValue], tab: BrowserAutomationTab, origin: String,
                                keepSnapshot: Bool = false, dialog: BrowserDialogReview? = nil) async throws -> RPCValue {
         try validateAction(args)
-        var payload = args; payload["expected_origin"] = .string(origin)
+        var payload = args.filter { $0.key != "operation_id" }
+        payload["expected_origin"] = .string(origin)
         let inspected = try await inspectAction(payload, tab: tab, origin: origin)
+        if tab.relayOwnerID != nil {
+            let action = payload["action"]?.string, element = inspected["element"]
+            let form = inspected["form_action"].string != nil
+            let type = element["type"].string?.lowercased()
+            let submits = type == "submit" || type == "image"
+                || (element["tag"].string == "button" && type != "button" && type != "reset")
+            // The relay operates on this document only. Do not deliberately
+            // activate a declared navigation or form submission from it.
+            if (action == "click" && (element["href"].string != nil || (form && submits)))
+                || (action == "press" && payload["key"]?.string == "Enter" && form) {
+                throw BrowserAutomationError.unsupported
+            }
+        }
         if args["action"]?.string == "click", let href = inspected["element"]["href"].string {
             _ = try policy.validate(href)
         }
@@ -642,12 +692,41 @@ public final class BrowserAutomationExecutor {
     }
 
     private func validatePage(_ tab: BrowserAutomationTab, expectedOrigin: String) async throws {
+        if let admitted = tab.relayOrigin, admitted != expectedOrigin {
+            throw BrowserAutomationError.staleSnapshot
+        }
         if let page = tab.page {
             guard let url = page.webView.url else { throw BrowserAutomationError.unavailable }
             _ = try policy.validate(url.absoluteString)
             guard BrowserAutomationPolicy.origin(url) == expectedOrigin else { throw BrowserAutomationError.staleSnapshot }
         } else { try await assertAttachedTarget(tab)
             guard let url = tab.currentURL, BrowserAutomationPolicy.origin(url) == expectedOrigin else { throw BrowserAutomationError.staleSnapshot }
+        }
+    }
+
+    private func attach(_ connection: BrowserAutomationCDP, owner: String? = nil,
+                        expectedOrigin: String? = nil) async throws -> RPCValue {
+        let target = connection.targetID
+        let id = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        do {
+            let info = try await connection.call("Target.getTargetInfo", params: ["targetId": .string(target)])
+            guard info["targetInfo"]["targetId"].string == target,
+                  info["targetInfo"]["type"].string == "page",
+                  let location = info["targetInfo"]["url"].string else { throw BrowserAutomationError.unknownTab }
+            let origin = BrowserAutomationPolicy.origin(try policy.validate(location))
+            guard expectedOrigin == nil || origin == expectedOrigin else {
+                throw BrowserAutomationError.staleSnapshot
+            }
+            try await checkEffect()
+            _ = try await connection.call("Page.enable")
+            let tab = BrowserAutomationTab(id: id)
+            tab.cdp = connection; tab.relayOwnerID = owner; tab.relayOrigin = expectedOrigin
+            tabs[id] = tab; activeTab = id
+            return try await observe(tab, expectedOrigin: origin)
+        } catch {
+            connection.close()
+            tabs.removeValue(forKey: id)
+            throw error
         }
     }
 
@@ -678,7 +757,7 @@ public final class BrowserAutomationExecutor {
         tab.cdp?.clearNavigationObservation()
         var result = object
         result["tab_id"] = .string(tab.id)
-        result["mode"] = .string(tab.cdp == nil ? "managed" : "attached")
+        result["mode"] = .string(tab.mode)
         result["network_scope"] = .string(tab.cdp == nil ? "private_pinned_proxy" : "existing_browser_owner_network")
         result["synthetic_origin_exception"] = .bool(policy.testOrigins.contains(BrowserAutomationPolicy.origin(try policy.validate(url))))
         return .object(result)
@@ -784,6 +863,9 @@ private final class BrowserAutomationTab {
     var contextID: Int?
     var frameID: String?
     var currentURL: URL?
+    var relayOwnerID: String?
+    var relayOrigin: String?
+    var mode: String { relayOwnerID != nil ? "extension_relay" : (cdp == nil ? "managed" : "attached") }
     init(id: String) { self.id = id }
 }
 

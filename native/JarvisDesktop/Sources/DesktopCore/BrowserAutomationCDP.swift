@@ -23,10 +23,12 @@ enum BrowserCDPDialogFailure: String, Error {
 @MainActor
 final class BrowserAutomationCDP {
     let targetID: String
-    private let socket: URLSessionWebSocketTask
-    private let session: URLSession
+    private let socket: URLSessionWebSocketTask?
+    private let session: URLSession?
+    private let relay: BrowserExtensionRelayPeer?
     private var sequence = 0
-    private(set) var closed = false
+    private var stopped = false
+    var closed: Bool { stopped || relay?.closed == true }
     private(set) var navigationObserved = false
 
     init(endpoint: URL, targetID: String) throws {
@@ -53,17 +55,28 @@ final class BrowserAutomationCDP {
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         config.timeoutIntervalForRequest = 6
         config.timeoutIntervalForResource = 10
-        session = URLSession(configuration: config, delegate: BrowserAutomationNoRedirect(), delegateQueue: nil)
-        socket = session.webSocketTask(with: url)
+        let session = URLSession(configuration: config, delegate: BrowserAutomationNoRedirect(), delegateQueue: nil)
+        let socket = session.webSocketTask(with: url)
+        self.session = session
+        self.socket = socket
+        relay = nil
         socket.maximumMessageSize = 262_144
         socket.resume()
     }
 
+    init(relay: BrowserExtensionRelayPeer, targetID: String) {
+        self.targetID = targetID
+        self.relay = relay
+        session = nil
+        socket = nil
+    }
+
     func close() {
-        guard !closed else { return }
-        closed = true
-        socket.cancel(with: .goingAway, reason: nil)
-        session.invalidateAndCancel()
+        guard !stopped else { return }
+        stopped = true
+        relay?.close()
+        socket?.cancel(with: .goingAway, reason: nil)
+        session?.invalidateAndCancel()
     }
 
     func call(_ method: String, params: [String: RPCValue] = [:]) async throws -> RPCValue {
@@ -171,16 +184,23 @@ final class BrowserAutomationCDP {
         guard data.count <= 65_536, let text = String(data: data, encoding: .utf8) else {
             throw BrowserAutomationError.oversized
         }
-        try await socket.send(.string(text))
+        if let relay { try await relay.send(data) }
+        else if let socket { try await socket.send(.string(text)) }
+        else { throw BrowserAutomationError.unavailable }
         return id
     }
 
     private func receive() async throws -> RPCValue {
         let bytes: Data
-        switch try await socket.receive() {
-        case .data(let value): bytes = value
-        case .string(let value): bytes = Data(value.utf8)
-        @unknown default: throw BrowserAutomationError.unavailable
+        if let relay { bytes = try await relay.receive() }
+        else if let socket {
+            switch try await socket.receive() {
+            case .data(let value): bytes = value
+            case .string(let value): bytes = Data(value.utf8)
+            @unknown default: throw BrowserAutomationError.unavailable
+            }
+        } else {
+            throw BrowserAutomationError.unavailable
         }
         guard bytes.count <= 262_144 else { throw BrowserAutomationError.oversized }
         let value = try JSONDecoder().decode(RPCValue.self, from: bytes)
@@ -215,8 +235,9 @@ final class BrowserAutomationCDP {
                     guard let result = try await group.next() else { throw BrowserAutomationError.unavailable }
                     return result
                 }
-            } onCancel: { [socket] in
-                socket.cancel(with: .goingAway, reason: nil)
+            } onCancel: { [socket, weak self] in
+                socket?.cancel(with: .goingAway, reason: nil)
+                Task { @MainActor in self?.close() }
             }
         } catch {
             // Cancelling the socket releases a receive that ignored task cancellation.

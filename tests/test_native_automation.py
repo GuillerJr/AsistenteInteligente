@@ -26,6 +26,7 @@ HOST = "c" * 32
 BROWSER = {"url": "https://example.com/fixture"}
 _BROWSER_TARGET = {"tab_id": "1" * 32, "expected_origin": "https://example.com",
                    "snapshot_id": "2" * 32}
+_RELAY_TARGET = {"target_id": "3" * 32, "expected_origin": "https://example.com"}
 _UPLOAD_PAYLOAD = b"SYNTHETIC ATTACHMENT 7392\x00\xff"
 _BATCH_ARGS = {**_BROWSER_TARGET, "actions": [
     {"ref": "r1", "action": "fill", "text": "Marcador de prueba"},
@@ -152,6 +153,41 @@ async def test_approval_is_required_and_direct_callback_cannot_enqueue(native):
     with pytest.raises(ToolError, match="authority_required"):
         await native.tools.execute("browser_open", BROWSER, asyncio.Event())
     assert not native.broker.work
+
+
+async def test_relay_attach_signs_service_session_without_exposing_pairing(native):
+    session = uuid4().hex
+
+    def exact_review(review):
+        assert review.tool_name == "browser_attach_relay"
+        assert json.loads(review.arguments_json) == _RELAY_TARGET
+
+    with client():
+        denied, _, work = await begin(native, "browser_attach_relay", _RELAY_TARGET, allow=False)
+        assert work is None and (await denied).error == "approval_denied"
+        task, _, work = await begin(native, "browser_attach_relay", _RELAY_TARGET,
+                                    session=session, before_decision=exact_review)
+    assert work["arguments"] == {
+        **_RELAY_TARGET, "browser_session_id": session, "operation_id": work["operation_id"],
+    }
+    assert json.loads(work["payload_json"])["arguments"] == work["arguments"]
+    assert (await claim(native, work))["claimed"]
+    await finish(native, work)
+    assert (await task).succeeded
+
+
+@pytest.mark.parametrize("override", [
+    {"target_id": "not-an-invitation"},
+    {"expected_origin": "https://example.com/private"},
+    {"browser_session_id": "4" * 32},
+    {"code": "5" * 64},
+    {"endpoint": "ws://127.0.0.1:1234"},
+])
+async def test_relay_attach_rejects_model_supplied_transport_and_scope(native, override):
+    with client():
+        task, _, work = await begin(native, "browser_attach_relay", _RELAY_TARGET | override)
+    assert work is None and (await task).error == "invalid_tool_arguments"
+    assert not native.authority.list_pending()
 
 
 async def test_exact_claim_check_receipt_and_one_shot_dispatch(native):
@@ -661,7 +697,7 @@ async def test_upload_discloses_reviewed_bytes_once_to_the_exact_worker(native, 
     assert not encoded or encoded not in work["payload_json"]
     assert work["arguments"] == {**{k: v for k, v in args.items() if k != "path"},
                                  "operation_id": work["operation_id"], "filename": source.name,
-                                 "bytes": len(payload)}
+                                 "bytes": len(payload), "browser_session_id": "native-chat"}
     native.owners.add(OTHER)
     with client(OTHER), pytest.raises(RpcError):
         await native.broker.claim(request(work))
@@ -804,7 +840,8 @@ async def test_attached_dialog_dispatch_reuses_exact_review_and_never_replays(na
     with client():
         task, _, work = await begin(native, "browser_dialog", args, before_decision=inspect_review)
     assert work["command"] == "browser_dialog"
-    assert work["arguments"] == {**args, "operation_id": work["operation_id"]}
+    assert work["arguments"] == {**args, "operation_id": work["operation_id"],
+                                 "browser_session_id": "native-chat"}
     with client(), pytest.raises(RpcError):
         await native.broker.claim({**request(work), "digest": "0" * 64})
     assert (await claim(native, work))["claimed"]
@@ -949,7 +986,8 @@ async def test_signed_browser_form_approvals_cannot_be_remembered(product_connec
     await owner.call("automation.attach", {"host_id": HOST, "capabilities": ["browser"]})
     ref = await new_session(owner)
     try:
-        for name, arguments in (("browser_upload", _upload_args()),
+        for name, arguments in (("browser_attach_relay", _RELAY_TARGET),
+                                ("browser_upload", _upload_args()),
                                 ("browser_action_batch", _BATCH_ARGS),
                                 ("browser_dialog", _DIALOG_ARGS)):
             peer.scoped_calls[name] = [(name, arguments)]

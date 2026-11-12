@@ -40,7 +40,8 @@ _POINT = {
     "maxItems": 2,
     "items": {"type": "number", "minimum": 0, "maximum": 1},
 }
-BROWSER_FRESH_APPROVALS = frozenset({"browser_upload", "browser_dialog", "browser_action_batch"})
+BROWSER_REVIEWED_ACTIONS = frozenset({"browser_upload", "browser_dialog", "browser_action_batch"})
+BROWSER_FRESH_APPROVALS = BROWSER_REVIEWED_ACTIONS | {"browser_attach_relay"}
 DESKTOP_SEQUENCE_TOOLS = frozenset({"desktop_sequence", "desktop_record_action"})
 _RECORD_ID = {"type": "string", "minLength": 32, "maxLength": 32, "pattern": "^[a-f0-9]{32}$"}
 _RECORD_REF = {**_STRING, "maxLength": 64}
@@ -142,6 +143,10 @@ _CONTRACTS = {
     ),
     "browser_open": ({"url": _STRING}, {"url"}),
     "browser_attach": ({"endpoint": _STRING, "target_id": _STRING}, {"endpoint", "target_id"}),
+    "browser_attach_relay": (
+        {"target_id": _RECORD_ID, "expected_origin": _STRING},
+        {"target_id", "expected_origin"},
+    ),
     "browser_observe": (
         {"tab_id": _STRING, "expected_origin": _STRING},
         {"tab_id", "expected_origin"},
@@ -197,6 +202,11 @@ _CONTRACTS = {
 }
 
 _TOOL_DETAILS = {
+    "browser_attach_relay": (
+        "Vincula sólo la pestaña que el dueño habilitó en la extensión de Chrome para este chat. "
+        "Usa el identificador y origen exactos que indique el dueño. "
+        "Nunca pidas ni envíes el código de enlace. "
+    ),
     "desktop_sequence": (
         "Inicia (start), consulta (status), cierra (stop) o reproduce (replay) una secuencia "
         "temporal de acciones verificadas en esta ventana. Salvo start, usa recording_id. "
@@ -318,6 +328,8 @@ def _browser_origin(value, *, origin_only=False):
 
 def _validate_browser_extension(name, args):
     origin = _browser_origin(args["expected_origin"], origin_only=True)
+    if name == "browser_attach_relay":
+        return
     refs = [step["ref"] for step in args["actions"]] if "actions" in args else [args["ref"]]
     if any(re.fullmatch(r"r[1-9][0-9]?", ref) is None or int(ref[1:]) > 64 for ref in refs):
         raise ToolError("native_arguments_invalid")
@@ -572,6 +584,9 @@ class NativeAutomationTools:
         if name == "browser_download":
             native.pop("path")
         session_id, run_id = self.scope()
+        if name == "browser_attach_relay" or (name.startswith("browser_") and "tab_id" in args):
+            # Service-owned scope inside the signed worker arguments. The caller cannot set it.
+            native["browser_session_id"] = session_id
         ref = None
         if name in DESKTOP_SEQUENCE_TOOLS:
             owner = authenticated_client.get()
@@ -689,7 +704,7 @@ class NativeAutomationTools:
                     error="download_publication_failed",
                     effect_status="unknown" if "uncertain" in str(error) else "known",
                 )
-        if name in BROWSER_FRESH_APPROVALS:
+        if name in BROWSER_REVIEWED_ACTIONS:
             result = _review_browser_receipt(name, result, native)
         if name in DESKTOP_SEQUENCE_TOOLS:
             result = _review_desktop_sequence_receipt(name, result, args)

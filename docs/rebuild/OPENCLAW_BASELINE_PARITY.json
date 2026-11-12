@@ -1590,7 +1590,11 @@
         },
         {
           "progress_id": "P-BROWSER-DIALOG-CDP",
-          "scope": "OC-39S/T. Respuesta aprobada a un diálogo principal de una pestaña Chrome/CDP vinculada, con referencia del control, marcador de clic y comprobación antes del envío. Codex real ejecutó confirmación, prompt, carga y lote en Chrome aislado y el servidor local confirmó los efectos. Contrato y recibo en PHASE_A_BROWSER_AUTOMATION.md. Queda abierto el relay por extensión."
+          "scope": "OC-39S/T. Respuesta aprobada a un diálogo principal de una pestaña Chrome/CDP vinculada, con referencia del control, marcador de clic y comprobación antes del envío. Codex real ejecutó confirmación, prompt, carga y lote en Chrome aislado y el servidor local confirmó los efectos. Contrato y recibo en PHASE_A_BROWSER_AUTOMATION.md."
+        },
+        {
+          "progress_id": "P-BROWSER-AUTOMATION",
+          "scope": "Relay de extensión propio con una pestaña elegida y un chat, invitación efímera, validación del documento y desconexión sin reconectar. Referencia REA y límites en PHASE_A_BROWSER_AUTOMATION.md. Cualificación nativa desde Codex real pendiente."
         }
       ],
       "acceptance": {

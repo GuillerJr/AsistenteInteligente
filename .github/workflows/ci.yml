@@ -49,6 +49,22 @@ jobs:
         run: uv run --no-sync python script/check_clean_base.py
       - name: Ruff
         run: uv run --no-sync ruff check --no-cache src tests script
+      - name: Preparar Node para la extensión de Chrome
+        if: runner.os == 'Linux'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pruebas del relay de Chrome
+        if: runner.os == 'Linux'
+        run: node --experimental-default-type=module --test browser/tests/relay-extension.test.mjs
+      - name: Conservar la extensión de Chrome desempaquetada
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-chrome-extension-${{ github.sha }}
+          path: browser/jarvis-relay-extension/
+          if-no-files-found: error
+          retention-days: 14
       - name: Preparar el modelo CPU público fijado para cualificación real
         id: memory_model
         shell: bash
