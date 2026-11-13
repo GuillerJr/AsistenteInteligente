@@ -1050,7 +1050,11 @@
         },
         {
           "progress_id": "P-SUBAGENTS-QA",
-          "scope": "612dee73, CI 43034827394. IPC firmado, panel de escritorio y proveedor sintético comprobaron padre, hijo y nieto, aprobaciones desde la raíz, recibos correlacionados tras reabrir y cierre en cascada después de la limpieza. Alcance en PHASE_A_SUBAGENTS.md. La comprobación con Codex real y la familia amplia siguen abiertas."
+          "scope": "612dee73, CI 43034827394. IPC firmado, panel de escritorio y proveedor sintético comprobaron padre, hijo y nieto, aprobaciones desde la raíz, recibos correlacionados tras reabrir y cierre en cascada después de la limpieza. Alcance en PHASE_A_SUBAGENTS.md."
+        },
+        {
+          "progress_id": "P-CORE-DELEGATION",
+          "scope": "Codex real en un perfil macOS aislado con el bundle firmado de ed00cad2. agents_wait agotó el plazo y pudo cancelarse mientras el hijo seguía pendiente. sessions_send inició un turno en B, lo reanudó una sola vez y confirmó por recibos la guía del turno activo exacto, que terminó con limpieza confirmada y el marcador indicado. sessions_yield confirmó el cierre de A, el contexto conservado en un único sucesor y el rechazo desde C y al repetir. subagents acreditó dos niveles locales, aprobación desde la raíz, lista, espera, bytes del archivo y cancelación en cascada. Evidencia en PHASE_A_A20_NATIVE.md."
         }
       ],
       "acceptance": {

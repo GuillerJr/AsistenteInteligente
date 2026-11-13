@@ -70,8 +70,8 @@ ambos chats se comprueban antes de admitir la continuación.
 Este alcance conserva la cesión y el resultado mediante una continuación
 explícita entre chats. Quedan abiertos el despertar automático de un
 padre, las rutas de tareas hijas y la suspensión del mismo turno remoto.
-La revisión de la referencia es estática. El backlog registra por
-separado los resultados de CI y la cualificación con Codex real.
+La revisión de la referencia es estática. Los resultados de CI y la
+[cualificación con Codex real](PHASE_A_A20_NATIVE.md) tienen registros separados.
 
 ## Cualificación de la cesión entre chats
 

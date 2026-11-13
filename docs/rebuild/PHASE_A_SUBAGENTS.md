@@ -85,8 +85,9 @@ aprobación en un nieto. El panel de delegación del chat raíz consulta
 esas solicitudes por sesión y ejecución, y comprueba que el vínculo siga
 vigente antes de decidir. Un objetivo raíz en segundo plano puede
 tener hijos que deleguen de forma síncrona. Cada objetivo anidado
-espera sus propios recibos. Quedan abiertos los trabajadores remotos
-y la comprobación con Codex real.
+espera sus propios recibos. La
+[cualificación nativa de A-20](PHASE_A_A20_NATIVE.md) registra la comprobación
+con Codex real. Los trabajadores remotos siguen abiertos.
 
 ## Cualificación de la delegación recursiva local
 
@@ -112,5 +113,7 @@ wheel y sdist.
 
 Pruebas: [IPC firmado y reapertura](../../tests/test_subagent_recursion.py) ·
 [Panel de escritorio con el servicio real](../../native/JarvisDesktop/Tests/DesktopCoreTests/DelegationIntegrationTests.swift).
-El recorrido no usa una ventana con Codex autenticado. Esa comprobación,
-los trabajadores remotos y la equivalencia amplia de A-20 siguen abiertos.
+Esta integración usó un proveedor sintético. La
+[prueba posterior con Codex real](PHASE_A_A20_NATIVE.md) acreditó el
+recorrido local. Los trabajadores remotos y la equivalencia amplia de A-20
+siguen abiertos.

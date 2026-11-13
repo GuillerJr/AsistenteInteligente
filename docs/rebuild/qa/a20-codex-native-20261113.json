@@ -1,0 +1,143 @@
+{
+  "schema": "jarvis.phase-a.a20.native-qa.v1",
+  "date": "2026-11-13",
+  "source_commit": "ed00cad2985655426ddeeb41d7f10d2ccf75b8ee",
+  "ci_run": "43244929459",
+  "qa_artifact_id": 13957190699,
+  "artifact_sha256": "a462b1a70c0e262274a43fff7e4a89c36efbbb0d3f882d63a6b9b34151590713",
+  "executable_sha256": "cf493b5fa7ad927020841142f75c9334dd4ac1018b4307448943c153b11bac39",
+  "provider": "codex_chatgpt",
+  "synthetic_profile": true,
+  "agents_wait": {
+    "goal_id": "6f4c61c409fa4050ad5fef85b9038e1e",
+    "child_run_id": "8a83d8f523c64272bba73896bf89b223",
+    "timeout_seconds": 1,
+    "observed_wait_ms": 1021.88,
+    "timeout_reported_with_goal_running": true,
+    "cancelled_wait": {
+      "run_id": "8ed859fdc13b427c99cc8140d9a4048e",
+      "status": "cancelled",
+      "outcome": "unknown",
+      "cleanup_confirmed": true
+    },
+    "child_pending_after_cancel": true,
+    "recovered_result_sha256": "1d492f18be78505e2d65f2b69fee19cbc31165fd4cdafff75ceae0b044aace99",
+    "file": {
+      "name": "a20-wait.txt",
+      "exists": true,
+      "bytes": 13,
+      "sha256": "948ebb6d32c8264283478163a3b11380b0868611eedf264b782a8b35ef2c9af4"
+    }
+  },
+  "sessions_send": {
+    "followup": {
+      "send_id": "b33c35a83a89447caa53b0e56758d527",
+      "source_run_id": "864199f5a075495182d4f0e122fcc7b8",
+      "target_run_id": "b33c35a83a89447caa53b0e56758d527"
+    },
+    "resume": {
+      "send_id": "19c0f6fb625540aeac09c6213e21513a",
+      "source_run_id": "864199f5a075495182d4f0e122fcc7b8",
+      "target_run_id": "19c0f6fb625540aeac09c6213e21513a"
+    },
+    "target_answers_preserved_context": true,
+    "repeat_error": "session_send_predecessor_unavailable",
+    "steer": {
+      "send_id": "8e07e954c2524277a8544e7e132b32a0",
+      "source_run_id": "84a92fd8634e434590e330a3aa0319ac",
+      "target_run_id": "8a09812aa8734881a9228bda5f2729db",
+      "provider_ack": "accepted",
+      "target_final_status": "completed",
+      "target_final_outcome": "known",
+      "target_cleanup_confirmed": true,
+      "status_resolved_exact_run": true,
+      "target_answer_sha256": "c1f4f8f09b989418184501b865eed3ce858f40b4875ad611b125d70e51fb7f41",
+      "target_answer_has_guidance_marker": true
+    }
+  },
+  "sessions_yield": {
+    "yield_id": "dc83040a12404e028799b5740c7a3fae",
+    "source_run_id": "a06fb4051c714e6b84f15dfded939fba",
+    "source_clean_close": true,
+    "controller_run_id": "2fa4f9758beb4256ae76ee7e40674493",
+    "successor_run_id": "4a193e8d338342a5ba2a800f4f74b99e",
+    "one_claim": true,
+    "source_context_and_checkpoint_recovered": true,
+    "successor_answer_sha256": "0f02301f8c8d017973dff4be37d43cd78a495b200d716efcd440e836841e5504",
+    "other_chat_error": "session_yield_link_unavailable",
+    "repeat_error": "session_yield_not_ready"
+  },
+  "subagents": {
+    "completed_tree": [
+      {
+        "run_id": "e5224879d70d451d8912ab352439762a",
+        "status": "completed",
+        "outcome": "known",
+        "cleanup_confirmed": true
+      },
+      {
+        "run_id": "d059395f2cb4464c91b190e200e535db",
+        "status": "completed",
+        "outcome": "known",
+        "cleanup_confirmed": true
+      },
+      {
+        "run_id": "2134ebbc695a47cd94f230801e1c9e5e",
+        "status": "completed",
+        "outcome": "known",
+        "cleanup_confirmed": true
+      }
+    ],
+    "child_observed_with_list_and_wait": true,
+    "grandchild_file": {
+      "name": "a20-nieto.txt",
+      "exists": true,
+      "bytes": 18,
+      "sha256": "2551ad54f6ee9299e038ccb47caa35b4130d7650096152cc71eee75d61c1a1d4"
+    },
+    "cancelled_tree": [
+      {
+        "run_id": "49acbb2f03b64623a0c5de134ebcdd3f",
+        "status": "failed",
+        "outcome": "unknown",
+        "cleanup_confirmed": true
+      },
+      {
+        "run_id": "d3ece50511b144658947941be6692d91",
+        "status": "cancelled",
+        "outcome": "unknown",
+        "cleanup_confirmed": true
+      },
+      {
+        "run_id": "6eeb168692da402295d6f9d1e5c74757",
+        "status": "cancelled",
+        "outcome": "unknown",
+        "cleanup_confirmed": true
+      }
+    ],
+    "cancellation_requested": true,
+    "unapproved_file": {
+      "name": "a20-cascade.txt",
+      "exists": false
+    }
+  },
+  "resources": {
+    "peak_allocated_bytes": 273682432,
+    "quota_bytes": 1073700864,
+    "normal_quit": true,
+    "supervisor_service_match": false,
+    "process_tree_closed": true,
+    "profile_lock_released": true,
+    "socket_absent": true,
+    "volume_removed": true
+  },
+  "projection_sha256": {
+    "goal-final": "81535a8527d359faa7cbcbc552d40e6c160650aa90811e07aa1e6baff29491e6",
+    "session-final": "cf2ca218aaf644f166c60b4ce9dc1b0f49e92277f680a823e469936b06b9ec76",
+    "wait-before": "20aac87096116112fea9dc8624fe75ceb659f8389552f5db50c841cfb1279c8a",
+    "wait-cancel": "8b6f8fe6006c6aab8596f5f32e267040c5732fe322739091bdabd4a349e769ca",
+    "stop-before": "58d53fb6489c7aa3fbd8867ce6d7a8e58eae3d74f22a5eb2d09aada7a40c5a70",
+    "closed": "2ae7d9b7ecb798bc22e9bd978659fa8cb7a1f59ebbb5ecb0bed1f344ee5efbb6",
+    "cleanup": "7adb60366891c73e6ca96b23828f2b384cdeef516eefdb19e81c4b4179b42532"
+  }
+}

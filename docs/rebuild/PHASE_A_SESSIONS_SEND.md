@@ -71,9 +71,10 @@ y omite ese texto.
 
 La reanudación de este incremento usa un sucesor de un envío ya cerrado.
 La cesión de un turno activo tiene su propio contrato en
-[`sessions_yield`](PHASE_A_SESSIONS_YIELD.md). Quedan abiertas la pausa
-del mismo turno en el proveedor, la comprobación con Codex real, los
-trabajadores y los destinos externos.
+[`sessions_yield`](PHASE_A_SESSIONS_YIELD.md). La comprobación con Codex real
+está registrada en [la cualificación nativa de A-20](PHASE_A_A20_NATIVE.md).
+Quedan abiertos la pausa del mismo turno en el proveedor, los trabajadores
+y los destinos externos.
 
 ## Cualificación entre dos chats de prueba
 

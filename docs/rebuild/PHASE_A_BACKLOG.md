@@ -61,7 +61,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 
 | # y herramienta | Familias de la matriz | Implementado | Código o variantes abiertas | Prueba real pendiente y participación del dueño |
 | --- | --- | --- | --- | --- |
-| 1 `agents_wait` | A-20 Subagentes y objetivos | Espera acotada de un objetivo exacto desde el mismo chat privado, con recibo y cancelación. | El recorrido elegido está completo en código. La delegación en segundo plano con presupuesto queda fuera del contrato actual. | Codex real debe observar un objetivo, agotar un plazo y cancelar una espera sin cancelar el trabajo. Acceso oficial si el perfil de QA lo pide. |
+| 1 `agents_wait` | A-20 Subagentes y objetivos | Espera acotada de un objetivo exacto desde el mismo chat privado, con recibo y cancelación. | La delegación en segundo plano con presupuesto queda fuera del contrato actual. | Codex real agotó un plazo de un segundo y la cancelación de una espera de 25 segundos dejó al hijo pendiente. Una consulta posterior recuperó el resultado y se verificó el archivo de prueba. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 2 `automations` | A-46 Automatizaciones, A-47 Flujos relacionada | Continuación única y rearme de la ocurrencia activa con aprobación y limpieza confirmada. El panel ya gestiona programación y pausas. [Automatización](PHASE_A_AUTOMATION.md#continuaciones-y-rearme-desde-el-chat) | El recorrido elegido está completo en código. El control general de tareas por el agente es una variante. | Ejecutar la continuación y el rearme desde Codex, comprobar el vencimiento y la reanudación tras reiniciar. Las pruebas reales anteriores de cron, heartbeat y flujos cubren otros recorridos. Acceso oficial si el perfil lo pide y aprobación de la tarea real. |
 | 3 `browser` | A-34 Navegador administrado, A-35 Navegador existente | Cargas, diálogos principales y lotes revisados en WebKit y CDP. Relay de Chrome con invitación de un uso, una pestaña y un chat. [Relay](PHASE_A_BROWSER_AUTOMATION.md#enlace-de-una-pestaña-con-la-extensión-de-chrome) | Fuera del relay actual: otras pestañas o perfiles, grupos, navegación, descargas y diálogos de otros marcos. | Codex real comprobó WebKit, Chrome por CDP directo y Chrome por extensión. En el relay, la segunda pestaña no recibió efectos y se rechazó la referencia desde otro chat y después de revocar. [Evidencia del relay](PHASE_A_BROWSER_AUTOMATION.md#cualificación-del-relay-con-codex-real) |
 | 4 `canvas` | A-52 Superficies del nodo, A-62 Portales y vistas, A-61 relacionada | Mostrar, navegar y ocultar HTTPS público en WebKit aislado, con doble revisión. [Canvas remoto](PHASE_A_REMOTE_NODES.md#canvas-remoto) | El recorrido elegido está completo en código. Queda abierta la variante de canvas interactivo con contenido propio y otros destinos. | El nodo nativo abrió dos páginas, mantuvo la identidad de la ventana al navegar y la cerró por orden y al revocar. En dos equipos físicos queda repetirlo por LAN y confirmar la ventana y el cierre en el Mac de destino. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
@@ -89,10 +89,10 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | # y herramienta | Familias de la matriz | Implementado | Código o variantes abiertas | Prueba real pendiente y participación del dueño |
 | --- | --- | --- | --- | --- |
 | 18 `sessions` | A-14 Catálogo de sesiones, A-17 Propiedad y colaboración | La integración firmada acreditó el lote, la asignación, la persistencia tras reabrir el perfil y el rechazo de revisiones obsoletas. El responsable siguió sin acceso al historial. [Sesiones](PHASE_A_SESSIONS.md#cualificación-del-lote-y-la-responsabilidad) | Quedan el orden explícito, los valores predeterminados de grupo y otros campos de la referencia. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y aprobación de la mutación real. |
-| 19 `sessions_send` | A-20 Coordinación, A-09/A-50 relacionadas | La integración firmada entre A y B acreditó el inicio, la guía del turno activo, la reanudación única y la consulta de cada resultado después de reabrir el perfil. [Envío entre sesiones](PHASE_A_SESSIONS_SEND.md#cualificación-entre-dos-chats-de-prueba) | Falta pausar el mismo turno del proveedor, condicionado a su soporte oficial. Los destinos externos tienen alcance propio. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y revisión de cada efecto. |
-| 20 `sessions_yield` | A-20 Coordinación, A-08/A-12 relacionadas | La integración acreditó cierre confirmado, contexto de A, autorización de B, rechazo desde C y reanudación única tras reabrir el perfil. [Cesión](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats) | Falta despertar automáticamente al padre al terminar una tarea hija. Retomar el mismo turno remoto depende de soporte oficial. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y revisión de cada efecto. |
+| 19 `sessions_send` | A-20 Coordinación, A-09/A-50 relacionadas | Inicio, guía de turno activo y continuación de un envío entre dos chats privados con recibos ligados a las ejecuciones. La integración sintética también acreditó la recuperación tras reabrir el perfil. [Envío entre sesiones](PHASE_A_SESSIONS_SEND.md#cualificación-entre-dos-chats-de-prueba) | Falta pausar el mismo turno del proveedor, condicionado a su soporte oficial. Los destinos externos tienen alcance propio. | Codex real inició un turno en B, lo reanudó una vez y rechazó la repetición. Los recibos de A y B confirmaron la aceptación de la guía para el turno activo exacto. Ese turno terminó con limpieza confirmada y devolvió el marcador indicado. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
+| 20 `sessions_yield` | A-20 Coordinación, A-08/A-12 relacionadas | La integración acreditó cierre confirmado, contexto de A, autorización de B, rechazo desde C y reanudación única tras reabrir el perfil. [Cesión](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats) | Falta despertar automáticamente al padre al terminar una tarea hija. Retomar el mismo turno remoto depende de soporte oficial. | Codex real confirmó el cierre de A y la continuación única desde B. El sucesor recuperó el marcador de A y el punto de continuación. Se rechazaron el intento de C y la repetición de B. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | La integración firmada verificó creación, edición, archivo, restauración y reversión con bytes y huellas exactos. La habilitación en la biblioteca exigió una confirmación separada. [Taller](PHASE_A_SKILL_WORKSHOP.md#cualificación-del-ciclo-y-la-habilitación) | Quedan otros catálogos o carpetas, recursos binarios y variantes de versionado fuera del contrato. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y revisión de cada efecto. |
-| 22 `subagents` | A-20 Subagentes y objetivos, A-67 Workers remotos opcional | La integración firmada comprobó las dos generaciones locales, las aprobaciones desde el chat raíz, los recibos correlacionados tras reabrir y la cancelación en cascada. [Subagentes](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local) | Workers externos y swarm distribuido requieren elegir otro alcance. | Queda repetir el recorrido en Jarvis con Codex real. Acceso oficial y aprobación de los efectos reales si corresponde. |
+| 22 `subagents` | A-20 Subagentes y objetivos, A-67 Workers remotos opcional | La integración firmada comprobó las dos generaciones locales, las aprobaciones desde el chat raíz, los recibos correlacionados tras reabrir y la cancelación en cascada. [Subagentes](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local) | Workers externos y swarm distribuido requieren elegir otro alcance. | Codex real delegó hasta el nieto con aprobaciones desde la raíz. Se verificaron los bytes y la huella del archivo aprobado. `list` y `wait` consultaron el hijo exacto y `stop` canceló al hijo y al nieto. El archivo del efecto cancelado quedó ausente. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 23 `theme` | A-61 Temas y dashboards | La integración firmada en macOS comprobó la importación, el renderizado de las dos paletas, la aplicación aprobada de ambos modos, la persistencia tras reabrir y el rechazo sin cambios. [Temas](PHASE_A_THEME.md#cualificación-de-temas-en-macos) | Faltan importación desde archivos, URL o plugins y otros formatos del ámbito amplio. | Queda el recorrido en una ventana abierta de Jarvis con Codex real. Acceso oficial y aprobación del cambio real. |
 | 24 `tts` | A-55 TTS y voz, A-58 Reproducción relacionada | Codex real generó el WAV en el chat. Jarvis abrió la vista previa y guardó una copia idéntica. El dueño confirmó que escuchó la frase completa. [Síntesis](PHASE_A_TTS.md#cualificación-del-wav-con-codex-real) | Falta entrega directa del resultado a canales. Los motores de voz remotos requieren una elección. | Recorrido local verificado. La entrega a canales y los motores remotos tienen su propia cualificación. |
 | 25 `web_search` | A-33 Búsqueda y referencias, A-38 Bóveda relacionada | Recibo estructurado probado por IPC firmado, con las fuentes completas y sus URL exactas. Jarvis ofrece búsqueda en navegador sin clave mediante `browser_search`. [Búsqueda](PHASE_A_WEB_SEARCH.md#seguimiento-del-punto-25) | Elegir una ruta sin clave para los resultados estructurados. SearXNG requiere una instancia con JSON habilitado. | El dueño descartó Tavily. Sigue pendiente la prueba con Codex real de una fuente del recibo estructurado. |
@@ -206,29 +206,21 @@ El responsable quedó sin acceso al historial. El servicio rechazó el
 lote y la asignación que usaban una revisión obsoleta de B.
 [Evidencia de `sessions`](PHASE_A_SESSIONS.md#cualificación-del-lote-y-la-responsabilidad)
 
-**A-20, `sessions_send` comprobado**. A guió el turno activo de B e
-inició un envío que se reanudó una vez. Al reabrir el perfil, los tres
-enlaces conservaron su ejecución y respuesta exactas. El segundo
-intento de reanudar no inició otro turno.
-[Evidencia de `sessions_send`](PHASE_A_SESSIONS_SEND.md#cualificación-entre-dos-chats-de-prueba)
-
-**A-20, `sessions_yield` comprobado**. El cierre confirmado habilitó
-la cesión. Tras reabrir el perfil, sólo el chat autorizado pudo
-reanudarla. El único sucesor se ejecutó en el chat de origen con el
-contexto conservado y su resultado se recuperó después de otro reinicio.
-[Evidencia de `sessions_yield`](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats)
+**A-20, coordinación comprobada con Codex real en un Mac**. El plazo y
+la cancelación de `agents_wait` dejaron el trabajo delegado activo.
+`sessions_send` acreditó el inicio, una reanudación y la guía del turno
+exacto, que terminó con el marcador indicado. `sessions_yield` cerró el
+turno y permitió una sola continuación en el chat de origen con su
+contexto. `subagents` acreditó la
+delegación hasta el nieto, las consultas y la cancelación en cascada.
+La familia amplia conserva sus variantes abiertas.
+[Evidencia nativa de A-20](PHASE_A_A20_NATIVE.md)
 
 **A-45, `skill_workshop` comprobado**. Restaurar conservó los bytes de
 la última versión y revertir recuperó los de la anterior. La habilidad
 siguió deshabilitada. Cancelar la confirmación nativa impidió enviar
 la habilitación y el siguiente intento exigió una confirmación nueva.
 [Evidencia de `skill_workshop`](PHASE_A_SKILL_WORKSHOP.md#cualificación-del-ciclo-y-la-habilitación)
-
-**A-20, `subagents` comprobado**. El panel de escritorio mantuvo el
-chat raíz y dirigió las aprobaciones a las ejecuciones exactas del
-hijo y del nieto. Los resultados y decisiones se recuperaron al reabrir.
-La cancelación propagó el cierre y esperó la limpieza del nieto.
-[Evidencia de `subagents`](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local)
 
 **A-61, `theme` comprobado en macOS**. SwiftUI renderizó ambas paletas
 en la revisión y mostró el modo aplicado en Ajustes. El rechazo
