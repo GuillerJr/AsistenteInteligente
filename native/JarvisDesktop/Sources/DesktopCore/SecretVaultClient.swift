@@ -6,6 +6,7 @@ public enum SecretAdapter: String, CaseIterable, Identifiable, Sendable {
     case tavily
 
     public var id: Self { self }
+    public var isRetired: Bool { self == .tavily }
     public var title: String {
         switch self {
         case .github: "GitHub"
@@ -69,8 +70,7 @@ public struct SecretDestination: Equatable, Sendable {
             guard let colon = value.firstIndex(of: ":") else { return false }
             return TelegramValidation.token(value) && address.hasSuffix("/" + String(value[..<colon]))
         case .tavily:
-            return value.range(of: #"\Atvly-[A-Za-z0-9_-]{8,248}\z"#,
-                               options: .regularExpression) != nil
+            return false
         }
     }
 }
@@ -167,6 +167,11 @@ public enum SecretVaultAction: Equatable, Sendable {
     }
 
     public var requiresValue: Bool { name == "put" || name == "rotate" }
+
+    public var isSupported: Bool {
+        if case .revoke = self { return true }
+        return !target.destination.adapter.isRetired
+    }
 }
 
 public struct SecretVaultReview: Sendable {
@@ -181,7 +186,6 @@ public enum SecretVaultDecision: Equatable, Sendable {
     case denied
     case updated(SecretVaultStatus)
     case connected(SecretVaultStatus, SecretAdapter)
-    case configured(SecretVaultStatus)
 }
 
 public final class SecretVaultClient: Sendable {
@@ -220,7 +224,9 @@ public final class SecretVaultClient: Sendable {
     }
 
     public func review(_ action: SecretVaultAction, revision: Int) async throws -> SecretVaultReview {
-        guard (1...9_007_199_254_740_991).contains(revision) else { throw RPCFailure.invalidResponse }
+        guard action.isSupported, (1...9_007_199_254_740_991).contains(revision) else {
+            throw RPCFailure.invalidResponse
+        }
         var params: [String: RPCValue] = [
             "action": .string(action.name), "expected_revision": .number(Double(revision)),
         ]
@@ -269,15 +275,14 @@ public final class SecretVaultClient: Sendable {
             let status = try SecretVaultStatus(result["vault"])
             let connection = result["connection"]
             let adapter = row.target.destination.adapter
-            let expectedStatus = adapter == .tavily ? "configured" : "connected"
             guard SecretVaultWire.keys(result, ["vault", "connection"]),
                   SecretVaultWire.keys(connection, ["adapter", "destination", "status"]),
                   status.state == .unlocked,
                   connection["adapter"].string == adapter.rawValue,
                   connection["destination"].string == row.target.destination.address,
-                  connection["status"].string == expectedStatus, status.references.contains(row),
+                  connection["status"].string == "connected", status.references.contains(row),
                   status.revision == review.expectedRevision else { throw RPCFailure.invalidResponse }
-            return adapter == .tavily ? .configured(status) : .connected(status, adapter)
+            return .connected(status, adapter)
         }
         let pending = try SecretVaultWire.cleanup(result, keys: ["vault", "secret"])
         let status = try SecretVaultStatus(result["vault"], cleanupPending: pending)

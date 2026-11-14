@@ -28,9 +28,10 @@ private enum SearchApprovalFixture {
                  "url": .string(url), "snippet": .string("Descripción pública.")])
     }
 
-    static func receipt(_ results: [RPCValue], truncated: Bool = false, replay: Bool = false) throws -> ActionReceipt {
+    static func receipt(_ results: [RPCValue], provider: String = "parallel-free",
+                        truncated: Bool = false, replay: Bool = false) throws -> ActionReceipt {
         let output = ManagementValidation.json(.object([
-            "provider": .string("tavily"), "results": .array(results),
+            "provider": .string(provider), "results": .array(results),
             "source_status": .string("external_unverified"), "permits_replay": .bool(replay),
         ]))
         return try ActionReceipt(.object([
@@ -81,7 +82,8 @@ final class WebSearchApprovalTests: XCTestCase {
         let review = try XCTUnwrap(operation.webSearchReview)
         XCTAssertEqual(review.query, SearchApprovalFixture.query)
         XCTAssertEqual(review.limit, 5)
-        XCTAssertEqual(review.destination, "https://api.tavily.com/search")
+        XCTAssertEqual(review.provider, .parallel)
+        XCTAssertEqual(review.destination, "https://mcp.parallel.ai/mcp")
         XCTAssertTrue(store.mayApprove(operation))
         XCTAssertTrue(store.requiresFreshApproval(operation))
         await store.decide(operation, allow: true, remember: "session")
@@ -118,6 +120,7 @@ final class WebSearchApprovalTests: XCTestCase {
         var invalidArguments: [[String: RPCValue]] = invalidQueries.map { ["query": .string($0)] }
         invalidArguments += invalidLimits.map { ["query": .string(SearchApprovalFixture.query), "limit": $0] }
         invalidArguments.append(["query": .string(SearchApprovalFixture.query), "history": .string("unexpected")])
+        invalidArguments.append(["query": .string(SearchApprovalFixture.query), "provider": .string("tavily")])
         let cards = invalidArguments.map { (SearchApprovalFixture.operation($0), scope) }
             + [(SearchApprovalFixture.operation(valid, signed: false), scope),
                (SearchApprovalFixture.operation(valid, scope: temporary), temporary)]
@@ -141,12 +144,24 @@ final class WebSearchApprovalTests: XCTestCase {
         let third = SearchApprovalFixture.result(3, url: "https://sources.example.org/notas")
         let fourth = SearchApprovalFixture.result(4, url: "https://8.8.8.8/notas")
         let receipt = try SearchApprovalFixture.receipt([first, third, fourth])
-        let sources = try XCTUnwrap(WebSearchReceipt(receipt)?.sources)
+        let search = try XCTUnwrap(WebSearchReceipt(receipt))
+        let sources = search.sources
+        XCTAssertEqual(search.provider, .parallel)
         XCTAssertEqual(sources.map(\.rank), [1, 3, 4])
         XCTAssertEqual(sources.first?.domain, "www.example.com")
         XCTAssertEqual(sources.first?.url.absoluteString, "https://www.example.com/notas?q=jarvis")
         XCTAssertEqual(sources.first?.title, "Referencia sintética")
         XCTAssertEqual(sources.first?.snippet, "Descripción pública.")
+    }
+
+    func testHistoricalTavilySourcesKeepTheirProviderAndExactURL() throws {
+        let url = "https://history.example.org/source?entry=jarvis"
+        let result = SearchApprovalFixture.result(1, url: url)
+        let receipt = try SearchApprovalFixture.receipt([result], provider: "tavily")
+        let search = try XCTUnwrap(WebSearchReceipt(receipt))
+        XCTAssertEqual(search.provider, .tavily)
+        XCTAssertEqual(search.sources.first?.url.absoluteString, url)
+        XCTAssertNil(WebSearchReceipt(try SearchApprovalFixture.receipt([result], provider: "unknown")))
     }
 
     func testMalformedOrUntrustedSourcesStayPlainReceiptText() throws {

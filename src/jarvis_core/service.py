@@ -2146,7 +2146,6 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             self._automation_run_guards.pop(handle.run_id, None)
             self.session_sends.finish_run(handle.run_id)
             self.session_yields.finish_run(handle.run_id)
-            self.web_search_tools.finish(handle.run_id)
             self._handles.pop(handle.run_id, None)
             self._background_delegations.discard(handle.run_id)
             self._refs.pop(handle.run_id, None)

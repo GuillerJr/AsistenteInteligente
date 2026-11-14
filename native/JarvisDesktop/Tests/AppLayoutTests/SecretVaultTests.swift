@@ -40,11 +40,11 @@ private actor SecretVaultTestWire {
     private let substituteDestination: Bool
     private let failDecide: Bool
     private let retainCleanup: Bool
-    private let useStatus: String?
+    private let useStatus: String
 
     init(state: String = "unlocked", revision: Int = 1, row: RPCValue? = nil,
          substituteDestination: Bool = false, failDecide: Bool = false, retainCleanup: Bool = false,
-         useStatus: String? = nil) {
+         useStatus: String = "connected") {
         self.state = state
         self.revision = revision
         self.row = row
@@ -106,15 +106,13 @@ private actor SecretVaultTestWire {
             case "use":
                 guard let row, let adapter = row["adapter"].string,
                       let destination = row["destination"].string else { throw RPCFailure.invalidResponse }
-                let status = useStatus ?? (adapter == "tavily" ? "configured" : "connected")
                 return .object(["vault": snapshot(), "connection": .object([
-                    "adapter": .string(adapter), "destination": .string(destination), "status": .string(status),
+                    "adapter": .string(adapter), "destination": .string(destination), "status": .string(useStatus),
                 ])])
             case "put", "rotate":
                 guard let rawAdapter = review["adapter"]?.string, let adapter = SecretAdapter(rawValue: rawAdapter)
                 else { throw RPCFailure.invalidResponse }
-                let value = action == "rotate" ? SecretFixture.rotated
-                    : adapter == .tavily ? SecretFixture.tavilyKey : SecretFixture.token
+                let value = action == "rotate" ? SecretFixture.rotated : SecretFixture.token
                 guard params["value"]?.string == value else { throw RPCFailure.invalidResponse }
                 revision += 1
                 let new = SecretFixture.reference(revision: revision, adapter: adapter)
@@ -224,8 +222,9 @@ final class SecretVaultTests: XCTestCase {
         }
     }
 
-    @MainActor func testTavilyCanBeSelectedForSearchWithoutExposingItsCredential() async throws {
-        let wire = SecretVaultTestWire()
+    @MainActor func testRetiredSearchReferenceCanOnlyBeRevoked() async throws {
+        let row = SecretFixture.reference(revision: 1, adapter: .tavily)
+        let wire = SecretVaultTestWire(row: row)
         let client = SecretVaultClient { try await wire.request($0, $1) }
         var confirmations: [String] = []
         let store = SecretVaultStore(confirm: { _, _, detail, current in
@@ -234,31 +233,37 @@ final class SecretVaultTests: XCTestCase {
         }, now: { SecretFixture.now })
         _ = store.connect(client, isCurrent: { true })
         await store.refresh()
-        let target = try XCTUnwrap(SecretTarget(label: "Repositorio sintético", destination: .tavilySearch))
-        let saved = await store.change(.put(target), value: SecretFixture.tavilyKey, canChange: { true })
-        XCTAssertTrue(saved)
         let reference = try XCTUnwrap(store.status?.references.first)
         XCTAssertEqual(reference.target.destination, .tavilySearch)
-        let configured = await store.change(.use(reference), canChange: { true })
-        XCTAssertTrue(configured)
-        XCTAssertTrue(store.notice?.contains("Cada consulta requiere aprobación") == true)
-        XCTAssertEqual(confirmations.count, 2)
-        XCTAssertTrue(confirmations.allSatisfy {
-            $0.contains(SecretFixture.tavilyAddress) && !$0.contains(SecretFixture.tavilyKey)
-        })
+        for action in [SecretVaultAction.put(reference.target), .rotate(reference), .use(reference)] {
+            let changed = await store.change(action, value: action.requiresValue ? SecretFixture.tavilyKey : nil,
+                                             canChange: { true })
+            XCTAssertFalse(changed)
+            do {
+                _ = try await client.review(action, revision: 1)
+                XCTFail("Un adaptador retirado sólo permite revocar la referencia.")
+            } catch {
+                XCTAssertEqual(error as? RPCFailure, .invalidResponse)
+            }
+        }
+        let revoked = await store.change(.revoke(reference), canChange: { true })
+        XCTAssertTrue(revoked)
+        XCTAssertEqual(store.status?.references, [])
+        XCTAssertEqual(confirmations.count, 1)
+        XCTAssertTrue(confirmations.first?.contains(SecretFixture.tavilyAddress) == true)
+        XCTAssertFalse(confirmations.first?.contains(SecretFixture.tavilyKey) == true)
         let calls = await wire.calls
-        XCTAssertEqual(calls.filter { $0.1["value"] != nil }.map(\.0), ["secrets.decide"])
-        XCTAssertNil(calls.last?.1["value"])
-        let reviews = calls.filter { $0.0 == "secrets.review" }.map(\.1)
-        XCTAssertEqual(reviews.first?["destination"], .string(SecretFixture.tavilyAddress))
-        XCTAssertEqual(reviews.last?["secret_id"], .string(reference.id))
-        XCTAssertEqual(reviews.last?["action"], .string("use"))
+        XCTAssertEqual(calls.map(\.0), ["secrets.status", "secrets.review", "secrets.decide"])
+        XCTAssertTrue(calls.allSatisfy { $0.1["value"] == nil })
+        let review = try XCTUnwrap(calls.first { $0.0 == "secrets.review" }?.1)
+        XCTAssertEqual(review["secret_id"], .string(reference.id))
+        XCTAssertEqual(review["action"], .string("revoke"))
     }
 
-    @MainActor func testTavilyRejectsAReplacedDestinationOrLiveConnectionClaim() async throws {
+    @MainActor func testUseRejectsAReplacedDestinationOrUnconfirmedConnection() async throws {
         for substituted in [true, false] {
-            let row = SecretFixture.reference(revision: 1, adapter: .tavily)
-            let wire = SecretVaultTestWire(row: row, substituteDestination: substituted, useStatus: "connected")
+            let row = SecretFixture.reference(revision: 1)
+            let wire = SecretVaultTestWire(row: row, substituteDestination: substituted, useStatus: "configured")
             let client = SecretVaultClient { try await wire.request($0, $1) }
             var confirmations = 0
             let store = SecretVaultStore(confirm: { _, _, _, current in
@@ -347,13 +352,8 @@ final class SecretVaultTests: XCTestCase {
         XCTAssertFalse(telegram.accepts("234567:synthetic_telegram_value"))
         let tavily = SecretDestination.tavilySearch
         XCTAssertEqual(tavily.address, SecretFixture.tavilyAddress)
-        XCTAssertTrue(tavily.accepts(SecretFixture.tavilyKey))
-        XCTAssertTrue(tavily.accepts("tvly-" + String(repeating: "a", count: 248)))
-        XCTAssertFalse(tavily.accepts("tvly-" + String(repeating: "a", count: 249)))
-        XCTAssertFalse(tavily.accepts("tvly-1234567"))
-        XCTAssertFalse(tavily.accepts("tvly-1234567:"))
-        XCTAssertFalse(tavily.accepts(SecretFixture.tavilyKey + "\n"))
-        XCTAssertFalse(tavily.accepts(SecretFixture.token))
+        XCTAssertTrue(tavily.adapter.isRetired)
+        XCTAssertFalse(tavily.accepts(SecretFixture.tavilyKey))
         XCTAssertFalse(SecretVaultClient.acceptsPassphrase("demasiado\nvisible"))
         XCTAssertFalse(SecretVaultClient.acceptsPassphrase(String(repeating: "ó", count: 513)))
         XCTAssertTrue(SecretVaultClient.acceptsPassphrase(SecretFixture.passphrase))

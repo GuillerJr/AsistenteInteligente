@@ -343,10 +343,16 @@ def test_workflow_native_qa_upload_is_narrow_separate_and_keeps_full_qualificati
     workflow = ROOT / ".github/workflows/ci.yml"
     if not workflow.is_file():
         pytest.skip("CI workflow belongs to the source checkout, not the runtime archive")
-    steps = yaml.safe_load(workflow.read_text())["jobs"]["python"]["steps"]
+    definition = yaml.safe_load(workflow.read_text())
+    inputs = definition.get("on", definition.get(True))["workflow_dispatch"]["inputs"]
+    assert inputs["native_qa_only"]["type"] == "boolean"
+    assert inputs["native_qa_only"]["default"] is False
+    steps = definition["jobs"]["python"]["steps"]
     uploads = [step for step in steps if step.get("uses") == "actions/upload-artifact@v4"]
     qa = next(step for step in uploads
               if step["with"]["name"] == "jarvis-native-qa-${{ github.sha }}")
+    assert qa["if"] == "runner.os == 'macOS' && !inputs.validation_only"
+    assert all("!inputs.native_qa_only" in step["if"] for step in uploads if step is not qa)
     paths = qa["with"]["path"].strip().splitlines()
     assert len(paths) == 2
     assert {Path(path.strip()).name for path in paths} == {

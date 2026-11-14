@@ -54,8 +54,8 @@ private struct ApprovalCard: View {
                 : isPDFDownload ? "Descargar PDF" : "Permitir esta operación")
         let otherButtonTitle = subagent?.action.buttonTitle ?? workshop?.action.buttonTitle
             ?? handoff?.mode.buttonTitle ?? send?.mode.buttonTitle ?? standardButtonTitle
-        let buttonTitle = search != nil ? "Buscar en Tavily"
-            : speech != nil ? "Generar WAV" : theme?.approvalButtonTitle ?? otherButtonTitle
+        let buttonTitle = search.map { "Buscar en \($0.provider.title)" }
+            ?? (speech != nil ? "Generar WAV" : theme?.approvalButtonTitle ?? otherButtonTitle)
         let otherTitle = subagent?.action.title ?? workshop?.action.title ?? sessionActionTitle ?? reviewTitle
         let displayedTitle = theme?.approvalTitle ?? otherTitle
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
@@ -286,7 +286,7 @@ private struct WebSearchApprovalDetails: View {
                 Text(verbatim: review.query).textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }.frame(maxHeight: 100)
-            Text("Jarvis enviará esta consulta y el límite a Tavily. La petición usa la cuota de la clave seleccionada.")
+            Text("Jarvis enviará la consulta a \(review.provider.title) para buscar fuentes públicas. La búsqueda no requiere una clave.")
                 .font(.caption)
         }.accessibilityElement(children: .contain)
     }

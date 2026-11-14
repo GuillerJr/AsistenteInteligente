@@ -172,7 +172,7 @@ private struct SecretReferencesSection: View {
     var body: some View {
         Section("Referencias guardadas") {
             if references.isEmpty {
-                    Text("Agrega una referencia para guardar una credencial de GitHub, Telegram o Tavily.")
+                Text("Agrega una referencia para guardar una credencial de GitHub o Telegram.")
                     .font(.callout).foregroundStyle(.secondary)
             }
             ForEach(references) { row in
@@ -181,13 +181,17 @@ private struct SecretReferencesSection: View {
                     Text(verbatim: row.target.destination.address)
                         .font(.callout).foregroundStyle(.secondary)
                         .accessibilityLabel("Destino \(row.target.destination.address)")
+                    if row.target.destination.adapter.isRetired {
+                        Text("Referencia anterior. Las búsquedas web ya funcionan sin clave.")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
                     HStack {
-                        Button(row.target.destination.adapter == .tavily ? "Usar para búsquedas…" : "Conectar…") {
-                            perform(.use(row), nil)
+                        if !row.target.destination.adapter.isRetired {
+                            Button("Conectar…") { perform(.use(row), nil) }
+                                .disabled(!canChange)
+                            Button("Rotar…") { rotation = row }
+                                .disabled(!canChange || rotation == row)
                         }
-                            .disabled(!canChange)
-                        Button("Rotar…") { rotation = row }
-                            .disabled(!canChange || rotation == row)
                         Button("Revocar…", role: .destructive) { perform(.revoke(row), nil) }
                             .disabled(!canRevoke)
                     }
@@ -243,7 +247,7 @@ private struct SecretVaultNewReferenceSection: View {
         switch adapter {
         case .github: destination = SecretDestination(githubOwner: owner, repository: repository)
         case .telegram: destination = SecretDestination(telegramBotID: botID)
-        case .tavily: destination = .tavilySearch
+        case .tavily: destination = nil
         }
         guard let destination else { return nil }
         return SecretTarget(label: label, destination: destination)
@@ -253,7 +257,9 @@ private struct SecretVaultNewReferenceSection: View {
         Section {
             DisclosureGroup("Agregar referencia", isExpanded: $expanded) {
                 Picker("Adaptador", selection: $adapter) {
-                    ForEach(SecretAdapter.allCases) { adapter in Text(adapter.title).tag(adapter) }
+                    ForEach(SecretAdapter.allCases.filter { !$0.isRetired }) { adapter in
+                        Text(adapter.title).tag(adapter)
+                    }
                 }
                 TextField("Nombre de la referencia", text: $label)
                 switch adapter {
@@ -264,13 +270,9 @@ private struct SecretVaultNewReferenceSection: View {
                     TextField("ID del bot", text: $botID)
                     Text("El ID son los dígitos anteriores a los dos puntos en el token del bot.")
                         .font(.caption).foregroundStyle(.secondary)
-                case .tavily:
-                    LabeledContent("Destino", value: SecretDestination.tavilySearch.address)
-                    Text("Introduce tu clave de Tavily y selecciona la referencia para usarla en búsquedas revisadas.")
-                        .font(.caption).foregroundStyle(.secondary)
+                case .tavily: EmptyView()
                 }
-                SecureField(adapter == .tavily ? "Clave API de Tavily" : "Credencial", text: $value)
-                    .privacySensitive()
+                SecureField("Credencial", text: $value).privacySensitive()
                 Button("Revisar referencia…") {
                     guard let target else { return }
                     let submitted = value

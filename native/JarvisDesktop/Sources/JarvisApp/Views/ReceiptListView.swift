@@ -38,7 +38,7 @@ private struct WebSearchReceiptDetails: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Fuentes externas sin verificar · Tavily").foregroundStyle(.secondary)
+            Text("Fuentes externas sin verificar · \(receipt.provider.title)").foregroundStyle(.secondary)
             if receipt.sources.isEmpty { Text("No se encontraron fuentes en esta búsqueda.") }
             ForEach(receipt.sources) { source in
                 VStack(alignment: .leading, spacing: 3) {

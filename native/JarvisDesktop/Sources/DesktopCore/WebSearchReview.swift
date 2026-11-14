@@ -1,10 +1,23 @@
 import Foundation
 
+public enum WebSearchProvider: String, Equatable, Sendable {
+    case parallel = "parallel-free"
+    case tavily
+
+    public var title: String {
+        switch self {
+        case .parallel: "Parallel Search"
+        case .tavily: "Tavily"
+        }
+    }
+}
+
 public struct WebSearchReview: Equatable, Sendable {
     public static let toolName = "web_search"
     public let query: String
     public let limit: Int
-    public var destination: String { SecretDestination.tavilySearch.address }
+    public var provider: WebSearchProvider { .parallel }
+    public var destination: String { "https://mcp.parallel.ai/mcp" }
 
     public init?(argumentsJSON: String, source: SessionScope) {
         guard !source.temporary, argumentsJSON.utf8.count <= 4096,
@@ -49,6 +62,7 @@ public struct WebSearchReceipt: Equatable, Sendable {
         }
     }
 
+    public let provider: WebSearchProvider
     public let sources: [Source]
 
     public init?(_ receipt: ActionReceipt) {
@@ -57,7 +71,8 @@ public struct WebSearchReceipt: Equatable, Sendable {
               let response = try? JSONDecoder().decode(RPCValue.self, from: Data(receipt.output.utf8)),
               let fields = response.object,
               Set(fields.keys) == ["provider", "results", "source_status", "permits_replay"],
-              response["provider"] == .string("tavily"),
+              let providerName = response["provider"].string,
+              let provider = WebSearchProvider(rawValue: providerName),
               response["source_status"] == .string("external_unverified"),
               response["permits_replay"] == .bool(false),
               let rows = response["results"].array, rows.count <= 8 else { return nil }
@@ -68,6 +83,7 @@ public struct WebSearchReceipt: Equatable, Sendable {
                   seenURLs.insert(source.url).inserted else { return nil }
             sources.append(source)
         }
+        self.provider = provider
         self.sources = sources
     }
 }

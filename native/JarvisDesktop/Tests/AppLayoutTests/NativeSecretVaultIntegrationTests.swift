@@ -12,9 +12,10 @@ final class NativeSecretVaultIntegrationTests: XCTestCase {
         try await fixture.start()
         let initialOwner = try XCTUnwrap(fixture.chat?.serviceOwner)
         let initialIdentity = try XCTUnwrap(fixture.chat?.localProfileStatus?.identity)
-        let target = try XCTUnwrap(SecretTarget(label: "Referencia sintética de QA", destination: .tavilySearch))
+        let destination = try XCTUnwrap(SecretDestination(githubOwner: "Jarvis", repository: "qa-sintetica"))
+        let target = try XCTUnwrap(SecretTarget(label: "Referencia sintética de QA", destination: destination))
         let passphrase = "Frase-sintetica-\(UUID().uuidString)"
-        let seededValue = "tvly-fixture-\(UUID().uuidString)"
+        let seededValue = "github-qa-fixture-\(UUID().uuidString)"
         try await fixture.seed(target, passphrase: passphrase, value: seededValue)
 
         try await fixture.stop()

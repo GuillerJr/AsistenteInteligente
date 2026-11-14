@@ -39,43 +39,44 @@ los datos del proveedor de la consulta original y de la autoridad del host.
 
 ## Contrato local de Jarvis
 
-Jarvis usa Tavily Search en modo `basic`. La API oficial devuelve resultados
-estructurados y Tavily permite conservar en el dispositivo los metadatos y
-extractos necesarios para el historial local. El dueño agrega y selecciona
-la referencia en la bóveda con el adaptador Tavily y el destino fijo
-`https://api.tavily.com/search`. La selección depende del cliente y de la
-sesión desbloqueada de la bóveda.
-[API de búsqueda](https://docs.tavily.com/documentation/api-reference/endpoint/search) ·
-[Retención en el dispositivo](https://help.tavily.com/articles/1612400809-storing-caching-retaining-output)
+Jarvis usa Parallel Search sin clave ni cuenta. El destino fijo es
+`https://mcp.parallel.ai/mcp`. El adaptador usa el transporte MCP HTTP/SSE
+del núcleo y llama únicamente a `web_search` con su protocolo compatible.
+OpenClaw también ofrece Parallel como proveedor sin clave. Jarvis
+implementa su propio adaptador y sus propias aprobaciones.
+[Contrato de Parallel](https://docs.parallel.ai/integrations/mcp/quickstart) ·
+[Referencia de OpenClaw](https://docs.openclaw.ai/tools/parallel-search)
 
-`web_search` se ofrece en un chat persistente y privado de su dueño cuando
-hay una referencia Tavily vigente para el cliente. Cada operación requiere
-aprobar la consulta exacta, de hasta 400 bytes UTF-8, el límite de fuentes
-entre 1 y 8 y el destino. El valor predeterminado es 5. El envío usa un solo
-`POST` HTTPS al destino aprobado con la clave en el encabezado de autorización.
-El cuerpo contiene la consulta, el límite y las opciones fijas del adaptador.
-La clave se obtiene de la bóveda para el envío y el modelo sólo recibe la
-proyección acotada de resultados. El historial, archivos y configuración
-del perfil quedan fuera de la solicitud. La selección se comprueba de nuevo
-antes del envío y mientras se recibe el resultado.
+`web_search` se ofrece en chats persistentes y privados de su dueño.
+La tarjeta muestra el texto exacto de hasta 400 bytes UTF-8, el destino
+y el límite de fuentes, entre 1 y 8 con valor predeterminado de 5. Cada
+consulta exige una aprobación nueva. Jarvis envía el texto aprobado como
+objetivo y hasta sus primeros 200 caracteres como consulta de palabras
+clave. El límite se aplica en Jarvis. Se usan sesiones de transporte
+independientes y efímeras. Las solicitudes no incluyen credenciales,
+cookies, historial, archivos ni identificadores de chat o del modelo.
 
-Los resultados conservan el orden del proveedor y entregan posición,
-título, URL HTTPS y extracto. Se descartan filas inválidas y enlaces
-duplicados. La salida se marca como `external_unverified` y las páginas
-citadas se quedan como enlaces. Las respuestas generadas, el contenido
-íntegro de la página, las imágenes y la elección automática de opciones
-están desactivados. El transporte rechaza redirecciones y limita tiempo,
-tamaño de respuesta y concurrencia. El vencimiento, el bloqueo o la
-revocación detienen la operación. Si el envío pudo haber ocurrido y queda
-sin confirmar, el recibo conserva esa incertidumbre y la herramienta
-carece de reintentos y proveedores de respaldo.
+El recibo estructurado conserva el orden, posición, título, URL HTTPS
+y extracto, con límite por campo. Se descartan filas inválidas y enlaces
+duplicados. `external_unverified` identifica los datos del proveedor.
+Abrir un enlace del recibo es un paso separado. `web_fetch` también puede
+leer una URL exacta mediante su propia revisión. El transporte bloquea
+redirecciones y limita concurrencia, tiempo y tamaño de respuesta. Tras un
+envío incierto, el recibo conserva la incertidumbre y Jarvis no repite la
+consulta. Parallel aplica su propia cuota al acceso sin clave.
+
+Tavily se retiró como proveedor activo. Los recibos históricos siguen
+siendo legibles y las referencias antiguas de la bóveda admiten revocación.
 
 ## Seguimiento del punto 25
 
-El dueño descartó usar Tavily para la prueba real y pidió una vía
-sin clave. Jarvis reabrió el perfil aislado de macOS y confirmó la
-conexión de Codex con ChatGPT. La búsqueda real de `web_search` y la
-apertura de una fuente de su recibo siguen pendientes.
+La prueba del endpoint oficial confirmó la respuesta MCP anónima y los
+resultados estructurados. Las pruebas del adaptador y del cliente firmado
+cubren el destino, la ausencia de credenciales, la aprobación exacta, el
+aislamiento de chats y la integridad del recibo. La prueba nativa con
+Codex real queda registrada por separado cuando se completa.
+
+## Evidencia anterior
 
 La prueba de `bcbd286e` comprueba que un recibo firmado conserva las
 ocho fuentes, el orden, las URL exactas y la huella de la respuesta
@@ -92,13 +93,3 @@ y 48 omitidas. macOS registró 5.087 aprobadas y una omitida. Swift
 ejecutó 879 casos sin fallos. También pasaron el bundle autocontenido
 y la instalación aislada del paquete.
 [CI aprobada](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43056526237)
-
-| Ruta sin clave adicional | Alcance |
-| --- | --- |
-| `browser_search` | En «Mac y navegador → Buscador elegido» se puede elegir DuckDuckGo, Bing o Google. Jarvis abre la consulta aprobada en una pestaña privada y devuelve una observación de navegador. |
-| SearXNG | Una instancia de confianza con JSON habilitado puede devolver fuentes estructuradas para un futuro adaptador de `web_search`. La instancia recibe la consulta aprobada. [API oficial](https://docs.searxng.org/dev/search_api.html) |
-| Búsqueda integrada de Codex | Usa la cuenta conectada si el modelo y las políticas de la cuenta la admiten. App Server informa acciones de búsqueda y la documentación vigente carece de un punto de aprobación previa por consulta. [Búsqueda de Codex](https://learn.chatgpt.com/docs/web-search) · [App Server](https://learn.chatgpt.com/docs/app-server#approvals) |
-
-SearXNG documenta que muchas instancias públicas deshabilitan JSON.
-Para una futura prueba de A-33, conviene usar una instancia cuyo
-operador y configuración se conozcan. [Formatos de búsqueda](https://docs.searxng.org/dev/search_api.html#search-api)

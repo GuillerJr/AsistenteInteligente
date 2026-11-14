@@ -1525,7 +1525,11 @@
         },
         {
           "progress_id": "P-WEB-SEARCH",
-          "scope": "bcbd286e, incluido en 20582123 con CI 43056526237 aprobada. La prueba sintética por IPC firmado conserva ocho fuentes con enlaces exactos y recibo íntegro. El dueño descartó Tavily y pidió registrar las rutas sin clave. La prueba real de búsqueda estructurada y apertura de una fuente sigue pendiente."
+          "scope": "bcbd286e, incluido en 20582123 con CI 43056526237 aprobada. La prueba sintética por IPC firmado conserva ocho fuentes con enlaces exactos y recibo íntegro. Ese recorrido corresponde al adaptador anterior de Tavily."
+        },
+        {
+          "progress_id": "P-WEB-SEARCH",
+          "scope": "Parallel Search sin clave, destino fijo y aprobación exacta. El endpoint oficial respondió por MCP HTTP/SSE. La búsqueda en Jarvis con Codex real y la apertura de una fuente siguen pendientes de cualificación."
         }
       ],
       "acceptance": {

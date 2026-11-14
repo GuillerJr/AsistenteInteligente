@@ -1,4 +1,4 @@
-"""Owner-reviewed search using the exact selected Tavily vault lease."""
+"""Owner-reviewed public web search with a single fixed provider."""
 
 from __future__ import annotations
 
@@ -6,14 +6,15 @@ import asyncio
 import json
 from collections.abc import Mapping
 
+from jarvis_core.parallel_search import (
+    SEARCH_MAX_RESULTS,
+    SEARCH_PROVIDER,
+    SEARCH_QUERY_BYTES,
+    search_parallel,
+    validate_search_request,
+)
 from jarvis_core.protocol import RpcError
 from jarvis_core.runtime import ToolDefinition, ToolResult
-from jarvis_core.tavily_search import (
-    TAVILY_MAX_RESULTS,
-    TAVILY_QUERY_BYTES,
-    search_tavily,
-    validate_tavily_request,
-)
 from jarvis_core.tools import (
     ToolCancelled,
     ToolError,
@@ -32,14 +33,13 @@ def _validate(arguments):
     if (not isinstance(arguments, Mapping) or set(arguments) - {"query", "limit"}
             or "query" not in arguments):
         raise ToolError("web_search_arguments_invalid")
-    validate_tavily_request(arguments["query"], arguments.get("limit", WEB_SEARCH_DEFAULT_RESULTS))
+    validate_search_request(arguments["query"], arguments.get("limit", WEB_SEARCH_DEFAULT_RESULTS))
 
 
 class WebSearchTools:
     def __init__(self, service):
         self.service = service
-        self.transport = search_tavily
-        self._bindings = {}
+        self.transport = search_parallel
         self._active = set()
 
     def definition(self):
@@ -48,43 +48,33 @@ class WebSearchTools:
     @staticmethod
     def spec():
         return ToolSpec(
-            WEB_SEARCH_TOOL, "Busca en Tavily Search básico tras aprobar la consulta exacta. "
-            "Envía sólo la consulta y el límite de resultados con la credencial seleccionada "
-            "en la bóveda. Devuelve hasta ocho fuentes públicas HTTPS, con título y "
-            "extracto externo sin verificar. No abre las páginas ni devuelve una respuesta "
-            "generada. Usa las URL como referencias y distingue el extracto de la fuente "
+            WEB_SEARCH_TOOL, "Busca en la web pública con Parallel Search sin clave, "
+            "tras aprobar la consulta exacta. Devuelve hasta ocho fuentes públicas HTTPS, "
+            "con título y extracto externo sin verificar. No abre las páginas ni genera una "
+            "respuesta. "
+            "Usa las URL como referencias y distingue el extracto de la fuente "
             "consultada. Límite por defecto: cinco.",
             {"type": "object", "properties": {
-                "query": {"type": "string", "minLength": 1, "maxLength": TAVILY_QUERY_BYTES},
-                "limit": {"type": "integer", "minimum": 1, "maximum": TAVILY_MAX_RESULTS},
+                "query": {"type": "string", "minLength": 1, "maxLength": SEARCH_QUERY_BYTES},
+                "limit": {"type": "integer", "minimum": 1, "maximum": SEARCH_MAX_RESULTS},
             }, "required": ["query"], "additionalProperties": False},
         )
 
-    def _selected(self, run_id):
+    def allowed(self, run_id):
         service = self.service
         if (service._closing or service._maintenance or not service._delegation_wait_allowed(run_id)
                 or run_id in service.session_sends.steered_runs):
-            return None
+            return False
         ref = service._refs[run_id]
-        if service.store.get_session(ref).archived or service.telegram_uses_session(ref):
-            return None
-        return service.secrets.search_lease(service._run_clients[run_id])
-
-    def allowed(self, run_id):
-        selected = self._selected(run_id)
-        pinned = self._bindings.setdefault(run_id, selected)
-        return selected is not None and selected is pinned
-
-    def finish(self, run_id):
-        self._bindings.pop(run_id, None)
+        return (not service.store.get_session(ref).archived
+                and not service.telegram_uses_session(ref))
 
     async def execute(self, arguments, cancellation):
         service = self.service
         try:
             operation, _ = service._model_control_scope(WEB_SEARCH_TOOL)
-            lease = self._bindings.get(operation.run_id)
-            if lease is None or self._selected(operation.run_id) is not lease:
-                raise ToolError("web_search_selection_changed")
+            if not self.allowed(operation.run_id):
+                raise ValueError("web_search_scope_changed")
         except (RpcError, ValueError):
             return ToolResult(WEB_SEARCH_TOOL, False, False, error="web_search_unavailable")
         if len(self._active) >= 2:
@@ -100,9 +90,8 @@ class WebSearchTools:
             if loop.time() >= deadline:
                 raise TimeoutError
             service._model_control_scope(WEB_SEARCH_TOOL)
-            if self._selected(operation.run_id) is not lease:
-                raise ToolError("web_search_selection_changed")
-            lease.assert_current()
+            if not self.allowed(operation.run_id):
+                raise ValueError("web_search_scope_changed")
             if dispatched:
                 if commit:
                     raise ToolError("web_search_already_dispatched")
@@ -116,13 +105,13 @@ class WebSearchTools:
             guard()
             rows = await self.transport(
                 arguments["query"], arguments.get("limit", WEB_SEARCH_DEFAULT_RESULTS),
-                api_key=lease.value, guard=guard, deadline=deadline,
+                guard=guard, deadline=deadline,
             )
             guard()
             if not dispatched:
                 raise ToolError("web_search_dispatch_unconfirmed")
             output = json.dumps({
-                "provider": "tavily", "results": rows,
+                "provider": SEARCH_PROVIDER, "results": rows,
                 "source_status": "external_unverified", "permits_replay": False,
             }, ensure_ascii=False, separators=(",", ":"))
             if len(output.encode()) > WEB_SEARCH_RECEIPT_BYTES:

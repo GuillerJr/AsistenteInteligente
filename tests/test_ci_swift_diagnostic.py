@@ -193,7 +193,8 @@ def test_swift_diagnostic_upload_precedes_python_and_selects_only_its_log(workfl
     assert workflow_steps[swift_index + 2]["id"] == "contracts"
     assert upload["uses"] == "actions/upload-artifact@v4"
     assert upload["if"] == (
-        "${{ always() && !inputs.validation_only && runner.os == 'macOS' && "
+        "${{ always() && !inputs.validation_only && !inputs.native_qa_only && "
+        "runner.os == 'macOS' && "
         "steps.native_contracts.outcome != 'skipped' && "
         "steps.native_contracts.outcome != '' }}"
     )

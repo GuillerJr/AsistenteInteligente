@@ -10,6 +10,10 @@ on:
         description: Ejecutar suites y compilación sin publicar artefactos
         type: boolean
         default: false
+      native_qa_only:
+        description: Ejecutar la CI completa y publicar solo la app nativa de QA
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,7 +47,7 @@ jobs:
           .venv/bin/python -B script/check_macos_ci_environment.py
           --output "${{ runner.temp }}/Jarvis-ci-environment.json"
       - name: Conservar el recibo del entorno de CI
-        if: runner.os == 'macOS' && !inputs.validation_only
+        if: runner.os == 'macOS' && !inputs.validation_only && !inputs.native_qa_only
         uses: actions/upload-artifact@v4
         with:
           name: jarvis-ci-environment-${{ github.sha }}
@@ -63,7 +67,7 @@ jobs:
         if: runner.os == 'Linux'
         run: node --experimental-default-type=module --test browser/tests/relay-extension.test.mjs
       - name: Conservar la extensión de Chrome desempaquetada
-        if: runner.os == 'Linux' && !inputs.validation_only
+        if: runner.os == 'Linux' && !inputs.validation_only && !inputs.native_qa_only
         uses: actions/upload-artifact@v4
         with:
           name: jarvis-chrome-extension-${{ github.sha }}
@@ -86,7 +90,7 @@ jobs:
           ./script/build_desktop.sh --full --self-contained --deadline 1200 \
             --budget-mib 8192 --output /private/tmp/jarvis-ci-desktop
       - name: Preparar bundle trazable para comprobación nativa
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && !inputs.validation_only && !inputs.native_qa_only
         shell: bash
         run: |
           tar -czf "$RUNNER_TEMP/Jarvis-macos-arm64.tar.gz" -C /private/tmp/jarvis-ci-desktop Jarvis.app
@@ -120,7 +124,7 @@ jobs:
           (root / "Jarvis-provenance.json").write_text(json.dumps(value, sort_keys=True) + "\n")
           PY
       - name: Conservar bundle autocontenido sin perfiles ni credenciales
-        if: runner.os == 'macOS' && !inputs.validation_only
+        if: runner.os == 'macOS' && !inputs.validation_only && !inputs.native_qa_only
         uses: actions/upload-artifact@v4
         with:
           name: jarvis-desktop-${{ github.sha }}
@@ -159,7 +163,7 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/jarvis-swift-diagnostic.log"
       - name: Conservar diagnóstico acotado de Swift
         id: native_diagnostic
-        if: ${{ always() && !inputs.validation_only && runner.os == 'macOS' && steps.native_contracts.outcome != 'skipped' && steps.native_contracts.outcome != '' }}
+        if: ${{ always() && !inputs.validation_only && !inputs.native_qa_only && runner.os == 'macOS' && steps.native_contracts.outcome != 'skipped' && steps.native_contracts.outcome != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: jarvis-swift-diagnostic-${{ github.sha }}

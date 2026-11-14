@@ -146,9 +146,6 @@ final class SecretVaultStore {
                 status = updated
                 notice = adapter == .github ? "GitHub conectado para este repositorio."
                     : "Bot conectado. Gestiona su enlace y activación en Telegram."
-            case .configured(let updated):
-                status = updated
-                notice = "Referencia seleccionada para búsquedas con Tavily. Cada consulta requiere aprobación."
             }
             return true
         } catch {
@@ -176,10 +173,6 @@ final class SecretVaultStore {
             return ("Revocar referencia", "Revocar esta referencia",
                     "\(destination)\n\nSe retirarán el valor guardado y su conexión en Jarvis.", "Referencia revocada.")
         case .use:
-            if target.destination.adapter == .tavily {
-                return ("Elegir clave para búsquedas", "Usar esta referencia",
-                        "\(destination)\n\nJarvis seleccionará la referencia para este perfil. El envío y el uso de cuota se revisan en cada búsqueda.", "")
-            }
             let note = target.destination.adapter == .github
                 ? "El adaptador comprobará la cuenta y el repositorio elegidos."
                 : "El adaptador comprobará el bot. El enlace y la activación del canal se gestionan por separado."
@@ -188,7 +181,7 @@ final class SecretVaultStore {
     }
 
     private func permits(_ action: SecretVaultAction, _ snapshot: SecretVaultStatus) -> Bool {
-        guard snapshot.state == .unlocked, !snapshot.cleanupPending else { return false }
+        guard action.isSupported, snapshot.state == .unlocked, !snapshot.cleanupPending else { return false }
         switch action {
         case .put: return true
         case .rotate(let row), .revoke(let row), .use(let row): return snapshot.references.contains(row)

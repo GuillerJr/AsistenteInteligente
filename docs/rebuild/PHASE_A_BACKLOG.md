@@ -95,7 +95,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 22 `subagents` | A-20 Subagentes y objetivos, A-67 Workers remotos opcional | La integración firmada comprobó las dos generaciones locales, las aprobaciones desde el chat raíz, los recibos correlacionados tras reabrir y la cancelación en cascada. [Subagentes](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local) | Workers externos y swarm distribuido requieren elegir otro alcance. | Codex real delegó hasta el nieto con aprobaciones desde la raíz. Se verificaron los bytes y la huella del archivo aprobado. `list` y `wait` consultaron el hijo exacto y `stop` canceló al hijo y al nieto. El archivo del efecto cancelado quedó ausente. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 23 `theme` | A-61 Temas y dashboards | La integración firmada en macOS comprobó la importación, el renderizado de las dos paletas, la aplicación aprobada de ambos modos, la persistencia tras reabrir y el rechazo sin cambios. [Temas](PHASE_A_THEME.md#cualificación-de-temas-en-macos) | Faltan importación desde archivos, URL o plugins y otros formatos del ámbito amplio. | Queda el recorrido en una ventana abierta de Jarvis con Codex real. Acceso oficial y aprobación del cambio real. |
 | 24 `tts` | A-55 TTS y voz, A-58 Reproducción relacionada | Codex real generó el WAV en el chat. Jarvis abrió la vista previa y guardó una copia idéntica. El dueño confirmó que escuchó la frase completa. [Síntesis](PHASE_A_TTS.md#cualificación-del-wav-con-codex-real) | Falta entrega directa del resultado a canales. Los motores de voz remotos requieren una elección. | Recorrido local verificado. La entrega a canales y los motores remotos tienen su propia cualificación. |
-| 25 `web_search` | A-33 Búsqueda y referencias, A-38 Bóveda relacionada | Recibo estructurado probado por IPC firmado, con las fuentes completas y sus URL exactas. Jarvis ofrece búsqueda en navegador sin clave mediante `browser_search`. [Búsqueda](PHASE_A_WEB_SEARCH.md#seguimiento-del-punto-25) | Elegir una ruta sin clave para los resultados estructurados. SearXNG requiere una instancia con JSON habilitado. | El dueño descartó Tavily. Sigue pendiente la prueba con Codex real de una fuente del recibo estructurado. |
+| 25 `web_search` | A-33 Búsqueda y referencias | Parallel Search sin clave, consulta aprobada al destino fijo y recibo estructurado con fuentes HTTPS. El proveedor ya respondió en la comprobación de transporte. [Búsqueda](PHASE_A_WEB_SEARCH.md#seguimiento-del-punto-25) | Esta ruta dispone de un proveedor explícito y su cuota de acceso sin clave. | Queda acreditar en Jarvis con Codex real el recibo y la apertura de una fuente. |
 
 ## Herramientas sujetas a decisión o aplazadas
 
@@ -146,11 +146,10 @@ cierre de cada familia siguen en la [matriz general](OPENCLAW_BASELINE_PARITY.js
   se pueden agrupar varias pruebas de sesiones, automatizaciones, dashboard,
   navegador, habilidades, temas y voz. La preparación y la CI pueden avanzar
   antes de iniciar sesión.
-- **Telegram, GitHub y Tavily**. Introducir los valores en la app cuando
+- **Telegram y GitHub**. Introducir los valores en la app cuando
   toque cada prueba. Telegram usa un bot y destinos de QA para los puntos
   6, 10 y 17. GitHub usa el repo privado de QA y una credencial con los
-  permisos de las operaciones aprobadas en 9 y 17. Tavily usa una clave
-  seleccionada en la bóveda para 17 y 25. El dueño también introduce la frase
+  permisos de las operaciones aprobadas en 9 y 17. El dueño también introduce la frase
   de paso de la bóveda.
 - **Hardware y permisos del sistema**. Los puntos 4, 8 y 11 tienen comprobaciones
   en dos perfiles de un Mac. La verificación por LAN queda pendiente hasta que
@@ -239,12 +238,11 @@ revisión de carpeta, el diagnóstico de memoria y la restauración de una
 copia sin activar el perfil restaurado.
 [Evidencia de A-69](PHASE_A_SYSTEM_ASSISTANT.md#prueba-en-un-perfil-limpio-con-codex-real)
 
-**Siguiente**. Retomar `web_search` (punto 25, A-33). El dueño
-descartó Tavily y pidió una ruta sin clave. `browser_search` ya puede
-abrir el buscador elegido. Para cualificar las fuentes estructuradas
-queda elegir una alternativa y probar desde Codex real la consulta,
-el recibo y la apertura de una fuente. La fase B permanece aplazada.
-[Opciones sin clave](PHASE_A_WEB_SEARCH.md#seguimiento-del-punto-25)
+**Siguiente**. Cualificar `web_search` (punto 25, A-33) desde un perfil
+aislado con Codex real. El proveedor Parallel Search sin clave ya está
+integrado. El recorrido debe confirmar la búsqueda, su recibo y la
+apertura de una fuente de ese recibo. La fase B permanece aplazada.
+[Seguimiento](PHASE_A_WEB_SEARCH.md#seguimiento-del-punto-25)
 
 ## Cómo retomar el trabajo
 
