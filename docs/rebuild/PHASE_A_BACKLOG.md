@@ -88,7 +88,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 
 | # y herramienta | Familias de la matriz | Implementado | Código o variantes abiertas | Prueba real pendiente y participación del dueño |
 | --- | --- | --- | --- | --- |
-| 18 `sessions` | A-14 Catálogo de sesiones, A-17 Propiedad y colaboración | La integración firmada acreditó el lote, la asignación, la persistencia tras reabrir el perfil y el rechazo de revisiones obsoletas. El responsable siguió sin acceso al historial. [Sesiones](PHASE_A_SESSIONS.md#cualificación-del-lote-y-la-responsabilidad) | Quedan el orden explícito, los valores predeterminados de grupo y otros campos de la referencia. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y aprobación de la mutación real. |
+| 18 `sessions` | A-14 Catálogo de sesiones, A-17 Propiedad y colaboración | Codex real fijó y agrupó dos chats y asignó un responsable sin concederle acceso al historial. El grupo, la asignación y los recibos persistieron al reabrir. El lote y la asignación sobre una revisión obsoleta se rechazaron sin cambios parciales. [Prueba por IPC firmado](PHASE_A_SESSIONS.md#cualificación-con-codex-real-por-ipc-firmado) | Quedan el orden explícito, los valores predeterminados de grupo y otros campos de la referencia. | El recorrido solicitado pasó en un Mac con el acceso oficial del dueño. |
 | 19 `sessions_send` | A-20 Coordinación, A-09/A-50 relacionadas | Inicio, guía de turno activo y continuación de un envío entre dos chats privados con recibos ligados a las ejecuciones. La integración sintética también acreditó la recuperación tras reabrir el perfil. [Envío entre sesiones](PHASE_A_SESSIONS_SEND.md#cualificación-entre-dos-chats-de-prueba) | Falta pausar el mismo turno del proveedor, condicionado a su soporte oficial. Los destinos externos tienen alcance propio. | Codex real inició un turno en B, lo reanudó una vez y rechazó la repetición. Los recibos de A y B confirmaron la aceptación de la guía para el turno activo exacto. Ese turno terminó con limpieza confirmada y devolvió el marcador indicado. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 20 `sessions_yield` | A-20 Coordinación, A-08/A-12 relacionadas | La integración acreditó cierre confirmado, contexto de A, autorización de B, rechazo desde C y reanudación única tras reabrir el perfil. [Cesión](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats) | Falta despertar automáticamente al padre al terminar una tarea hija. Retomar el mismo turno remoto depende de soporte oficial. | Codex real confirmó el cierre de A y la continuación única desde B. El sucesor recuperó el marcador de A y el punto de continuación. Se rechazaron el intento de C y la repetición de B. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | La integración firmada verificó creación, edición, archivo, restauración y reversión con bytes y huellas exactos. La habilitación en la biblioteca exigió una confirmación separada. [Taller](PHASE_A_SKILL_WORKSHOP.md#cualificación-del-ciclo-y-la-habilitación) | Quedan otros catálogos o carpetas, recursos binarios y variantes de versionado fuera del contrato. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y revisión de cada efecto. |
@@ -199,11 +199,12 @@ los recibos sin secretos. La familia sigue parcial para los recorridos
 con cuentas reales y las variantes de almacenamiento y resolución.
 [Evidencia de `secrets`](PHASE_A_SECRETS.md#cualificación-de-la-bóveda-local)
 
-**A-14 y A-17, administración de sesiones comprobada**. El lote, el
-grupo y el responsable se recuperaron al reabrir el perfil de prueba.
-El responsable quedó sin acceso al historial. El servicio rechazó el
-lote y la asignación que usaban una revisión obsoleta de B.
-[Evidencia de `sessions`](PHASE_A_SESSIONS.md#cualificación-del-lote-y-la-responsabilidad)
+**A-14 y A-17, administración de sesiones comprobada con Codex real**.
+El lote, el grupo y el responsable persistieron al reabrir el perfil
+aislado. El responsable siguió sin acceso al historial. El servicio
+rechazó el lote y la asignación que usaban una revisión obsoleta de B,
+y preservó el cambio concurrente de B.
+[Evidencia de `sessions`](PHASE_A_SESSIONS.md#cualificación-con-codex-real-por-ipc-firmado)
 
 **A-20, coordinación comprobada con Codex real en un Mac**. El plazo y
 la cancelación de `agents_wait` dejaron el trabajo delegado activo.
@@ -243,11 +244,11 @@ devolvió tres fuentes sin clave. Jarvis conservó el recibo íntegro y
 abrió en Chrome la URL exacta de IANA desde su enlace.
 [Evidencia](PHASE_A_WEB_SEARCH.md#cualificación-nativa-con-codex-real)
 
-**Siguiente**. Retomar con un solo Mac la comprobación de `sessions`
-(punto 18, A-14/A-17) con Codex real. Probar el lote y la asignación de
-responsable con chats sintéticos, comprobar persistencia y rechazo de una
-revisión obsoleta. La fase B permanece aplazada.
-[Contrato y prueba anterior](PHASE_A_SESSIONS.md#cualificación-del-lote-y-la-responsabilidad)
+**Siguiente**. Retomar con un solo Mac la comprobación de
+`skill_workshop` (punto 21, A-45) con Codex real. Verificar creación,
+edición de recursos, archivo, restauración y reversión, con revisión
+separada para habilitar la habilidad. La fase B permanece aplazada.
+[Contrato y prueba anterior](PHASE_A_SKILL_WORKSHOP.md#cualificación-del-ciclo-y-la-habilitación)
 
 ## Cómo retomar el trabajo
 
@@ -687,9 +688,10 @@ cada recorrido.
 - **Cualificación posterior de `sessions`**. La CI de `4a2ac55b` comprobó
   el lote, la asignación y la persistencia de los recibos al reabrir el
   mismo perfil. Una revisión obsoleta dejó intactos los cambios válidos y
-  el responsable siguió sin acceso al historial. Quedan el recorrido con
-  Codex real y las variantes más amplias del catálogo y la configuración.
-  [Resultados](PHASE_A_SESSIONS.md#cualificación-del-lote-y-la-responsabilidad)
+  el responsable siguió sin acceso al historial. En `68c879d8` se repitió
+  el recorrido con Codex real por IPC firmado. Quedan las variantes
+  más amplias del catálogo y la configuración.
+  [Resultados](PHASE_A_SESSIONS.md#cualificación-con-codex-real-por-ipc-firmado)
 - **Cerrado para turnos vinculados entre chats privados**. `sessions_send`,
   punto 19. OpenClaw `1e3ff30`, lotes estáticos REA OC-39E/F. Jarvis
   inicia un turno sin herramientas, guía un turno activo exacto o abre

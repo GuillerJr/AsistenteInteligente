@@ -81,8 +81,8 @@ La coordinación migra de SQLite v1 a v2 en una transacción al abrir el
 almacén durable. Conserva las etiquetas anteriores y la recuperación
 lee respaldos de ambos formatos como historial inerte. Los ejecutables
 anteriores a v2 requieren una copia de coordinación compatible para
-abrir ese perfil. La cualificación de este incremento usa un cliente
-firmado y un proveedor sintético.
+abrir ese perfil. El recorrido de prueba usa IPC firmado con el proveedor sintético
+y con Codex real en ejecuciones separadas.
 
 ## Cualificación del lote y la responsabilidad
 
@@ -103,6 +103,31 @@ La CI pasó en Ubuntu y macOS con 5.035 y 5.082 casos Python aprobados,
 respectivamente. Pasaron los 876 casos XCTest y el bundle. El focal local
 pasó 55 casos, con un pico de 10.006.528 bytes y limpieza confirmada.
 
-Quedan pendientes el recorrido con Codex real, los campos de configuración
-adicionales, el orden explícito y los valores predeterminados del catálogo.
+## Cualificación con Codex real por IPC firmado
+
+El 14 de noviembre de 2026, el servicio de Jarvis de `68c879d8` ejecutó
+`sessions` con el cliente oficial Codex con ChatGPT 0.163.0 en un perfil
+aislado de macOS. El dueño completó el acceso oficial. Se aprobaron sólo
+los argumentos exactos de la prueba por IPC firmado.
+[CI del código probado](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43632368340)
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Lote | Una aprobación de `patch_many` fijó A y B y los añadió al mismo grupo. Ambos pasaron de revisión 1 a 2. Se cotejaron el estado y la huella del recibo con el resultado. |
+| Responsable | `assign_owner` asignó A a otro cliente admitido y registró quién lo asignó. A avanzó a revisión 3 y conservó al dueño y sus miembros. El responsable obtuvo un catálogo vacío y se rechazó su lectura del historial de A, también después de reabrir. |
+| Persistencia | El servicio cerrado y reabierto conservó dispositivo e inodo del perfil, grupo de dos miembros, fijaciones, revisiones, asignación y recibos. Dos consultas posteriores con Codex real reprodujeron el mismo SHA-256 de los 1.043 bytes del catálogo filtrado. |
+| Revisiones obsoletas | Otra conexión del mismo dueño retiró a B del grupo y lo avanzó de revisión 2 a 3 mientras esperaba la aprobación del lote. El lote y la asignación posterior sobre la revisión 2 de B devolvieron `coordination_revision_changed` con efecto conocido. Se comprobó que A conservó su configuración y su responsable y que B conservó el cambio concurrente y siguió sin responsable. |
+
+El primer recorrido se detuvo en una comparación del verificador que
+serializaba las claves de los destinos del grupo en otro orden. La
+continuación cotejó los recibos originales con el orden del protocolo
+y completó los casos obsoletos en el mismo perfil, sin repetir las
+escrituras válidas. El pico del volumen aislado fue de 49.287.168 bytes.
+Se confirmó el cierre, la ausencia del socket, la liberación del bloqueo
+y el desmontaje y retirada del volumen.
+[Evidencia de los recibos](qa/sessions-codex-ipc-20261114.json)
+
+La comprobación cubrió el servicio real en macOS mediante IPC firmado.
+Quedan los campos de configuración adicionales, el orden explícito y
+los valores predeterminados del catálogo en las familias amplias.
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)

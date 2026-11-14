@@ -724,6 +724,10 @@
         {
           "progress_id": "P-SESSIONS-ADMIN-QA",
           "scope": "4a2ac55b, CI 42933430843. IPC firmado y SQLite recuperaron el lote, el grupo, las revisiones y los recibos al reabrir el mismo perfil. Una revisión obsoleta de B rechazó todo el lote. Alcance en PHASE_A_SESSIONS.md. La familia amplia sigue abierta."
+        },
+        {
+          "progress_id": "P-SESSIONS-ADMIN-QA",
+          "scope": "68c879d8, CI 43632368340. Codex real por IPC firmado fijó y agrupó dos chats en un lote. El catálogo y los recibos persistieron tras reabrir el mismo perfil. Una revisión obsoleta rechazó el lote sin cambios parciales. Evidencia en PHASE_A_SESSIONS.md."
         }
       ],
       "acceptance": {
@@ -841,6 +845,10 @@
         {
           "progress_id": "P-SESSIONS-ADMIN-QA",
           "scope": "4a2ac55b, CI 42933430843. La responsabilidad y su atribución persistieron. El cliente responsable no obtuvo catálogo ni historial del dueño. La asignación con revisión obsoleta se rechazó. Alcance en PHASE_A_SESSIONS.md. La familia amplia sigue abierta."
+        },
+        {
+          "progress_id": "P-SESSIONS-ADMIN-QA",
+          "scope": "68c879d8, CI 43632368340. Codex real por IPC firmado asignó a otro cliente admitido como responsable. Se conservaron el dueño y los miembros, y el responsable quedó sin acceso al historial. La asignación persistió y una revisión obsoleta rechazó asignar B. Evidencia en PHASE_A_SESSIONS.md."
         }
       ],
       "acceptance": {
