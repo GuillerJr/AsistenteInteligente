@@ -42,8 +42,8 @@ un campo seguro. El cruce recoge el alcance de cada recorrido.
 
 La revisión parte del árbol de `5a2fd070170c4ba29b5d9c9fe005bbf102508803`.
 Los 25 puntos tienen un incremento propio con pruebas. En el cruce vigente,
-**7 están disponibles para el recorrido elegido y 18 siguen parciales**. En
-todo el catálogo hay 48 disponibles, 18 parciales, 7 sujetos a decisión y 1
+**8 están disponibles para el recorrido elegido y 17 siguen parciales**. En
+todo el catálogo hay 49 disponibles, 17 parciales, 7 sujetos a decisión y 1
 aplazado. En la matriz de 80 familias hay 66 parciales, 12 sin implementación
 y 2 cualificadas con límites (A-21 y A-23). Los recuentos del catálogo y la
 matriz miden cosas distintas. [Cruce](OPENCLAW_TOOL_CROSSWALK.md) ·
@@ -82,7 +82,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 14 `plugins` | A-42 Ciclo de vida, A-43 Catálogo e instalación | Catálogo HTTPS y paquetes declarativos con huellas. Instalación, actualización, configuración, reversión y retirada revisadas. [Catálogo](PHASE_A_PLUGIN_CATALOG.md) | ClawHub, npm y extensiones ejecutables requieren un contrato de admisión y una fuente elegida. | Publicar o elegir un catálogo de QA y recorrer desde la app el ciclo completo, verificando procedencia y revocación. El dueño aprueba origen, huellas y aplicación. |
 | 15 `portal` | A-62 Portales y vistas | WebKit y un servicio HTTP de prueba acreditaron el GET exacto, el aislamiento por IPC firmado, el cierre y la caducidad a los 15 s. El cierre en curso corta los sockets sin detener el origen ni el portal del otro chat. [Portales](PHASE_A_PORTAL.md#cualificación-del-portal-local-con-navegador) | Faltan subrecursos, redirecciones y WebSocket para aplicaciones completas. LAN, ingress y nodos remotos requieren definir el alcance. | El recorrido local pedido está comprobado con navegador real y recursos de QA. La equivalencia amplia de A-62 conserva sus otros recorridos. |
 | 16 `screen` | A-60 Sesiones y paneles, A-37 Superficies relacionada | La ventana nativa de QA acreditó dos paneles apilados, foco, navegación entre chats, cierre y acuse de la ventana exacta mediante IPC firmado. El secundario conserva sólo lectura. [Pantallas](PHASE_A_SCREEN.md#cualificación-de-la-ventana-nativa) | Falta la disposición de más de dos paneles y sus variantes de acoplamiento. | El recorrido pedido pasó en macOS con chats sintéticos, sin credenciales ni TCC nuevo. Queda la cualificación productiva amplia de A-60. |
-| 17 `secrets` | A-38 Secretos, A-33 relacionada por Tavily | La prueba nativa acreditó el campo de desbloqueo protegido y el reinicio bloqueado. La integración de Tavily comprobó la revocación antes del siguiente despacho y los recibos sin valores secretos. [Bóveda](PHASE_A_SECRETS.md#cualificación-de-la-bóveda-local) · [Tavily](PHASE_A_WEB_SEARCH.md) | Quedan el Llavero de macOS, los orígenes `env`, `file` y `exec`, y la salida genérica. | Quedan por comprobar el alta, la rotación en la app y el uso de referencias con cuentas reales. El dueño escribe la frase de paso y las credenciales de esas cuentas. La revocación en el emisor es independiente. |
+| 17 `secrets` | A-38 Secretos | La prueba nativa acreditó el campo de desbloqueo protegido y el reinicio bloqueado. La integración de Tavily comprobó la revocación antes del siguiente despacho y los recibos sin valores secretos. [Bóveda](PHASE_A_SECRETS.md#cualificación-de-la-bóveda-local) · [Tavily](PHASE_A_WEB_SEARCH.md) | Quedan el Llavero de macOS, los orígenes `env`, `file` y `exec`, y la salida genérica. | Quedan por comprobar el alta, la rotación en la app y el uso de referencias con cuentas reales. El dueño escribe la frase de paso y las credenciales de esas cuentas. La revocación en el emisor es independiente. |
 
 ### Sesiones, herramientas del perfil y resultados
 
@@ -95,7 +95,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 22 `subagents` | A-20 Subagentes y objetivos, A-67 Workers remotos opcional | La integración firmada comprobó las dos generaciones locales, las aprobaciones desde el chat raíz, los recibos correlacionados tras reabrir y la cancelación en cascada. [Subagentes](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local) | Workers externos y swarm distribuido requieren elegir otro alcance. | Codex real delegó hasta el nieto con aprobaciones desde la raíz. Se verificaron los bytes y la huella del archivo aprobado. `list` y `wait` consultaron el hijo exacto y `stop` canceló al hijo y al nieto. El archivo del efecto cancelado quedó ausente. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 23 `theme` | A-61 Temas y dashboards | La integración firmada en macOS comprobó la importación, el renderizado de las dos paletas, la aplicación aprobada de ambos modos, la persistencia tras reabrir y el rechazo sin cambios. [Temas](PHASE_A_THEME.md#cualificación-de-temas-en-macos) | Faltan importación desde archivos, URL o plugins y otros formatos del ámbito amplio. | Queda el recorrido en una ventana abierta de Jarvis con Codex real. Acceso oficial y aprobación del cambio real. |
 | 24 `tts` | A-55 TTS y voz, A-58 Reproducción relacionada | Codex real generó el WAV en el chat. Jarvis abrió la vista previa y guardó una copia idéntica. El dueño confirmó que escuchó la frase completa. [Síntesis](PHASE_A_TTS.md#cualificación-del-wav-con-codex-real) | Falta entrega directa del resultado a canales. Los motores de voz remotos requieren una elección. | Recorrido local verificado. La entrega a canales y los motores remotos tienen su propia cualificación. |
-| 25 `web_search` | A-33 Búsqueda y referencias | Parallel Search sin clave, consulta aprobada al destino fijo y recibo estructurado con fuentes HTTPS. El proveedor ya respondió en la comprobación de transporte. [Búsqueda](PHASE_A_WEB_SEARCH.md#seguimiento-del-punto-25) | Esta ruta dispone de un proveedor explícito y su cuota de acceso sin clave. | Queda acreditar en Jarvis con Codex real el recibo y la apertura de una fuente. |
+| 25 `web_search` | A-33 Búsqueda y referencias | Codex real obtuvo tres fuentes con Parallel Search sin clave. Jarvis conservó el recibo completo y su enlace abrió en Chrome la URL exacta de IANA. [Prueba nativa](PHASE_A_WEB_SEARCH.md#cualificación-nativa-con-codex-real) | Proveedor único, consulta aprobada y resultados externos sujetos a la cuota de acceso sin clave. | El recorrido solicitado quedó verificado en un Mac. |
 
 ## Herramientas sujetas a decisión o aplazadas
 
@@ -238,11 +238,16 @@ revisión de carpeta, el diagnóstico de memoria y la restauración de una
 copia sin activar el perfil restaurado.
 [Evidencia de A-69](PHASE_A_SYSTEM_ASSISTANT.md#prueba-en-un-perfil-limpio-con-codex-real)
 
-**Siguiente**. Cualificar `web_search` (punto 25, A-33) desde un perfil
-aislado con Codex real. El proveedor Parallel Search sin clave ya está
-integrado. El recorrido debe confirmar la búsqueda, su recibo y la
-apertura de una fuente de ese recibo. La fase B permanece aplazada.
-[Seguimiento](PHASE_A_WEB_SEARCH.md#seguimiento-del-punto-25)
+**A-33, `web_search` comprobado con Codex real**. Parallel Search
+devolvió tres fuentes sin clave. Jarvis conservó el recibo íntegro y
+abrió en Chrome la URL exacta de IANA desde su enlace.
+[Evidencia](PHASE_A_WEB_SEARCH.md#cualificación-nativa-con-codex-real)
+
+**Siguiente**. Retomar con un solo Mac la comprobación de `sessions`
+(punto 18, A-14/A-17) con Codex real. Probar el lote y la asignación de
+responsable con chats sintéticos, comprobar persistencia y rechazo de una
+revisión obsoleta. La fase B permanece aplazada.
+[Contrato y prueba anterior](PHASE_A_SESSIONS.md#cualificación-del-lote-y-la-responsabilidad)
 
 ## Cómo retomar el trabajo
 
@@ -840,8 +845,8 @@ cada recorrido.
   bytes del adjunto y su recibo. El dueño confirmó la escucha completa
   del original. Quedan abiertos los motores remotos y el envío a
   canales. [Resultados](PHASE_A_TTS.md#cualificación-del-wav-con-codex-real)
-- **Implementado**. `web_search`, punto 25. OpenClaw `1e3ff30`, lotes
-  estáticos REA OC-39Q/R. Jarvis ofrece Tavily básico en el chat
+- **Implementación histórica de Tavily**. `web_search`, punto 25. OpenClaw `1e3ff30`, lotes
+  estáticos REA OC-39Q/R. Jarvis ofrecía Tavily básico en el chat
   privado y persistente del dueño tras seleccionar una referencia
   en la bóveda. Cada búsqueda requiere aprobación de la consulta,
   el destino y el límite exactos. El recibo conserva títulos, URL
@@ -856,11 +861,10 @@ cada recorrido.
   cruce REA aprobó 32 casos, con un pico temporal de 3,65 MiB y
   limpieza confirmada.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42884582151)
-- **Cualificación abierta**. `bcbd286e` comprueba que el recibo firmado
-  conserva las ocho fuentes con sus URL exactas. El dueño descartó la
-  prueba con Tavily. Falta comprobar la búsqueda estructurada con
-  Codex real mediante una alternativa sin clave y abrir una fuente
-  del recibo. [Seguimiento](PHASE_A_WEB_SEARCH.md#seguimiento-del-punto-25)
+- **Cualificación de la búsqueda sin clave**. `35774c7a` retiró
+  Tavily de la ruta activa. La prueba con Codex real acreditó la
+  consulta revisada, el recibo íntegro y la URL de IANA abierta desde
+  Jarvis. [Evidencia](PHASE_A_WEB_SEARCH.md#cualificación-nativa-con-codex-real)
 
 Al avanzar, sustituir este registro por el punto que se pueda retomar:
 

@@ -1529,7 +1529,7 @@
         },
         {
           "progress_id": "P-WEB-SEARCH",
-          "scope": "Parallel Search sin clave, destino fijo y aprobación exacta. El endpoint oficial respondió por MCP HTTP/SSE. La búsqueda en Jarvis con Codex real y la apertura de una fuente siguen pendientes de cualificación."
+          "scope": "35774c7a cualifica el punto 25 de A-33. Codex con ChatGPT obtuvo tres fuentes HTTPS de Parallel Search sin clave, Se comprobó la integridad del recibo durable y su enlace abrió la URL exacta de IANA en Chrome. La extracción de esa misma fuente por web_fetch se conserva como recorrido separado. Evidencia en PHASE_A_WEB_SEARCH.md."
         }
       ],
       "acceptance": {

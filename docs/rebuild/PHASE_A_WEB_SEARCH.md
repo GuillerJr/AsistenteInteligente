@@ -70,11 +70,46 @@ siendo legibles y las referencias antiguas de la bóveda admiten revocación.
 
 ## Seguimiento del punto 25
 
-La prueba del endpoint oficial confirmó la respuesta MCP anónima y los
-resultados estructurados. Las pruebas del adaptador y del cliente firmado
-cubren el destino, la ausencia de credenciales, la aprobación exacta, el
-aislamiento de chats y la integridad del recibo. La prueba nativa con
-Codex real queda registrada por separado cuando se completa.
+Las pruebas de transporte y del cliente firmado cubren el destino, la
+ausencia de credenciales, la aprobación exacta, el aislamiento de chats
+y la integridad del recibo. La selección focal de 88 casos pasó con
+4.706.304 bytes de pico temporal y limpieza confirmada.
+
+### Cualificación nativa con Codex real
+
+El 14 de noviembre de 2026, la app de desarrollo de `35774c7a` abrió un
+perfil aislado con el cliente oficial Codex con ChatGPT. En un chat privado,
+Codex propuso una sola llamada `web_search`. La tarjeta mostró
+«IANA example domains reserved», el límite de tres y el destino
+`https://mcp.parallel.ai/mcp`. Tras la aprobación, el turno se completó y
+Jarvis mostró tres enlaces HTTPS con la etiqueta «Fuentes externas sin
+verificar · Parallel Search».
+
+El recibo durable del turno sintético `2a9ab86832314e40aa715d3ea14a570d`
+registró éxito, resultado conocido, limpieza confirmada y proveedor de
+conversación `codex_chatgpt`. Los 1.635 bytes de la salida se conservaron
+íntegros, con SHA-256
+`5cfdbaec30352c6de43d85ac4c673c202cb0bd65e37992b4941148af47826227`,
+`external_unverified` y `permits_replay: false`. Al pulsar el primer
+enlace del recibo, Chrome cargó la URL exacta y mostró el encabezado
+«IANA-managed Reserved Domains».
+[Fuente abierta](https://www.iana.org/domains/reserved?a)
+
+GitHub compiló el bundle, pero rechazó guardar el artefacto de QA por
+cuota. Para la prueba nativa se compiló localmente sólo el bundle de
+desarrollo del mismo commit, con cuota de 2 GiB. El pico de compilación
+fue 418.471.936 bytes. La copia de QA firmada localmente conservó el
+código ejecutable y su SHA-256 fue
+`5335fff0f151ca04ecb7bcb15c705d0dbc8edf8dbf89361e4bc6273a6f3474ea`.
+El perfil aislado alcanzó un pico de 227.545.088 bytes. Se confirmó la
+salida normal de la app, la liberación del bloqueo, la retirada del
+socket y la limpieza del volumen.
+[CI del código probado](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43630033424)
+
+Este recorrido cualifica `web_search`, su recibo y la apertura directa
+de una fuente. La extracción de la misma fuente por `web_fetch` no formó
+parte del turno. El recorrido real anterior de lectura HTTPS queda en
+[Web pública por URL explícita](PHASE_A_CHANNELS_VOICE_WEB.md#web-pública-por-url-explícita).
 
 ## Evidencia anterior
 

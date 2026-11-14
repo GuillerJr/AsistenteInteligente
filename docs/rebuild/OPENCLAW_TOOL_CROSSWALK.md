@@ -82,7 +82,7 @@ hardware, cuentas o TCC. Los lotes enlazan fuentes y huellas estáticas en
 | `video_generate` | OC-36I | Decisión | A-57. Análisis y reproducción de vídeo ya tienen un recorrido. Falta elegir proveedor de generación. |
 | `view_image` | OC-26D, OC-36H | Disponible | `media_inspect` y previsualización nativa de imágenes adjuntas con huella, selección y aprobación. |
 | `web_fetch` | OC-22C, OC-36H | Disponible | `web_fetch` hace una lectura pública HTTPS aprobada con límites, guardas SSRF y contenido externo marcado. |
-| `web_search` | OC-22C, OC-36H, OC-39Q, OC-39R | Parcial | Parallel Search permite búsqueda estructurada sin clave. El recibo conserva títulos, enlaces y extractos externos. Queda por confirmar el recorrido en Jarvis con Codex real y la apertura de una fuente. [Seguimiento](PHASE_A_WEB_SEARCH.md#seguimiento-del-punto-25) |
+| `web_search` | OC-22C, OC-36H, OC-39Q, OC-39R | Disponible | Parallel Search devolvió fuentes estructuradas sin clave con Codex real tras aprobar la consulta. Jarvis conservó el recibo completo y abrió en Chrome la URL de IANA desde el enlace del recibo. [Prueba nativa](PHASE_A_WEB_SEARCH.md#cualificación-nativa-con-codex-real) |
 | `write` | OC-22A, OC-37A | Disponible | `workspace_write` crea o sustituye bytes en una ruta admitida con precondiciones y aprobación. |
 | `x_search` | OC-36A, OC-36H | Decisión | Búsqueda específica de X sin proveedor ni credencial elegidos. |
 
