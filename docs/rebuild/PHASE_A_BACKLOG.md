@@ -67,7 +67,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 4 `canvas` | A-52 Superficies del nodo, A-62 Portales y vistas, A-61 relacionada | Mostrar, navegar y ocultar HTTPS público en WebKit aislado, con doble revisión. [Canvas remoto](PHASE_A_REMOTE_NODES.md#canvas-remoto) | El recorrido elegido está completo en código. Queda abierta la variante de canvas interactivo con contenido propio y otros destinos. | El nodo nativo abrió dos páginas, mantuvo la identidad de la ventana al navegar y la cerró por orden y al revocar. En dos equipos físicos queda repetirlo por LAN y confirmar la ventana y el cierre en el Mac de destino. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
 | 5 `computer` | A-36 Escritorio, A-37 Superficies | Registro y reproducción de hasta ocho acciones AX verificadas en una ventana. La QA anterior ya acreditó acciones individuales y observación. [Secuencias](PHASE_A_MAC_AUTOMATION.md#secuencias-de-interacción) | El recorrido AX elegido está completo en código. Grabación global o reproducción entre ventanas quedan fuera de ese contrato. | Grabar y reproducir contra otra app de prueba y detenerse tras un cambio de ventana o revocación. El dueño concede Accesibilidad y, si se verifica el fotograma, observación de pantalla. |
 | 6 `conversations_turn` | A-50 Conversaciones externas y A2A | Envío aprobado por Telegram y retorno de una respuesta directa al turno exacto. [Intercambios](PHASE_A_TELEGRAM_VOICE_MEDIA.md#intercambios-correlacionados) | La correlación de Telegram está implementada. Falta el intercambio autenticado entre gateways de la familia amplia, con transporte por elegir. | Bot real, respuesta al mensaje exacto en el mismo chat o tema y descarte de respuestas ajenas o tardías. El dueño introduce el token si falta, autoriza la ruta y participa con la cuenta si la respuesta lo requiere. |
-| 7 `dashboard` | A-61 Widgets y dashboards | Crea, ordena y enfoca pestañas y mueve o redimensiona widgets. La QA anterior observó un panel nativo, tema oscuro y aislamiento entre chats. [Dashboard](PHASE_A_PRODUCT_COORDINATION.md#pestañas-y-distribución-del-panel) | Quedan las variantes de widgets aportados por plugins y dashboards remotos. | Ejecutar las nuevas mutaciones desde Codex y comprobar foco, distribución, persistencia y rechazo de una revisión antigua. Acceso oficial si el perfil lo pide y revisión de los cambios reales. |
+| 7 `dashboard` | A-61 Widgets y dashboards | Crea, ordena y enfoca pestañas y mueve o redimensiona widgets. [Dashboard](PHASE_A_PRODUCT_COORDINATION.md#pestañas-y-distribución-del-panel) | Quedan las variantes de widgets aportados por plugins y dashboards remotos. | Codex real completó las cinco mutaciones. Se confirmó la persistencia tras reiniciar y el rechazo de una revisión obsoleta. REA observó el orden, el foco y el tamaño recuperados en la app nativa. [Evidencia](PHASE_A_PRODUCT_COORDINATION.md#cualificación-del-dashboard-con-codex-real) |
 | 8 `gateway` | A-04 Acceso remoto, A-05 Configuración, A-71 Actualización, A-01/A-02/A-06/A-72 relacionadas | Consulta de configuración pública y esquema por ruta, reinicio y limpieza del listener TLS, actualización local revisada con respaldo. [Gateway](PHASE_A_REMOTE_NODES.md#consultas-y-mantenimiento-del-gateway) | Faltan el reinicio del servicio completo desde la herramienta, la actualización iniciada por el modelo o desde una fuente remota firmada y la retirada revisada de copias de rollback. | En loopback pasaron el enlace del nodo nativo, el rechazo de huella incorrecta, la reconexión al mismo endpoint tras reiniciar y el bloqueo tras revocar. En dos equipos físicos siguen pendientes Bonjour y permiso de red local, conexión por IPv4 privada y recuperación tras perder la LAN. El update/rollback local ya se comprobó por otro recorrido. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
 
 ### Publicación, canales e integraciones
@@ -229,6 +229,12 @@ revisiones y cambió a claro y a oscuro. Rechazar otra importación
 conservó la revisión y los bytes guardados.
 [Evidencia de `theme`](PHASE_A_THEME.md#cualificación-con-codex-real-y-ventana-nativa)
 
+**A-61, `dashboard` comprobado con Codex real**. La pestaña «Notas»
+quedó primera y enfocada, con su widget trasladado y redimensionado. Las dos
+reaperturas conservaron la distribución. Una propuesta obsoleta dejó
+intacta la edición más reciente y REA verificó el resultado en Jarvis.
+[Evidencia de `dashboard`](PHASE_A_PRODUCT_COORDINATION.md#cualificación-del-dashboard-con-codex-real)
+
 **A-55 y A-58, `tts` comprobado con Codex real**. Jarvis generó el
 WAV desde el chat, abrió su vista previa y lo guardó con bytes
 idénticos. El dueño oyó la frase completa desde el reproductor nativo.
@@ -245,11 +251,11 @@ devolvió tres fuentes sin clave. Jarvis conservó el recibo íntegro y
 abrió en Chrome la URL exacta de IANA desde su enlace.
 [Evidencia](PHASE_A_WEB_SEARCH.md#cualificación-nativa-con-codex-real)
 
-**Siguiente**. Comprobar con Codex real `dashboard` (punto 7, A-61)
-en un Mac. Verificar el foco y orden de pestañas, el movimiento y
-tamaño de widgets, su persistencia y el rechazo de una revisión
-obsoleta. La fase B permanece aplazada.
-[Contrato y prueba anterior](PHASE_A_PRODUCT_COORDINATION.md#pestañas-y-distribución-del-panel)
+**Siguiente**. Comprobar `automations` (punto 2, A-46/A-47) con Codex
+real en un perfil de prueba. Verificar la continuación en el chat de
+origen, su vencimiento, el rearme de la ocurrencia activa con aprobación
+y la persistencia tras reiniciar. La fase B permanece aplazada.
+[Contrato de automatización](PHASE_A_AUTOMATION.md#continuaciones-y-rearme-desde-el-chat)
 
 ## Cómo retomar el trabajo
 
@@ -432,6 +438,11 @@ cada recorrido.
   en dos anchos de inspector. A-61 sigue parcial para la equivalencia
   productiva amplia de dashboards y widgets de plugins.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42680161456)
+- **Cualificación con Codex real**. En `4e40784c` se observaron las cinco
+  mutaciones aprobadas, el rechazo de la revisión anterior y la
+  persistencia de la última distribución. REA verificó el orden, el
+  foco y el tamaño recuperados en la ventana nativa de prueba.
+  [Recibos y observación nativa](PHASE_A_PRODUCT_COORDINATION.md#cualificación-del-dashboard-con-codex-real)
 - **Cerrado para el alcance local**. `gateway`, punto 8. OpenClaw `1e3ff30`,
   selecciones REA OC-38I y OC-38J de siete fuentes. `gateway_config`
   conserva la consulta por sección y añade valores públicos y esquema

@@ -291,6 +291,34 @@ edición arbitraria de widgets de plugins y las variantes amplias de
 dashboards remotos quedan fuera de este recorrido.
 [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42680161456)
 
+### Cualificación del dashboard con Codex real
+
+El 16 de noviembre de 2026, en un perfil sintético de macOS, Codex oficial
+0.163.0 con ChatGPT consultó el panel del chat con `dashboard_read` y propuso
+cinco operaciones con `dashboard`. Cada mutación recibió su propia aprobación
+por IPC firmado. Las operaciones crearon la pestaña «Notas», la movieron
+delante de «Principal», trasladaron el widget «Nota», lo redimensionaron
+a 6 × 4 y enfocaron «Notas».
+
+Jarvis reabrió el mismo perfil con el contenido, el orden, el tamaño y el
+foco intactos en la revisión 6. Codex consultó ese estado. Mientras
+esperaba la aprobación de otra propuesta para enfocar «Principal», un
+segundo cliente firmado redimensionó «Resumen» a 8 × 2 y avanzó el panel
+a la revisión 7. La propuesta anterior devolvió `product_revision_changed`
+y dejó intacta la revisión 7. Una segunda reapertura confirmó el estado
+y los ocho recibos durables.
+
+REA observó la misma ventana de Jarvis tras abrir el perfil: «Notas»
+apareció delante de «Principal» y seleccionada, con «Nota» a 6 × 4.
+La ventana usó el binario firmado de CI `ed00cad2` con el servicio
+`4e40784c`. Se comprobó que los diez archivos del dashboard examinados
+eran idénticos entre ambas revisiones. El pico de la prueba fue de
+225 MiB dentro del volumen temporal con cuota, desmontado y retirado
+tras el cierre. Acredita el panel nativo del chat. A-61 sigue parcial
+para widgets de plugins y dashboards remotos.
+[Recibos, identidad del binario y huellas de REA](qa/dashboard-codex-native-20261116.json)
+· [CI del servicio cualificado](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43879492632)
+
 ## Criterios de cierre
 
 La CI completa debe aprobar Ubuntu/macOS, Swift, paquetes, bundle autocontenido y
