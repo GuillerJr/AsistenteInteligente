@@ -76,7 +76,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | --- | --- | --- | --- | --- |
 | 9 `github_publish` | A-64 Publicación GitHub, A-63 Proyectos relacionada | Crea ramas, publica archivos seleccionados y opera sobre PR del mismo repo. [Publicación](PHASE_A_PRODUCT_COORDINATION.md#publicación-local-y-pr-existentes) | Faltan adopción automática de workspaces y adjuntos nativos en PR. La publicación entre forks es una variante. | Codex real creó la rama de QA, publicó un archivo exacto y abrió y editó la PR #1. GitHub confirmó los bytes, la revisión de la PR y la conservación de `main`. Quedan otras transiciones de PR por acreditar en real. [Evidencia](PHASE_A_PRODUCT_COORDINATION.md#verificación-con-github-y-codex-reales) |
 | 10 `message` | A-48 Entrega y rutas, A-49 Telegram, A-50/A-80 relacionadas | Envío, respuesta, adjuntos, encuestas y acciones sobre mensajes admitidos. Los temas adicionales son destinos de sólo salida. La QA previa ya acreditó privado, grupo y adjuntos. [Telegram](PHASE_A_TELEGRAM_VOICE_MEDIA.md) | Las variantes de otros canales requieren elección. Las acciones fuera de destinos admitidos quedan fuera del contrato actual. | Codex y un bot real acreditaron edición, reacción y borrado de la misma burbuja privada de prueba. El historial local volvió a su estado inicial. El grupo de pruebas carece de temas, así que el aislamiento conserva cobertura sintética y queda pendiente en un supergrupo real con dos temas. [Evidencia](PHASE_A_TELEGRAM_VOICE_MEDIA.md#verificación-de-message-en-telegram-real) |
-| 11 `nodes` | A-51 Emparejamiento, A-52 Dispositivos y archivos, A-53 Presencia y pendientes, A-04/A-37 relacionadas | Emparejamiento, presencia, cola, foto, fotograma, ubicación, avisos y transferencia acotada en ambos sentidos. [Nodos Mac](PHASE_A_REMOTE_NODES.md#cámara-pantalla-ubicación-y-archivos-desde-el-chat) | Quedan clips, captura continua, PTZ, directorios e invocación genérica fuera del contrato elegido. Los nodos móviles siguen aplazados. | Pasaron los selectores nativos, la transferencia con SHA-256 en ambos sentidos y el rechazo sin efecto de un trabajo recibido tras reconectar. Quedan los permisos y efectos de cámara, pantalla y ubicación. En dos equipos físicos queda comprobar las decisiones en ambos Macs, los efectos en el destino y la cola y revocación tras una pérdida real de red. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
+| 11 `nodes` | A-51 Emparejamiento, A-52 Dispositivos y archivos, A-53 Presencia y pendientes, A-04/A-37 relacionadas | Emparejamiento, presencia, cola, foto, fotograma, ubicación, avisos y transferencia acotada en ambos sentidos. [Nodos Mac](PHASE_A_REMOTE_NODES.md#cámara-pantalla-ubicación-y-archivos-desde-el-chat) | Quedan clips, captura continua, PTZ, directorios e invocación genérica fuera del contrato elegido. Los nodos móviles siguen aplazados. | En un Mac pasaron la foto, la captura de una ventana sintética, el aislamiento de los recibos y las transferencias. Ubicación falló primero por indisponibilidad y después por permiso tras relanzar. Quedan una lectura positiva, el aviso nativo y las pruebas de efectos, cola y revocación tras un corte real de red entre dos Macs. [Evidencia](PHASE_A_REMOTE_NODES.md#sensores-nativos-entre-perfiles) |
 | 12 `openclaw` | A-69 Asistente y Doctor, A-71/A-72 relacionadas | `jarvis_setup` orienta al dueño. El asistente revisa la carpeta predeterminada y Doctor remite a Recuperación. | El recorrido de Jarvis está implementado. Quedan otras reparaciones y asistentes de plataformas o proveedores por elegir. | En un bundle autocontenido y un perfil limpio pasaron el acceso oficial, el primer turno de Codex, la cancelación sin escritura y un nuevo turno. Se comprobó la revisión de carpeta en el bundle corregido y la restauración desarmada de una copia reparada. El informe de Doctor identificó la memoria dañada en un ensayo nativo adicional. [Evidencia](PHASE_A_SYSTEM_ASSISTANT.md#prueba-en-un-perfil-limpio-con-codex-real) |
 | 13 `pdf` | A-56 Documentos, A-58 Acceso a medios | Descarga HTTPS directa con URL y huella, y aprobación separada para inspeccionar. El caso Y ya acreditó PDF raster local y vídeo con Codex real. [PDF público](PHASE_A_PUBLIC_PDF.md) | El recorrido HTTPS directo está implementado. El envío nativo a otros proveedores requiere elegirlos. | URL pública real → adjunto → cita de página o texto y comprobación de la huella. El dueño revisa la descarga e inspección y completa el acceso oficial si hace falta. |
 | 14 `plugins` | A-42 Ciclo de vida, A-43 Catálogo e instalación | Catálogo HTTPS y paquetes declarativos con huellas. Instalación, actualización, configuración, reversión y retirada revisadas. [Catálogo](PHASE_A_PLUGIN_CATALOG.md) | ClawHub, npm y extensiones ejecutables requieren un contrato de admisión y una fuente elegida. | Publicar o elegir un catálogo de QA y recorrer desde la app el ciclo completo, verificando procedencia y revocación. El dueño aprueba origen, huellas y aplicación. |
@@ -278,11 +278,17 @@ El dueño confirmó que «Prueba Jarvis» carece de temas. Retomar el aislamient
 con un supergrupo de QA que tenga dos temas y el bot admitido.
 [Evidencia](PHASE_A_TELEGRAM_VOICE_MEDIA.md#verificación-de-message-en-telegram-real)
 
-**Siguiente en un solo Mac**. Verificar `nodes` (punto 11, A-51/A-52/A-53)
-con dos perfiles aislados. Quedan los permisos y efectos de cámara, pantalla
-y ubicación. La prueba de LAN entre equipos físicos sigue pendiente.
-La fase B permanece aplazada.
-[Nodos Mac](PHASE_A_REMOTE_NODES.md#cámara-pantalla-ubicación-y-archivos-desde-el-chat)
+**A-51/A-52/A-53, cámara y pantalla de `nodes` comprobadas en un Mac**.
+Pasaron los dos JPEG y el aislamiento de los recibos. Para retomar ubicación,
+confirmar el permiso en el bundle de prueba y distinguir el rechazo del
+permiso de la indisponibilidad o falta de muestra válida de Core Location.
+Queda obtener una lectura positiva. La LAN entre equipos físicos sigue
+pendiente. [Evidencia](PHASE_A_REMOTE_NODES.md#sensores-nativos-entre-perfiles)
+
+**Siguiente independiente en un solo Mac**. Verificar `pdf` (punto 13,
+A-56/A-58) con una URL pública, aprobaciones separadas de descarga e
+inspección, SHA-256 y cita de página. La fase B permanece aplazada.
+[PDF público](PHASE_A_PUBLIC_PDF.md)
 
 ## Cómo retomar el trabajo
 

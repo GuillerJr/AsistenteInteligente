@@ -2279,7 +2279,7 @@
       "implementation_evidence": [
         {
           "progress_id": "P-REMOTE-NODES",
-          "scope": "Registro Ed25519, emparejamiento y revocación con revisión, capacidades e invocación con recibo. Falta un recorrido físico remoto."
+          "scope": "Registro Ed25519, emparejamiento y revocación con revisión, capacidades e invocación con recibo. La prueba de sensores volvió a enlazar dos perfiles aislados por TLS y confirmó que el anfitrión rechaza la clave ajena. Falta el recorrido entre dos equipos físicos."
         },
         {
           "progress_id": "P-TOOL-CROSSWALK",
@@ -2329,7 +2329,7 @@
       "implementation_evidence": [
         {
           "progress_id": "P-REMOTE-NODES",
-          "scope": "Adaptadores Mac de cámara, pantalla, ubicación, avisos y archivos limitados. Las pruebas sintéticas no acreditan TCC ni efectos del dispositivo."
+          "scope": "Adaptadores Mac de cámara, pantalla, ubicación, avisos y archivos limitados. Dos perfiles aislados en macOS 27.2.1 acreditaron TCC, una foto y la captura de una ventana exacta por IPC del anfitrión y revisión nativa. Ubicación falló sin coordenadas por indisponibilidad y, tras relanzar, por permiso. Quedan una lectura positiva, el aviso y los efectos en dos equipos físicos. Ver PHASE_A_REMOTE_NODES.md."
         },
         {
           "progress_id": "P-REMOTE-NODES",
@@ -2337,7 +2337,7 @@
         },
         {
           "progress_id": "P-REMOTE-NODES",
-          "scope": "OC-38O/P. nodes invoca captura única de cámara o pantalla, ubicación y transferencia de archivo en ambos sentidos con aprobación en el chat y en el nodo. El receptor comprueba el SHA-256. Los efectos físicos y TCC siguen sin cualificar."
+          "scope": "OC-38O/P. nodes invoca captura única de cámara o pantalla, ubicación y transferencia de archivo en ambos sentidos con aprobación en el chat y en el nodo. El receptor comprueba el SHA-256. Las pruebas desde el chat usan resultados sintéticos. La ejecución nativa de cámara y pantalla entre perfiles pasó por el recorrido de administración directa."
         }
       ],
       "acceptance": {
@@ -2379,7 +2379,7 @@
       "implementation_evidence": [
         {
           "progress_id": "P-REMOTE-NODES",
-          "scope": "Presencia con caducidad, sesiones anunciadas y cola por nodo con una sola entrega. Falta acreditar reconexión desde otro Mac físico."
+          "scope": "Presencia con caducidad, sesiones anunciadas y cola por nodo con una sola entrega. En un Mac, la sesión mac-desktop anunció y recibió los trabajos de sensores, y el otro perfil quedó sin acceso a sus recibos de anfitrión. Falta acreditar reconexión desde otro Mac físico."
         },
         {
           "progress_id": "P-REMOTE-NODES",

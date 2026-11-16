@@ -9,7 +9,7 @@ pendientes de cualificación nativa y la fase B sigue aplazada.
 | A-04 | Gateway de nodos TLS 1.3, huella del certificado, origen IPv4 limitado, Bonjour optativo, cliente nativo y CLI | TLS real con cliente nativo entre dos perfiles de un Mac, huella incorrecta, reinicio, reconexión y revocación. DNS-SD en loopback Ubuntu. Queda la LAN entre dos Macs y su autorización de red local. |
 | A-37 | Elección explícita de monitor o ventana, vista de un frame, acción de traer la ventana elegida al frente y panel local | La acción conserva identidad de la superficie y no cambia de destino. Falta cualificar cambios físicos de pantalla, permisos TCC y las variantes móviles aplazadas. |
 | A-51 | Alta de clave Ed25519, revisión de emparejamiento, lista de capacidades, revocación, invocación y recibos de trabajo | Emparejamiento, efectos nativos de canvas y archivos, y revocación observados entre perfiles. Queda repetirlo entre dos equipos físicos. |
-| A-52 | Foto de cámara elegida, observación de una superficie, ubicación, aviso y transferencia de un archivo seleccionado | Selectores y transferencias nativas en ambos sentidos. Los efectos físicos de cámara, pantalla, ubicación y aviso, y sus permisos, siguen pendientes. |
+| A-52 | Foto de cámara elegida, observación de una superficie, ubicación, aviso y transferencia de un archivo seleccionado | Entre perfiles de un Mac pasaron los selectores, las transferencias en ambos sentidos, la foto real y la captura de una ventana sintética. Ubicación devolvió un fallo cerrado. Quedan una lectura positiva de ubicación y el aviso nativo. [Verificación de sensores](#sensores-nativos-entre-perfiles). |
 | A-53 | Catálogo explícito de sesiones alojadas, presencia con vencimiento y cola por nodo | Desconexión, reinicio, reconexión y entrega de trabajo en cola al panel nativo. Queda verificar la cola tras un corte de LAN entre equipos. |
 | A-80 | Registro y estado del conector Telegram; inventario separado de entradas de referencia | Pruebas de catálogo y cancelación. Los casos anteriores de Telegram conservan su evidencia. No se eligen otros conectores por mostrar su nombre. [Detalle](PHASE_A_CONNECTOR_CATALOG.md). |
 
@@ -132,10 +132,11 @@ la huella y crea sólo el archivo elegido sin sobrescribir. El resultado
 incierto conserva su estado sin reintento automático.
 
 La validación del chat utiliza nodos, archivos y decisiones sintéticas.
-La prueba con la app del nodo y el servicio anfitrión se registra en
-[Dos perfiles en un Mac](#dos-perfiles-en-un-mac). La verificación de
-permisos TCC y efectos físicos entre dos Macs permanece abierta en
-A-51/A-52/A-53. Los clips, la grabación
+Las pruebas con la app del nodo y el servicio anfitrión se registran en
+[Dos perfiles en un Mac](#dos-perfiles-en-un-mac) y en
+[Sensores nativos entre perfiles](#sensores-nativos-entre-perfiles). La
+verificación de permisos TCC y efectos físicos entre dos Macs permanece
+abierta en A-51/A-52/A-53. Los clips, la grabación
 continua, los controles PTZ, las transferencias de directorios y la
 invocación genérica no quedan cubiertos por este incremento.
 
@@ -272,3 +273,45 @@ También queda observar el canvas, el cierre al revocar, las transferencias
 y los permisos y efectos de cámara, pantalla y ubicación en el Mac
 destinatario. El trabajo entre perfiles no cambia el estado de paridad
 de A-04 ni de A-51 a A-53.
+
+### Sensores nativos entre perfiles
+
+El 16 de noviembre de 2026 se probaron dos perfiles nuevos en el mismo
+Mac con macOS 27.2.1. El anfitrión usó el núcleo del commit `1094eb63`
+y el nodo el bundle de CI `ed00cad2`. Los adaptadores nativos de los
+sensores y sus paneles coinciden con los del árbol verificado. El único
+cambio del driver AX se limita a validar el foco en la reproducción de
+secuencias. [Compilación del bundle](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43244929459).
+
+Los perfiles tuvieron sockets, claves y estados distintos. El anfitrión
+comparó la identidad del nodo y usó TLS real en `127.0.0.1` con la huella
+verificada y Bonjour apagado. Los trabajos entraron por IPC firmado del
+anfitrión a la sesión `mac-desktop`. El dueño autorizó cada efecto en la
+app del nodo. La prueba ejercitó el recorrido de administración directa.
+Los contratos sintéticos del recorrido desde el chat conservan su propia
+[cobertura](../../tests/test_device_node_model_effects.py).
+
+- **Cámara**. Con el objetivo cubierto y el permiso concedido, el nodo
+  tomó una sola foto. El anfitrión recibió un JPEG de 18.625 bytes y
+  validó el SHA-256 contra el recibo de la misma orden.
+- **Pantalla**. El permiso apareció disponible después de activar la
+  copia exacta en Ajustes y relanzar el mismo bundle en la misma ruta.
+  Se seleccionó únicamente «Ventana de prueba Jarvis 7319». El anfitrión
+  recibió un JPEG de 8.572 bytes con SHA-256 correcto y el dueño confirmó
+  en la vista previa el fondo verde con «JARVIS NODOS 7319».
+- **Ubicación**. La primera orden terminó en `failed` con «Esta operación
+  no está disponible en el Mac», tras conceder el permiso y aprobar la
+  consulta. En el diagnóstico posterior la radio Wi-Fi figuró encendida.
+  La segunda, tras relanzar,
+  terminó en `failed` con «El permiso de macOS no está concedido o se
+  retiró». El dueño no pudo habilitarlo en esa copia. Ambos recibos
+  quedaron sin coordenadas. Queda distinguir un plazo agotado, una muestra
+  descartada y un error de Core Location tras recuperar el permiso, y
+  verificar una lectura positiva.
+
+Los recibos conservaron la procedencia `reported_unverified` del nodo.
+El segundo perfil rechazó la lectura de los recibos probados y el
+anfitrión rechazó su clave ajena. Los supervisores confirmaron el cierre
+de los procesos y sockets, la liberación de ambos bloqueos y el desmontaje
+y retirada de las imágenes cifradas de prueba. El pico máximo fue de
+303.165.440 bytes. El acta omite imágenes, sus hashes y coordenadas.
