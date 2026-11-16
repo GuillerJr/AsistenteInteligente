@@ -549,6 +549,14 @@ en la lectura previa, sin crear ramas, commits ni PR. Para reanudar
 hace falta un repositorio privado de QA disponible y una credencial
 limitada a ese destino. La apertura histórica de Z5 conserva su alcance.
 
+El dueño autorizó crear un repositorio privado nuevo con el mismo
+nombre. Una lectura independiente de GitHub verificó la privacidad,
+`main` y el commit inicial `d7ccdece59f213cc18e328b3800960bac0b4902c`.
+La copia aislada coincidió con ese SHA y tiene un único archivo
+sintético sin rastrear de 70 bytes. Codex real preparó la tarjeta para
+crear `jarvis-qa-a64-20261116`. La primera revisión venció sin decisión
+y GitHub conservó sólo `main` y ninguna PR.
+
 Los respaldos nuevos conservarán metadatos durables y blobs de snapshots en un
 sidecar histórico validado. Al restaurarlos no se admiten rutas, clientes,
 membresías, colas, reservas ni efectos de forma automática; el registro histórico
