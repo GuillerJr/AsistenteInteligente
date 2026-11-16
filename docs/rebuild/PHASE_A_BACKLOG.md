@@ -74,7 +74,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 
 | # y herramienta | Familias de la matriz | Implementado | Código o variantes abiertas | Prueba real pendiente y participación del dueño |
 | --- | --- | --- | --- | --- |
-| 9 `github_publish` | A-64 Publicación GitHub, A-63 Proyectos relacionada | Crea ramas, publica archivos seleccionados y opera sobre PR del mismo repo. Z5 acreditó la apertura de una PR real. [Publicación](PHASE_A_PRODUCT_COORDINATION.md#publicación-local-y-pr-existentes) | Faltan adopción automática de workspaces y adjuntos nativos en PR. La publicación entre forks es una variante. | El nuevo repositorio privado `GuillerJr/jarvis-qa-publicacion` ya tiene `main` y una copia de trabajo de QA preparada. Quedan la aprobación para crear la rama, publicar el archivo sintético y gestionar una PR. Contrastar GitHub con los recibos. |
+| 9 `github_publish` | A-64 Publicación GitHub, A-63 Proyectos relacionada | Crea ramas, publica archivos seleccionados y opera sobre PR del mismo repo. [Publicación](PHASE_A_PRODUCT_COORDINATION.md#publicación-local-y-pr-existentes) | Faltan adopción automática de workspaces y adjuntos nativos en PR. La publicación entre forks es una variante. | Codex real creó la rama de QA, publicó un archivo exacto y abrió y editó la PR #1. GitHub confirmó los bytes, la revisión de la PR y la conservación de `main`. Quedan otras transiciones de PR por acreditar en real. [Evidencia](PHASE_A_PRODUCT_COORDINATION.md#verificación-con-github-y-codex-reales) |
 | 10 `message` | A-48 Entrega y rutas, A-49 Telegram, A-50/A-80 relacionadas | Envío, respuesta, adjuntos, encuestas y acciones sobre mensajes admitidos. Los temas adicionales son destinos de sólo salida. La QA previa ya acreditó privado, grupo y adjuntos. [Telegram](PHASE_A_TELEGRAM_VOICE_MEDIA.md) | Las variantes de otros canales requieren elección. Las acciones fuera de destinos admitidos quedan fuera del contrato actual. | Verificar las acciones nuevas, incluidas edición, reacción y borrado en datos de prueba, y el aislamiento de temas en un supergrupo. El dueño aporta o reconecta el bot, admite los destinos y aprueba los efectos reales. |
 | 11 `nodes` | A-51 Emparejamiento, A-52 Dispositivos y archivos, A-53 Presencia y pendientes, A-04/A-37 relacionadas | Emparejamiento, presencia, cola, foto, fotograma, ubicación, avisos y transferencia acotada en ambos sentidos. [Nodos Mac](PHASE_A_REMOTE_NODES.md#cámara-pantalla-ubicación-y-archivos-desde-el-chat) | Quedan clips, captura continua, PTZ, directorios e invocación genérica fuera del contrato elegido. Los nodos móviles siguen aplazados. | Pasaron los selectores nativos, la transferencia con SHA-256 en ambos sentidos y el rechazo sin efecto de un trabajo recibido tras reconectar. Quedan los permisos y efectos de cámara, pantalla y ubicación. En dos equipos físicos queda comprobar las decisiones en ambos Macs, los efectos en el destino y la cola y revocación tras una pérdida real de red. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
 | 12 `openclaw` | A-69 Asistente y Doctor, A-71/A-72 relacionadas | `jarvis_setup` orienta al dueño. El asistente revisa la carpeta predeterminada y Doctor remite a Recuperación. | El recorrido de Jarvis está implementado. Quedan otras reparaciones y asistentes de plataformas o proveedores por elegir. | En un bundle autocontenido y un perfil limpio pasaron el acceso oficial, el primer turno de Codex, la cancelación sin escritura y un nuevo turno. Se comprobó la revisión de carpeta en el bundle corregido y la restauración desarmada de una copia reparada. El informe de Doctor identificó la memoria dañada en un ensayo nativo adicional. [Evidencia](PHASE_A_SYSTEM_ASSISTANT.md#prueba-en-un-perfil-limpio-con-codex-real) |
@@ -268,14 +268,15 @@ real entregó la respuesta exacta a Codex. Un mensaje ajeno durante la
 espera y una respuesta a la pregunta después del vencimiento quedaron
 fuera del turno. [Evidencia](PHASE_A_TELEGRAM_VOICE_MEDIA.md#prueba-con-bot-real)
 
-**Siguiente en un solo Mac**. Verificar `github_publish` (punto 9,
-A-64) en el repositorio privado nuevo `GuillerJr/jarvis-qa-publicacion`.
-La base `main` y la copia de QA ya se verificaron. Retomar en la
-revisión de creación de la rama. Después publicar el archivo sintético
-y operar una PR de QA. El dueño introduce la credencial al abrir el
-perfil y aprueba las escrituras. La prueba de LAN entre equipos del
-punto 8 sigue pendiente. La fase B permanece aplazada.
-[Publicación](PHASE_A_PRODUCT_COORDINATION.md#publicación-local-y-pr-existentes)
+**A-64, recorrido de publicación comprobado**. Jarvis creó una rama,
+publicó el archivo de prueba y editó una PR existente con Codex real.
+[Evidencia](PHASE_A_PRODUCT_COORDINATION.md#verificación-con-github-y-codex-reales)
+
+**Siguiente en un solo Mac**. Verificar `message` (punto 10, A-48/A-49)
+con el bot de pruebas. Comprobar edición, reacción y borrado de mensajes
+de QA, y aislamiento entre temas si hay un supergrupo disponible.
+La prueba de LAN entre equipos del punto 8 sigue pendiente. La fase B
+permanece aplazada. [Telegram](PHASE_A_TELEGRAM_VOICE_MEDIA.md#acciones-y-destinos-de-message)
 
 ## Cómo retomar el trabajo
 
@@ -532,6 +533,10 @@ cada recorrido.
   índice y HEAD. A-64 conserva pendiente la cualificación real de las
   acciones nuevas, la adopción automática, los forks y los adjuntos nativos.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42710087009)
+- **GitHub real, `github_publish`**. La ruta privada de QA acreditó rama,
+  archivo exacto y edición de título y cuerpo de una PR abierta. Las
+  lecturas de GitHub confirmaron los recibos y `main` quedó en su SHA inicial.
+  [Evidencia](PHASE_A_PRODUCT_COORDINATION.md#verificación-con-github-y-codex-reales)
 - **Ajuste de CI**. Ubuntu detectó en `c18e16e` que `git check-ignore`
   rechaza `--literal-pathspecs`. `a6e155a` usa una ruta relativa explícita
   y verifica también que un archivo ignorado se rechace con Git real.

@@ -534,12 +534,14 @@ nuevas escrituras sobre el mismo destino desde esa conexión.
 La evidencia queda enlazada a bytes del repositorio en un commit concreto.
 La adopción automática de workspaces de PR, la preparación de ramas de forks
 y el upload de adjuntos nativos de GitHub quedan fuera de este recorrido.
-La prueba real Z5 acredita la apertura. Las operaciones nuevas tienen
-cobertura sintética y quedan pendientes de cualificación real propia.
+La prueba real Z5 acreditó la apertura. La prueba posterior de QA
+acreditó también la rama, la publicación de archivos y la edición.
 La CI de `a6e155a929b9a824d81d36577e37c757fa1b9f73` aprobó Ubuntu, macOS,
 Swift y el bundle autocontenido. La prueba con Git real comprobó la
 selección de archivos y la conservación del índice y HEAD.
 [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42710087009)
+
+#### Verificación con GitHub y Codex reales
 
 El 16 de noviembre, Jarvis comprobó la cuenta y fijó el destino privado
 de QA. GitHub rechazó la lectura revisada de `main` y Git devolvió
@@ -556,6 +558,47 @@ La copia aislada coincidió con ese SHA y tiene un único archivo
 sintético sin rastrear de 70 bytes. Codex real preparó la tarjeta para
 crear `jarvis-qa-a64-20261116`. La primera revisión venció sin decisión
 y GitHub conservó sólo `main` y ninguna PR.
+
+En la revisión renovada, el dueño aprobó la creación de la rama.
+GitHub rechazó la consulta previa y Jarvis emitió
+`github_request_rejected` con efecto conocido. El registro de publicación
+no contenía un despacho y GitHub conservó sólo `main` y ninguna PR.
+El diagnóstico de la credencial registró HTTP 200 para `/user` con
+la cuenta esperada y HTTP 404 para el repositorio privado. «Cuenta
+comprobada» confirma la identidad del token. La primera consulta al
+repositorio comprueba el acceso a ese destino.
+
+El dueño sí aprobó registrar la copia local de QA. Codex real comprobó
+el manifiesto del único archivo de 70 bytes con SHA-256
+`16f91fa0816837900f551a945383eec5269eae1a9134c58cfb9170f206bb0b67`.
+El HEAD, el índice y el archivo local conservaron su estado.
+
+La revisión del formulario oficial con REA confirmó que el nuevo token
+seleccionaba únicamente `jarvis-qa-publicacion`, con escritura de Contents
+y Pull requests. Tras la delegación explícita del dueño, cada tarjeta se
+verificó por argumentos y huella y se aprobó una sola vez mediante el
+IPC firmado de Jarvis. Codex real ejecutó las cuatro operaciones.
+
+1. `create_branch` creó `jarvis-qa-a64-20261116`. Una lectura separada
+   de GitHub confirmó el SHA inicial de `main`.
+2. `publish_branch` añadió únicamente `jarvis-qa-a64-20261116.txt` en
+   `7e2dad7ea1947d7b2478188bbcbae78ffab0779f`. GitHub devolvió los
+   70 bytes exactos y el SHA-256 del manifiesto. Se comprobó el único
+   padre, el único archivo y la conservación de `main`.
+3. `create_pr` abrió la PR #1 desde esa rama hacia `main`. Una lectura
+   separada de GitHub fijó su revisión y comprobó el único archivo.
+4. `edit` actualizó el título y la descripción de la PR #1 ya abierta.
+   La lectura posterior comprobó la revisión nueva y el mismo commit
+   de origen. La PR quedó abierta.
+
+El registro durable contiene cuatro operaciones completadas y verificadas,
+una por efecto, todas ligadas al repositorio privado de QA.
+
+La lectura de la PR usó la API de GitHub por separado. La prueba no
+requiere consultar la API de Checks desde Jarvis. Otras transiciones
+de PR, la adopción de workspaces, los forks y los adjuntos nativos
+conservan su alcance pendiente en A-64.
+[PR privada de QA](https://github.com/GuillerJr/jarvis-qa-publicacion/pull/1)
 
 Los respaldos nuevos conservarán metadatos durables y blobs de snapshots en un
 sidecar histórico validado. Al restaurarlos no se admiten rutas, clientes,
