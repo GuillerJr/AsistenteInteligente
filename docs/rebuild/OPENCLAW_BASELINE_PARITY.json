@@ -2212,7 +2212,7 @@
         },
         {
           "progress_id": "P-TOOL-CROSSWALK",
-          "scope": "Bot real en ruta privada. La corrección mantuvo el plazo desde el acuse. Una respuesta directa posterior coincidió con el ID confirmado y llegó una vez al turno de Codex de origen. Falta acreditar con el bot real el descarte durante la espera y después del plazo."
+          "scope": "Bot real y Codex en ruta privada. La respuesta directa coincidió con el ID confirmado y volvió una vez al turno de origen. El mensaje ajeno durante la espera y la respuesta a la pregunta exacta tras vencer siguieron la ruta ordinaria sin modificar el turno vencido. Quedan abiertos los otros destinos y el intercambio autenticado entre gateways."
         },
         {
           "progress_id": "P-TOOL-CROSSWALK",

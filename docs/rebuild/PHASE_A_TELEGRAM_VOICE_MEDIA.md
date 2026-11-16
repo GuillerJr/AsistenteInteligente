@@ -416,6 +416,28 @@ marcador en el turno nuevo, y la comprobación posterior de la cita en
 Telegram mostró ambos mensajes. El intento no acreditó el rechazo de una
 respuesta a otro mensaje: faltó confirmar qué ID citó Telegram.
 
+En una repetición instrumentada, Telegram entregó el mensaje nuevo sin
+`reply_to_message`, `external_reply` ni `quote`. El mensaje entró por
+la ruta ordinaria 41,180 segundos antes de que venciera la espera. Tuvo
+un turno propio y no se incorporó al chat de origen. El asiento ordinario
+tiene SHA-256
+`ac0aa19fe0ddf3584f0f407469b46e351fb0a4b7784be7c32f56fc7516081832`.
+Un envío posterior al vencimiento también abrió otro turno y conservó
+el recibo. El dueño vio otra pregunta en la cita, por lo que ese envío
+no cuenta como prueba de la respuesta tardía a la pregunta exacta.
+
+El caso tardío separado usó una pregunta nueva con un plazo de tres
+segundos. Tras el vencimiento confirmado, el dueño comprobó la cita de
+esa pregunta y envió un marcador nuevo. Telegram entregó una respuesta
+al bot y Jarvis la registró una vez por la ruta ordinaria, 220,585 segundos
+después de emitirse el recibo de vencimiento. Abrió un turno distinto y
+el resultado durable del turno vencido conservó la misma huella. El
+recibo y el asiento ordinario tienen SHA-256, respectivamente,
+`4edcfe905e66927f682528a129190649a9299dcdbc549fdcf7133900b8212b10` y
+`b10f9b9f2172b51507abb58c6650b959f6e0327b13f3af342c29b42eb2e23f1a`.
+La prueba acredita la ruta privada del bot de QA. Quedan abiertos el
+intercambio entre gateways y las variantes de destinos de A-50.
+
 Las 40 pruebas focales cubren también respuesta ajena, tardía y
 deduplicación con transporte sintético. La app aislada usó el bundle
 de QA de `ed00cad2` y el núcleo Python `d8a0c9a8`, con la sonda de
