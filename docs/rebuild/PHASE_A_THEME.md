@@ -122,5 +122,38 @@ del bundle autocontenido y la instalación aislada de wheel y sdist.
 [Prueba de renderizado](../../native/JarvisDesktop/Tests/AppLayoutTests/ProfileThemeTests.swift) ·
 [Prueba de persistencia](../../tests/test_profile_themes.py)
 
-Quedan la comprobación en una ventana abierta de Jarvis con Codex
-autenticado y la cualificación de las demás capacidades de A-61.
+## Cualificación con Codex real y ventana nativa
+
+El 16 de noviembre de 2026, el núcleo de `8b308375` usó Codex con
+ChatGPT 0.163.0 en un perfil aislado de macOS. El dueño completó el
+acceso oficial. Se cotejaron las propuestas, sus decisiones y los
+recibos con IPC firmado. Las huellas de los recibos coinciden con los
+resultados completos entregados a Codex.
+[CI del núcleo probado](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43873403274)
+
+| Paso | Resultado con Codex real |
+| --- | --- |
+| Importar y revisar | Se revisaron las dos paletas y se aprobó la definición declarativa exacta. El tema quedó guardado en la revisión 1 con el modo del sistema y sin cambiar la selección. Se rechazaron un digest incorrecto y el permiso permanente. |
+| Aplicar | Una aprobación por modo guardó claro en la revisión 2 y oscuro en la 3. El recibo registró `application: saved`. |
+| Rechazar | Codex propuso importar otro tema y aplicarlo en claro. El rechazo dejó la revisión 3, el catálogo, la selección oscura y los bytes de `configuration.json` intactos. Se rechazó repetir la aprobación. |
+| Reiniciar | Se reabrió el mismo perfil, cotejando su dispositivo e inodo. Se recuperaron la configuración byte a byte y los mismos recibos. Un nuevo turno de Codex consultó el tema activo en oscuro. |
+| Comprobar en ventana | La app abrió el mismo perfil con la apariencia oscura y mostró la conexión a ChatGPT. Dos turnos iniciados por IPC firmado aparecieron en las tarjetas de la ventana. Se revisaron el destino y las muestras de ambas paletas. Los clics en las tarjetas aplicaron claro y oscuro en esa ventana, con recibos en las revisiones 4 y 5. Desde otra tarjeta se rechazó importar y aplicar en claro. Siguieron iguales la revisión 5, el catálogo, el modo oscuro y los bytes. |
+
+REA observó una sola ventana de la copia de QA. Se conservaron los
+identificadores de evidencia y las huellas de las capturas. GitHub
+compiló el bundle del núcleo probado y falló al publicar el artefacto
+de QA. Para la observación se usó el bundle Swift firmado de
+`ed00cad2` con el núcleo de `8b308375`. Se comprobó que los archivos
+centrales de tema eran idénticos entre ambas revisiones. La CI de
+`8b308375` comprobó por separado los colores sRGB de ambas paletas,
+la revisión y la persistencia mediante renderizado SwiftUI.
+[Intento de exportación](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43877512870) ·
+[CI del bundle Swift observado](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43244929459)
+
+El pico de los recorridos fue de 242.225.152 bytes. Se confirmó el
+cierre normal de la ventana y sus procesos, la liberación del bloqueo
+del perfil, la ausencia del socket y la retirada del volumen aislado.
+[Evidencia y huellas](qa/theme-codex-native-20261116.json)
+
+Las variantes de tema importado desde archivos, URL y plugins y las
+otras capacidades de A-61 permanecen abiertas.

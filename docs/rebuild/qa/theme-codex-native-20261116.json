@@ -1,0 +1,270 @@
+{
+  "schema": "jarvis.phase-a.a61.theme-qualification/1",
+  "date": "2026-11-16",
+  "source_commit": "8b308375e0768cf0ba5d03272c4fc990c2b2b4f4",
+  "source_ci_run": 43873403274,
+  "service": {
+    "schema": "jarvis.phase-a.a61.live-qa/1",
+    "provider": "codex_chatgpt",
+    "surface": "signed_local_ipc",
+    "synthetic_profile": true,
+    "steps": {
+      "initial_listing": {
+        "run_id": "3508b08a938146dfb3e6447b2e935793",
+        "action": "list",
+        "outcome": "known",
+        "provider": "codex_chatgpt",
+        "provider_usage_tokens": 37063,
+        "receipt_sha256": "fd695856ef576746f539fc325a0584f6caf9e6e1904e4ed8fc00c1eefaa8d971",
+        "receipt_bytes": 74,
+        "receipt_preview_truncated": false,
+        "receipt_matches_provider_tool_output": true,
+        "cleanup_confirmed": true
+      },
+      "imported": {
+        "run_id": "475eda82a071430aa3c29aea99a7d2fe",
+        "action": "import",
+        "outcome": "known",
+        "provider": "codex_chatgpt",
+        "provider_usage_tokens": 38631,
+        "receipt_sha256": "a53a7dcd2fc0b0631ba40bfaaafb724e2999105f7d9adef698ff2d5821250841",
+        "receipt_bytes": 703,
+        "receipt_preview_truncated": true,
+        "receipt_matches_provider_tool_output": true,
+        "cleanup_confirmed": true,
+        "selection": {
+          "id": null,
+          "mode": "system"
+        },
+        "revision": 1,
+        "application": "saved",
+        "permits_replay": false,
+        "configuration_sha256": "4b360a179ef1492f51f60ba6c8acca5200b459d926c6cc666c1e8f7a2d603691",
+        "exact_arguments_reviewed": true,
+        "approval_digest_attested": true,
+        "state_unchanged_while_pending": true,
+        "approval_one_time": true,
+        "arguments_sha256": "b08055946f3a444c3880bb22f4e4845ecffe936cfe2da3fc1ee1bb720d6b6d4f",
+        "wrong_review_digest_rejected": true,
+        "permanent_approval_rejected": true,
+        "both_palettes_reviewed": true,
+        "selection_preserved": true
+      },
+      "light": {
+        "run_id": "09ca3de495ac4674ac888d28d74f456e",
+        "action": "set",
+        "outcome": "known",
+        "provider": "codex_chatgpt",
+        "provider_usage_tokens": 40029,
+        "receipt_sha256": "1aba509d3fc5422366f5b08a1525f1e25d862a16d69ea42ae9eadaaad76f90ec",
+        "receipt_bytes": 709,
+        "receipt_preview_truncated": true,
+        "receipt_matches_provider_tool_output": true,
+        "cleanup_confirmed": true,
+        "selection": {
+          "id": "papel-a61",
+          "mode": "light"
+        },
+        "revision": 2,
+        "application": "saved",
+        "permits_replay": false,
+        "configuration_sha256": "149d40332d134f2572717f5d4bbabb6c87cb7e41d6ab5ac81695f3016db063e7",
+        "exact_arguments_reviewed": true,
+        "approval_digest_attested": true,
+        "state_unchanged_while_pending": true,
+        "approval_one_time": true,
+        "arguments_sha256": "dbd5c72ffc7a4d2124933da627327831e927244565b2f8c902026e2d09050bb7"
+      },
+      "dark": {
+        "run_id": "c38a5c39031d4bf18c71d4c7047257b3",
+        "action": "set",
+        "outcome": "known",
+        "provider": "codex_chatgpt",
+        "provider_usage_tokens": 41432,
+        "receipt_sha256": "f6d55c4330b3cdc56385370f3cda0054d4df15ad743662042b24025d273de468",
+        "receipt_bytes": 708,
+        "receipt_preview_truncated": true,
+        "receipt_matches_provider_tool_output": true,
+        "cleanup_confirmed": true,
+        "selection": {
+          "id": "papel-a61",
+          "mode": "dark"
+        },
+        "revision": 3,
+        "application": "saved",
+        "permits_replay": false,
+        "configuration_sha256": "9210b28812ec7d400829cfc44552b7c3ffab50ee9e7e8aa18171e508d436ed04",
+        "exact_arguments_reviewed": true,
+        "approval_digest_attested": true,
+        "state_unchanged_while_pending": true,
+        "approval_one_time": true,
+        "arguments_sha256": "a0c5bbdf4752a1e318a51767c81b087c600f1e9fa8b404c807e8726c1a7f8f51"
+      },
+      "rejected": {
+        "run_id": "6c9290037c8345e597f159b03113a743",
+        "action": "import",
+        "outcome": "known",
+        "provider": "codex_chatgpt",
+        "error": "approval_denied",
+        "action_receipts": 0,
+        "replay_rejected": true,
+        "byte_identical": true,
+        "selection": {
+          "id": "papel-a61",
+          "mode": "dark"
+        },
+        "revision": 3,
+        "configuration_sha256": "9210b28812ec7d400829cfc44552b7c3ffab50ee9e7e8aa18171e508d436ed04",
+        "cleanup_confirmed": true,
+        "exact_arguments_reviewed": true,
+        "approval_digest_attested": true,
+        "state_unchanged_while_pending": true,
+        "approval_one_time": true,
+        "arguments_sha256": "c3830f7f45e99f4437465a2c95bc2e5ff98ce62ae85c111aded6c2c356d28b13"
+      },
+      "restart": {
+        "same_profile": true,
+        "same_receipts": true,
+        "byte_identical": true,
+        "configuration_sha256": "9210b28812ec7d400829cfc44552b7c3ffab50ee9e7e8aa18171e508d436ed04",
+        "revision": 3,
+        "selection": {
+          "id": "papel-a61",
+          "mode": "dark"
+        },
+        "themes_count": 1
+      },
+      "reopened_get": {
+        "run_id": "3e69a73ff671405d91c290a043b33707",
+        "action": "get",
+        "outcome": "known",
+        "provider": "codex_chatgpt",
+        "provider_usage_tokens": 38570,
+        "receipt_sha256": "e240435458f9f77112bd9fb38b0c87031913615766ac23302434c5af2ee1c529",
+        "receipt_bytes": 659,
+        "receipt_preview_truncated": true,
+        "receipt_matches_provider_tool_output": true,
+        "cleanup_confirmed": true
+      }
+    },
+    "codex_version": "0.163.0",
+    "service_closed": true,
+    "profile_lock_released": true,
+    "service_socket_absent": true,
+    "native_window_exercised": false,
+    "resources": {
+      "elapsed_seconds": 36.295,
+      "peak_bytes": 33558528,
+      "physical_quota_bytes": 1073700864,
+      "process_group_exited": true,
+      "profile_lock_released_and_socket_absent": true,
+      "harness_sha256": "520fef4ac1d716281d54e4f512eaf6bab742553dc9dddababbbbcc3c0be47ca5"
+    }
+  },
+  "native": {
+    "swift_build_commit": "ed00cad2985655426ddeeb41d7f10d2ccf75b8ee",
+    "swift_ci_run": 43244929459,
+    "binary_sha256": "cf493b5fa7ad927020841142f75c9334dd4ac1018b4307448943c153b11bac39",
+    "artifact_sha256": "a462b1a70c0e262274a43fff7e4a89c36efbbb0d3f882d63a6b9b34151590713",
+    "theme_source_paths_unchanged": true,
+    "service_source_commit": "8b308375e0768cf0ba5d03272c4fc990c2b2b4f4",
+    "reopened_same_authenticated_profile": true,
+    "reopened_mode": "dark",
+    "live_turns_started_by_signed_ipc": true,
+    "decisions_in_native_window": true,
+    "rendered_modes": [
+      "light",
+      "dark"
+    ],
+    "observations": {
+      "reopened": {
+        "evidence_id": "ev_01981088c752123b45eaea831da6f3b3e67a9011dc40d67a602cf0ba9fddd0ea",
+        "screenshot_sha256": "77ba78499dffa917aa6518c23d6d65f935a5caae8564a3667fc2e84891c5ebbe",
+        "width": 1040,
+        "height": 720
+      },
+      "light_review": {
+        "evidence_id": "ev_f28925268a610c6a90b1afeb7d9a510c25e4a82a2f1401401f7e58e552db9076",
+        "screenshot_sha256": "d6933e741f135182faae8bdd131cc53ad0672976678863e661dfd4c6a315ff0d",
+        "width": 1040,
+        "height": 720
+      },
+      "light_applied": {
+        "evidence_id": "ev_7fe6268c53d67cab1f90b2fbd68cfc4cfe7bba265f45cb9c6acfa55f2cbfe864",
+        "screenshot_sha256": "e84f9c30a79045ef08670f63bf174c943d9833120d537c219932e8a1d7334f03",
+        "width": 1040,
+        "height": 720
+      },
+      "dark_review": {
+        "evidence_id": "ev_35a8e262452e94ce6d7d4cc17d421c44f93fbe6c8370cb517540b744ecc0e770",
+        "screenshot_sha256": "6c9303d200f89074ab35bc773996ac133fb786045b95dfa721eecf120fbbf89b",
+        "width": 1040,
+        "height": 720
+      },
+      "dark_applied": {
+        "evidence_id": "ev_d2df6c5c98020ac356020cfbfac590e90d6c5447f7066cca73dc6af4b220de42",
+        "screenshot_sha256": "156683627a12a1190e83fd75edb9de7f1971d1ca000afecb6bdb6ab849192dde",
+        "width": 1040,
+        "height": 720
+      },
+      "rejection_review": {
+        "evidence_id": "ev_575c9d1575d66219958e44c87bc61b9c4762d65853947951ee36c916e31a82e9",
+        "screenshot_sha256": "e6931d61e9d3950b01b550c919c4e1db471d0bbbad809fa4e8765cb604b31bfe",
+        "width": 1040,
+        "height": 720
+      },
+      "rejected": {
+        "evidence_id": "ev_eb884f3d4417fc377f67a46338a10cb75040d4e2b7c5b1c5c61f0abbbad0db58",
+        "screenshot_sha256": "d4156bc6132760c04eeeb807cdf4fe7d7af9c4a581bbdf169bbc598b851aed4e",
+        "width": 1040,
+        "height": 720
+      }
+    },
+    "light": {
+      "run_id": "3f355dc8aa6147eb82372822bc3b49d1",
+      "revision": 4,
+      "selection": {
+        "id": "papel-a61",
+        "mode": "light"
+      },
+      "config_sha256": "3713f97d1b4c34785ab7175ca24f8328cf681e2d0cdb66e568cc895f492a93ef",
+      "effect_sha256": "cb02e02b98b998edc49d074aa778fd97c4c58031886567bed0fd61e9ed2a235a",
+      "error": null
+    },
+    "dark": {
+      "run_id": "0174bd5b96744ed79f53eb6bb00268d4",
+      "revision": 5,
+      "selection": {
+        "id": "papel-a61",
+        "mode": "dark"
+      },
+      "config_sha256": "71fa4fc7ed7ccc4a7d2b3d697d66236c5ff4c50f91d4c45149496299f3c24242",
+      "effect_sha256": "447fda38460d1b35496a322889d30ff2c4d73303810e769ea5ae388a46cbd258",
+      "error": null
+    },
+    "denial": {
+      "run_id": "ff86aa4a76a24d1e9f96c64a49f3e3af",
+      "revision": 5,
+      "selection": {
+        "id": "papel-a61",
+        "mode": "dark"
+      },
+      "config_sha256": "71fa4fc7ed7ccc4a7d2b3d697d66236c5ff4c50f91d4c45149496299f3c24242",
+      "effect_sha256": null,
+      "error": "approval_denied"
+    },
+    "resources": {
+      "normal_quit": true,
+      "custody_closed": true,
+      "process_tree_closed": true,
+      "profile_lock_released": true,
+      "socket_observed": true,
+      "socket_absent": true,
+      "peak_allocated_bytes": 242225152
+    }
+  },
+  "temporary_volume_cleanup": {
+    "temporary_image_removed": true,
+    "temporary_volume_detached": true
+  }
+}

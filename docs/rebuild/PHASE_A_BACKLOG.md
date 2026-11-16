@@ -93,7 +93,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 20 `sessions_yield` | A-20 Coordinación, A-08/A-12 relacionadas | La integración acreditó cierre confirmado, contexto de A, autorización de B, rechazo desde C y reanudación única tras reabrir el perfil. [Cesión](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats) | Falta despertar automáticamente al padre al terminar una tarea hija. Retomar el mismo turno remoto depende de soporte oficial. | Codex real confirmó el cierre de A y la continuación única desde B. El sucesor recuperó el marcador de A y el punto de continuación. Se rechazaron el intento de C y la repetición de B. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | Codex real creó, editó, archivó y restauró una habilidad por IPC firmado. La reversión recuperó los bytes de la primera versión. Sólo una solicitud separada del dueño habilitó el manifiesto para un chat nuevo. Swift verificó la confirmación de biblioteca. [Prueba](PHASE_A_SKILL_WORKSHOP.md#cualificación-con-codex-real-por-ipc-firmado) | Quedan otros catálogos o carpetas, recursos binarios y variantes de versionado fuera del contrato. | El recorrido solicitado pasó en un Mac con el acceso oficial del dueño. |
 | 22 `subagents` | A-20 Subagentes y objetivos, A-67 Workers remotos opcional | La integración firmada comprobó las dos generaciones locales, las aprobaciones desde el chat raíz, los recibos correlacionados tras reabrir y la cancelación en cascada. [Subagentes](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local) | Workers externos y swarm distribuido requieren elegir otro alcance. | Codex real delegó hasta el nieto con aprobaciones desde la raíz. Se verificaron los bytes y la huella del archivo aprobado. `list` y `wait` consultaron el hijo exacto y `stop` canceló al hijo y al nieto. El archivo del efecto cancelado quedó ausente. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
-| 23 `theme` | A-61 Temas y dashboards | La integración firmada en macOS comprobó la importación, el renderizado de las dos paletas, la aplicación aprobada de ambos modos, la persistencia tras reabrir y el rechazo sin cambios. [Temas](PHASE_A_THEME.md#cualificación-de-temas-en-macos) | Faltan importación desde archivos, URL o plugins y otros formatos del ámbito amplio. | Queda el recorrido en una ventana abierta de Jarvis con Codex real. Acceso oficial y aprobación del cambio real. |
+| 23 `theme` | A-61 Temas y dashboards | Codex real importó las dos paletas. Una ventana de Jarvis recuperó el modo oscuro, mostró ambas revisiones, aplicó claro y oscuro y conservó la configuración tras rechazar otra importación. [Temas](PHASE_A_THEME.md#cualificación-con-codex-real-y-ventana-nativa) | Faltan importación desde archivos, URL o plugins y otros formatos del ámbito amplio. | Recorrido solicitado verificado en un Mac con el acceso oficial del dueño. |
 | 24 `tts` | A-55 TTS y voz, A-58 Reproducción relacionada | Codex real generó el WAV en el chat. Jarvis abrió la vista previa y guardó una copia idéntica. El dueño confirmó que escuchó la frase completa. [Síntesis](PHASE_A_TTS.md#cualificación-del-wav-con-codex-real) | Falta entrega directa del resultado a canales. Los motores de voz remotos requieren una elección. | Recorrido local verificado. La entrega a canales y los motores remotos tienen su propia cualificación. |
 | 25 `web_search` | A-33 Búsqueda y referencias | Codex real obtuvo tres fuentes con Parallel Search sin clave. Jarvis conservó el recibo completo y su enlace abrió en Chrome la URL exacta de IANA. [Prueba nativa](PHASE_A_WEB_SEARCH.md#cualificación-nativa-con-codex-real) | Proveedor único, consulta aprobada y resultados externos sujetos a la cuota de acceso sin clave. | El recorrido solicitado quedó verificado en un Mac. |
 
@@ -223,11 +223,11 @@ Codex tras habilitarla por separado. Swift comprobó la confirmación de
 la biblioteca, incluido el rechazo sin enviar cambios.
 [Evidencia de `skill_workshop`](PHASE_A_SKILL_WORKSHOP.md#cualificación-con-codex-real-por-ipc-firmado)
 
-**A-61, `theme` comprobado en macOS**. SwiftUI renderizó ambas paletas
-en la revisión y mostró el modo aplicado en Ajustes. El rechazo
-conservó la configuración y un cliente nuevo recuperó el tema activo
-tras reabrir el servicio.
-[Evidencia de `theme`](PHASE_A_THEME.md#cualificación-de-temas-en-macos)
+**A-61, `theme` comprobado con Codex real**. El tema importado se
+recuperó en oscuro tras reiniciar. La misma ventana mostró las
+revisiones y cambió a claro y a oscuro. Rechazar otra importación
+conservó la revisión y los bytes guardados.
+[Evidencia de `theme`](PHASE_A_THEME.md#cualificación-con-codex-real-y-ventana-nativa)
 
 **A-55 y A-58, `tts` comprobado con Codex real**. Jarvis generó el
 WAV desde el chat, abrió su vista previa y lo guardó con bytes
@@ -245,11 +245,11 @@ devolvió tres fuentes sin clave. Jarvis conservó el recibo íntegro y
 abrió en Chrome la URL exacta de IANA desde su enlace.
 [Evidencia](PHASE_A_WEB_SEARCH.md#cualificación-nativa-con-codex-real)
 
-**Siguiente**. Retomar con un solo Mac la comprobación de
-`theme` (punto 23, A-61) con Codex real. Revisar la importación y
-aplicación en ambos modos, la persistencia y el rechazo sin cambios.
-La fase B permanece aplazada.
-[Contrato y prueba anterior](PHASE_A_THEME.md#cualificación-de-temas-en-macos)
+**Siguiente**. Comprobar con Codex real `dashboard` (punto 7, A-61)
+en un Mac. Verificar el foco y orden de pestañas, el movimiento y
+tamaño de widgets, su persistencia y el rechazo de una revisión
+obsoleta. La fase B permanece aplazada.
+[Contrato y prueba anterior](PHASE_A_PRODUCT_COORDINATION.md#pestañas-y-distribución-del-panel)
 
 ## Cómo retomar el trabajo
 
@@ -813,14 +813,12 @@ cada recorrido.
   limpieza confirmada. Incluyó contraste, alcance, revocación,
   persistencia, revisión obsoleta y guardado sin acuse.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42870552756)
-- **Cualificación posterior de `theme`**. Las pruebas de `354cf272`
-  usaron IPC firmado y un proveedor sintético para comprobar las dos
-  paletas en la revisión, los modos aplicados, la persistencia y el
-  rechazo sin cambios. Quedan la comprobación en una ventana abierta
-  con Codex real y la importación desde archivos, URLs y plugins.
-  Los perfiles con temas guardados requieren un binario compatible
-  con el campo nuevo.
-  [Resultados](PHASE_A_THEME.md#cualificación-de-temas-en-macos)
+- **Cualificación posterior de `theme`**. `354cf272` comprobó las dos
+  paletas y la persistencia con IPC firmado y SwiftUI. En `8b308375`
+  se verificaron con Codex real la importación declarativa, las
+  decisiones en ventana y el rechazo sin cambios. Quedan las otras
+  variantes de importación.
+  [Resultados](PHASE_A_THEME.md#cualificación-con-codex-real-y-ventana-nativa)
 - **Cerrado para síntesis local y adjunto**. `tts`, punto 24.
   OpenClaw `1e3ff30`, lotes estáticos REA OC-39O/P. Jarvis revisa
   el texto y el idioma exactos, genera WAV PCM16 mono con una voz

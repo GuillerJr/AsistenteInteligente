@@ -2755,7 +2755,11 @@
         },
         {
           "progress_id": "P-THEME-QA",
-          "scope": "354cf272, CI 43041856207. IPC firmado y renderizado SwiftUI en macOS con un proveedor sintético. Se comprobaron ambas paletas de revisión, aplicación aprobada en claro y oscuro, rechazo sin cambios y recuperación tras reabrir el servicio. Alcance en PHASE_A_THEME.md. La prueba en una ventana abierta con Codex real y la familia amplia siguen abiertas."
+          "scope": "354cf272, CI 43041856207. IPC firmado y renderizado SwiftUI en macOS con un proveedor sintético. Se comprobaron ambas paletas de revisión, aplicación aprobada en claro y oscuro, rechazo sin cambios y recuperación tras reabrir el servicio. Alcance en PHASE_A_THEME.md. Este recorrido usó un proveedor sintético."
+        },
+        {
+          "progress_id": "P-THEME-QA",
+          "scope": "8b308375, CI 43873403274. Codex real importó las paletas y se cotejó la persistencia. La ventana nativa del bundle ed00cad2 con los archivos centrales de tema idénticos confirmó ambas aplicaciones y el rechazo sin cambiar el perfil. Evidencia en PHASE_A_THEME.md. La familia amplia sigue abierta."
         }
       ],
       "acceptance": {
