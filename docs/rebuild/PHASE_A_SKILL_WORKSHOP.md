@@ -68,8 +68,7 @@ Las versiones previas completas conservan la reversión existente
 dentro de su límite de retención. La biblioteca nativa admite archivo
 y restauración por RPC firmado. Los recursos del taller son datos. Su
 edición carece de autoridad para ejecutarlos, acceder a otras rutas o
-usar la red. Quedan abiertas la comprobación con Codex real, otras
-bibliotecas y los workers remotos.
+usar la red. Quedan abiertas otras bibliotecas y los workers remotos.
 
 La versión actual del almacén lee los registros anteriores. Un binario
 previo a este incremento requiere una copia compatible para abrir un
@@ -95,7 +94,35 @@ Pasaron 877 casos XCTest sin fallos. El focal local pasó 37 casos, con
 un pico de 3.883.008 bytes y limpieza confirmada. La confirmación de la
 biblioteca forma parte de la app. La RPC de habilitación comprueba la
 autoridad del cliente firmado del dueño y la revisión exacta del
-registro. La comprobación con Codex real queda abierta.
+registro.
 [Integración firmada](../../tests/test_skill_workshop_service.py) ·
 [Prueba nativa](../../native/JarvisDesktop/Tests/AppLayoutTests/SkillWorkshopApprovalTests.swift) ·
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)
+
+## Cualificación con Codex real por IPC firmado
+
+El 16 de noviembre de 2026, el servicio de Jarvis de `aafcd49d` usó
+Codex con ChatGPT 0.163.0 en un perfil aislado de macOS. El dueño
+completó el acceso oficial. La prueba firmada comprobó los argumentos
+exactos y que el estado previo se conservaba hasta aprobar cada
+mutación del taller. Se rechazó guardar esa aprobación como permanente.
+[CI del código probado](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43636049769)
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Creación y recurso | Codex creó la habilidad deshabilitada en la revisión 1. Dos escrituras aprobadas del recurso UTF-8 declarado produjeron las revisiones 2 y 3. Se cotejaron por separado los bytes, el SHA-256 y el recibo de cada efecto. |
+| Archivo y restauración | Codex archivó la habilidad en la revisión 4. El mismo perfil reabrió con el estado archivado, los 25 bytes del recurso y el recibo original. Codex restauró esos bytes con la misma huella en la revisión 5, deshabilitada. |
+| Reversión | El cliente firmado del dueño ejecutó `skills.rollback` a la revisión 2. El registro avanzó a la revisión 6 y recuperó los 24 bytes y SHA-256 de la primera versión del recurso. La habilidad siguió deshabilitada. |
+| Habilitación separada | El catálogo de Codex carecía de `skills.enable` y `skills.rollback`. Se rechazaron las solicitudes de habilitación de revisiones obsoletas y de un cliente de lectura. Tras revisar el manifiesto y la revisión 6, una solicitud separada del cliente firmado del dueño habilitó la revisión 7. El manifiesto se envió a Codex sólo en el chat nuevo posterior a la habilitación. Los bytes del recurso quedaron fuera del contexto automático. |
+
+El flujo de confirmación de la biblioteca se comprobó por separado en
+Swift con decisión y transporte sintéticos. Cancelar evita enviar
+`skills.enable`. La confirmación muestra el manifiesto. Al aceptarla,
+el cliente envía una sola solicitud con la revisión y la huella exactas.
+[Prueba Swift](../../native/JarvisDesktop/Tests/AppLayoutTests/SkillWorkshopApprovalTests.swift#L228)
+
+Pasaron 38 pruebas focales en un volumen supervisado. El recorrido
+con Codex tuvo un pico temporal de 29.364.224 bytes. Se confirmó la
+salida de sus procesos, la liberación del bloqueo y la ausencia del
+socket antes de desmontar y retirar el volumen.
+[Evidencia de los recibos](qa/skill-workshop-codex-ipc-20261116.json)

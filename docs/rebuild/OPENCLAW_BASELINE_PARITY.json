@@ -1979,6 +1979,10 @@
         {
           "progress_id": "P-SKILL-WORKSHOP-QA",
           "scope": "1b05f176, CI 43029067845. IPC firmado y un proveedor sintético acreditaron creación, edición, archivo, restauración y reversión con bytes y huellas exactos. La prueba Swift comprobó que cancelar la confirmación separada impide enviar la habilitación. Alcance en PHASE_A_SKILL_WORKSHOP.md. La familia amplia sigue abierta."
+        },
+        {
+          "progress_id": "P-SKILL-WORKSHOP-QA",
+          "scope": "aafcd49d, CI 43636049769. Codex real por IPC firmado creó, editó recursos, archivó y restauró. La reversión firmada cotejó los bytes y huellas. La habilitación separada del dueño incorporó el manifiesto al contexto de un chat nuevo y la CI Swift comprobó la confirmación de biblioteca. Evidencia en PHASE_A_SKILL_WORKSHOP.md."
         }
       ],
       "acceptance": {

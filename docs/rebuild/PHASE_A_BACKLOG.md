@@ -91,7 +91,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 18 `sessions` | A-14 Catálogo de sesiones, A-17 Propiedad y colaboración | Codex real fijó y agrupó dos chats y asignó un responsable sin concederle acceso al historial. El grupo, la asignación y los recibos persistieron al reabrir. El lote y la asignación sobre una revisión obsoleta se rechazaron sin cambios parciales. [Prueba por IPC firmado](PHASE_A_SESSIONS.md#cualificación-con-codex-real-por-ipc-firmado) | Quedan el orden explícito, los valores predeterminados de grupo y otros campos de la referencia. | El recorrido solicitado pasó en un Mac con el acceso oficial del dueño. |
 | 19 `sessions_send` | A-20 Coordinación, A-09/A-50 relacionadas | Inicio, guía de turno activo y continuación de un envío entre dos chats privados con recibos ligados a las ejecuciones. La integración sintética también acreditó la recuperación tras reabrir el perfil. [Envío entre sesiones](PHASE_A_SESSIONS_SEND.md#cualificación-entre-dos-chats-de-prueba) | Falta pausar el mismo turno del proveedor, condicionado a su soporte oficial. Los destinos externos tienen alcance propio. | Codex real inició un turno en B, lo reanudó una vez y rechazó la repetición. Los recibos de A y B confirmaron la aceptación de la guía para el turno activo exacto. Ese turno terminó con limpieza confirmada y devolvió el marcador indicado. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 20 `sessions_yield` | A-20 Coordinación, A-08/A-12 relacionadas | La integración acreditó cierre confirmado, contexto de A, autorización de B, rechazo desde C y reanudación única tras reabrir el perfil. [Cesión](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats) | Falta despertar automáticamente al padre al terminar una tarea hija. Retomar el mismo turno remoto depende de soporte oficial. | Codex real confirmó el cierre de A y la continuación única desde B. El sucesor recuperó el marcador de A y el punto de continuación. Se rechazaron el intento de C y la repetición de B. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
-| 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | La integración firmada verificó creación, edición, archivo, restauración y reversión con bytes y huellas exactos. La habilitación en la biblioteca exigió una confirmación separada. [Taller](PHASE_A_SKILL_WORKSHOP.md#cualificación-del-ciclo-y-la-habilitación) | Quedan otros catálogos o carpetas, recursos binarios y variantes de versionado fuera del contrato. | Queda el recorrido con Codex real. Acceso oficial si el perfil lo pide y revisión de cada efecto. |
+| 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | Codex real creó, editó, archivó y restauró una habilidad por IPC firmado. La reversión recuperó los bytes de la primera versión. Sólo una solicitud separada del dueño habilitó el manifiesto para un chat nuevo. Swift verificó la confirmación de biblioteca. [Prueba](PHASE_A_SKILL_WORKSHOP.md#cualificación-con-codex-real-por-ipc-firmado) | Quedan otros catálogos o carpetas, recursos binarios y variantes de versionado fuera del contrato. | El recorrido solicitado pasó en un Mac con el acceso oficial del dueño. |
 | 22 `subagents` | A-20 Subagentes y objetivos, A-67 Workers remotos opcional | La integración firmada comprobó las dos generaciones locales, las aprobaciones desde el chat raíz, los recibos correlacionados tras reabrir y la cancelación en cascada. [Subagentes](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local) | Workers externos y swarm distribuido requieren elegir otro alcance. | Codex real delegó hasta el nieto con aprobaciones desde la raíz. Se verificaron los bytes y la huella del archivo aprobado. `list` y `wait` consultaron el hijo exacto y `stop` canceló al hijo y al nieto. El archivo del efecto cancelado quedó ausente. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 23 `theme` | A-61 Temas y dashboards | La integración firmada en macOS comprobó la importación, el renderizado de las dos paletas, la aplicación aprobada de ambos modos, la persistencia tras reabrir y el rechazo sin cambios. [Temas](PHASE_A_THEME.md#cualificación-de-temas-en-macos) | Faltan importación desde archivos, URL o plugins y otros formatos del ámbito amplio. | Queda el recorrido en una ventana abierta de Jarvis con Codex real. Acceso oficial y aprobación del cambio real. |
 | 24 `tts` | A-55 TTS y voz, A-58 Reproducción relacionada | Codex real generó el WAV en el chat. Jarvis abrió la vista previa y guardó una copia idéntica. El dueño confirmó que escuchó la frase completa. [Síntesis](PHASE_A_TTS.md#cualificación-del-wav-con-codex-real) | Falta entrega directa del resultado a canales. Los motores de voz remotos requieren una elección. | Recorrido local verificado. La entrega a canales y los motores remotos tienen su propia cualificación. |
@@ -216,11 +216,12 @@ delegación hasta el nieto, las consultas y la cancelación en cascada.
 La familia amplia conserva sus variantes abiertas.
 [Evidencia nativa de A-20](PHASE_A_A20_NATIVE.md)
 
-**A-45, `skill_workshop` comprobado**. Restaurar conservó los bytes de
-la última versión y revertir recuperó los de la anterior. La habilidad
-siguió deshabilitada. Cancelar la confirmación nativa impidió enviar
-la habilitación y el siguiente intento exigió una confirmación nueva.
-[Evidencia de `skill_workshop`](PHASE_A_SKILL_WORKSHOP.md#cualificación-del-ciclo-y-la-habilitación)
+**A-45, `skill_workshop` comprobado con Codex real**. El taller creó,
+editó, archivó y restauró una habilidad de prueba. La reversión recuperó
+la primera versión del recurso. La habilidad sólo entró al contexto de
+Codex tras habilitarla por separado. Swift comprobó la confirmación de
+la biblioteca, incluido el rechazo sin enviar cambios.
+[Evidencia de `skill_workshop`](PHASE_A_SKILL_WORKSHOP.md#cualificación-con-codex-real-por-ipc-firmado)
 
 **A-61, `theme` comprobado en macOS**. SwiftUI renderizó ambas paletas
 en la revisión y mostró el modo aplicado en Ajustes. El rechazo
@@ -245,10 +246,10 @@ abrió en Chrome la URL exacta de IANA desde su enlace.
 [Evidencia](PHASE_A_WEB_SEARCH.md#cualificación-nativa-con-codex-real)
 
 **Siguiente**. Retomar con un solo Mac la comprobación de
-`skill_workshop` (punto 21, A-45) con Codex real. Verificar creación,
-edición de recursos, archivo, restauración y reversión, con revisión
-separada para habilitar la habilidad. La fase B permanece aplazada.
-[Contrato y prueba anterior](PHASE_A_SKILL_WORKSHOP.md#cualificación-del-ciclo-y-la-habilitación)
+`theme` (punto 23, A-61) con Codex real. Revisar la importación y
+aplicación en ambos modos, la persistencia y el rechazo sin cambios.
+La fase B permanece aplazada.
+[Contrato y prueba anterior](PHASE_A_THEME.md#cualificación-de-temas-en-macos)
 
 ## Cómo retomar el trabajo
 
@@ -765,9 +766,10 @@ cada recorrido.
 - **Cualificación posterior de `skill_workshop`**. La CI de `1b05f176`
   acreditó el ciclo completo y la confirmación separada de la
   habilitación en la biblioteca. Los recursos de cada versión se
-  cotejaron por bytes y huella. Quedan Codex real, la edición de
-  binarios y otros catálogos o carpetas.
-  [Resultados](PHASE_A_SKILL_WORKSHOP.md#cualificación-del-ciclo-y-la-habilitación)
+  cotejaron por bytes y huella. `aafcd49d` añadió el recorrido con
+  Codex real por IPC firmado. Quedan la edición de binarios y otros
+  catálogos o carpetas.
+  [Resultados](PHASE_A_SKILL_WORKSHOP.md#cualificación-con-codex-real-por-ipc-firmado)
 - **Cerrado para coordinación local**. `subagents`, punto 22.
   OpenClaw `1e3ff30`, lotes estáticos REA OC-39K/L. Jarvis lista y
   espera hijos directos de un objetivo exacto, dirige su turno activo
