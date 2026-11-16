@@ -15,8 +15,8 @@ from jarvis_core.tools import (
     ToolCancelled,
     ToolError,
     ToolSpec,
+    check_committed_tool_revocation,
     check_tool_authority,
-    revalidate_committed_tool_authority,
 )
 
 NAME = "conversations_list"
@@ -229,8 +229,12 @@ class TelegramConversationTools:
             dispatched = True
 
         def while_waiting():
+            if sent is None:
+                raise TelegramError("telegram_delivery_ack_invalid", effect_status="unknown")
             check_destination()
-            revalidate_committed_tool_authority(name, arguments)
+            # The channel waits only after the ACK and enforces the reviewed
+            # timeout. The card deadline governs the one-time send above.
+            check_committed_tool_revocation(name, arguments)
 
         def on_sent(message_id):
             nonlocal sent

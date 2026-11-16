@@ -3,6 +3,7 @@
 import asyncio
 import json
 import re
+from types import SimpleNamespace
 
 import pytest
 from test_product_service import new_session, pending_approval, settle
@@ -10,6 +11,7 @@ from test_service_telegram import event, fresh_update, ready
 from test_service_telegram import telegram_service as telegram_service
 from test_telegram import BOT, CHAT, TOKEN
 
+from jarvis_core import tools
 from jarvis_core.client_identity import ClientIdentity
 from jarvis_core.protocol import LocalRpcClient, RpcError
 from jarvis_core.telegram import TelegramClient, TelegramHTTPTransport, TelegramRoute
@@ -278,6 +280,47 @@ async def test_turn_reviews_exact_destination_and_delivers_only_to_origin(telegr
     assert len(peer.calls) == 2
     [post] = bot.sent()
     assert post[2]["text"] == card["arguments"]["text"]
+    assert service._telegram_channel._exchange is None
+
+
+@pytest.mark.parametrize("revoked", [False, True])
+async def test_turn_waits_until_ack_deadline(telegram_service, monkeypatch, revoked):
+    service, owner, peer, bot, _ = telegram_service
+    route = await ready(owner)
+    ref = await new_session(owner)
+    reference = await _route_reference(owner, peer, ref)
+    now = 1000.0
+    monkeypatch.setattr(tools, "time", SimpleNamespace(
+        monotonic=lambda: now, time_ns=lambda: int(now * 1_000_000_000),
+    ))
+    run_id, card, decision = await _pending_turn(owner, peer, ref, reference, timeout=60)
+    now += service.authority.ttl - 1
+    assert (await owner.call("approvals.decide", {
+        **decision, "destination_digest": card["telegram_destination"]["digest"],
+    }))["accepted"]
+    await _wait_for_exchange_ack(service)
+    now += 2
+
+    if revoked:
+        assert (await owner.call("approvals.revoke", ref))["revoked"]
+    update = _exact_reply()
+    await bot.updates.put([update])
+    run = await settle(owner, ref, run_id)
+    [receipt] = run["action_receipts"]
+    output = json.loads(receipt["output"])
+    assert output["message_id"] == 500
+    assert output["reply_status"] == ("interrupted" if revoked else "received")
+    assert receipt["succeeded"] is not revoked
+    row = await event(owner, update["update_id"])
+    assert row["session_id"] == route["session_id"]
+    if revoked:
+        assert receipt["error"] == "telegram_turn_authority_changed"
+        assert row["run_id"] is not None
+        assert "reply_message_id" not in output
+    else:
+        assert row["run_id"] is None and row["outgoing_message_id"] == output["message_id"]
+        assert row["message_id"] == output["reply_message_id"]
+    assert len([item for item in bot.sent() if item[2]["text"] == card["arguments"]["text"]]) == 1
     assert service._telegram_channel._exchange is None
 
 

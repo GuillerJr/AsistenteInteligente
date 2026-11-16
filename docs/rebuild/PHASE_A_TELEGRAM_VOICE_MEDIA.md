@@ -350,8 +350,10 @@ del mismo chat y tema, y `external_reply` para referencias externas.
 [Envío en la API de Telegram](https://core.telegram.org/bots/api#sendmessage) ·
 [Identidad y respuesta de un mensaje](https://core.telegram.org/bots/api#message)
 
-Hay una espera activa por canal. El plazo se mide desde el acuse de
-Telegram. El lector del canal mantiene el orden de las actualizaciones,
+Hay una espera activa por canal. La aprobación debe estar vigente en el
+momento del envío. El plazo aprobado para recibir la respuesta empieza con
+el acuse de Telegram y conserva las comprobaciones de revocación, destino
+y turno de origen. El lector del canal mantiene el orden de las actualizaciones,
 por lo que un turno anterior aún ocupado puede agotar ese plazo. Una
 respuesta admitida se asienta una vez en el diario y vuelve como dato
 externo al turno que inició el intercambio. Su texto queda fuera del
@@ -372,6 +374,21 @@ Jarvis correlaciona con el identificador devuelto en el acuse. La
 selección REA fue estática y el intercambio entre gateways externos
 queda abierto en A-50.
 [Rutas, huellas y Evidence IDs](REA_COVERAGE.json)
+
+### Prueba con bot real
+
+En una ruta privada de prueba, el dueño aprobó dos envíos desde Jarvis con
+Codex real. Telegram confirmó ambos. El primero agotó los 60 segundos sin
+una respuesta registrada. En el segundo, la tarjeta se aprobó unos 65
+segundos después de aparecer. La espera se cerró 55,5 segundos después de
+aprobar y 120 segundos después de generar la tarjeta. La respuesta citada
+que confirmó el dueño llegó por la ruta ordinaria. Codex recibió el recibo
+de interrupción y completó el turno.
+
+La regresión separa los dos plazos y prueba la correlación después de
+caducar la tarjeta, incluido el caso de revocación durante la espera.
+Queda por repetir la correlación y el rechazo de respuestas ajenas o
+tardías con el bot real tras la corrección.
 
 ## Acciones y destinos de `message`
 

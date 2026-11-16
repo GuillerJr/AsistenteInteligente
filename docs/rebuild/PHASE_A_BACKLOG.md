@@ -66,7 +66,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 3 `browser` | A-34 Navegador administrado, A-35 Navegador existente | Cargas, diálogos principales y lotes revisados en WebKit y CDP. Relay de Chrome con invitación de un uso, una pestaña y un chat. [Relay](PHASE_A_BROWSER_AUTOMATION.md#enlace-de-una-pestaña-con-la-extensión-de-chrome) | Fuera del relay actual: otras pestañas o perfiles, grupos, navegación, descargas y diálogos de otros marcos. | Codex real comprobó WebKit, Chrome por CDP directo y Chrome por extensión. En el relay, la segunda pestaña no recibió efectos y se rechazó la referencia desde otro chat y después de revocar. [Evidencia del relay](PHASE_A_BROWSER_AUTOMATION.md#cualificación-del-relay-con-codex-real) |
 | 4 `canvas` | A-52 Superficies del nodo, A-62 Portales y vistas, A-61 relacionada | Mostrar, navegar y ocultar HTTPS público en WebKit aislado, con doble revisión. [Canvas remoto](PHASE_A_REMOTE_NODES.md#canvas-remoto) | El recorrido elegido está completo en código. Queda abierta la variante de canvas interactivo con contenido propio y otros destinos. | El nodo nativo abrió dos páginas, mantuvo la identidad de la ventana al navegar y la cerró por orden y al revocar. En dos equipos físicos queda repetirlo por LAN y confirmar la ventana y el cierre en el Mac de destino. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
 | 5 `computer` | A-36 Escritorio, A-37 Superficies | Registro y reproducción de hasta ocho acciones AX verificadas en una ventana. La corrección comprueba el foco antes de cada despacho. [Secuencias](PHASE_A_MAC_AUTOMATION.md#secuencias-de-interacción) | Grabación global y reproducción entre ventanas quedan fuera del contrato. | Codex real acreditó grabación, reproducción, parada por reemplazo y revocación entre pasos. El binario corregido detuvo la secuencia al cambiar el foco y completó una reproducción válida con Jarvis en primer plano. [Evidencia](PHASE_A_MAC_AUTOMATION.md#cualificación-de-secuencias-con-codex-real) |
-| 6 `conversations_turn` | A-50 Conversaciones externas y A2A | Envío aprobado por Telegram y retorno de una respuesta directa al turno exacto. [Intercambios](PHASE_A_TELEGRAM_VOICE_MEDIA.md#intercambios-correlacionados) | La correlación de Telegram está implementada. Falta el intercambio autenticado entre gateways de la familia amplia, con transporte por elegir. | Bot real, respuesta al mensaje exacto en el mismo chat o tema y descarte de respuestas ajenas o tardías. El dueño introduce el token si falta, autoriza la ruta y participa con la cuenta si la respuesta lo requiere. |
+| 6 `conversations_turn` | A-50 Conversaciones externas y A2A | Envío aprobado por Telegram y retorno de una respuesta directa al turno exacto. El plazo de recepción empieza con el acuse, separado del vencimiento de la tarjeta. [Intercambios](PHASE_A_TELEGRAM_VOICE_MEDIA.md#intercambios-correlacionados) | Falta el intercambio autenticado entre gateways de la familia amplia, con transporte por elegir. | El bot real confirmó el envío y reveló el recorte del plazo. Repetir la correlación y el descarte de respuestas ajenas o tardías con la corrección. El dueño introduce el token si falta, autoriza la ruta y participa con la cuenta si la respuesta lo requiere. [Evidencia](PHASE_A_TELEGRAM_VOICE_MEDIA.md#prueba-con-bot-real) |
 | 7 `dashboard` | A-61 Widgets y dashboards | Crea, ordena y enfoca pestañas y mueve o redimensiona widgets. [Dashboard](PHASE_A_PRODUCT_COORDINATION.md#pestañas-y-distribución-del-panel) | Quedan las variantes de widgets aportados por plugins y dashboards remotos. | Codex real completó las cinco mutaciones. Se confirmó la persistencia tras reiniciar y el rechazo de una revisión obsoleta. REA observó el orden, el foco y el tamaño recuperados en la app nativa. [Evidencia](PHASE_A_PRODUCT_COORDINATION.md#cualificación-del-dashboard-con-codex-real) |
 | 8 `gateway` | A-04 Acceso remoto, A-05 Configuración, A-71 Actualización, A-01/A-02/A-06/A-72 relacionadas | Consulta de configuración pública y esquema por ruta, reinicio y limpieza del listener TLS, actualización local revisada con respaldo. [Gateway](PHASE_A_REMOTE_NODES.md#consultas-y-mantenimiento-del-gateway) | Faltan el reinicio del servicio completo desde la herramienta, la actualización iniciada por el modelo o desde una fuente remota firmada y la retirada revisada de copias de rollback. | En loopback pasaron el enlace del nodo nativo, el rechazo de huella incorrecta, la reconexión al mismo endpoint tras reiniciar y el bloqueo tras revocar. En dos equipos físicos siguen pendientes Bonjour y permiso de red local, conexión por IPv4 privada y recuperación tras perder la LAN. El update/rollback local ya se comprobó por otro recorrido. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
 
@@ -263,11 +263,11 @@ detuvo la segunda escritura al revocar. La copia corregida bloqueó
 el cambio de foco y completó la reproducción con Jarvis delante.
 [Evidencia](PHASE_A_MAC_AUTOMATION.md#cualificación-de-secuencias-con-codex-real)
 
-**Siguiente**. Comprobar `conversations_turn` (punto 6, A-50) con un
-bot de Telegram y destinos de prueba. Vincular la respuesta directa
-al envío y turno exactos y comprobar el descarte de respuestas
-ajenas o tardías. El dueño aporta la credencial si hace falta y
-autoriza la ruta. La fase B permanece aplazada.
+**Siguiente**. Repetir `conversations_turn` (punto 6, A-50) con el bot
+de pruebas tras corregir el vencimiento prematuro. Vincular la respuesta
+directa al envío y turno exactos y comprobar el descarte de respuestas
+ajenas o tardías. El dueño aporta la credencial si hace falta y autoriza
+la ruta. La fase B permanece aplazada.
 [Contrato de intercambios](PHASE_A_TELEGRAM_VOICE_MEDIA.md#intercambios-correlacionados)
 
 ## Cómo retomar el trabajo
@@ -443,6 +443,11 @@ cada recorrido.
   A-50 conserva pendiente la equivalencia entre gateways y la comprobación
   de este recorrido con un bot real.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42675597188)
+- **Bot real, `conversations_turn`**. Dos envíos confirmados en una ruta
+  privada. En el segundo, la caducidad de la tarjeta acortó la espera y la
+  respuesta citada siguió la ruta normal. La corrección aplica el plazo
+  aprobado desde el acuse y conserva la revocación y el envío de un solo uso.
+  [Hallazgo y estado](PHASE_A_TELEGRAM_VOICE_MEDIA.md#prueba-con-bot-real)
 - **Intento anterior**. La primera ejecución terminó sin trabajos y su
   relanzamiento creó sólo el trabajo de macOS, que aprobó. Una ejecución
   manual del mismo SHA validó los dos sistemas con el workflow existente.

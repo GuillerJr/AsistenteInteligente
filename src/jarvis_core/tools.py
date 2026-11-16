@@ -389,14 +389,7 @@ def check_tool_authority(
     lease.check(tool_name, arguments, commit)
 
 
-def revalidate_committed_tool_authority(
-    tool_name: str, arguments: Mapping[str, Any],
-) -> None:
-    """Continue one bounded operation without granting or renewing authority.
-
-    This does not allow a second commit. The original committed lease must still
-    be active, exact, uncancelled, unexpired and at its original revocation epoch.
-    """
+def _committed_lease(tool_name: str, arguments: Mapping[str, Any]) -> _Lease:
     lease = _LEASE.get()
     if lease is None:
         raise ToolError("tool_authority_required")
@@ -404,7 +397,25 @@ def revalidate_committed_tool_authority(
             or lease.issued.operation.tool_name != tool_name
             or lease.issued.operation.arguments_json != canonical_arguments(arguments)):
         raise ToolError("tool_authority_mismatch")
+    return lease
+
+
+def revalidate_committed_tool_authority(
+    tool_name: str, arguments: Mapping[str, Any],
+) -> None:
+    """Continue a committed operation within the original approval deadline."""
+    lease = _committed_lease(tool_name, arguments)
     lease.authority._check_issued(lease.issued)
+
+
+def check_committed_tool_revocation(tool_name: str, arguments: Mapping[str, Any]) -> None:
+    """Guard result collection after a committed effect with its own deadline.
+
+    The caller must verify the effect's acknowledgement and enforce the reviewed
+    collection deadline. Dispatch still requires the original unexpired approval.
+    """
+    lease = _committed_lease(tool_name, arguments)
+    lease.authority._check_revocation(lease.issued)
 
 
 class ApprovalAuthority:
@@ -434,10 +445,15 @@ class ApprovalAuthority:
         if self._loop is not loop:
             raise ToolError("approval_loop_mismatch")
 
-    def _check_issued(self, issued: _Issued) -> None:
+    def _check_revocation(self, issued: _Issued) -> None:
         self._on_loop()
-        if (self._closed or issued.cancellation.is_set() or time.monotonic() >= issued.deadline
+        if (self._closed or issued.cancellation.is_set()
                 or self._versions.get(issued.operation.session_id, 0) != issued.version):
+            raise ToolError("tool_authority_revoked")
+
+    def _check_issued(self, issued: _Issued) -> None:
+        self._check_revocation(issued)
+        if time.monotonic() >= issued.deadline:
             raise ToolError("tool_authority_revoked")
 
     def _capacity(self) -> int:

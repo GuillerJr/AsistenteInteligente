@@ -2212,6 +2212,10 @@
         },
         {
           "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "En una ruta privada con bot real, dos envíos confirmados revelaron que el vencimiento de la revisión podía acortar la espera. La regresión comprueba el plazo desde el acuse con la revisión vencida y la revocación posterior. Pendiente repetir la correlación y el rechazo con el bot real tras la corrección."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-38M/N. Los destinos adicionales de message amplían el envío dirigido de Telegram. Los temas de sólo salida no se incorporan a conversations_turn ni acreditan un intercambio entre gateways externos."
         }
       ],
