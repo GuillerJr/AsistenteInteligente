@@ -387,8 +387,26 @@ de interrupción y completó el turno.
 
 La regresión separa los dos plazos y prueba la correlación después de
 caducar la tarjeta, incluido el caso de revocación durante la espera.
-Queda por repetir la correlación y el rechazo de respuestas ajenas o
-tardías con el bot real tras la corrección.
+
+La repetición con `d8a0c9a8` mantuvo la espera completa. El recibo acabó
+en `telegram_turn_reply_timeout`, 60,741 segundos después de aprobar
+incluido el envío. El marcador de la respuesta que el dueño confirmó
+haber citado apareció en la sesión ordinaria a los 4,614 segundos, con
+un run distinto y sin par correlacionado en el diario. La vía ordinaria
+no registra el identificador del mensaje citado, así que esa prueba no
+identifica qué campo descartó la correlación. La prueba de descarte quedó
+sin envío porque caducó su aprobación.
+
+Las 40 pruebas focales cubren también respuesta ajena, tardía y
+deduplicación con transporte sintético. Queda por observar la forma
+del mensaje recibido del bot real, repetir el descarte y verificar que
+la respuesta directa vuelva al turno de origen.
+
+La app aislada usó el bundle de QA de `ed00cad2` y el núcleo Python
+exacto de cada commit probado. Se comprobó que el recorrido Swift de
+Telegram era el mismo. GitHub Actions rechazó Ubuntu por el presupuesto
+de la cuenta y macOS terminó sin un runner asignado. La cualificación
+completa está pendiente. [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43917672858)
 
 ## Acciones y destinos de `message`
 

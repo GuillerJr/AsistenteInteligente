@@ -2212,7 +2212,7 @@
         },
         {
           "progress_id": "P-TOOL-CROSSWALK",
-          "scope": "En una ruta privada con bot real, dos envíos confirmados revelaron que el vencimiento de la revisión podía acortar la espera. La regresión comprueba el plazo desde el acuse con la revisión vencida y la revocación posterior. Pendiente repetir la correlación y el rechazo con el bot real tras la corrección."
+          "scope": "Bot real en ruta privada. El vencimiento de la revisión acortó la espera inicial. La corrección mantuvo los 60 segundos desde el acuse, y el marcador de la respuesta citada entró por la vía ordinaria antes de vencer. Pendientes el diagnóstico de los campos de correlación y la verificación real de las respuestas exacta, ajena y tardía."
         },
         {
           "progress_id": "P-TOOL-CROSSWALK",
