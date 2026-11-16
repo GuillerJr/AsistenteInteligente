@@ -541,6 +541,14 @@ Swift y el bundle autocontenido. La prueba con Git real comprobó la
 selección de archivos y la conservación del índice y HEAD.
 [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42710087009)
 
+El 16 de noviembre, Jarvis comprobó la cuenta y fijó el destino privado
+de QA. GitHub rechazó la lectura revisada de `main` y Git devolvió
+`Repository not found` al intentar preparar una copia de trabajo. El
+dueño confirmó que había eliminado ese repositorio. El ensayo quedó
+en la lectura previa, sin crear ramas, commits ni PR. Para reanudar
+hace falta un repositorio privado de QA disponible y una credencial
+limitada a ese destino. La apertura histórica de Z5 conserva su alcance.
+
 Los respaldos nuevos conservarán metadatos durables y blobs de snapshots en un
 sidecar histórico validado. Al restaurarlos no se admiten rutas, clientes,
 membresías, colas, reservas ni efectos de forma automática; el registro histórico
