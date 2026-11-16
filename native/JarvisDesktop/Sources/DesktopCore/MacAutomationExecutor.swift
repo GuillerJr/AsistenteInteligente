@@ -510,6 +510,7 @@ extension MacAutomationExecutor {
         let target = recording.target, window = recording.window
         var completed = 0
         var dispatched = false
+        var foreground: pid_t?
         var failure: MacAutomationFailure?
         for step in recording.steps {
             var enteredEffect = false
@@ -525,6 +526,11 @@ extension MacAutomationExecutor {
                     if !enteredEffect {
                         try requireRecordingTime(recording)
                         try requireTreeDigest(step.before, target: target, window: window)
+                        let currentForeground = try driver.validateReplayWindow(target, windowID: window)
+                        if let foreground, foreground != currentForeground {
+                            throw MacAutomationFailure("recording_window_changed")
+                        }
+                        foreground = currentForeground
                         if !dispatched {
                             try requireRecording(recording)
                             // A claimed first effect consumes the sealed plan.

@@ -231,6 +231,39 @@ antes de avanzar. Un cambio, una revocación o un resultado incierto detienen
 la secuencia. El recibo indica cuántos pasos se confirmaron y en cuál se
 detuvo. El primer despacho consume el plan e impide su repetición automática.
 
+### Cualificación de secuencias con Codex real
+
+En macOS, Codex con ChatGPT grabó dos escrituras AX en una app AppKit
+externa sintética. El dueño concedió Accesibilidad a Jarvis QA Nativa
+y las aprobaciones de la prueba se emitieron por IPC firmado. El
+bundle y el servicio usaron la misma revisión `ed00cad2`. Jarvis selló
+el plan de dos pasos y, tras restablecer ambos editores, lo reprodujo.
+El oráculo de la app externa confirmó los dos valores.
+
+Al reemplazar la ventana por otra con el mismo título y geometría,
+Jarvis devolvió `target_changed` con cero pasos despachados. Al revocar
+el permiso por IPC firmado en mitad de otra reproducción, confirmó
+el primer paso, detuvo el segundo y conservó el resultado global
+como incierto. El oráculo externo confirmó una escritura en A y
+cero en B. Se obtuvo la misma separación entre ambas ventanas al
+cambiar solo el foco, pero en ese caso la revisión probada completó
+las dos escrituras en la ventana original que seguía abierta.
+
+La corrección comprueba la ventana activa y el proceso en primer
+plano inmediatamente antes de cada despacho. Si Jarvis está delante
+tras la aprobación, verifica la ventana enfocada o, cuando no existe
+una enfocada, la principal de la app elegida. Un cambio detiene la
+secuencia y conserva los pasos ya confirmados. Se añadieron tres
+regresiones Swift. Queda repetir el cambio de foco con el binario
+corregido, Codex real y la app externa.
+
+El primer lanzamiento directo del fixture carecía de fecha de inicio
+en AppKit. Se abrió después mediante LaunchServices, con una identidad
+verificable. El máximo del volumen temporal fue de 320 MiB y los
+procesos de Jarvis y del fixture cerraron normalmente.
+[Recibos y huellas](qa/computer-codex-native-20261116.json)
+· [CI del binario observado](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43244929459)
+
 ## Contrato nativo
 
 Todos los comandos salvo `desktop.status` requieren `operation_id` hexadecimal

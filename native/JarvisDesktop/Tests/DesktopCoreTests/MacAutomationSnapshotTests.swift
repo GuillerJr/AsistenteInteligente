@@ -1,3 +1,4 @@
+import Darwin
 import XCTest
 @testable import DesktopCore
 
@@ -91,6 +92,11 @@ final class MacAutomationSnapshotTests: XCTestCase {
     func status() -> RPCValue { .object([:]) }
     func resolve(bundleID: String) throws -> [MacAutomationTarget] { [target] }
     func validate(_ target: MacAutomationTarget) throws { if target != self.target { throw MacAutomationFailure("target_changed") } }
+    func validateReplayWindow(_ target: MacAutomationTarget, windowID: String) throws -> pid_t {
+        try validate(target)
+        guard windowID == "window" else { throw MacAutomationFailure("target_changed") }
+        return target.pid
+    }
     func windows(_ target: MacAutomationTarget) throws -> [MacAutomationWindow] { [MacAutomationWindow(id: "window", title: "Synthetic")] }
     func read(_ target: MacAutomationTarget, windowID: String) throws -> MacAutomationTree {
         var nodes = [MacAutomationNode(id: "window", role: "AXWindow"),

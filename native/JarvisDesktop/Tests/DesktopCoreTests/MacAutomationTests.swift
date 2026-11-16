@@ -1,5 +1,6 @@
 import AppKit
 import CoreGraphics
+import Darwin
 import Foundation
 import XCTest
 @testable import DesktopCore
@@ -14,6 +15,8 @@ import XCTest
     var calls: [String] = []
     var permission = true
     var changedIdentity = false
+    var replayWindowID = "window"
+    var replayForegroundPID: pid_t?
     var failAfterEffect = false
     var effect = MacAutomationEffect(verified: true, verification: "fixture_value_reread")
     var frameContinuation: CheckedContinuation<RPCValue, Error>?
@@ -34,6 +37,11 @@ import XCTest
     func validate(_ target: MacAutomationTarget) throws {
         guard !changedIdentity, target == self.target else { throw MacAutomationFailure("target_changed") }
         guard permission else { throw MacAutomationFailure("accessibility_permission_required") }
+    }
+    func validateReplayWindow(_ target: MacAutomationTarget, windowID: String) throws -> pid_t {
+        try validate(target)
+        guard replayWindowID == windowID else { throw MacAutomationFailure("recording_window_changed") }
+        return replayForegroundPID ?? target.pid
     }
     func windows(_ target: MacAutomationTarget) throws -> [MacAutomationWindow] {
         try validate(target); calls.append("windows"); return [MacAutomationWindow(id: "window", title: "Sólo prueba")]
@@ -372,6 +380,68 @@ final class MacAutomationTests: XCTestCase {
         let duplicate = try await sequence(executor, driver, "replay", extra: replay)
         XCTAssertEqual(duplicate["error_code"], .string("recording_unavailable"))
         XCTAssertEqual(driver.calls.filter { $0 == "effect:set_value" }.count, 3)
+    }
+
+    @MainActor func testWindowSwitchAtFirstReplayEffectLeavesThePlanAvailable() async throws {
+        let driver = MacFixtureDriver(), executor = MacAutomationExecutor(driver: driver)
+        let replay = try await sealTwoSteps(executor, driver)
+        driver.value = "BASE"
+        var checks = 0
+        executor.beforeEffect = { _ in
+            checks += 1
+            if checks == 2 { driver.replayWindowID = "other-window" }
+        }
+        let stopped = try await sequence(executor, driver, "replay", extra: replay, run: "e")
+        XCTAssertEqual(stopped["error_code"], .string("recording_window_changed"))
+        XCTAssertEqual(stopped["completed_steps"], .number(0))
+        XCTAssertEqual(stopped["failed_index"], .number(0))
+        XCTAssertEqual(stopped["dispatched"], .bool(false))
+        XCTAssertEqual(stopped["effect_status"], .string("known"))
+        XCTAssertEqual(driver.value, "BASE")
+        XCTAssertEqual(driver.calls.filter { $0 == "effect:set_value" }.count, 2)
+
+        executor.beforeEffect = nil
+        driver.replayWindowID = "window"
+        let played = try await sequence(executor, driver, "replay", extra: replay, run: "f")
+        XCTAssertEqual(played["verified"], .bool(true))
+        XCTAssertEqual(played["completed_steps"], .number(2))
+        XCTAssertEqual(driver.value, "FINAL")
+    }
+
+    @MainActor func testWindowSwitchBetweenReplayEffectsKeepsOnlyTheVerifiedPrefix() async throws {
+        try await assertReplayStopsAfterFirst { $0.replayWindowID = "other-window" }
+    }
+
+    @MainActor func testForegroundApplicationChangeBetweenReplayEffectsStopsTheSequence() async throws {
+        try await assertReplayStopsAfterFirst { $0.replayForegroundPID = $0.target.pid + 1 }
+    }
+
+    @MainActor private func assertReplayStopsAfterFirst(
+        switchWindow: @escaping @MainActor (MacFixtureDriver) -> Void
+    ) async throws {
+        let driver = MacFixtureDriver(), executor = MacAutomationExecutor(driver: driver)
+        let replay = try await sealTwoSteps(executor, driver)
+        driver.value = "BASE"
+        var checks = 0
+        executor.beforeEffect = { _ in
+            checks += 1
+            if checks == 3 { switchWindow(driver) }
+        }
+        let stopped = try await sequence(executor, driver, "replay", extra: replay, run: "e")
+        XCTAssertEqual(stopped["error_code"], .string("recording_window_changed"))
+        XCTAssertEqual(stopped["completed_steps"], .number(1))
+        XCTAssertEqual(stopped["failed_index"], .number(1))
+        XCTAssertEqual(stopped["dispatched"], .bool(true))
+        XCTAssertEqual(stopped["effect_status"], .string("known"))
+        XCTAssertEqual(driver.value, "CAFÉ")
+
+        executor.beforeEffect = nil
+        driver.replayWindowID = "window"
+        driver.replayForegroundPID = nil
+        let duplicate = try await sequence(executor, driver, "replay", extra: replay, run: "f")
+        XCTAssertEqual(duplicate["error_code"], .string("recording_unavailable"))
+        XCTAssertEqual(driver.calls.filter { $0 == "effect:set_value" }.count, 3)
+        XCTAssertEqual(driver.value, "CAFÉ")
     }
 
     @MainActor func testRecordedPressRequiresANewAndExactlyObservedPostcondition() async throws {

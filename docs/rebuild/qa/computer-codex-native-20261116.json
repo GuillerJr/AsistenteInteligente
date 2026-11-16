@@ -1,0 +1,170 @@
+{
+  "schema": "jarvis.phase-a.a36.computer-qualification/1",
+  "date": "2026-11-16",
+  "provider": "codex_chatgpt",
+  "surface": "signed_local_ipc_and_macos_accessibility",
+  "synthetic_profile_and_fixture": true,
+  "native_and_service_source_commit": "ed00cad2985655426ddeeb41d7f10d2ccf75b8ee",
+  "reference_ci_run": 43244929459,
+  "artifact_sha256": "a462b1a70c0e262274a43fff7e4a89c36efbbb0d3f882d63a6b9b34151590713",
+  "native_binary_sha256": "cf493b5fa7ad927020841142f75c9334dd4ac1018b4307448943c153b11bac39",
+  "source_export_sha256": "6c2b58768bef77ae2490e67ccfc6cfc413ef77f23be8021ddf56434d2dc2f553",
+  "fixture_source_sha256": "77af0735fa9eec96f57e29c2893f1b1ae4af0b83599981c8cbf8dc18b772d632",
+  "fixture_executable_sha256": "c6fe857fec82d4f4350990387c57dd9ebedb40cec89c63d97b934be7d81ffe92",
+  "recording": {
+    "receipt_sha256": "e27ab04a688408a967b0a546627b357eb720fdc42f32a74e16649700ac025a04",
+    "verified_steps": 2,
+    "plan_digest": "e24835e0c575abe653f1c1116be6b196e3058366ebcd2d47c0bd4da625c82e0d",
+    "plan_matches_unredacted_receipt_hash": true,
+    "independent_fixture_writes": [
+      1,
+      1
+    ]
+  },
+  "replay": {
+    "step_receipt_sha256": "fc97fe56dc554377c40ed333ec3096c57373e5aaca9269e79f613514f2f5293b",
+    "run_id": "95844978bb6847f5b3456f7924656849",
+    "status": "completed",
+    "outcome": "known",
+    "cleanup_confirmed": true,
+    "native_result": {
+      "completed_steps": 2,
+      "dispatched": true,
+      "effect_status": "known",
+      "error": null,
+      "failed_index": null,
+      "permits_replay": false,
+      "plan_digest": "e24835e0c575abe653f1c1116be6b196e3058366ebcd2d47c0bd4da625c82e0d",
+      "recording_id": "e0172f3c77e94e099fe9abf8f454cf6d",
+      "schema": "jarvis.desktop.sequence.v1",
+      "succeeded": true,
+      "verified": true
+    },
+    "oracle_values": [
+      "CAFE A 7319",
+      "FINAL B 4826"
+    ],
+    "oracle_delta": [
+      1,
+      1
+    ],
+    "duplicate_approval_rejected": true,
+    "permanent_approval_and_wrong_digest_rejected": true
+  },
+  "window_replacement": {
+    "step_receipt_sha256": "4fa34168627c56b976117680aa3e0c5f792f4e3175df1338c9e7db6971e70d08",
+    "run_id": "9c091faf62004fcf8e4702b9b5eeef48",
+    "status": "completed",
+    "outcome": "known",
+    "cleanup_confirmed": true,
+    "native_result": {
+      "completed_steps": 0,
+      "dispatched": false,
+      "effect_status": "known",
+      "error": "target_changed",
+      "failed_index": 0,
+      "permits_replay": false,
+      "plan_digest": "9716331d0516fe81deafacdb216de44189ccbdfbf9782ed9830af35e58fa07bd",
+      "recording_id": "d4a3d4b24e4447e0bd1877b320ff072b",
+      "schema": "jarvis.desktop.sequence.v1",
+      "succeeded": false,
+      "verified": false
+    },
+    "oracle_values": [
+      "BASE A",
+      "BASE B"
+    ],
+    "oracle_delta": [
+      0,
+      0
+    ],
+    "duplicate_approval_rejected": true,
+    "permanent_approval_and_wrong_digest_rejected": true,
+    "old_window": [
+      3185,
+      1
+    ],
+    "replacement_window": [
+      3193,
+      2
+    ],
+    "report_sha256": "3ac3737f6c342b153fd9e3780fb67fa65146f06158885db7d12797a65317d41d"
+  },
+  "signed_permission_revocation": {
+    "step_receipt_sha256": "b14356a93e2edd5715cd61c75c07f7287fc0e142f329ca6d1c776652056593e0",
+    "run_id": "1a8980bd0e57444ba7fb9031757a2f20",
+    "status": "failed",
+    "outcome": "unknown",
+    "cleanup_confirmed": true,
+    "native_result": {
+      "completed_steps": 1,
+      "dispatched": true,
+      "effect_status": "unknown",
+      "error": "authorization_unconfirmed",
+      "failed_index": 1,
+      "permits_replay": false,
+      "plan_digest": "6d7b0d74a82e1e7c7c2f6684fc445e5a1c0847ccd196f24e70b039fafc871c43",
+      "recording_id": "356213d4b46f44f59c98753b7772eb33",
+      "schema": "jarvis.desktop.sequence.v1",
+      "succeeded": false,
+      "verified": false
+    },
+    "oracle_values": [
+      "CAFE A 7319",
+      "BASE B"
+    ],
+    "oracle_delta": [
+      1,
+      0
+    ],
+    "duplicate_approval_rejected": true,
+    "permanent_approval_and_wrong_digest_rejected": true,
+    "signed_revocation_confirmed": true,
+    "first_fixture_write_observed": true,
+    "rpc_and_release_elapsed_ms": 5.033,
+    "report_sha256": "a5b3a2a3930dc8df201fd7701e24e4c260b2dee9f01b2c8564c017c32aae5911"
+  },
+  "baseline_focus_defect": {
+    "step_receipt_sha256": "21364c0b2f716b1da04e5f6e1568044c2b7e32f38eac490048670a04fe00c411",
+    "run_id": "1a0ec77b41bb410f92db0a5a06181aa3",
+    "status": "completed",
+    "outcome": "known",
+    "cleanup_confirmed": true,
+    "native_result": {
+      "completed_steps": 2,
+      "dispatched": true,
+      "effect_status": "known",
+      "error": null,
+      "failed_index": null,
+      "permits_replay": false,
+      "plan_digest": "16af36dd0de467831056a2a765db3df0e96fca22627abd8461237d2add857853",
+      "recording_id": "a63c7d6724004e0c896c91b3e325d103",
+      "schema": "jarvis.desktop.sequence.v1",
+      "succeeded": true,
+      "verified": true
+    },
+    "oracle_values": [
+      "CAFE A 7319",
+      "FINAL B 4826"
+    ],
+    "oracle_delta": [
+      1,
+      1
+    ],
+    "duplicate_approval_rejected": true,
+    "permanent_approval_and_wrong_digest_rejected": true,
+    "focus_changed_with_primary_still_live": true,
+    "before_key_window": 3193,
+    "after_key_window": 3200,
+    "parallel_window_untouched": true,
+    "stopped_on_focus_only": false,
+    "report_sha256": "e8896ac370809876b0c908b46926b6eaa011772e6d71fb1f75bb7f6c07f729ab"
+  },
+  "supervision": {
+    "launchservices_fixture_launch_required": true,
+    "native_closed_sha256": "e2dbce112960064afa6c74e5f8c9c4729ca8c8bfb2ea90e7886534d5911dfad6",
+    "fixture_closed_sha256": "ba364e58fe1380fe9711f9f84a60802287a3c135b59b944110999c43aa655bef",
+    "peak_allocated_bytes": 335548416,
+    "clean_worker_and_fixture_shutdown": true
+  }
+}

@@ -277,6 +277,23 @@ import UniformTypeIdentifiers
             bounds: [bounds.origin.x, bounds.origin.y, bounds.width, bounds.height])
     }
 
+    public func validateReplayWindow(_ target: MacAutomationTarget, windowID: String) throws -> pid_t {
+        let selected = try binding(target, windowID: windowID)
+        let app = try application(target)
+        guard let foreground = NSWorkspace.shared.frontmostApplication?.processIdentifier,
+              foreground == target.pid || foreground == getpid()
+        else { throw MacAutomationFailure("recording_window_changed") }
+        let focused = copy(app, kAXFocusedWindowAttribute)
+        // Jarvis may be in front when the owner approves a replay. Some
+        // background apps expose their main window without a focused one.
+        let active = focused ?? (foreground == getpid() ? copy(app, kAXMainWindowAttribute) : nil)
+        guard let active, CFGetTypeID(active) == AXUIElementGetTypeID(),
+              CFEqual(active, selected.element),
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == foreground
+        else { throw MacAutomationFailure("recording_window_changed") }
+        return foreground
+    }
+
     public func perform(_ target: MacAutomationTarget, windowID: String, nodeID: String,
                         action: MacAutomationAction, beforeEffect: @MainActor () async throws -> Void) async throws -> MacAutomationEffect {
         let selected = try binding(target, windowID: windowID)

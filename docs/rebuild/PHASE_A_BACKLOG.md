@@ -65,7 +65,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 2 `automations` | A-46 Automatizaciones, A-47 Flujos relacionada | Continuación única y rearme de la ocurrencia activa con aprobación y limpieza confirmada. El panel ya gestiona programación y pausas. [Automatización](PHASE_A_AUTOMATION.md#continuaciones-y-rearme-desde-el-chat) | El control general de tareas por el agente y la equivalencia amplia de flujos siguen abiertos. | Codex real acreditó la continuación al vencer el plazo, el rearme con aprobación nueva, la persistencia tras reiniciar y la ejecución única al reactivar el programador. [Evidencia](PHASE_A_AUTOMATION.md#cualificación-con-codex-real-por-ipc-firmado) |
 | 3 `browser` | A-34 Navegador administrado, A-35 Navegador existente | Cargas, diálogos principales y lotes revisados en WebKit y CDP. Relay de Chrome con invitación de un uso, una pestaña y un chat. [Relay](PHASE_A_BROWSER_AUTOMATION.md#enlace-de-una-pestaña-con-la-extensión-de-chrome) | Fuera del relay actual: otras pestañas o perfiles, grupos, navegación, descargas y diálogos de otros marcos. | Codex real comprobó WebKit, Chrome por CDP directo y Chrome por extensión. En el relay, la segunda pestaña no recibió efectos y se rechazó la referencia desde otro chat y después de revocar. [Evidencia del relay](PHASE_A_BROWSER_AUTOMATION.md#cualificación-del-relay-con-codex-real) |
 | 4 `canvas` | A-52 Superficies del nodo, A-62 Portales y vistas, A-61 relacionada | Mostrar, navegar y ocultar HTTPS público en WebKit aislado, con doble revisión. [Canvas remoto](PHASE_A_REMOTE_NODES.md#canvas-remoto) | El recorrido elegido está completo en código. Queda abierta la variante de canvas interactivo con contenido propio y otros destinos. | El nodo nativo abrió dos páginas, mantuvo la identidad de la ventana al navegar y la cerró por orden y al revocar. En dos equipos físicos queda repetirlo por LAN y confirmar la ventana y el cierre en el Mac de destino. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
-| 5 `computer` | A-36 Escritorio, A-37 Superficies | Registro y reproducción de hasta ocho acciones AX verificadas en una ventana. La QA anterior ya acreditó acciones individuales y observación. [Secuencias](PHASE_A_MAC_AUTOMATION.md#secuencias-de-interacción) | El recorrido AX elegido está completo en código. Grabación global o reproducción entre ventanas quedan fuera de ese contrato. | Grabar y reproducir contra otra app de prueba y detenerse tras un cambio de ventana o revocación. El dueño concede Accesibilidad y, si se verifica el fotograma, observación de pantalla. |
+| 5 `computer` | A-36 Escritorio, A-37 Superficies | Registro y reproducción de hasta ocho acciones AX verificadas en una ventana. La corrección comprueba el foco antes de cada despacho. [Secuencias](PHASE_A_MAC_AUTOMATION.md#secuencias-de-interacción) | Grabación global y reproducción entre ventanas quedan fuera del contrato. | Codex real acreditó la grabación, reproducción, parada por reemplazo de ventana y revocación entre pasos. El cambio de foco reveló un fallo en la versión de referencia. Falta repetir ese caso con el binario corregido. [Evidencia](PHASE_A_MAC_AUTOMATION.md#cualificación-de-secuencias-con-codex-real) |
 | 6 `conversations_turn` | A-50 Conversaciones externas y A2A | Envío aprobado por Telegram y retorno de una respuesta directa al turno exacto. [Intercambios](PHASE_A_TELEGRAM_VOICE_MEDIA.md#intercambios-correlacionados) | La correlación de Telegram está implementada. Falta el intercambio autenticado entre gateways de la familia amplia, con transporte por elegir. | Bot real, respuesta al mensaje exacto en el mismo chat o tema y descarte de respuestas ajenas o tardías. El dueño introduce el token si falta, autoriza la ruta y participa con la cuenta si la respuesta lo requiere. |
 | 7 `dashboard` | A-61 Widgets y dashboards | Crea, ordena y enfoca pestañas y mueve o redimensiona widgets. [Dashboard](PHASE_A_PRODUCT_COORDINATION.md#pestañas-y-distribución-del-panel) | Quedan las variantes de widgets aportados por plugins y dashboards remotos. | Codex real completó las cinco mutaciones. Se confirmó la persistencia tras reiniciar y el rechazo de una revisión obsoleta. REA observó el orden, el foco y el tamaño recuperados en la app nativa. [Evidencia](PHASE_A_PRODUCT_COORDINATION.md#cualificación-del-dashboard-con-codex-real) |
 | 8 `gateway` | A-04 Acceso remoto, A-05 Configuración, A-71 Actualización, A-01/A-02/A-06/A-72 relacionadas | Consulta de configuración pública y esquema por ruta, reinicio y limpieza del listener TLS, actualización local revisada con respaldo. [Gateway](PHASE_A_REMOTE_NODES.md#consultas-y-mantenimiento-del-gateway) | Faltan el reinicio del servicio completo desde la herramienta, la actualización iniciada por el modelo o desde una fuente remota firmada y la retirada revisada de copias de rollback. | En loopback pasaron el enlace del nodo nativo, el rechazo de huella incorrecta, la reconexión al mismo endpoint tras reiniciar y el bloqueo tras revocar. En dos equipos físicos siguen pendientes Bonjour y permiso de red local, conexión por IPv4 privada y recuperación tras perder la LAN. El update/rollback local ya se comprobó por otro recorrido. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
@@ -257,12 +257,13 @@ aprobación nueva. El segundo vencimiento persistió tras reiniciar y
 se ejecutó una sola vez al reactivar el programador.
 [Evidencia](PHASE_A_AUTOMATION.md#cualificación-con-codex-real-por-ipc-firmado)
 
-**Siguiente**. Comprobar `computer` (punto 5, A-36/A-37) en una app de
-prueba de macOS. Grabar y reproducir una secuencia y comprobar que se
-detenga al cambiar la ventana o revocar el permiso. El dueño concede
-los permisos de macOS si el sistema los solicita. La fase B permanece
-aplazada.
-[Contrato de secuencias](PHASE_A_MAC_AUTOMATION.md#secuencias-de-interacción)
+**Siguiente**. Repetir con Codex real el cambio de foco de `computer`
+(punto 5, A-36/A-37) en el binario corregido. Dejar la ventana objetivo
+abierta, enfocar otra y verificar cero escrituras al aprobar la
+reproducción. La grabación, reproducción, sustitución y revocación
+ya tienen evidencia real. El dueño concede Accesibilidad si macOS
+la solicita. La fase B permanece aplazada.
+[Evidencia y corrección](PHASE_A_MAC_AUTOMATION.md#cualificación-de-secuencias-con-codex-real)
 
 ## Cómo retomar el trabajo
 
@@ -406,6 +407,13 @@ cada recorrido.
   el protocolo firmado. A-36 y A-37 siguen parciales. La comprobación
   física con permisos de Accesibilidad de una app externa permanece abierta.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42663981737)
+- **Cualificación con Codex real**. En `ed00cad2`, la app externa
+  confirmó dos acciones grabadas y reproducidas, cero efectos al
+  reemplazar la ventana y una sola escritura al revocar durante
+  el primer paso. El cambio de foco sin cerrar la ventana reveló
+  escrituras en la original y motivó una comprobación antes de
+  cada paso. Falta verificar esa corrección en un bundle real.
+  [Evidencia y corrección](PHASE_A_MAC_AUTOMATION.md#cualificación-de-secuencias-con-codex-real)
 - **Intento anterior**. La CI de `2e3ccbc` encontró un error de visibilidad
   en métodos Swift que reciben o devuelven tipos privados. `4b28955`
   declaró esos métodos privados y pasó la compilación y las pruebas.

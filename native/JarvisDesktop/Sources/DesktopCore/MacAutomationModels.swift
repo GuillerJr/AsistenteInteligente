@@ -177,6 +177,7 @@ public struct MacAutomationFailure: Error, LocalizedError, Equatable, Sendable {
         case "recording_action_unsupported": return "Esta acción no tiene una comprobación compatible con la grabación."
         case "recording_plan_changed": return "Los pasos no coinciden con la grabación revisada."
         case "recording_state_changed": return "El estado de la ventana cambió. Jarvis detuvo la secuencia."
+        case "recording_window_changed": return "Cambió la ventana activa. Jarvis detuvo la secuencia."
         default: return "No se pudo completar la operación del escritorio (\(code))."
         }
     }
@@ -188,6 +189,7 @@ public struct MacAutomationFailure: Error, LocalizedError, Equatable, Sendable {
     func validate(_ target: MacAutomationTarget) throws
     func windows(_ target: MacAutomationTarget) throws -> [MacAutomationWindow]
     func read(_ target: MacAutomationTarget, windowID: String) throws -> MacAutomationTree
+    func validateReplayWindow(_ target: MacAutomationTarget, windowID: String) throws -> pid_t
     func perform(_ target: MacAutomationTarget, windowID: String, nodeID: String,
                  action: MacAutomationAction, beforeEffect: @MainActor () async throws -> Void) async throws -> MacAutomationEffect
     func frame(_ target: MacAutomationTarget, windowID: String) async throws -> RPCValue

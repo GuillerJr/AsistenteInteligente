@@ -1653,6 +1653,10 @@
         {
           "progress_id": "P-NATIVE-AUTOMATION",
           "scope": "Implementación propia y pruebas de componentes del bloque Mac/navegador; GUI/TCC y gates globales se registran separadamente. No cierra la familia amplia."
+        },
+        {
+          "progress_id": "P-NATIVE-AUTOMATION",
+          "scope": "Codex real en ed00cad2 grabó y reprodujo dos escrituras AX en un fixture externo con TCC concedido. Revocar durante el primer paso detuvo el segundo y conservó el prefijo confirmado. Evidencia en PHASE_A_MAC_AUTOMATION.md."
         }
       ],
       "acceptance": {
@@ -1686,6 +1690,10 @@
         {
           "progress_id": "P-NATIVE-AUTOMATION",
           "scope": "OC-38F. Las secuencias de escritorio conservan la identidad de la aplicación, el proceso y la ventana. Un cambio de destino o de estado impide el siguiente efecto."
+        },
+        {
+          "progress_id": "P-NATIVE-AUTOMATION",
+          "scope": "Codex real en ed00cad2 detuvo la secuencia al reemplazar la ventana exacta. Cambiar el foco con la ventana original aún abierta reprodujo el defecto; se añadió la comprobación previa a cada paso y regresiones Swift. Queda repetir este caso con el binario corregido. Evidencia en PHASE_A_MAC_AUTOMATION.md."
         }
       ],
       "acceptance": {
