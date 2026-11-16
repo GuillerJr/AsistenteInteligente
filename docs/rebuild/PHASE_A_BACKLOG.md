@@ -62,7 +62,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | # y herramienta | Familias de la matriz | Implementado | Código o variantes abiertas | Prueba real pendiente y participación del dueño |
 | --- | --- | --- | --- | --- |
 | 1 `agents_wait` | A-20 Subagentes y objetivos | Espera acotada de un objetivo exacto desde el mismo chat privado, con recibo y cancelación. | La delegación en segundo plano con presupuesto queda fuera del contrato actual. | Codex real agotó un plazo de un segundo y la cancelación de una espera de 25 segundos dejó al hijo pendiente. Una consulta posterior recuperó el resultado y se verificó el archivo de prueba. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
-| 2 `automations` | A-46 Automatizaciones, A-47 Flujos relacionada | Continuación única y rearme de la ocurrencia activa con aprobación y limpieza confirmada. El panel ya gestiona programación y pausas. [Automatización](PHASE_A_AUTOMATION.md#continuaciones-y-rearme-desde-el-chat) | El recorrido elegido está completo en código. El control general de tareas por el agente es una variante. | Ejecutar la continuación y el rearme desde Codex, comprobar el vencimiento y la reanudación tras reiniciar. Las pruebas reales anteriores de cron, heartbeat y flujos cubren otros recorridos. Acceso oficial si el perfil lo pide y aprobación de la tarea real. |
+| 2 `automations` | A-46 Automatizaciones, A-47 Flujos relacionada | Continuación única y rearme de la ocurrencia activa con aprobación y limpieza confirmada. El panel ya gestiona programación y pausas. [Automatización](PHASE_A_AUTOMATION.md#continuaciones-y-rearme-desde-el-chat) | El control general de tareas por el agente y la equivalencia amplia de flujos siguen abiertos. | Codex real acreditó la continuación al vencer el plazo, el rearme con aprobación nueva, la persistencia tras reiniciar y la ejecución única al reactivar el programador. [Evidencia](PHASE_A_AUTOMATION.md#cualificación-con-codex-real-por-ipc-firmado) |
 | 3 `browser` | A-34 Navegador administrado, A-35 Navegador existente | Cargas, diálogos principales y lotes revisados en WebKit y CDP. Relay de Chrome con invitación de un uso, una pestaña y un chat. [Relay](PHASE_A_BROWSER_AUTOMATION.md#enlace-de-una-pestaña-con-la-extensión-de-chrome) | Fuera del relay actual: otras pestañas o perfiles, grupos, navegación, descargas y diálogos de otros marcos. | Codex real comprobó WebKit, Chrome por CDP directo y Chrome por extensión. En el relay, la segunda pestaña no recibió efectos y se rechazó la referencia desde otro chat y después de revocar. [Evidencia del relay](PHASE_A_BROWSER_AUTOMATION.md#cualificación-del-relay-con-codex-real) |
 | 4 `canvas` | A-52 Superficies del nodo, A-62 Portales y vistas, A-61 relacionada | Mostrar, navegar y ocultar HTTPS público en WebKit aislado, con doble revisión. [Canvas remoto](PHASE_A_REMOTE_NODES.md#canvas-remoto) | El recorrido elegido está completo en código. Queda abierta la variante de canvas interactivo con contenido propio y otros destinos. | El nodo nativo abrió dos páginas, mantuvo la identidad de la ventana al navegar y la cerró por orden y al revocar. En dos equipos físicos queda repetirlo por LAN y confirmar la ventana y el cierre en el Mac de destino. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
 | 5 `computer` | A-36 Escritorio, A-37 Superficies | Registro y reproducción de hasta ocho acciones AX verificadas en una ventana. La QA anterior ya acreditó acciones individuales y observación. [Secuencias](PHASE_A_MAC_AUTOMATION.md#secuencias-de-interacción) | El recorrido AX elegido está completo en código. Grabación global o reproducción entre ventanas quedan fuera de ese contrato. | Grabar y reproducir contra otra app de prueba y detenerse tras un cambio de ventana o revocación. El dueño concede Accesibilidad y, si se verifica el fotograma, observación de pantalla. |
@@ -251,11 +251,18 @@ devolvió tres fuentes sin clave. Jarvis conservó el recibo íntegro y
 abrió en Chrome la URL exacta de IANA desde su enlace.
 [Evidencia](PHASE_A_WEB_SEARCH.md#cualificación-nativa-con-codex-real)
 
-**Siguiente**. Comprobar `automations` (punto 2, A-46/A-47) con Codex
-real en un perfil de prueba. Verificar la continuación en el chat de
-origen, su vencimiento, el rearme de la ocurrencia activa con aprobación
-y la persistencia tras reiniciar. La fase B permanece aplazada.
-[Contrato de automatización](PHASE_A_AUTOMATION.md#continuaciones-y-rearme-desde-el-chat)
+**A-46/A-47, `automations` comprobado con Codex real**. El turno
+programado retomó el chat de origen y propuso el rearme con una
+aprobación nueva. El segundo vencimiento persistió tras reiniciar y
+se ejecutó una sola vez al reactivar el programador.
+[Evidencia](PHASE_A_AUTOMATION.md#cualificación-con-codex-real-por-ipc-firmado)
+
+**Siguiente**. Comprobar `computer` (punto 5, A-36/A-37) en una app de
+prueba de macOS. Grabar y reproducir una secuencia y comprobar que se
+detenga al cambiar la ventana o revocar el permiso. El dueño concede
+los permisos de macOS si el sistema los solicita. La fase B permanece
+aplazada.
+[Contrato de secuencias](PHASE_A_MAC_AUTOMATION.md#secuencias-de-interacción)
 
 ## Cómo retomar el trabajo
 
@@ -335,6 +342,11 @@ cada recorrido.
   instalación aislada del paquete Python. Los casos nuevos usaron perfiles
   sintéticos y un proveedor simulado. La matriz conserva A-46 como parcial.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42630299813)
+- **Cualificación con Codex real**. En `9f6f622f` se verificaron por IPC
+  firmado el vencimiento de la primera continuación, su rearme con
+  aprobación nueva y la reapertura en la misma sesión. Se conservaron
+  los recibos y el segundo vencimiento hasta reactivar el programador.
+  [Evidencia](PHASE_A_AUTOMATION.md#cualificación-con-codex-real-por-ipc-firmado)
 - **Cerrado**. `browser`, punto 3 (A-34 y A-35), referencia `1e3ff30`,
   selecciones REA OC-38C/D. Ampliar el trabajador nativo con una carga
   de archivo del workspace ligada a huella, formulario y campo exactos,

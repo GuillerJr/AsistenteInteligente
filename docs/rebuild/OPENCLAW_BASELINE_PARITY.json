@@ -2037,6 +2037,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-38B: continuaciones aprobadas en el chat privado de origen y rearme de la misma tarea desde una ocurrencia activa tras un cierre conocido. El alcance y sus límites se registran en PHASE_A_AUTOMATION.md."
+        },
+        {
+          "progress_id": "P-SCHEDULER",
+          "scope": "9f6f622f, CI 43885667299. Codex real por IPC firmado acreditó la continuación, el vencimiento con reloj real y el rearme aprobado. Tras reiniciar, una sola ocurrencia pendiente se ejecutó al reactivar el programador. Se conservaron la tarea y los recibos. Evidencia en PHASE_A_AUTOMATION.md. La familia mantiene su alcance parcial."
         }
       ],
       "acceptance": {

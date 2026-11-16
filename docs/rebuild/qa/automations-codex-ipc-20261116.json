@@ -1,0 +1,136 @@
+{
+  "schema": "jarvis.phase-a.a46.automations-qualification/1",
+  "date": "2026-11-16",
+  "source_commit": "9f6f622fcb32a7f8041e257c38101998230555f7",
+  "source_ci_run": 43885667299,
+  "service": {
+    "provider": "codex_chatgpt",
+    "codex_version": "0.163.0",
+    "surface": "signed_local_ipc",
+    "official_clock": "macOS wall time",
+    "synthetic_profile": true,
+    "service_closed": true,
+    "profile_lock_released": true,
+    "service_socket_absent": true,
+    "raw_evidence_sha256": "ddf0da6684a7dea0cc473e6f74305d8e1410073377f07f370ff55704373979f3",
+    "steps": {
+      "before_restart": {
+        "same_signed_job_and_sqlite": true,
+        "first_occurrence_receipt_durable": true,
+        "scheduler_stopped_before_new_due": true,
+        "pending_job_sha256": "d57f9cb64f08ec374c310afe977179efcbb51c8eee01c69b01dfd0362bb6f191"
+      },
+      "conversation": {
+        "same_session_id": "ebe9c9973ba3431c824cd2fb523adfee",
+        "three_codex_runs_in_original_chat": true,
+        "same_persisted_prompt_sha256": "ed808c63433ad96911d8ee722917f7e386be5029d9c041a80fd58453c891f127",
+        "exactly_two_scheduled_turns": true,
+        "timeline_sha256": "68a24a59d65953db8000c6b7467623b77e786a187c5ab4b244e22fccef9226cc",
+        "run_count": 3
+      },
+      "create": {
+        "tool": "automations",
+        "run_id": "00ab97ab95d94d329a7e5acd12a1bdb7",
+        "arguments_sha256": "3b93eae23a515069b80093d4cc1be548460d04695bbc905957e0dc196d198d73",
+        "receipt_sha256": "217132eaf113e26e389e239840f966ac1006c8d0333025f7aa9e017492c43d88",
+        "receipt_bytes": 154,
+        "effect_status": "known",
+        "provider": "codex_chatgpt",
+        "cleanup_confirmed": true,
+        "approval_digest": "c96cdd11232534976c7d9c0226954f34f999c629b7b9cdfb611265a27a21f3ea",
+        "original_session": "ebe9c9973ba3431c824cd2fb523adfee",
+        "delay_seconds": 15,
+        "due": 1794840526.1869938,
+        "schedule_id": "fcb0c371864e416fb3c01c8cc49439bb",
+        "revision": 1,
+        "exact_one_time_approval": true,
+        "wrong_digest_and_persistent_rejected": true,
+        "approval_replay_rejected": true,
+        "no_job_before_approval": true,
+        "no_occurrence_before_due": true,
+        "origin_scope_matches_signed_target": true,
+        "tool_receipt_verified": true
+      },
+      "final_restart": {
+        "same_disabled_job_and_occurrences": true,
+        "same_codex_receipts": 3,
+        "database_sha256": "eda93cf8260c3e7ea136fdd9c565434e5ab0233a4b568942b66a93e36912b7be",
+        "service_closed": true
+      },
+      "rearm": {
+        "tool": "automations",
+        "run_id": "8b0eef64dfc94bd0ac6c30f750dd6984",
+        "arguments_sha256": "195dda8e1d8e53b7cb59333659038cb86c0a4dc60c523e8c5af8d2d3834cf36c",
+        "receipt_sha256": "88582a5202ca7a963c72b8b94dcaf75c844a6a3200469f2359e0ce722c4a6f53",
+        "receipt_bytes": 94,
+        "effect_status": "known",
+        "provider": "codex_chatgpt",
+        "cleanup_confirmed": true,
+        "approval_digest": "743f15015ec047170e3fabc19abc420cb97b54238e9803f99154334a4ab54421",
+        "schedule_id": "fcb0c371864e416fb3c01c8cc49439bb",
+        "was_consumed_until_approval": true,
+        "exact_one_time_approval": true,
+        "wrong_digest_and_persistent_rejected": true,
+        "approval_replay_rejected": true,
+        "first_occurrence": {
+          "occurrence_id": "8b0eef64dfc94bd0ac6c30f750dd6984",
+          "schedule_revision": 1,
+          "scheduled_at": 1794840526.1869938,
+          "created_at": 1794840526.5196228,
+          "status": "completed",
+          "outcome": "known",
+          "run_id": "8b0eef64dfc94bd0ac6c30f750dd6984"
+        },
+        "same_target": true,
+        "delay_seconds": 20,
+        "reviewed_revision": 1,
+        "new_revision": 2,
+        "new_due": 1794840553.196131,
+        "tool_receipt_verified": false
+      },
+      "reopened_due": {
+        "same_signed_job_and_sqlite": true,
+        "same_receipts": 2,
+        "real_deadline_elapsed_while_stopped": true,
+        "no_new_occurrence_before_activation": true
+      },
+      "second_occurrence": {
+        "second_occurrence": {
+          "occurrence_id": "6cbcb5c8b98844568e92667a261d5134",
+          "schedule_revision": 2,
+          "scheduled_at": 1794840553.196131,
+          "created_at": 1794840553.958849,
+          "status": "completed",
+          "outcome": "known",
+          "run_id": "6cbcb5c8b98844568e92667a261d5134"
+        },
+        "same_chat_and_prompt": true,
+        "no_approval_carried_forward": true,
+        "no_additional_tools": true,
+        "no_duplicate_occurrence": true,
+        "job_consumed_no_third_deadline": true,
+        "no_replay_on_scheduler_reactivation": true,
+        "same_signed_job_and_sqlite": true
+      }
+    }
+  },
+  "supervision": {
+    "harness_sha256": "0b3f10589e441149c5d1d487693e8079a622bd6a88962d6cb5d4051f2b6cfc44",
+    "supervisor_receipt_sha256": "349445afb07507aa7286a00366d7d63757d47d375355952b953eda0210f17ff5",
+    "elapsed_seconds": 59.337,
+    "deadline_seconds": 720,
+    "peak_bytes": 34607104,
+    "physical_quota_bytes": 1073700864,
+    "process_group_exited": true,
+    "both_test_profiles_closed": true,
+    "temporary_image_removed": true,
+    "temporary_volume_detached": true
+  },
+  "initial_attempt": {
+    "supervisor_receipt_sha256": "0a512eab90871a602702f39d4d4520f16f543ad519b7f7940c7e524dbebf3aa6",
+    "harness_sha256": "0b51859cd1c86ae890862ca99b0409814442911989fc3e626b84869597679c31",
+    "stopped_before_first_occurrence": true,
+    "finding": "La comprobación comparó el ID registral del workspace con su huella física.",
+    "qualification_retry": "Otro estado sintético dentro de la misma cuota, con el estado inicial cerrado."
+  }
+}

@@ -93,6 +93,40 @@ vencimiento pendiente. El rearme desde el agente cubre la continuación
 única activa. Las reglas periódicas y la edición de otras tareas se
 administran desde el panel.
 
+### Cualificación con Codex real por IPC firmado
+
+El 16 de noviembre de 2026, Codex oficial 0.163.0 con ChatGPT programó
+una continuación en un chat sintético de macOS. Jarvis validó el
+destino con la sesión firmada y creó la tarea tras recibir la aprobación
+de una sola operación. La primera ejecución comenzó al vencer los
+15 segundos, en el chat de origen y con el prompt guardado.
+
+Dentro de esa ejecución, Codex propuso `next_check` sobre la revisión 1
+de la misma tarea. El programador mantuvo consumido el primer vencimiento
+mientras esperaba la nueva aprobación. Tras un cierre con resultado
+conocido y limpieza confirmada, Jarvis conservó el primer recibo y guardó
+la revisión 2 con otro vencimiento a los 20 segundos. Ambas operaciones
+rechazaron una huella de revisión incorrecta, el permiso permanente y
+la repetición de la aprobación.
+
+Se reabrió el servicio con el programador detenido. SQLite y el IPC
+firmado devolvieron el mismo trabajo, vencimiento y recibo anterior.
+El segundo plazo venció mientras el programador seguía detenido. Al
+activarlo con la configuración revisada, Jarvis ejecutó una sola
+ocurrencia nueva en el chat de origen. Reactivar el programador otra
+vez y reiniciar el servicio de nuevo conservaron la tarea consumida
+sin otro vencimiento, las dos ocurrencias y los tres recibos de Codex.
+
+El recorrido usó el servicio real y datos sintéticos, con un pico
+de 33 MiB en el volumen temporal, retirado tras comprobar el cierre.
+En el primer intento, el arnés confundió la huella física de la carpeta
+con su ID registral. Se corrigió la comparación y se repitió la prueba
+en un estado sintético limpio. A-46 y A-47 conservan el alcance parcial
+de sus familias en la matriz. Este recorrido acredita la continuación
+y el rearme del programador de A-46.
+[Evidencia](qa/automations-codex-ipc-20261116.json)
+· [CI de la revisión cualificada](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43885667299)
+
 ## Verificación
 
 Las pruebas Python/Swift cubren calendario/DST, coalescencia, migración, wake,
