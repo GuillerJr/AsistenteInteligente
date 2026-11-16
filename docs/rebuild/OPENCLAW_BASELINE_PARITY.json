@@ -2513,7 +2513,7 @@
         },
         {
           "progress_id": "P-DOCUMENTS-MEDIA",
-          "scope": "El punto 13 añade descarga revisada de PDF HTTPS público e inspección del adjunto por separado con el flujo nativo de páginas. El contrato conserva la URL y el SHA-256 del archivo. Alcance en PHASE_A_PUBLIC_PDF.md. Quedan la cualificación remota real y los proveedores nativos adicionales."
+          "scope": "El punto 13 acredita con Codex real la descarga HTTPS de un PDF público de W3C y su inspección nativa con otra aprobación ligada al mismo adjunto y SHA-256. Codex devolvió el texto y la cita page:1, cotejados con una lectura independiente. Queda la lectura nativa en proveedores adicionales. Ver PHASE_A_PUBLIC_PDF.md."
         }
       ],
       "acceptance": {
@@ -2571,7 +2571,7 @@
         },
         {
           "progress_id": "P-DOCUMENTS-MEDIA",
-          "scope": "El punto 13 añade acceso a un PDF en una URL HTTPS pública exacta, con aprobación nueva, límites, identidad de adjunto y procedencia. Alcance en PHASE_A_PUBLIC_PDF.md. El recorrido remoto real y otros tipos de recursos siguen pendientes."
+          "scope": "El punto 13 acredita con Codex real el acceso al PDF público de W3C en una URL HTTPS exacta y con aprobación. Los bytes, el tamaño y el SHA-256 del adjunto coincidieron con una descarga independiente. La URL se conservó y otro chat quedó sin acceso. Otros tipos de recursos remotos siguen pendientes. Ver PHASE_A_PUBLIC_PDF.md."
         },
         {
           "progress_id": "P-TTS-REAL-QA",
