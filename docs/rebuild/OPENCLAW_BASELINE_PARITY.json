@@ -2108,7 +2108,7 @@
         },
         {
           "progress_id": "P-TOOL-CROSSWALK",
-          "scope": "OC-38M/N. Catálogo acotado de destinos Telegram admitidos con referencia opaca y hasta ocho temas adicionales de salida en un supergrupo que ya tiene una ruta con tema, previa revisión del dueño. La activación fija bot, chat y tema. La nueva cobertura usa un transporte sintético."
+          "scope": "OC-38M/N. Catálogo acotado de destinos Telegram admitidos con referencia opaca y hasta ocho temas adicionales de salida en un supergrupo que ya tiene una ruta con tema, previa revisión del dueño. La activación fija bot, chat y tema. La cobertura de aislamiento entre temas usa un transporte sintético. La verificación real queda pendiente porque el grupo de QA carece de temas."
         }
       ],
       "acceptance": {
@@ -2156,7 +2156,7 @@
         },
         {
           "progress_id": "P-TOOL-CROSSWALK",
-          "scope": "OC-38M/N. message_targets y message_history devuelven referencias de rutas admitidas y metadatos locales de mensajes conocidos. message añade texto, respuestas, encuestas anónimas, adjuntos, edición, borrado, reacción, fijación y retirada de fijación, con aprobación nueva y recibo exacto. La cualificación real de las acciones nuevas queda abierta."
+          "scope": "OC-38M/N. message_targets y message_history devuelven referencias de rutas admitidas y metadatos locales de mensajes conocidos. message admite texto, respuestas, encuestas anónimas, adjuntos, edición, borrado, reacción, fijación y retirada de fijación, con aprobación nueva. Codex y un bot real acreditaron envío, edición, reacción y borrado del mismo mensaje privado de QA. El dueño observó los efectos en Telegram y el historial local volvió a su estado previo."
         }
       ],
       "acceptance": {

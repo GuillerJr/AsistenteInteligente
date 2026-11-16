@@ -478,11 +478,32 @@ nueva y una comprobación previa de la configuración. El resultado distingue un
 rechazo, el acuse externo y un efecto incierto. Ante incertidumbre, la operación
 se conserva para revisión y el canal pausa sus efectos.
 
-El alcance nuevo se comprueba con perfiles y transporte sintéticos. Su
-cualificación real queda abierta en A-48/A-49. También quedan abiertos el
-historial remoto, la administración de temas, los stickers y otros canales.
+Los perfiles y el transporte sintéticos cubren las acciones y el
+aislamiento de temas. El recorrido privado de edición, reacción y borrado
+también se comprobó con un bot real. Quedan abiertos el historial remoto,
+la administración de temas, los stickers y otros canales.
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json) ·
 [Cruce de herramientas](OPENCLAW_TOOL_CROSSWALK.md)
+
+### Verificación de `message` en Telegram real
+
+El 16 de noviembre, Codex real consultó un único destino privado en el
+perfil de QA y obtuvo el historial local de metadatos. Jarvis envió un
+texto sintético con aprobación nativa y obtuvo su referencia de salida.
+Las tarjetas de edición, reacción 👍 y borrado apuntaron al mismo mensaje
+en la misma activación. Cada tarjeta recibió una aprobación nueva.
+
+El dueño vio el texto original en Telegram, comprobó que la misma
+burbuja decía «editado» y vio 👍 en ella. Al aprobar el borrado desapareció
+solo esa burbuja de prueba. Jarvis retiró su referencia y el resultado de
+`message_history` volvió a tener el SHA-256 inicial
+`962660ccf9b7f91a201651b011a4a0e0ce2607364f60e62377182d8981208c09`.
+El diario de mensajes anteriores conservó sus registros. Los recibos
+de Jarvis conservaron la procedencia de acuse externo de Telegram.
+
+El dueño confirmó que «Prueba Jarvis» carece de temas. El aislamiento entre
+temas conserva cobertura sintética. Para verificarlo con Telegram real hace
+falta un supergrupo de prueba con dos temas y el bot admitido.
 
 ## Investigación por partes
 
