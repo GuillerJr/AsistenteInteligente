@@ -253,16 +253,29 @@ La corrección comprueba la ventana activa y el proceso en primer
 plano inmediatamente antes de cada despacho. Si Jarvis está delante
 tras la aprobación, verifica la ventana enfocada o, cuando no existe
 una enfocada, la principal de la app elegida. Un cambio detiene la
-secuencia y conserva los pasos ya confirmados. Se añadieron tres
-regresiones Swift. Queda repetir el cambio de foco con el binario
-corregido, Codex real y la app externa.
+secuencia y conserva los pasos ya confirmados. Las tres regresiones
+Swift de `02692896` pasaron en CI, junto con la compilación autocontenida
+y las suites Python de Ubuntu y macOS.
+
+Con Codex real, el binario corregido devolvió
+`recording_window_changed` al enfocar la segunda ventana con la
+original abierta. El recibo registró cero despachos y el oráculo
+confirmó cero escrituras en ambas ventanas. En otro chat, con la
+ventana objetivo seleccionada y Jarvis en primer plano justo antes
+de aprobar, se reprodujeron los dos pasos y el oráculo confirmó
+los valores. La copia de desarrollo usó exactamente `02692896` y
+una compilación local bajo cuota porque GitHub rechazó la subida del
+bundle de QA por almacenamiento. macOS aplicó el permiso aunque la
+entrada de la app temporal no se mostrara en Ajustes.
 
 El primer lanzamiento directo del fixture carecía de fecha de inicio
 en AppKit. Se abrió después mediante LaunchServices, con una identidad
-verificable. El máximo del volumen temporal fue de 320 MiB y los
-procesos de Jarvis y del fixture cerraron normalmente.
+verificable. Los procesos de Jarvis y del fixture cerraron
+normalmente. El volumen temporal llegó a 390 MiB y se retiró,
+junto con la exportación local de desarrollo.
 [Recibos y huellas](qa/computer-codex-native-20261116.json)
 · [CI del binario observado](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43244929459)
+· [Compilación y suites de la corrección](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43904143285)
 
 ## Contrato nativo
 

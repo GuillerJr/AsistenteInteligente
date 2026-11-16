@@ -1693,7 +1693,7 @@
         },
         {
           "progress_id": "P-NATIVE-AUTOMATION",
-          "scope": "Codex real en ed00cad2 detuvo la secuencia al reemplazar la ventana exacta. Cambiar el foco con la ventana original aún abierta reprodujo el defecto; se añadió la comprobación previa a cada paso y regresiones Swift. Queda repetir este caso con el binario corregido. Evidencia en PHASE_A_MAC_AUTOMATION.md."
+          "scope": "Codex real en ed00cad2 detuvo la secuencia al reemplazar la ventana exacta. Cambiar el foco con la original abierta reprodujo el defecto. Codex real en 02692896 confirmó cero escrituras tras el cambio de foco y dos al aprobar con Jarvis delante. Las regresiones Swift pasaron en CI 43904143285. Evidencia en PHASE_A_MAC_AUTOMATION.md."
         }
       ],
       "acceptance": {

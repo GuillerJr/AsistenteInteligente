@@ -166,5 +166,79 @@
     "fixture_closed_sha256": "ba364e58fe1380fe9711f9f84a60802287a3c135b59b944110999c43aa655bef",
     "peak_allocated_bytes": 335548416,
     "clean_worker_and_fixture_shutdown": true
+  },
+  "corrected_build": {
+    "source_commit": "026928960fd638c7f04a3bbfbbd66161a1fe4b8c",
+    "remote_validation_run": 43904143285,
+    "remote_compilation_and_suites_passed": true,
+    "remote_qa_upload": "artifact_storage_quota_exhausted",
+    "native_artifact_origin": "guarded_local_development_build",
+    "native_binary_sha256": "a49c5f026f5bf1ddb0aac5bd3f3de2e6aabdf20e576ceb1acc5a6fd68476c02c",
+    "source_export_sha256": "0e296cd5be436dc494d70ab23ddcfc79f3439acd595352e01c969dd46a9846ea",
+    "local_build_provenance_sha256": "18177cac5e928f790bd5088fb2e5a2757f7cd74f95b40411d51ed9478b5a3d1f",
+    "focus_change": {
+      "run_id": "03a5bc6b4ec64a6abecd991c14f9642d",
+      "native_result": {
+        "completed_steps": 0,
+        "dispatched": false,
+        "effect_status": "known",
+        "error": "recording_window_changed",
+        "failed_index": 0,
+        "permits_replay": false,
+        "plan_digest": "c2aa08e0f05a9e527854bcee6b6bf748abb704daf8e2e1664f6d918880d59d84",
+        "recording_id": "2cdd7062746a4c89ab4d4234bf8e20c2",
+        "schema": "jarvis.desktop.sequence.v1",
+        "succeeded": false,
+        "verified": false
+      },
+      "oracle_delta": [
+        0,
+        0
+      ],
+      "oracle_values": [
+        "BASE A",
+        "BASE B"
+      ],
+      "cleanup_confirmed": true,
+      "report_sha256": "9ac51a4527c05e0ca5cc547608d248acb9748e49c040525ab1f0746f5a9e26bf",
+      "before_key_window": 3293,
+      "after_key_window": 3299,
+      "parallel_window_untouched": true,
+      "focus_changed_with_primary_still_live": true,
+      "stopped_on_focus_only": true
+    },
+    "valid_replay_with_jarvis_frontmost": {
+      "run_id": "27922b3e8ad143f0aa44ba12831d5b4e",
+      "native_result": {
+        "completed_steps": 2,
+        "dispatched": true,
+        "effect_status": "known",
+        "error": null,
+        "failed_index": null,
+        "permits_replay": false,
+        "plan_digest": "b36926b0c35a3cf0c711be1a25706271d8a523a3bf6c009e5150538867849b1e",
+        "recording_id": "95e920b0dee84a3183e91e40d403259f",
+        "schema": "jarvis.desktop.sequence.v1",
+        "succeeded": true,
+        "verified": true
+      },
+      "oracle_delta": [
+        1,
+        1
+      ],
+      "oracle_values": [
+        "CAFE A 7319",
+        "FINAL B 4826"
+      ],
+      "cleanup_confirmed": true,
+      "report_sha256": "89ce91c832e324490d89fae7b47f975a5f33443cb86d510a31a906c8544cbb99",
+      "qa_jarvis_confirmed_foreground_before_approval": true
+    },
+    "native_closed_sha256": "480767789410173ba1c287532e54cd8a4ed3c2712a8d74e7b62b4e1497059563",
+    "fixture_closed_sha256": "9b6ba60a76f02ca628d6e729680c0e6029718c4da4ab8a9e693e9800c61c1a14",
+    "cleanup_receipt_sha256": "eea98001f8b0f44e84c855bbe62e058300e95df08977819fcd0c3fe73232de39",
+    "synthetic_image_removed": true,
+    "local_development_export_removed": true,
+    "native_peak_allocated_bytes": 408948736
   }
 }
