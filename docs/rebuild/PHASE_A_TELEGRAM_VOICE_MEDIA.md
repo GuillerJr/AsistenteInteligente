@@ -394,19 +394,36 @@ incluido el envío. El marcador de la respuesta que el dueño confirmó
 haber citado apareció en la sesión ordinaria a los 4,614 segundos, con
 un run distinto y sin par correlacionado en el diario. La vía ordinaria
 no registra el identificador del mensaje citado, así que esa prueba no
-identifica qué campo descartó la correlación. La prueba de descarte quedó
-sin envío porque caducó su aprobación.
+identifica qué campo descartó la correlación.
+
+El 16 de noviembre, una nueva respuesta directa en la misma ruta sí
+completó el intercambio con Codex real. Una sonda temporal registró
+solo la presencia de campos y las coincidencias. Telegram entregó un
+`reply_to_message` del bot para el mismo chat, con el ID exacto del
+envío confirmado y dentro del plazo. Jarvis registró un solo par en
+el diario y devolvió el marcador exacto al turno de origen como dato
+externo sin verificar. El marcador no quedó en el recibo durable ni
+abrió un turno ordinario. El fallo anterior no se reprodujo en esta
+repetición.
+
+El recibo de la herramienta tiene SHA-256
+`b903ee8aec729bb6bb7ffa7964dd20149ff7cfa8a088b2cbd2486d87e9edf799`.
+El asiento correlacionado tiene SHA-256
+`8df4c1e264a7fe526c6c91f056802ee503b4428f54ed451051ecf7cdf9df2da6`.
+
+En otro intento, los dos envíos tuvieron IDs distintos. Jarvis recibió el
+marcador en el turno nuevo, y la comprobación posterior de la cita en
+Telegram mostró ambos mensajes. El intento no acreditó el rechazo de una
+respuesta a otro mensaje: faltó confirmar qué ID citó Telegram.
 
 Las 40 pruebas focales cubren también respuesta ajena, tardía y
-deduplicación con transporte sintético. Queda por observar la forma
-del mensaje recibido del bot real, repetir el descarte y verificar que
-la respuesta directa vuelva al turno de origen.
-
-La app aislada usó el bundle de QA de `ed00cad2` y el núcleo Python
-exacto de cada commit probado. Se comprobó que el recorrido Swift de
-Telegram era el mismo. GitHub Actions rechazó Ubuntu por el presupuesto
-de la cuenta y macOS terminó sin un runner asignado. La cualificación
-completa está pendiente. [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43917672858)
+deduplicación con transporte sintético. La app aislada usó el bundle
+de QA de `ed00cad2` y el núcleo Python `d8a0c9a8`, con la sonda de
+observación para la última prueba real. Se comprobó que el recorrido
+Swift de Telegram era el mismo. GitHub Actions rechazó Ubuntu por el
+presupuesto de la cuenta y macOS terminó sin un runner asignado.
+La cualificación completa está pendiente.
+[Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43917672858)
 
 ## Acciones y destinos de `message`
 

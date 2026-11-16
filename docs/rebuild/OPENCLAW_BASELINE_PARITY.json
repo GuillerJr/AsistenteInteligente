@@ -2212,7 +2212,7 @@
         },
         {
           "progress_id": "P-TOOL-CROSSWALK",
-          "scope": "Bot real en ruta privada. El vencimiento de la revisión acortó la espera inicial. La corrección mantuvo los 60 segundos desde el acuse, y el marcador de la respuesta citada entró por la vía ordinaria antes de vencer. Pendientes el diagnóstico de los campos de correlación y la verificación real de las respuestas exacta, ajena y tardía."
+          "scope": "Bot real en ruta privada. La corrección mantuvo el plazo desde el acuse. Una respuesta directa posterior coincidió con el ID confirmado y llegó una vez al turno de Codex de origen. Falta acreditar con el bot real el descarte durante la espera y después del plazo."
         },
         {
           "progress_id": "P-TOOL-CROSSWALK",
