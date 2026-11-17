@@ -92,8 +92,44 @@ catálogo se calcula sobre los bytes completos de ese JSON. Los paquetes
 conservan el formato `jarvis-extension/1` y el ciclo de activación de Jarvis.
 [Formato y ciclo de extensiones](PHASE_A_MCP_EXTENSIONS.md)
 
-El incremento se comprueba con perfiles y transportes sintéticos. El catálogo
-requiere una URL y huella elegidas por el dueño. Quedan abiertos el recorrido
-con un catálogo público real y la equivalencia amplia de A-42 y A-43. Los
-paquetes ejecutables de terceros, ClawHub y npm quedan fuera de este recorrido.
+El incremento se comprobó también en la app de macOS con un catálogo HTTPS
+de QA. Quedan abiertos el recorrido con un origen público elegido por el
+dueño y la equivalencia amplia de A-42 y A-43, incluidos ClawHub, npm y los
+paquetes ejecutables de terceros.
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)
+
+## Verificación nativa con catálogo de QA
+
+El 17 de noviembre de 2026 se abrió un perfil nuevo en un volumen temporal
+con el bundle `ed00cad2`. Los módulos nativos de plugins y gestión coinciden
+con el árbol `b05040a0`. En la copia temporal del núcleo, dos adaptadores
+dirigieron la resolución y la conexión del catálogo a un único servidor en
+`127.0.0.1`. El cliente verificó el nombre del servidor y el certificado
+contra una CA efímera del ensayo. Se conservaron el parser de producción,
+las comprobaciones de origen, tamaño y SHA-256, las revisiones y el registro.
+La resolución DNS y la cadena de certificados públicas quedan por verificar.
+[Compilación del bundle](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43244929459)
+
+El catálogo contenía sólo `jarvis.qa.lifecycle`, con dos ZIP de 861 bytes.
+Cada ZIP declaraba un prompt de texto distinto. Se operó desde el panel
+«Plugins de Jarvis». El servidor registró exactamente cuatro respuestas
+`200` con TLS 1.3, en el orden catálogo, archivo 1.0.0, catálogo, archivo
+2.0.0. La consulta, la descarga y el cambio del registro tuvieron revisiones
+separadas. La segunda descarga dejó intacta la versión instalada hasta la
+aprobación de actualización. El SHA-256 del catálogo fue
+`64559863713764b3e330df8e4f690bf633c096ac8879fcce3baea6ffa2327134`.
+
+| Operación | Resultado observado por IPC firmado | Revisión del registro |
+| --- | --- | --- |
+| Instalación | 1.0.0 deshabilitada, con procedencia y SHA-256 del ZIP y del recurso correctos. | 2 |
+| Configuración | `prompts` se desactivó y el recurso conservó los bytes de 1.0.0. | 3 |
+| Actualización | 2.0.0 entregó su recurso exacto, conservó 1.0.0 en el historial y mantuvo la configuración. | 4 |
+| Reversión | 1.0.0 volvió a ser la versión actual, con el SHA-256 original y `prompts` desactivado. | 5 |
+| Retirada | El registro quedó vacío. El historial y el recurso retirados dejaron de ser accesibles. | 6 |
+
+Las lecturas con revisiones obsoletas se rechazaron tras configurar,
+actualizar y revertir. Los cinco recibos nativos tuvieron huellas de
+aprobación distintas y confirmaron el cierre, sin ejecutar código del
+paquete ni conectar MCP. El cierre del socket de QA, la liberación del
+bloqueo del perfil y la retirada del volumen temporal se confirmaron.
+El pico fue de 228.593.664 bytes.

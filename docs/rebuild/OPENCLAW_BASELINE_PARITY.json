@@ -1876,7 +1876,7 @@
         },
         {
           "progress_id": "P-MCP-EXTENSIONS",
-          "scope": "El punto 14 amplía la instalación, actualización, configuración y retirada revisadas de contribuciones declarativas. Los descriptores HTTP/SSE requieren revisión MCP independiente antes de conectar. Alcance y límites en PHASE_A_PLUGIN_CATALOG.md."
+          "scope": "El punto 14 acreditó en la app macOS con un catálogo HTTPS de QA la instalación deshabilitada, la configuración de prompts, la actualización, la reversión y la retirada. El IPC firmado comprobó recursos y revisiones obsoletas. Los descriptores HTTP/SSE requieren revisión MCP independiente. Ver PHASE_A_PLUGIN_CATALOG.md."
         }
       ],
       "acceptance": {
@@ -1908,7 +1908,7 @@
         },
         {
           "progress_id": "P-MCP-EXTENSIONS",
-          "scope": "El punto 14 añade catálogo HTTPS explícito y descarga del paquete del mismo origen, cada uno con huella y revisión separada de la instalación. Cobertura sintética y recorrido público real pendiente. Alcance en PHASE_A_PLUGIN_CATALOG.md."
+          "scope": "El punto 14 acreditó con la app macOS un catálogo TLS de QA en loopback, cuatro GET separados, procedencia y SHA-256, actualizaciones con configuración conservada y retirada con historial y recurso inaccesibles. Se sustituyeron la resolución y la conexión en una copia temporal. Queda el recorrido con un origen público. Ver PHASE_A_PLUGIN_CATALOG.md."
         }
       ],
       "acceptance": {
