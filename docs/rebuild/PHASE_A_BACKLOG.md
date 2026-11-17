@@ -79,7 +79,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 11 `nodes` | A-51 Emparejamiento, A-52 Dispositivos y archivos, A-53 Presencia y pendientes, A-04/A-37 relacionadas | Emparejamiento, presencia, cola, foto, fotograma, ubicación, avisos y transferencia acotada en ambos sentidos. [Nodos Mac](PHASE_A_REMOTE_NODES.md#cámara-pantalla-ubicación-y-archivos-desde-el-chat) | Quedan clips, captura continua, PTZ, directorios e invocación genérica fuera del contrato elegido. Los nodos móviles siguen aplazados. | En un Mac pasaron la foto, la captura de una ventana sintética, el aislamiento de los recibos y las transferencias. Ubicación falló primero por indisponibilidad y después por permiso tras relanzar. Quedan una lectura positiva, el aviso nativo y las pruebas de efectos, cola y revocación tras un corte real de red entre dos Macs. [Evidencia](PHASE_A_REMOTE_NODES.md#sensores-nativos-entre-perfiles) |
 | 12 `openclaw` | A-69 Asistente y Doctor, A-71/A-72 relacionadas | `jarvis_setup` orienta al dueño. El asistente revisa la carpeta predeterminada y Doctor remite a Recuperación. | El recorrido de Jarvis está implementado. Quedan otras reparaciones y asistentes de plataformas o proveedores por elegir. | En un bundle autocontenido y un perfil limpio pasaron el acceso oficial, el primer turno de Codex, la cancelación sin escritura y un nuevo turno. Se comprobó la revisión de carpeta en el bundle corregido y la restauración desarmada de una copia reparada. El informe de Doctor identificó la memoria dañada en un ensayo nativo adicional. [Evidencia](PHASE_A_SYSTEM_ASSISTANT.md#prueba-en-un-perfil-limpio-con-codex-real) |
 | 13 `pdf` | A-56 Documentos, A-58 Acceso a medios | Descarga HTTPS directa con URL y huella, y aprobación separada para inspeccionar. El caso Y ya acreditó PDF raster local y vídeo con Codex real. [PDF público](PHASE_A_PUBLIC_PDF.md) | El envío nativo a otros proveedores requiere elegirlos. | Con Codex real, la descarga de W3C conservó URL, bytes y SHA-256 y quedó aislada del otro chat. Otra aprobación autorizó la inspección de ese adjunto y la respuesta citó `page:1`. [Evidencia](PHASE_A_PUBLIC_PDF.md#verificación-con-un-pdf-público-y-codex-real) |
-| 14 `plugins` | A-42 Ciclo de vida, A-43 Catálogo e instalación | Catálogo HTTPS y paquetes declarativos con huellas. Instalación, actualización, configuración, reversión y retirada revisadas. [Catálogo](PHASE_A_PLUGIN_CATALOG.md) | ClawHub, npm y extensiones ejecutables requieren un contrato de admisión y una fuente elegida. | Pasaron en la app macOS las cinco operaciones con catálogo TLS de QA en loopback. Se verificaron las huellas, la configuración conservada y la retirada de acceso al historial y al recurso. Queda probar con un origen público elegido y revisado por el dueño. [Evidencia](PHASE_A_PLUGIN_CATALOG.md#verificación-nativa-con-catálogo-de-qa) |
+| 14 `plugins` | A-42 Ciclo de vida, A-43 Catálogo e instalación | Catálogo HTTPS y paquetes declarativos con huellas. Instalación, actualización, configuración, reversión y retirada revisadas. [Catálogo](PHASE_A_PLUGIN_CATALOG.md) | ClawHub, npm y extensiones ejecutables requieren un contrato de admisión y una fuente elegida. | Pasaron en macOS las cinco operaciones con catálogo HTTPS público de QA y transporte de producción. Se confirmaron las huellas, la configuración conservada y la retirada de acceso al historial y al recurso. [Evidencia](PHASE_A_PLUGIN_CATALOG.md#verificación-con-https-público-y-transporte-de-producción) |
 | 15 `portal` | A-62 Portales y vistas | WebKit y un servicio HTTP de prueba acreditaron el GET exacto, el aislamiento por IPC firmado, el cierre y la caducidad a los 15 s. El cierre en curso corta los sockets sin detener el origen ni el portal del otro chat. [Portales](PHASE_A_PORTAL.md#cualificación-del-portal-local-con-navegador) | Faltan subrecursos, redirecciones y WebSocket para aplicaciones completas. LAN, ingress y nodos remotos requieren definir el alcance. | El recorrido local pedido está comprobado con navegador real y recursos de QA. La equivalencia amplia de A-62 conserva sus otros recorridos. |
 | 16 `screen` | A-60 Sesiones y paneles, A-37 Superficies relacionada | La ventana nativa de QA acreditó dos paneles apilados, foco, navegación entre chats, cierre y acuse de la ventana exacta mediante IPC firmado. El secundario conserva sólo lectura. [Pantallas](PHASE_A_SCREEN.md#cualificación-de-la-ventana-nativa) | Falta la disposición de más de dos paneles y sus variantes de acoplamiento. | El recorrido pedido pasó en macOS con chats sintéticos, sin credenciales ni TCC nuevo. Queda la cualificación productiva amplia de A-60. |
 | 17 `secrets` | A-38 Secretos | La prueba nativa acreditó el campo de desbloqueo protegido y el reinicio bloqueado. La integración de Tavily comprobó la revocación antes del siguiente despacho y los recibos sin valores secretos. [Bóveda](PHASE_A_SECRETS.md#cualificación-de-la-bóveda-local) · [Tavily](PHASE_A_WEB_SEARCH.md) | Quedan el Llavero de macOS, los orígenes `env`, `file` y `exec`, y la salida genérica. | Quedan por comprobar el alta, la rotación en la app y el uso de referencias con cuentas reales. El dueño escribe la frase de paso y las credenciales de esas cuentas. La revocación en el emisor es independiente. |
@@ -290,12 +290,11 @@ coincidió byte a byte y por SHA-256 con la descarga independiente. Otra
 aprobación autorizó la inspección y Codex citó correctamente `page:1`.
 [Evidencia](PHASE_A_PUBLIC_PDF.md#verificación-con-un-pdf-público-y-codex-real)
 
-**A-42/A-43, ciclo de `plugins` comprobado en macOS**. El catálogo TLS de
-QA acreditó instalación, configuración, actualización, reversión y retirada.
-Para retomar el recorrido público, elegir un origen HTTPS que sirva el
-catálogo y ambos ZIP con sus MIME y SHA-256, y usar el transporte de
-producción. La fase B permanece aplazada.
-[Evidencia](PHASE_A_PLUGIN_CATALOG.md#verificación-nativa-con-catálogo-de-qa)
+**A-42/A-43, ciclo de `plugins` comprobado con HTTPS público**. El catálogo
+de QA y el transporte de producción acreditaron instalación, configuración,
+actualización, reversión y retirada. La equivalencia con ClawHub, npm y
+extensiones ejecutables conserva su alcance pendiente. La fase B permanece
+aplazada. [Evidencia](PHASE_A_PLUGIN_CATALOG.md#verificación-con-https-público-y-transporte-de-producción)
 
 ## Cómo retomar el trabajo
 
@@ -678,9 +677,13 @@ cada recorrido.
 - **Verificación nativa de `plugins`**. El perfil aislado completó las
   cinco operaciones desde la app. El servidor TLS local observó cuatro GET
   y el IPC firmado confirmó la procedencia y la configuración tras actualizar
-  y revertir. Quedan el origen público y la equivalencia amplia de A-42/A-43,
-  que incluye ClawHub, npm y extensiones ejecutables.
+  y revertir.
   [Evidencia](PHASE_A_PLUGIN_CATALOG.md#verificación-nativa-con-catálogo-de-qa)
+- **Verificación pública de `plugins`**. Otro perfil completó el ciclo con
+  un catálogo HTTPS público de QA y el transporte de producción. Se validaron
+  ambos ZIP, las cinco revisiones y el rechazo de acceso tras retirar.
+  El túnel temporal quedó cerrado.
+  [Evidencia](PHASE_A_PLUGIN_CATALOG.md#verificación-con-https-público-y-transporte-de-producción)
 - **Cerrado para enlaces HTTP locales por chat**. `portal`, punto 15.
   OpenClaw `1e3ff30`, lotes estáticos REA OC-38W/X. Jarvis abre,
   lista y cierra enlaces temporales a un puerto y una ruta exactos

@@ -1876,7 +1876,7 @@
         },
         {
           "progress_id": "P-MCP-EXTENSIONS",
-          "scope": "El punto 14 acreditó en la app macOS con un catálogo HTTPS de QA la instalación deshabilitada, la configuración de prompts, la actualización, la reversión y la retirada. El IPC firmado comprobó recursos y revisiones obsoletas. Los descriptores HTTP/SSE requieren revisión MCP independiente. Ver PHASE_A_PLUGIN_CATALOG.md."
+          "scope": "El punto 14 acreditó en la app macOS con un catálogo HTTPS público de QA y transporte de producción la instalación deshabilitada, la configuración de prompts, la actualización, la reversión y la retirada. El IPC firmado comprobó recursos y revisiones obsoletas. Los descriptores HTTP/SSE requieren revisión MCP independiente. Ver PHASE_A_PLUGIN_CATALOG.md."
         }
       ],
       "acceptance": {
@@ -1908,7 +1908,7 @@
         },
         {
           "progress_id": "P-MCP-EXTENSIONS",
-          "scope": "El punto 14 acreditó con la app macOS un catálogo TLS de QA en loopback, cuatro GET separados, procedencia y SHA-256, actualizaciones con configuración conservada y retirada con historial y recurso inaccesibles. Se sustituyeron la resolución y la conexión en una copia temporal. Queda el recorrido con un origen público. Ver PHASE_A_PLUGIN_CATALOG.md."
+          "scope": "El punto 14 acreditó con la app macOS el catálogo HTTPS público de QA usando la resolución y el TLS de producción. El origen registró cuatro GET, tras revisiones separadas. Pasaron procedencia, SHA-256, conservación de configuración y retirada del historial y recurso. Queda la equivalencia de otros catálogos y formatos. Ver PHASE_A_PLUGIN_CATALOG.md."
         }
       ],
       "acceptance": {

@@ -92,10 +92,10 @@ catálogo se calcula sobre los bytes completos de ese JSON. Los paquetes
 conservan el formato `jarvis-extension/1` y el ciclo de activación de Jarvis.
 [Formato y ciclo de extensiones](PHASE_A_MCP_EXTENSIONS.md)
 
-El incremento se comprobó también en la app de macOS con un catálogo HTTPS
-de QA. Quedan abiertos el recorrido con un origen público elegido por el
-dueño y la equivalencia amplia de A-42 y A-43, incluidos ClawHub, npm y los
-paquetes ejecutables de terceros.
+El ciclo declarativo se comprobó en la app de macOS con un catálogo HTTPS
+local y con un [origen público de QA](#verificación-con-https-público-y-transporte-de-producción).
+La equivalencia amplia de A-42 y A-43 conserva los pendientes de ClawHub,
+npm y paquetes ejecutables de terceros.
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)
 
 ## Verificación nativa con catálogo de QA
@@ -107,7 +107,8 @@ dirigieron la resolución y la conexión del catálogo a un único servidor en
 `127.0.0.1`. El cliente verificó el nombre del servidor y el certificado
 contra una CA efímera del ensayo. Se conservaron el parser de producción,
 las comprobaciones de origen, tamaño y SHA-256, las revisiones y el registro.
-La resolución DNS y la cadena de certificados públicas quedan por verificar.
+La resolución DNS y la cadena de certificados públicas se comprobaron en
+el recorrido posterior.
 [Compilación del bundle](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43244929459)
 
 El catálogo contenía sólo `jarvis.qa.lifecycle`, con dos ZIP de 861 bytes.
@@ -133,3 +134,40 @@ aprobación distintas y confirmaron el cierre, sin ejecutar código del
 paquete ni conectar MCP. El cierre del socket de QA, la liberación del
 bloqueo del perfil y la retirada del volumen temporal se confirmaron.
 El pico fue de 228.593.664 bytes.
+
+## Verificación con HTTPS público y transporte de producción
+
+El 17 de noviembre de 2026 se repitió el ciclo en otro perfil aislado, con
+el núcleo de `f1a19b63` y el bundle `ed00cad2`. El módulo
+`plugin_catalog.py` del volumen de QA coincidió byte a byte con el de `main`, con
+SHA-256 `61562dd7e1f2842d5389e8eb2b13e0f06f91f36646e12bacb27a204870d79320`.
+Jarvis usó la resolución pública, la conexión a la dirección fijada y la
+validación TLS para el nombre solicitado por el transporte de producción.
+
+Un túnel efímero sirvió el catálogo y los dos ZIP sintéticos desde
+`coupon-burke-lucia-nail.trycloudflare.com`. El servidor local atendió
+sólo las tres rutas de QA. Una lectura independiente por HTTPS confirmó
+los tres `200`, los tipos `application/json` y `application/zip`, y las
+huellas de los bytes servidos. El SHA-256 del catálogo fue
+`27f31873085ec09925ee667ffe2bfbe3641500afd3f32e01165548a551c68431`.
+[Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+
+Con la autorización del dueño, las confirmaciones de QA se aplicaron
+desde la interfaz nativa. El origen registró exactamente cuatro GET de
+Jarvis, en este orden. El diario conserva SHA-256
+`ce5f37d0ba256e1ceb50fdb20cc7c83ae6b1f22a1d92528f70d3df0ccc67a070`.
+
+1. Catálogo y ZIP 1.0.0. El registro siguió vacío hasta la revisión de
+   instalación. Después coincidieron la procedencia y las huellas.
+2. El cambio de configuración desactivó `prompts`. Una consulta nueva del
+   catálogo y la descarga del ZIP 2.0.0 conservaron la instalación de
+   1.0.0 hasta la revisión de actualización. La versión 2.0.0 mantuvo la
+   configuración y entregó los bytes esperados de `prompts/start.txt`.
+
+Revertir recuperó los bytes y el SHA-256 de 1.0.0 con la misma configuración.
+Retirar dejó inaccesibles el historial y el recurso del paquete. El IPC
+firmado rechazó lecturas con revisiones obsoletas. Los cinco recibos
+registraron revisiones consecutivas de 2 a 6 y cierre confirmado. La
+extensión siguió deshabilitada y ningún recibo registró ejecución de código
+del paquete ni conexión a MCP. Tras cerrar, la URL devolvió `530`, y el
+supervisor confirmó el cierre de Jarvis y la retirada del volumen temporal.
