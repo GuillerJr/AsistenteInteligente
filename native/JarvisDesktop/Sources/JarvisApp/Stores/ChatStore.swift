@@ -1856,25 +1856,33 @@ final class ChatStore {
         await sessionCore.refresh()
     }
 
-    func compactSession(decisions: String) async {
+    func compactSession(decisions: String, budget: Int, keepRecent: Int,
+                        scope: SessionScope, revision: Int) async {
         let retained = decisions.split(whereSeparator: \.isNewline).map {
             $0.trimmingCharacters(in: .whitespacesAndNewlines)
         }.filter { !$0.isEmpty }
         guard retained.count <= 16, retained.allSatisfy({ $0.utf8.count <= 1024 }) else {
             errorMessage = "Conserva como máximo 16 decisiones, de hasta 1024 bytes cada una."; return
         }
-        guard canChangeSession, let selected, sessionCore.scope == selected.scope,
-              let snapshot = sessionCore.snapshot, snapshot.revision > 0,
+        guard canChangeSession, let selected, selected.scope == scope, sessionCore.scope == scope,
+              sessionCore.snapshot?.revision == revision, revision > 0,
+              let preview = await sessionCore.previewCompact(decisions: retained, budget: budget,
+                                                             keepRecent: keepRecent) else { return }
+        defer { sessionCore.discardPreview() }
+        guard !Task.isCancelled,
               OwnerManagementReview.confirm(title: "Compactar contexto", action: "Compactar este contexto",
-                detail: "Se preparará el contexto de «\(selected.title)» en la revisión \(snapshot.revision), conservando el primer mensaje, las decisiones indicadas y las referencias a recibos. Parte del texto puede omitirse del contexto del modelo; el historial original se conserva. No concede permisos ni ejecuta herramientas.",
-                isCurrent: { canChangeSession && self.selected?.scope == selected.scope && sessionCore.snapshot?.revision == snapshot.revision }) else { return }
+                detail: preview.reviewDetail(title: selected.title), isCurrent: {
+                    canChangeSession && self.selected?.scope == scope && sessionCore.scope == scope
+                        && sessionCore.snapshot?.revision == revision
+                }) else { return }
         conversationRefresh?.setScope(nil)
         defer { conversationRefresh?.setScope(self.selected?.scope) }
-        await sessionCore.compact(decisions: retained)
-        if sessionCore.result != nil {
-            do { messages = try await decodeMessages(fetchMessages(selected), scope: selected.scope) }
-            catch { report(error) }
-        }
+        await sessionCore.compact(decisions: retained, preview: preview)
+        guard sessionCore.result?.id == preview.operationID, self.selected?.scope == scope else { return }
+        do {
+            let updated = try await decodeMessages(fetchMessages(selected), scope: scope)
+            if self.selected?.scope == scope { messages = updated }
+        } catch { report(error) }
     }
 
     func rewindSession(until: Int, title: String) async {

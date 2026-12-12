@@ -241,13 +241,15 @@ class SessionCoordinationStore(
         connection.executescript("BEGIN IMMEDIATE;" + missing
                                  + f"PRAGMA user_version={_SCHEMA_VERSION};COMMIT;")
 
-    def _connection(self, temporary):
+    def _connection(self, temporary, *, read_only=False):
         if type(temporary) is not bool:
             raise CoordinationError("coordination_temporary_invalid")
         if self._closed:
             raise CoordinationError("coordination_closed")
         if temporary:
             if self._memory is None:
+                if read_only:
+                    return None
                 self._memory = sqlite3.connect(":memory:", isolation_level=None,
                                               check_same_thread=False)
                 self._configure(self._memory)
@@ -258,17 +260,22 @@ class SessionCoordinationStore(
             return self._disk
         connection = None
         try:
-            ensure_private_directory(self.path.parent)
+            if read_only:
+                if not self.path.exists() and not self.path.is_symlink():
+                    return None
+            else:
+                ensure_private_directory(self.path.parent)
             self._parent_identity = _directory_identity(self.path.parent, create=False)
             self._lock_fd, _ = StateStore._private_file(
-                self.path.with_name(self.path.name + ".lock"))
+                self.path.with_name(self.path.name + ".lock"), create=not read_only)
             try:
                 fcntl.flock(self._lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 raise CoordinationError("coordination_in_use") from None
-            self._file_fd, created = StateStore._private_file(self.path)
+            self._file_fd, created = StateStore._private_file(self.path, create=not read_only)
             self._check_disk()
-            connection = sqlite3.connect(str(self.path), isolation_level=None,
+            location = self.path.as_uri() + "?mode=ro" if read_only else str(self.path)
+            connection = sqlite3.connect(location, uri=read_only, isolation_level=None,
                                          check_same_thread=False, timeout=1)
             self._check_disk()
             self._configure(connection)
@@ -281,6 +288,8 @@ class SessionCoordinationStore(
                         or connection.execute("PRAGMA quick_check(1)").fetchone()[0] != "ok"
                         or connection.execute("PRAGMA foreign_key_check").fetchone() is not None):
                     raise CoordinationError("coordination_database_invalid")
+            if read_only:
+                return connection
             if connection.execute("PRAGMA journal_mode=DELETE").fetchone()[0] != "delete":
                 raise CoordinationError("coordination_database_invalid")
             if not created and version < _SCHEMA_VERSION:
@@ -518,6 +527,32 @@ class SessionCoordinationStore(
         with self._transaction(ref.temporary) as connection:
             row = self._access(connection, client_id, ref)
             return self._session_value(connection, row, ref.temporary)
+
+    def owns_context(self, client_id, ref, *, unbound_owner):
+        """Check ownership without claiming the chat or recovering either store.
+
+        The caller checks session existence inside the context transaction.
+        A fresh SQLite handle stays read-only and must never replace the live one.
+        """
+        ref_value(ref)
+        self._client(client_id, write=True)
+        with self._mutex:
+            connection = None
+            transient = not ref.temporary and self._disk is None
+            try:
+                connection = self._connection(ref.temporary, read_only=True)
+                row = connection.execute(
+                    "SELECT owner_id FROM session_links WHERE session_id=?", (ref.session_id,)
+                ).fetchone() if connection is not None else None
+                return client_id == (row["owner_id"] if row else unbound_owner)
+            except (OSError, sqlite3.Error):
+                raise CoordinationError("coordination_unavailable") from None
+            finally:
+                if transient and connection is not None:
+                    try:
+                        connection.close()
+                    finally:
+                        self._release_files()
 
     def list_sessions(self, client_id, *, temporary=False, workspace_id=None, group=None):
         self._client(client_id)

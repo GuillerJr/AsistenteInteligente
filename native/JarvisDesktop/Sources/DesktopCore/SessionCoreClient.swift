@@ -23,9 +23,8 @@ public final class SessionCoreClient: Sendable {
     public func context(_ scope: SessionScope) async throws -> SessionContextSnapshot {
         try await SessionContextSnapshot(request("sessions.context", scope.params)["context"])
     }
-    public func compact(_ scope: SessionScope, revision: Int, operationID: String,
-                        budget: Int = 12000, keepRecent: Int = 12,
-                        decisions: [String] = []) async throws -> SessionCoreOperation {
+    private func compactParams(_ scope: SessionScope, revision: Int, operationID: String,
+                               budget: Int, keepRecent: Int, decisions: [String]) throws -> [String: RPCValue] {
         guard revision > 0, ManagementValidation.identifier(operationID), (4096...16000).contains(budget),
               (1...40).contains(keepRecent), decisions.count <= 16,
               decisions.allSatisfy({ ManagementValidation.text($0, limit: 1024) }) else { throw RPCFailure.configuration }
@@ -33,11 +32,36 @@ public final class SessionCoreClient: Sendable {
         params.merge(["expected_revision": .number(Double(revision)), "operation_id": .string(operationID),
                       "budget_bytes": .number(Double(budget)), "keep_recent": .number(Double(keepRecent))]) { _, new in new }
         if !decisions.isEmpty { params["retained_decisions"] = .array(decisions.map(RPCValue.string)) }
+        return params
+    }
+
+    public func previewCompact(_ scope: SessionScope, revision: Int, operationID: String,
+                               budget: Int = 12000, keepRecent: Int = 12,
+                               decisions: [String] = []) async throws -> SessionCompactPreview {
+        let params = try compactParams(scope, revision: revision, operationID: operationID,
+                                       budget: budget, keepRecent: keepRecent, decisions: decisions)
+        let value = try await request("sessions.compact_preview", params)
+        return try SessionCompactPreview(value, scope: scope, revision: revision, operationID: operationID,
+                                         budget: budget, keepRecent: keepRecent, decisions: decisions)
+    }
+
+    public func compact(_ scope: SessionScope, revision: Int, operationID: String,
+                        budget: Int = 12000, keepRecent: Int = 12, decisions: [String] = [],
+                        preview: SessionCompactPreview? = nil) async throws -> SessionCoreOperation {
+        var params = try compactParams(scope, revision: revision, operationID: operationID,
+                                       budget: budget, keepRecent: keepRecent, decisions: decisions)
+        if let preview {
+            guard preview.scope == scope, preview.revision == revision, preview.operationID == operationID,
+                  preview.budget == budget, preview.keepRecent == keepRecent, preview.decisions == decisions
+            else { throw RPCFailure.configuration }
+            params["preview_digest"] = .string(preview.digest)
+        }
         let value = try await request("sessions.compact", params)
         let context = try SessionContextSnapshot(value["context"])
         guard value["session"]["session_id"].string == scope.sessionID,
               value["session"]["temporary"].bool == scope.temporary,
               context.revision > revision, context.checkpoint?.sourceRevision == revision else { throw RPCFailure.invalidResponse }
+        if let preview, !preview.matches(context.checkpoint) { throw RPCFailure.invalidResponse }
         return SessionCoreOperation(id: operationID, kind: "compact", context: context, branch: nil, isHistoricalObservation: false)
     }
     public func rewind(_ scope: SessionScope, revision: Int, until: Int, operationID: String,

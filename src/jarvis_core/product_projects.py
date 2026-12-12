@@ -877,7 +877,7 @@ class ProjectsBackend:
                 if observed_bytes > self.limits.max_total_bytes:
                     raise ProjectError("project_snapshot_limit")
                 item = {"sha256": hashlib.sha256(raw).hexdigest(),
-                        "mode": "100755" if mode & 0o111 else "100644"}
+                        "mode": "100755" if mode & stat.S_IXUSR else "100644"}
             except FileNotFoundError:
                 raw, item = b"", None
             disk[path] = item
@@ -969,7 +969,7 @@ class ProjectsBackend:
                     if len(files) >= self.limits.max_files or size[0] > self.limits.max_total_bytes:
                         raise ProjectError("project_snapshot_limit")
                     files[path] = {"base64": base64.b64encode(raw).decode(),
-                                   "mode": 0o700 if mode & 0o111 else 0o600,
+                                   "mode": 0o700 if mode & stat.S_IXUSR else 0o600,
                                    "sha256": hashlib.sha256(raw).hexdigest()}
         with _directory(pin.root, pin.root_identity) as (descriptor, _):
             walk(descriptor)
@@ -1074,7 +1074,7 @@ class ProjectsBackend:
             if hashlib.sha256(previous).hexdigest() != args["expected_sha256"]:
                 raise ProjectError("project_file_changed")
             extra["preimage"] = {"sha256": args["expected_sha256"],
-                                  "mode": 0o700 if mode & 0o111 else 0o600,
+                                  "mode": 0o700 if mode & stat.S_IXUSR else 0o600,
                                   "base64": base64.b64encode(previous).decode()}
             extra["snapshot_id"] = uuid4().hex
         if len(self.reviews) >= 32:

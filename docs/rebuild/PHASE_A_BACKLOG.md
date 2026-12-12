@@ -80,8 +80,8 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 12 `openclaw` | A-69 Asistente y Doctor, A-71/A-72 relacionadas | `jarvis_setup` orienta al dueño. El asistente revisa la carpeta predeterminada y Doctor remite a Recuperación. | El recorrido de Jarvis está implementado. Quedan otras reparaciones y asistentes de plataformas o proveedores por elegir. | En un bundle autocontenido y un perfil limpio pasaron el acceso oficial, el primer turno de Codex, la cancelación sin escritura y un nuevo turno. Se comprobó la revisión de carpeta en el bundle corregido y la restauración desarmada de una copia reparada. El informe de Doctor identificó la memoria dañada en un ensayo nativo adicional. [Evidencia](PHASE_A_SYSTEM_ASSISTANT.md#prueba-en-un-perfil-limpio-con-codex-real) |
 | 13 `pdf` | A-56 Documentos, A-58 Acceso a medios | Descarga HTTPS directa con URL y huella, y aprobación separada para inspeccionar. El caso Y ya acreditó PDF raster local y vídeo con Codex real. [PDF público](PHASE_A_PUBLIC_PDF.md) | El envío nativo a otros proveedores requiere elegirlos. | Con Codex real, la descarga de W3C conservó URL, bytes y SHA-256 y quedó aislada del otro chat. Otra aprobación autorizó la inspección de ese adjunto y la respuesta citó `page:1`. [Evidencia](PHASE_A_PUBLIC_PDF.md#verificación-con-un-pdf-público-y-codex-real) |
 | 14 `plugins` | A-42 Ciclo de vida, A-43 Catálogo e instalación | Catálogo HTTPS y paquetes declarativos con huellas. Instalación, actualización, configuración, reversión y retirada revisadas. [Catálogo](PHASE_A_PLUGIN_CATALOG.md) | ClawHub, npm y extensiones ejecutables requieren un contrato de admisión y una fuente elegida. | Pasaron en macOS las cinco operaciones con catálogo HTTPS público de QA y transporte de producción. Se confirmaron las huellas, la configuración conservada y la retirada de acceso al historial y al recurso. [Evidencia](PHASE_A_PLUGIN_CATALOG.md#verificación-con-https-público-y-transporte-de-producción) |
-| 15 `portal` | A-62 Portales y vistas | WebKit y un servicio HTTP de prueba acreditaron el GET exacto, el aislamiento por IPC firmado, el cierre y la caducidad a los 15 s. El cierre en curso corta los sockets sin detener el origen ni el portal del otro chat. [Portales](PHASE_A_PORTAL.md#cualificación-del-portal-local-con-navegador) | Admite hasta ocho rutas estáticas previamente aprobadas del mismo origen. Admite hasta cuatro redirecciones en el orden aprobado. Queda WebSocket para aplicaciones completas. LAN, ingress y nodos remotos requieren definir el alcance. | El recorrido local pedido está comprobado con navegador real y recursos de QA. Verificar la prueba ampliada de WebKit con redirecciones, CSS e imágenes en la CI del commit exacto. |
-| 16 `screen` | A-60 Sesiones y paneles, A-37 Superficies relacionada | La ventana nativa de QA acreditó dos paneles apilados, foco, navegación entre chats, cierre y acuse de la ventana exacta mediante IPC firmado. El secundario conserva sólo lectura. [Pantallas](PHASE_A_SCREEN.md#cualificación-de-la-ventana-nativa) | Se amplía a cuatro paneles y a las 19 vistas del inspector, con posición revisada. | El recorrido pedido pasó en macOS con chats sintéticos, sin credenciales ni TCC nuevo. Pendiente el uso ampliado con Codex real. |
+| 15 `portal` | A-62 Portales y vistas | WebKit y un servicio HTTP de prueba acreditaron el GET exacto, el aislamiento por IPC firmado, el cierre y la caducidad a los 15 s. El cierre en curso corta los sockets sin detener el origen ni el portal del otro chat. [Portales](PHASE_A_PORTAL.md#cualificación-del-portal-local-con-navegador) | Admite hasta ocho rutas estáticas previamente aprobadas del mismo origen. Admite hasta cuatro redirecciones en el orden aprobado. Queda WebSocket para aplicaciones completas. LAN, ingress y nodos remotos requieren definir el alcance. | El recorrido local pedido está comprobado con navegador real y recursos de QA. La CI de 8e03ec23 aprobó la ampliación de WebKit con redirecciones, CSS e imagen. |
+| 16 `screen` | A-60 Sesiones y paneles, A-37 Superficies relacionada | La ventana nativa de QA acreditó dos paneles apilados, foco, navegación entre chats, cierre y acuse de la ventana exacta mediante IPC firmado. El secundario conserva sólo lectura. [Pantallas](PHASE_A_SCREEN.md#cualificación-de-la-ventana-nativa) | Se amplía a cuatro paneles y a las 19 vistas del inspector, con posición revisada. | La CI de 8e03ec23 acreditó cuatro transcripciones en la ventana exacta. Pendiente el uso ampliado con Codex real. |
 | 17 `secrets` | A-38 Secretos | La prueba nativa acreditó el campo de desbloqueo protegido y el reinicio bloqueado. La integración de Tavily comprobó la revocación antes del siguiente despacho y los recibos sin valores secretos. [Bóveda](PHASE_A_SECRETS.md#cualificación-de-la-bóveda-local) · [Tavily](PHASE_A_WEB_SEARCH.md) | Quedan el Llavero de macOS, los orígenes `env`, `file` y `exec`, y la salida genérica. | Quedan por comprobar el alta, la rotación en la app y el uso de referencias con cuentas reales. El dueño escribe la frase de paso y las credenciales de esas cuentas. La revocación en el emisor es independiente. |
 
 ### Sesiones, herramientas del perfil y resultados
@@ -184,14 +184,36 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
    paneles, sesiones, temas, habilidades, portal y parches. Verificar las
    descargas del relay en Chrome aislado. Reservar GitHub y la entrega del
    WAV por Telegram para sus cuentas y destinos de prueba autorizados.
-3. Para desarrollo sin cuentas, seguir con A-12. Contrastar con REA
-   la compactación por modelo, la reserva de contexto y la conservación
-   de los recibos al reanudar. Usar primero el proveedor sintético.
+3. Para desarrollo sin cuentas, continuar con A-12. Ya existe la
+   [vista previa de compactación](PHASE_A_CORE_SESSIONS.md#vista-previa-del-contexto).
+   Falta acotar el contexto total, incluida la entrada pendiente, y generar
+   una síntesis opcional del modelo con revisión del dueño, sin herramientas
+   y sin convertir texto generado en decisiones ni recibos. Empezar con el
+   proveedor sintético y comprobar cancelación, revocación y plazos.
+
+**Sexta tanda.** La revisión OC-40P eleva el registro a 136 lotes REA
+con 608 rutas TS/JS únicas. Pasaron 151 casos de Python bajo supervisión
+en tres selecciones (48, 81 y 22). El perfil de prueba de contexto usa
+el temporal asignado por el supervisor. Consultar la CI del SHA exacto
+para verificar las suites completas, el bundle nativo y los paquetes.
+
+- A-12. Revisión previa en bytes con el recuento de omisiones y recibos,
+  límite de mensajes, identidad de operación y huella del contexto.
+- A-20 y A-46/A-47. Exigir una decisión de un uso en turnos guiados y en
+  tareas programadas. Impedir que se guarde permiso para otro turno.
+- A-29 y A-63. Calcular el modo Git según el bit de ejecución del dueño.
+  Para binarios y publicación se mantiene el rechazo si hay cualquier
+  permiso de ejecución.
+- A-45 y A-61. Escribir los mismos bytes de un recurso importado conserva
+  la versión de la habilidad y su estado de activación. El selector de
+  temas de extensiones requiere un recurso declarado como JSON.
 
 **Quinta tanda implementada.** El registro reúne 135 lotes REA con 602
 rutas TS/JS únicas. Las selecciones supervisadas de Python pasaron
-49 y 25 casos. Verificar el resultado de la CI del SHA exacto antes de
-dar por cualificado el recorrido en macOS.
+49 y 25 casos. La [CI de 8e03ec23](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/48999799495)
+aprobó 5.324 pruebas Python en Ubuntu y 5.371 en macOS, 925 Swift y 11
+del relay. Confirmó la compilación del bundle y las dos correcciones
+nativas de A-29 y A-60.
 
 - 18, A-14 y A-17. OC-40O y [carpeta del grupo](PHASE_A_SESSIONS.md#carpeta-al-iniciar-un-chat).
   El dueño puede elegir una carpeta admitida con revisión de un árbol

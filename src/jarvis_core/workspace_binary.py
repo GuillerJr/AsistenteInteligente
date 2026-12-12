@@ -20,7 +20,8 @@ _MODES = ("100644", "100755")
 
 
 def git_mode(mode: int) -> str:
-    return "100755" if mode & 0o111 else "100644"
+    # Git records owner execution only. Binary writes still reject all three bits.
+    return "100755" if mode & stat.S_IXUSR else "100644"
 
 
 def patch_fields(path, digest):

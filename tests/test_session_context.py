@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 
 from jarvis_core.session_context import _PREFIX
-from jarvis_core.state import StateError, StateStore
+from jarvis_core.state import SessionRef, StateError, StateStore
 
 
 def compact(store, ref, **values):
@@ -30,6 +30,48 @@ def turn(store, ref, question, answer="Respuesta", *, outcome="known", status="c
     store.finish_run(ref, run.run_id, status=status, outcome=outcome, receipt=receipt,
                      assistant_text=answer if status == "completed" else None)
     return store.get_run(ref, run.run_id)
+
+
+def test_cold_preview_does_not_initialize_recover_or_reserve_an_operation(tmp_path):
+    path = tmp_path.resolve() / "profile" / "context.sqlite3"
+    request = {"operation_id": uuid4().hex, "expected_revision": 2,
+               "retained_decisions": ["Conservar la decisión ñ"]}
+    with StateStore(path) as store:
+        with pytest.raises(StateError, match="session_not_found"):
+            store.preview_compact_context(SessionRef(uuid4().hex), **request)
+        assert not path.parent.exists()
+        ref = store.create_session().ref
+        turn(store, ref, "Pregunta inicial")
+        active = store.create_session().ref
+        store.create_run(active, user_text="Pendiente de recuperación")
+    before = path.read_bytes()
+    with StateStore(path) as cold:
+        preview = cold.preview_compact_context(ref, **request)
+        assert cold.preview_compact_context(ref, **request) == preview
+        with pytest.raises(StateError, match="session_busy"):
+            cold.preview_compact_context(active, expected_revision=1, operation_id=uuid4().hex)
+        assert cold._disk is None and cold._lock_fd is None
+        assert path.read_bytes() == before
+        reviewed = {**request, "preview_digest": preview["preview_digest"]}
+        result = cold.compact_context(ref, **reviewed)
+        assert result["checkpoint"]["source_digest"] == preview["source_digest"]
+    with StateStore(path) as reopened:
+        assert reopened.compact_context(ref, **reviewed) == result
+        assert len(reopened.list_messages(ref)) == 4
+
+
+def test_review_detects_change_to_provider_binding_without_an_extra_message(tmp_path):
+    with StateStore(tmp_path.resolve() / "profile" / "context.sqlite3") as store:
+        ref = store.create_session().ref
+        turn(store, ref, "Pregunta inicial")
+        request = {"operation_id": uuid4().hex, "expected_revision": 2}
+        preview = store.preview_compact_context(ref, **request)
+        store.set_provider_thread(ref, "updated_thread")
+        with pytest.raises(StateError, match="context_preview_changed"):
+            store.compact_context(ref, **request, preview_digest=preview["preview_digest"])
+        assert store.get_session(ref).provider_thread_id == "updated_thread"
+        assert store.session_operation(ref, request["operation_id"]) is None
+        assert store.context_snapshot(ref)["checkpoint"] is None
 
 
 @pytest.mark.parametrize("temporary", [False, True])

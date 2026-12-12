@@ -175,8 +175,13 @@ hacia un chat privado de otro dueño.
 [Contratos Python](../../tests/test_screen_tools.py)
 
 Este recorrido acredita la geometría de la división vertical, el foco
-de panel y la navegación interna en AppKit. Quedan abiertas la
-cualificación nativa de cuatro paneles, la expansión y el acoplamiento
-independiente de las superficies del inspector y la cualificación
-productiva amplia de A-60.
+de panel y la navegación interna en AppKit.
+
+La [CI de 8e03ec23](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/48999799495)
+aprobó las 925 pruebas Swift. El caso de la ventana exacta tardó 5,343 s y
+verificó las cuatro transcripciones con los rectángulos de SwiftUI de cada
+panel asociados a la ventana activa. Se probaron foco, navegación y cierre,
+además de los cambios de tamaño y de posición del inspector de memoria.
+Quedan el recorrido con Codex real y las comprobaciones visuales de todas
+las superficies del inspector.
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)

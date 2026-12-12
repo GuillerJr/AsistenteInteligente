@@ -119,6 +119,21 @@ async def test_own_diff_reads_literal_bytes_without_git_filters(tmp_path):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("permissions", "changed", "snapshot_mode"), [
+    (0o641, False, 0o600), (0o650, False, 0o600), (0o740, True, 0o700),
+])
+async def test_checkout_and_snapshot_use_only_owner_execution(
+        tmp_path, permissions, changed, snapshot_mode):
+    root, api, _ = backend(tmp_path)
+    project = await api.register(root, "Proyecto")
+    (root / "nota.txt").chmod(permissions)
+    state = await api.inspect(project["project_id"])
+    assert state["has_changes"] is changed
+    files = api._files(RepositoryPin.from_json(project["pin"]))
+    assert files["nota.txt"]["mode"] == snapshot_mode
+
+
+@pytest.mark.asyncio
 async def test_state_and_diff_pages_share_global_revision(tmp_path):
     root, api, runner = backend(tmp_path)
     row = await api.register(root, "Proyecto")
@@ -424,13 +439,18 @@ async def test_real_git_dirty_archive_preserves_original_and_file_restore(real_g
     child = created["project"]
     file = Path(child["pin"]["root"]) / "nota.txt"
     file.write_text("custodia\n")
+    file.chmod(0o641)
     archived = await apply("worktree.archive", child["project_id"], {})
     assert archived["verified"] and archived["original_preserved"]
     file.write_text("posterior\n")
+    file.chmod(0o650)
     restored = await apply("file.restore", child["project_id"], {
         "snapshot_id": archived["snapshot_id"], "path": "nota.txt",
         "expected_sha256": hashlib.sha256(b"posterior\n").hexdigest()})
     assert restored["verified"] and file.read_text() == "custodia\n"
+    assert not file.stat().st_mode & 0o111
+    rollback = api.store._read(True)["snapshots"][restored["rollback_snapshot_id"]]
+    assert rollback["files"]["nota.txt"]["mode"] == 0o600
     assert not api.store.document.path.exists()
 
 

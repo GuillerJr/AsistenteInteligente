@@ -60,7 +60,7 @@ public struct WorkspacePatchReview: Sendable {
         } else {
             guard Set(keys) == ["path", "expected_permissions", "old_mode", "new_mode"],
                   let old = value["old_mode"].string, let new = value["new_mode"].string,
-                  old == (mode & 0o111 == 0 ? "100644" : "100755"),
+                  old == (mode & 0o100 == 0 ? "100644" : "100755"),
                   new == (old == "100644" ? "100755" : "100644") else { return nil }
             let grant = new == "100755"
             title = grant ? "Permitir la ejecución al dueño" : "Retirar el permiso de ejecución a todos"

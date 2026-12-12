@@ -76,6 +76,7 @@ class ManagementAPI:
             "sessions.context": self.session_context,
             "sessions.operation": self.session_operation,
             "sessions.operations": self.session_operations,
+            "sessions.compact_preview": self.compact_session_preview,
             "sessions.compact": self.compact_session,
             "sessions.rewind": self.rewind_session,
         }
@@ -746,19 +747,36 @@ class ManagementAPI:
             self._ref(value), limit=value.get("limit", 20), offset=value.get("offset", 0)
         )
 
-    async def compact_session(self, value):
-        params(value, {"session_id", "temporary", "expected_revision", "operation_id",
-                       "budget_bytes", "keep_recent", "retained_decisions"},
-               {"session_id", "expected_revision", "operation_id"})
+    def _compact_request(self, value, *, preview):
+        allowed = {"session_id", "temporary", "expected_revision", "operation_id",
+                   "budget_bytes", "keep_recent", "retained_decisions"}
+        if not preview:
+            allowed.add("preview_digest")
+        params(value, allowed, {"session_id", "expected_revision", "operation_id"})
+        if "preview_digest" in value and type(value["preview_digest"]) is not str:
+            raise RpcError(-32602, "La huella de la vista previa no es válida.")
         self._management_idle()
-        ref = self._ref(value)
+        # SessionRef validates both wire fields. The shared transaction checks
+        # existence without opening a second, potentially mutating connection.
+        ref = SessionRef(value["session_id"], value.get("temporary", False))
+        owner = authenticated_client.get()
+        self.client_authority.lookup(owner, scope="owner")
+        if self.product.enabled and not self.product.coordination.owns_context(
+                owner, ref, unbound_owner=self.product.primary_owner):
+            raise RpcError(-32003, "Solo el dueño de la conversación puede compactarla.")
         if self._busy(ref):
             raise RpcError(-32011, "Espera a que termine la ejecución antes de compactar.")
-        snapshot = self.store.compact_context(
-            ref, expected_revision=value["expected_revision"], operation_id=value["operation_id"],
-            budget_bytes=value.get("budget_bytes", 12000), keep_recent=value.get("keep_recent", 12),
-            retained_decisions=value.get("retained_decisions"),
-        )
+        return ref, {key: item for key, item in value.items() if key not in {
+            "session_id", "temporary",
+        }}
+
+    async def compact_session_preview(self, value):
+        ref, options = self._compact_request(value, preview=True)
+        return self.store.preview_compact_context(ref, **options)
+
+    async def compact_session(self, value):
+        ref, options = self._compact_request(value, preview=False)
+        snapshot = self.store.compact_context(ref, **options)
         from jarvis_core.service import _session
 
         return {"context": snapshot, "session": _session(self.store.get_session(ref))}

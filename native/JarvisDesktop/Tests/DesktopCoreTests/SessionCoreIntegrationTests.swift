@@ -115,6 +115,39 @@ final class SessionCoreIntegrationTests: XCTestCase {
     }
 
     @MainActor
+    private func compactAfterPreview(_ client: SessionCoreClient, source: SessionScope,
+                                     before: SessionContextSnapshot) async throws -> SessionCoreOperation {
+        let store = SessionCoreStore()
+        store.configure(client)
+        store.setScope(source)
+        await store.refresh()
+        XCTAssertEqual(store.snapshot, before)
+        let decisions = ["Conservar contrato-sintetico.txt"]
+        let candidate = await store.previewCompact(decisions: decisions, keepRecent: 2)
+        let preview = try XCTUnwrap(candidate, store.errorMessage ?? "Falta la vista previa de Python.")
+        XCTAssertEqual(preview.scope, source)
+        XCTAssertEqual(preview.revision, before.revision)
+        XCTAssertEqual(preview.decisionCount, 1)
+        XCTAssertEqual(preview.receipts, 9)
+        XCTAssertGreaterThan(preview.omittedMessages, 0)
+        let unchanged = try await client.context(source)
+        let history = try await client.operations(source)
+        XCTAssertEqual(unchanged, before)
+        XCTAssertTrue(history.operations.isEmpty)
+        await store.compact(decisions: decisions, preview: preview)
+        let result = try XCTUnwrap(store.result, store.errorMessage ?? "Falta el recibo de compactación.")
+        let checkpoint = try XCTUnwrap(result.context?.checkpoint)
+        XCTAssertEqual(result.id, preview.operationID)
+        XCTAssertEqual(checkpoint.sourceDigest, preview.sourceDigest)
+        XCTAssertEqual(checkpoint.keptMessages, preview.keptMessages)
+        XCTAssertEqual(checkpoint.omittedMessages, preview.omittedMessages)
+        XCTAssertEqual(checkpoint.byteLength, preview.byteLength)
+        XCTAssertEqual(checkpoint.decisions, preview.decisionCount)
+        XCTAssertEqual(checkpoint.receipts, preview.receipts)
+        return result
+    }
+
+    @MainActor
     func testActualCompactionRewindLostACKAndTwoRestartsKeepIdentityWithoutReplay() async throws {
         let parent = "/private/tmp/jarvis-session-core-" + UUID().uuidString.prefix(8)
         try FileManager.default.createDirectory(atPath: parent, withIntermediateDirectories: false,
@@ -127,9 +160,8 @@ final class SessionCoreIntegrationTests: XCTestCase {
         let source = SessionScope(sessionID: try XCTUnwrap(initialTrace["source"].string), temporary: false)
         let before = try await first.context(source)
         XCTAssertEqual(before.revision, 17); XCTAssertNil(before.checkpoint)
-        let compactID = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
-        let compacted = try await first.compact(source, revision: before.revision, operationID: compactID,
-            keepRecent: 2, decisions: ["Conservar contrato-sintetico.txt"])
+        let compacted = try await compactAfterPreview(first, source: source, before: before)
+        let compactID = compacted.id
         XCTAssertEqual(compacted.context?.checkpoint?.receipts, 9)
         XCTAssertEqual(compacted.context?.checkpoint?.decisions, 1)
         XCTAssertGreaterThan(compacted.context?.checkpoint?.omittedMessages ?? 0, 0)

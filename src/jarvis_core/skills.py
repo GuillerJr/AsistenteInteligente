@@ -990,12 +990,15 @@ class SkillsStore:
                 raise SkillError("skill_resource_revision_conflict")
             if isinstance(entry, str) and workshop_binary_path(path):
                 raise SkillError("skill_workshop_resource_binary")
-            if row.get("files", {}).get(path) == entry:
+            # Imports store plain Base64, while binary edits also pin a digest.
+            # Compare the validated bytes only after checking the version and type.
+            previous = row.get("files", {}).get(path)
+            if (previous is not None and entry is not None
+                    and _file_bytes(path, previous) == _file_bytes(path, entry)):
                 return
             # Pin the bytes of an imported binary when it first enters workshop history.
-            if before.get("binary") and before["bytes"] and isinstance(row["files"][path], str):
-                row["files"][path] = {"content_base64": row["files"][path],
-                                      "sha256": before["sha256"]}
+            if before.get("binary") and before["bytes"] and isinstance(previous, str):
+                row["files"][path] = {"content_base64": previous, "sha256": before["sha256"]}
             self._remember(row)
             if entry is None:
                 del row["files"][path]

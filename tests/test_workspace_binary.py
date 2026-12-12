@@ -33,7 +33,7 @@ def binary(original, data, *, offset=0, remove=0, permissions="0600", path=NAME)
 
 
 def mode(data, before=0o600):
-    old, new = ("100755", "100644") if before & 0o111 else ("100644", "100755")
+    old, new = ("100755", "100644") if before & stat.S_IXUSR else ("100644", "100755")
     return {"git_mode": {"path": NAME, "old_mode": old, "new_mode": new,
                          "expected_permissions": f"{before:04o}"},
             "expected_sha256": {NAME: sha(data)}}
@@ -63,6 +63,26 @@ async def test_create_splice_metadata_and_delete_range_without_disclosing_bytes(
     emptied = await invoke(patch_bundle, binary(expected, b"", remove=6, permissions="0640"))
     assert emptied.verified and path.read_bytes() == b""
     assert not list(root.glob(".jarvis-tmp-*"))
+
+
+@pytest.mark.parametrize("permissions", [0o641, 0o650])
+async def test_non_owner_execution_blocks_binary_but_does_not_set_git_mode(
+        patch_bundle, permissions):
+    root, _, _, catalog = patch_bundle
+    path, data = root / NAME, b"\x00\xff"
+    path.write_bytes(data)
+    path.chmod(permissions)
+    read = await catalog.execute("workspace_read", {"path": NAME, "metadata_only": True},
+                                 session_id="patch-chat", run_id="metadata")
+    assert json.loads(read.output)["git_mode"] == "100644"
+    blocked = await invoke(patch_bundle, binary(data, b"X", permissions=f"{permissions:04o}"))
+    assert not blocked.succeeded and path.read_bytes() == data
+    assert stat.S_IMODE(path.stat().st_mode) == permissions
+    result = await invoke(patch_bundle, mode(data, permissions))
+    assert result.verified and path.read_bytes() == data
+    assert stat.S_IMODE(path.stat().st_mode) == permissions | stat.S_IXUSR
+    receipt = json.loads(result.output)
+    assert (receipt["old_mode"], receipt["new_mode"]) == ("100644", "100755")
 
 
 @pytest.mark.parametrize("before,after", [

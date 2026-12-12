@@ -398,17 +398,35 @@ class SessionContextMixin:
             raise StateError("context_steering_record_invalid") from None
         return list(merged.values())
 
+    def preview_compact_context(self, ref, *, expected_revision, operation_id, budget_bytes=12000,
+                                keep_recent=12, retained_decisions=None):
+        """Calculate only counts and a commitment, without reserving the operation."""
+        return self._compact_context(
+            ref, expected_revision, operation_id, budget_bytes, keep_recent, retained_decisions,
+            preview_only=True, preview_digest=None,
+        )
+
     def compact_context(self, ref, *, expected_revision, operation_id, budget_bytes=12000,
-                        keep_recent=12, retained_decisions=None):
+                        keep_recent=12, retained_decisions=None, preview_digest=None):
         """Publish a bounded extractive checkpoint, never edit prior history.
 
         The first eligible user request, owner-selected decisions, and all run
         receipt identities/outcomes are mandatory. If these cannot fit, fail
         before mutation. Additional recent messages fit whole or are omitted.
         """
+        return self._compact_context(
+            ref, expected_revision, operation_id, budget_bytes, keep_recent, retained_decisions,
+            preview_only=False, preview_digest=preview_digest,
+        )
+
+    def _compact_context(self, ref, expected_revision, operation_id, budget_bytes, keep_recent,
+                         retained_decisions, *, preview_only, preview_digest):
         from jarvis_core.state import StateError
 
         self._ref(ref)
+        if preview_digest is not None and (type(preview_digest) is not str
+                                           or not re.fullmatch(r"[a-f0-9]{64}", preview_digest)):
+            raise StateError("invalid_context_preview_digest")
         if type(budget_bytes) is not int or not 4096 <= budget_bytes <= 16000:
             raise StateError("invalid_context_budget")
         if type(keep_recent) is not int or not 1 <= keep_recent <= 40:
@@ -423,13 +441,19 @@ class SessionContextMixin:
             if len(value.encode()) > 1024:
                 raise StateError("invalid_context_decisions")
             decisions.append(value)
-        digest = _digest({"kind": "compact", "session_id": ref.session_id,
-                          "temporary": ref.temporary, "expected_revision": expected_revision,
-                          "budget_bytes": budget_bytes, "keep_recent": keep_recent,
-                          "retained_decisions": retained_decisions})
-        with self._transaction(ref.temporary) as connection:
+        request = {"kind": "compact", "session_id": ref.session_id,
+                   "temporary": ref.temporary, "expected_revision": expected_revision,
+                   "budget_bytes": budget_bytes, "keep_recent": keep_recent,
+                   "retained_decisions": retained_decisions}
+        # Legacy calls retain the original digest. Reviewed replays must include
+        # the same proof even if the transcript has since advanced.
+        digest = _digest(request if preview_digest is None else
+                         {**request, "preview_digest": preview_digest})
+        with self._transaction(ref.temporary, read_only=preview_only) as connection:
             known = self._known_context_operation(connection, ref, operation_id, digest)
             if known is not None:
+                if preview_only:
+                    raise StateError("context_operation_conflict")
                 return known["result"]["context"]
             rows = self._context_idle(connection, ref, expected_revision)
             if not rows:
@@ -451,7 +475,9 @@ class SessionContextMixin:
                 "messages": [dict(row) for row in rows], "receipts": ledger,
                 "steering": steering,
             })
-            checkpoint_id = uuid4().hex
+            # The fixed-width placeholder has exactly the same wire size as
+            # the final ID. No random ID is part of the review commitment.
+            checkpoint_id = "0" * 32 if preview_only else uuid4().hex
             capsule = {
                 "checkpoint_id": checkpoint_id, "source_session_id": ref.session_id,
                 "source_revision": expected_revision, "source_digest": source_digest,
@@ -469,6 +495,7 @@ class SessionContextMixin:
             if len(_encoded(items).encode()) > budget_bytes:
                 raise StateError("context_essentials_exceed_budget")
             selected = []
+            selected_ids = []
             for row in reversed(eligible[-keep_recent:]):
                 if first is not None and row["message_id"] == first["message_id"]:
                     continue
@@ -477,6 +504,7 @@ class SessionContextMixin:
                 if len(_encoded(proposed).encode()) > budget_bytes:
                     break
                 selected.append(item)
+                selected_ids.append(row["message_id"])
             items += list(reversed(selected))
             kept = len(selected) + (1 if first is not None else 0)
             checkpoint = {
@@ -493,6 +521,27 @@ class SessionContextMixin:
                 "historical_steering": steering,
             }
             text = self._text(_PREFIX + _encoded(payload))
+            if preview_only or preview_digest is not None:
+                review = {
+                    "session_id": ref.session_id, "temporary": ref.temporary,
+                    "expected_revision": expected_revision, "operation_id": operation_id,
+                    "budget_bytes": budget_bytes, "keep_recent": keep_recent,
+                    **{key: checkpoint[key] for key in (
+                        "source_digest", "kept_message_count", "omitted_message_count",
+                        "byte_length", "decisions_count", "receipts_count",
+                    )},
+                }
+                fingerprint = _digest({
+                    "kind": "jarvis.session.compact_preview.v1", "review": review,
+                    "session": dict(self._session(connection, ref)),
+                    "requested_decisions": retained_decisions, "retained_decisions": decisions,
+                    "initial_message_id": first["message_id"] if first is not None else None,
+                    "recent_message_ids": selected_ids[::-1],
+                })
+                if preview_only:
+                    return {**review, "preview_digest": fingerprint}
+                if fingerprint != preview_digest:
+                    raise StateError("context_preview_changed")
             self._insert_message(connection, ref, "system", text, None)
             connection.execute("UPDATE sessions SET provider_thread_id=NULL WHERE session_id=?",
                                (ref.session_id,))

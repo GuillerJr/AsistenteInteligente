@@ -1147,7 +1147,7 @@ READ_RPCS = frozenset({
     "memory.intelligence.status", "memory.intelligence.policy.review",
     "memory.intelligence.job.get", "memory.intelligence.index.verify",
     "automation.status", "automation.poll", "automation.check", "automation.permissions.list",
-    "sessions.context", "sessions.operation", "sessions.operations",
+    "sessions.context", "sessions.operation", "sessions.operations", "sessions.compact_preview",
     "delegations.get", "delegations.lookup",
     "delegations.wait", "delegations.list", "clients.status",
     "service.status", "service.local_status", "provider.models", "provider.limits", "sessions.list",

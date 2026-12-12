@@ -39,6 +39,22 @@ final class WorkspacePatchReviewTests: XCTestCase {
         XCTAssertNil(review("git_mode", fields))
     }
 
+    func testGitModeUsesOnlyOwnerExecutionWithoutClearingOtherBits() throws {
+        for (current, final) in [("0641", "0741"), ("0650", "0750")] {
+            var fields: [String: RPCValue] = [
+                "path": .string(fileName), "expected_permissions": .string(current),
+                "old_mode": .string("100644"), "new_mode": .string("100755")
+            ]
+            let grant = try XCTUnwrap(review("git_mode", fields))
+            XCTAssertTrue(grant.title.contains("dueño"))
+            XCTAssertTrue(grant.detail.contains(current))
+            XCTAssertTrue(grant.detail.contains(final))
+            fields["old_mode"] = .string("100755")
+            fields["new_mode"] = .string("100644")
+            XCTAssertNil(review("git_mode", fields))
+        }
+    }
+
     func testBytesReviewShowsBoundsWithoutEchoingPayloadAndRejectsExecution() throws {
         let final = String(repeating: "b", count: 64)
         var fields: [String: RPCValue] = [
@@ -53,8 +69,10 @@ final class WorkspacePatchReviewTests: XCTestCase {
         XCTAssertTrue(patch.detail.contains(final))
         XCTAssertFalse(patch.detail.contains("AP+A"))
         XCTAssertNil(review("binary", fields, mixed: true))
-        fields["expected_permissions"] = .string("0700")
-        XCTAssertNil(review("binary", fields))
+        for permissions in ["0700", "0641", "0650"] {
+            fields["expected_permissions"] = .string(permissions)
+            XCTAssertNil(review("binary", fields))
+        }
         fields["expected_permissions"] = .null
         XCTAssertNil(review("binary", fields, create: true))
         fields["offset"] = .number(0)

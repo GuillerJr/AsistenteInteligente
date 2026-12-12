@@ -101,3 +101,79 @@ public enum SessionContextPresentation {
         return nil
     }
 }
+
+/// A local calculation tied to one immutable set of inputs. No transcript
+/// or tool output crosses the preview response boundary.
+public struct SessionCompactPreview: Sendable, Equatable {
+    public let scope: SessionScope
+    public let revision: Int
+    public let operationID: String
+    public let budget: Int
+    public let keepRecent: Int
+    public let decisions: [String]
+    public let keptMessages: Int
+    public let omittedMessages: Int
+    public let byteLength: Int
+    public let decisionCount: Int
+    public let receipts: Int
+    public let sourceDigest: String
+    public let digest: String
+
+    init(_ value: RPCValue, scope: SessionScope, revision: Int, operationID: String,
+         budget: Int, keepRecent: Int, decisions: [String]) throws {
+        guard value.object?.count == 13, value["session_id"].string == scope.sessionID,
+              value["temporary"].bool == scope.temporary,
+              value["expected_revision"].integer == revision,
+              value["operation_id"].string == operationID,
+              value["budget_bytes"].integer == budget,
+              value["keep_recent"].integer == keepRecent,
+              let kept = value["kept_message_count"].integer, (0...(keepRecent + 1)).contains(kept),
+              let omitted = value["omitted_message_count"].integer, omitted >= 0, kept + omitted <= revision,
+              let bytes = value["byte_length"].integer, (1...budget).contains(bytes),
+              let count = value["decisions_count"].integer, (0...16).contains(count),
+              let receipts = value["receipts_count"].integer, (0...1000).contains(receipts),
+              let source = value["source_digest"].string, ManagementValidation.hash(source),
+              let digest = value["preview_digest"].string, ManagementValidation.hash(digest)
+        else { throw RPCFailure.invalidResponse }
+        self.scope = scope
+        self.revision = revision
+        self.operationID = operationID
+        self.budget = budget
+        self.keepRecent = keepRecent
+        self.decisions = decisions
+        keptMessages = kept
+        omittedMessages = omitted
+        byteLength = bytes
+        decisionCount = count
+        self.receipts = receipts
+        sourceDigest = source
+        self.digest = digest
+    }
+
+    public func reviewDetail(title: String) -> String {
+        let additions = decisions.isEmpty ? "Se conservan las decisiones anteriores." :
+            "Decisiones propuestas\n" + decisions.map { "• " + ManagementValidation.visibleApprovalText($0) }.joined(separator: "\n")
+        return """
+        «\(ManagementValidation.visibleApprovalText(title))» · Revisión \(revision)
+
+        Mensajes que conservará el modelo · \(keptMessages)
+        Mensajes que quedarán fuera del contexto · \(omittedMessages)
+        Decisiones en total · \(decisionCount)
+        Referencias a recibos · \(receipts)
+        Historial · \(byteLength) de \(budget) bytes
+        Mensajes recientes · hasta \(keepRecent)
+
+        Se conservará el historial original. Esta operación no concede permisos ni ejecuta herramientas.
+
+        \(additions)
+        """
+    }
+
+    func matches(_ checkpoint: SessionContextCheckpoint?) -> Bool {
+        guard let checkpoint else { return false }
+        return checkpoint.sourceRevision == revision && checkpoint.throughSequence == revision
+            && checkpoint.sourceDigest == sourceDigest && checkpoint.keptMessages == keptMessages
+            && checkpoint.omittedMessages == omittedMessages && checkpoint.byteLength == byteLength
+            && checkpoint.decisions == decisionCount && checkpoint.receipts == receipts
+    }
+}

@@ -20,7 +20,7 @@ from test_product_service import (
 )
 
 from jarvis_core.codex import CodexClient
-from jarvis_core.protocol import LocalRpcClient
+from jarvis_core.protocol import LocalRpcClient, RpcError
 from jarvis_core.service import JarvisService
 from jarvis_core.state import SessionRef
 from jarvis_core.tools import ToolError
@@ -115,7 +115,7 @@ async def test_signed_followup_and_one_use_resume_return_only_the_linked_result(
 
 async def test_signed_steer_returns_ack_without_cancelling_active_destination(
         product_connection, monkeypatch):
-    _, client, peer, *_ = product_connection
+    service, client, peer, *_ = product_connection
     await initialize(client)
     origin = await new_session(client)
     dest = await new_session(client, title="Destino sintético")
@@ -128,6 +128,9 @@ async def test_signed_steer_returns_ack_without_cancelling_active_destination(
             options["on_thread"]("destino-activo")
             active.set()
             await release.wait()
+            await options["on_tool_call"]("workspace_write", {
+                "path": "turno-guiado.txt", "text": "Prueba de aprobación individual",
+            })
             return {"thread_id": "destino-activo", "answer": "Respuesta del turno preexistente"}
         return await original_chat(message, **options)
 
@@ -161,7 +164,20 @@ async def test_signed_steer_returns_ack_without_cancelling_active_destination(
         assert target_status["run"]["status"] == "running"
     finally:
         release.set()
-    assert (await settle(client, dest, dest_run))["status"] == "completed"
+    review = await pending_approval(client, dest, dest_run)
+    assert review["tool_name"] == "workspace_write" and review["requires_fresh_approval"] is True
+    before = service.automation_permissions.snapshot()
+    for mode in ("session", "always"):
+        with pytest.raises(RpcError) as error:
+            await client.call("approvals.decide", {
+                **dest, "approval_id": review["approval_id"], "digest": review["digest"],
+                "allow": True, "remember": mode,
+            })
+        assert error.value.code == -32602
+    assert (await decide(client, dest, review))["accepted"]
+    completed = await settle(client, dest, dest_run)
+    assert completed["status"] == "completed" and completed["action_receipts"][0]["verified"]
+    assert service.automation_permissions.snapshot() == before
     _, correlated = await _run(client, peer, origin, {"mode": "status", **_link(value)})
     observed = model_tool_output(correlated)
     assert observed["reply"] == "Respuesta del turno preexistente"

@@ -256,14 +256,17 @@ class StateStore(SessionContextMixin, SessionSendRecords, SessionYieldRecords):
         self._file_fd = self._lock_fd = None
 
     @staticmethod
-    def _private_file(path: Path) -> tuple[int, bool]:
+    def _private_file(path: Path, *, create: bool = True) -> tuple[int, bool]:
         flags = os.O_RDWR | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK
-        try:
-            descriptor = os.open(path, flags | os.O_CREAT | os.O_EXCL, 0o600)
-            created = True
-        except FileExistsError:
-            descriptor = os.open(path, flags)
-            created = False
+        created = False
+        if create:
+            try:
+                descriptor = os.open(path, flags | os.O_CREAT | os.O_EXCL, 0o600)
+                created = True
+            except FileExistsError:
+                descriptor = os.open(path, flags)
+        else:
+            descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
         info = os.fstat(descriptor)
         if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
                 or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1):
@@ -312,23 +315,25 @@ class StateStore(SessionContextMixin, SessionSendRecords, SessionYieldRecords):
             + f"PRAGMA user_version={_SCHEMA_VERSION};COMMIT;"
         )
 
-    def _open_disk(self) -> sqlite3.Connection:
+    def _open_disk(self, *, read_only: bool = False) -> sqlite3.Connection:
         if self._disk is not None:
             self._assert_disk_identity()
             return self._disk
         connection = None
         try:
-            ensure_private_directory(self.path.parent)
+            if not read_only:
+                ensure_private_directory(self.path.parent)
             self._parent_identity = _directory_identity(self.path.parent, create=False)
             lock_path = self.path.with_name(self.path.name + ".lock")
-            self._lock_fd, _ = self._private_file(lock_path)
+            self._lock_fd, _ = self._private_file(lock_path, create=not read_only)
             try:
                 fcntl.flock(self._lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 raise StateError("state_in_use") from None
-            self._file_fd, created = self._private_file(self.path)
+            self._file_fd, created = self._private_file(self.path, create=not read_only)
             self._assert_disk_identity()
-            connection = sqlite3.connect(str(self.path), isolation_level=None,
+            location = self.path.as_uri() + "?mode=ro" if read_only else str(self.path)
+            connection = sqlite3.connect(location, uri=read_only, isolation_level=None,
                                          check_same_thread=False, timeout=1)
             self._assert_disk_identity()
             self._configure(connection)
@@ -339,6 +344,11 @@ class StateStore(SessionContextMixin, SessionSendRecords, SessionYieldRecords):
                     or connection.execute("PRAGMA quick_check(1)").fetchone()[0] != "ok"
                     or connection.execute("PRAGMA foreign_key_check").fetchone() is not None):
                 raise StateError("invalid_database")
+            if read_only:
+                # Never migrate or settle interrupted runs to answer a preview.
+                if connection.execute("PRAGMA user_version").fetchone()[0] != _SCHEMA_VERSION:
+                    raise StateError("invalid_database")
+                return connection
             if connection.execute("PRAGMA user_version").fetchone()[0] == 1:
                 # The exclusive profile lock is held. Migrate our own v1 format
                 # atomically; no import from another product or owner profile.
@@ -380,12 +390,22 @@ class StateStore(SessionContextMixin, SessionSendRecords, SessionYieldRecords):
         return self._open_disk()
 
     @contextmanager
-    def _transaction(self, temporary: bool) -> Iterator[sqlite3.Connection]:
+    def _transaction(
+        self, temporary: bool, *, read_only: bool = False
+    ) -> Iterator[sqlite3.Connection]:
         with self._mutex:
             connection = None
+            transient = read_only and not temporary and self._disk is None
             try:
-                connection = self._connection(temporary)
-                connection.execute("BEGIN IMMEDIATE")
+                if read_only and self._closed:
+                    raise StateError("state_closed")
+                if read_only and temporary and self._memory is None:
+                    raise StateError("session_not_found")
+                if transient and not self.path.exists():
+                    raise StateError("session_not_found")
+                connection = (self._open_disk(read_only=True) if transient
+                              else self._connection(temporary))
+                connection.execute("BEGIN" if read_only else "BEGIN IMMEDIATE")
                 yield connection
                 connection.execute("COMMIT")
             except (OSError, sqlite3.Error):
@@ -396,6 +416,13 @@ class StateStore(SessionContextMixin, SessionSendRecords, SessionYieldRecords):
                 if connection is not None and connection.in_transaction:
                     connection.rollback()
                 raise
+            finally:
+                if transient and connection is not None:
+                    try:
+                        connection.close()
+                    finally:
+                        self._release_files()
+                        self._parent_identity = None
 
     def _text(self, value: str, *, nonempty: bool = False) -> str:
         if not isinstance(value, str) or (nonempty and not value.strip()) or "\x00" in value:

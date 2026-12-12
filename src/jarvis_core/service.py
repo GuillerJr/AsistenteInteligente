@@ -438,6 +438,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             read_methods=(READ_RPCS - OWNER_READS - SETUP_RPCS - PORTAL_READ_RPCS
                           - SECRET_READ_RPCS) - {
                 "service.status", "provider.models", "provider.limits", "clients.status",
+                "sessions.compact_preview",
                 "channels.status", THEME_STATUS, "themes.import.review", "themes.import.decide",
             },
             recover_stale=self.profile_lease.assert_current,
@@ -474,6 +475,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     def _operation_requires_fresh_approval(self, operation):
         return (self._fresh_approval_required(operation.tool_name)
                 or operation.run_id in self._chat_flow_runs
+                or operation.run_id in self._continuation_runs
+                or operation.run_id in self.session_sends.steered_runs
                 or self._is_delegation_review(operation)
                 or (operation.tool_name == "media_inspect"
                     and self.media_tools.inspection_requires_fresh_approval(operation)))
@@ -1051,7 +1054,10 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                         identity = authenticated_client.get()
                         if identity is not None and name.startswith("telegram."):
                             self.secrets.telegram_owner(identity)
-                        if (self.product.enabled and identity is not None
+                        # The preview validates ownership itself. Generic workspace
+                        # binding would claim an unbound chat even on a read.
+                        if (name != "sessions.compact_preview"
+                                and self.product.enabled and identity is not None
                                 and "session_id" in params and not name.startswith("product.")):
                             ref = self._ref(params)
                             self.product.check_access(identity, ref,
@@ -1066,7 +1072,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                         if identity is not None:
                             self.client_authority.lookup(identity)
                             if (self.product.enabled and "session_id" in params
-                                    and name != "sessions.delete"):
+                                    and name not in {
+                                        "sessions.delete", "sessions.compact_preview",
+                                    }):
                                 self.product.check_access(identity, self._ref(params),
                                                            write=name not in READ_RPCS)
                         return response

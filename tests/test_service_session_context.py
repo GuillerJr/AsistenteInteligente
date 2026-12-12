@@ -1,15 +1,17 @@
 """Native-shaped session APIs through a real local socket and own synthetic peer."""
 
+import asyncio
 import json
+import re
 import shutil
-import sys
 import tempfile
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from test_service_management import ManagementPeer, new_agent, run, session
+from test_service_management import ManagementPeer, new_agent, run, session, settled
 
+from jarvis_core.client_identity import ClientIdentity
 from jarvis_core.protocol import LocalRpcClient, RpcError
 from jarvis_core.service import JarvisService
 from jarvis_core.state import SessionRef
@@ -17,8 +19,7 @@ from jarvis_core.state import SessionRef
 
 @pytest.fixture
 async def context_host():
-    parent = "/private/tmp" if sys.platform == "darwin" else tempfile.gettempdir()
-    root = Path(tempfile.mkdtemp(prefix="jarvis-session-context-", dir=parent)).resolve()
+    root = Path(tempfile.mkdtemp(prefix="jsc-", dir=tempfile.gettempdir())).resolve()
     peer = ManagementPeer()
     service = JarvisService(root / "profile", peer)
     client = LocalRpcClient(root / "profile", max_frame_bytes=1024 * 1024)
@@ -30,6 +31,125 @@ async def context_host():
         await client.aclose()
         await service.aclose()
         shutil.rmtree(root)
+
+
+@pytest.mark.parametrize("temporary", [False, True])
+async def test_signed_compact_preview_is_private_exact_and_idempotent(context_host, temporary):
+    service, client, peer, _ = context_host
+    ref = await session(client, temporary=temporary)
+    scope = SessionRef(**ref)
+    await run(client, ref, "Marcador de historial privado")
+    await run(client, ref, "Segundo turno de este chat")
+    before = service.store.list_messages(scope)
+    session_before = service.store.get_session(scope)
+    request = {**ref, "expected_revision": 4, "operation_id": uuid4().hex,
+               "budget_bytes": 6000, "keep_recent": 1,
+               "retained_decisions": ["Decisión privada de la persona"]}
+    preview = await client.call("sessions.compact_preview", request)
+    assert preview == await client.call("sessions.compact_preview", request)
+    assert preview == {
+        **ref, "operation_id": request["operation_id"], "expected_revision": 4,
+        "budget_bytes": 6000, "keep_recent": 1, "kept_message_count": 2,
+        "omitted_message_count": 2, "decisions_count": 1, "receipts_count": 2,
+        "byte_length": preview["byte_length"], "source_digest": preview["source_digest"],
+        "preview_digest": preview["preview_digest"],
+    }
+    assert 0 < preview["byte_length"] <= 6000
+    assert all(re.fullmatch("[a-f0-9]{64}", preview[key])
+               for key in ("source_digest", "preview_digest"))
+    assert service.store.get_session(scope) == session_before
+    assert service.store.list_messages(scope) == before
+    assert service.store.session_operation(scope, request["operation_id"]) is None
+    assert len(peer.calls) == 2
+    assert all("sessions.compact_preview" != tool["name"]
+               for _, options in peer.calls for tool in options["tool_specs"])
+    reviewed = {**request, "preview_digest": preview["preview_digest"]}
+    for change in ({"budget_bytes": 6001}, {"keep_recent": 2},
+                   {"retained_decisions": ["Decisión privada de otra persona"]},
+                   {"operation_id": uuid4().hex}, {"preview_digest": "0" * 64}):
+        with pytest.raises(RpcError, match="context_preview_changed"):
+            await client.call("sessions.compact", {**reviewed, **change})
+    assert service.store.list_messages(scope) == before
+    published = await client.call("sessions.compact", reviewed)
+    checkpoint = published["context"]["checkpoint"]
+    for key in ("source_digest", "kept_message_count", "omitted_message_count",
+                "decisions_count", "receipts_count", "byte_length"):
+        assert checkpoint[key] == preview[key]
+    assert await client.call("sessions.compact", reviewed) == published
+    for method in ("sessions.compact_preview", "sessions.compact"):
+        with pytest.raises(RpcError, match="context_operation_conflict"):
+            await client.call(method, request)
+    assert len(service.store.list_messages(scope)) == len(before) + 2
+    assert len(peer.calls) == 2
+
+
+async def test_compact_preview_rejects_busy_stale_or_invalid_inputs(context_host):
+    _, client, peer, _ = context_host
+    ref = await session(client)
+    await run(client, ref, "Primer turno")
+    request = {**ref, "expected_revision": 2, "operation_id": uuid4().hex}
+    preview = await client.call("sessions.compact_preview", request)
+    assert (preview["budget_bytes"], preview["keep_recent"]) == (12000, 12)
+    for invalid in ({"session_id": []}, {"temporary": {}}, {"keep_recent": False},
+                    {"operation_id": "otro"}, {"retained_decisions": [None]},
+                    {"budget_bytes": 4095}, {"preview_digest": "0" * 64}):
+        with pytest.raises(RpcError) as failure:
+            await client.call("sessions.compact_preview", {**request, **invalid})
+        assert failure.value.code in {-32010, -32602}
+    for invalid in (None, True, "A" * 64, "abc"):
+        with pytest.raises(RpcError):
+            await client.call("sessions.compact", {**request, "preview_digest": invalid})
+    peer.entered.clear()
+    run_id = (await client.call("runs.start", {**ref, "message": "esperar"}))["run_id"]
+    try:
+        await asyncio.wait_for(peer.entered.wait(), timeout=5)
+        with pytest.raises(RpcError) as blocked:
+            await client.call("sessions.compact_preview", request)
+        assert blocked.value.code == -32011
+    finally:
+        await client.call("runs.cancel", {**ref, "run_id": run_id})
+        await settled(client, ref, run_id)
+    with pytest.raises(RpcError, match="context_revision_changed"):
+        await client.call("sessions.compact", {
+            **request, "preview_digest": preview["preview_digest"],
+        })
+    assert (await client.call("sessions.context", ref))["context"]["checkpoint"] is None
+
+
+@pytest.mark.parametrize("scope", ["read", "owner"])
+async def test_compact_preview_requires_signed_client_and_session_owner(context_host, scope):
+    service, client, peer, root = context_host
+    await client.call("product.initialize", {})
+    ref = await session(client)
+    await run(client, ref, "Contenido del titular")
+    identity = ClientIdentity.generate()
+    ticket = await client.call("clients.review", {
+        "public_key": identity.public_key, "scope": scope, "expected_revision": 1,
+    })
+    await client.call("clients.admit", {k: ticket[k] for k in ("review_id", "review_digest")})
+    await client.call("product.coordination", {
+        **ref, "kind": "session.member", "arguments": {
+            "member_id": identity.client_id, "expected_revision": 1,
+            "role": "read" if scope == "read" else "collaborate",
+        },
+    })
+    other = LocalRpcClient(root / "profile", identity=identity, max_frame_bytes=1024 * 1024)
+    await other.connect()
+    try:
+        state = (await other.call("sessions.context", ref))["context"]
+        request = {**ref, "expected_revision": state["revision"], "operation_id": uuid4().hex}
+        preview = await client.call("sessions.compact_preview", request)
+        for method, params in (
+            ("sessions.compact_preview", request),
+            ("sessions.compact", {**request, "preview_digest": preview["preview_digest"]}),
+        ):
+            with pytest.raises(RpcError) as denied:
+                await other.call(method, params)
+            assert denied.value.code == -32003
+        assert service.store.context_snapshot(SessionRef(**ref)) == state
+        assert len(peer.calls) == 1
+    finally:
+        await other.aclose()
 
 
 @pytest.mark.parametrize("temporary", [False, True])

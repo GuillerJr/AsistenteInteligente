@@ -151,8 +151,9 @@ incorporar recursos. La retirada del enlace o de su autorización interrumpe
 la cadena. Las [pruebas de transporte](../../tests/test_portal_transport.py)
 y [sesión](../../tests/test_session_portals.py) incluyen orden, aislamiento,
 caducidad y límites compartidos. La [prueba de WebKit](../../native/JarvisDesktop/Tests/DesktopCoreTests/PortalBrowserIntegrationTests.swift)
-incluye dos saltos y el registro de GET del servicio sintético. Falta
-acreditar este recorrido nuevo en macOS con el cliente nativo.
+confirmó dos saltos y los GET exactos del documento, el CSS y el PNG del
+servicio sintético en macOS. El recurso sin referencia se omitió. El caso
+terminó en 17,795 segundos en la [CI de 8e03ec23](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/48999799495).
 
 ## Cualificación del portal local con navegador
 

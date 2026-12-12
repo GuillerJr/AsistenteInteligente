@@ -408,6 +408,12 @@ public enum MaintenancePresentation {
             return "No se pudo validar el journal SQLite; el diagnóstico no acredita recuperación. Consulta el resultado, no se repetirá automáticamente."
         }
         switch code {
+        case "context_essentials_exceed_budget":
+            return "El primer mensaje, las decisiones y los recibos superan el límite. Aumenta los bytes o reduce las decisiones nuevas."
+        case "context_preview_changed", "context_revision_changed":
+            return "La conversación cambió. Consulta el contexto y revisa de nuevo la compactación."
+        case "invalid_context_decisions":
+            return "Revisa las decisiones. Se admiten hasta 16 en total y 1.024 bytes por decisión."
         case "maintenance_review_expired", "memory_restore_review_expired", "activation_review_expired", "restore_review_expired", "telegram_reconciliation_expired":
             return "La revisión caducó. Ya no puede autorizarse; consulta el estado y prepara otra cuando termine la espera anterior. No se repetirá la operación automáticamente."
         case "telegram_restore_profile_required":

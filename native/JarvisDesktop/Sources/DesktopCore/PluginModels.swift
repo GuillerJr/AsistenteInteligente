@@ -76,11 +76,13 @@ public struct ExtensionFileDescriptor: Identifiable, Equatable, Sendable {
     public let path: String
     public let bytes: Int
     public let hash: String
+    let mediaType: String?
     public var id: String { path }
     public init(_ value: RPCValue) throws {
         guard let path = value["path"].string, Self.validPath(path), let bytes = value["bytes"].integer, (0...1_048_576).contains(bytes),
               let hash = value["sha256"].string, ManagementValidation.hash(hash) else { throw RPCFailure.invalidResponse }
         self.path = path; self.bytes = bytes; self.hash = hash
+        mediaType = value["media_type"].string
     }
     public static func validPath(_ path: String) -> Bool {
         ManagementValidation.text(path, limit: 512) && !path.hasPrefix("/") && !path.contains("\\")

@@ -93,6 +93,9 @@ En ambas operaciones nuevas se rechazan permisos especiales, escritura de
 grupo o terceros y cambios de modo o huella posteriores a la revisión.
 Se exigen archivos ordinarios del dueño sin enlaces adicionales.
 
+El modo Git se calcula con el bit de ejecución del dueño. Tanto `0641`
+como `0650` corresponden a `100644`. Los parches binarios y la publicación
+de archivos en GitHub siguen bloqueados si cualquiera puede ejecutarlos.
 La concesión de ejecución añade únicamente el bit del dueño. Por ejemplo,
 `0640` pasa a `0740`. Retirar la ejecución borra los tres bits de ejecución
 y conserva los demás permisos ordinarios. El modo se cambia por descriptor

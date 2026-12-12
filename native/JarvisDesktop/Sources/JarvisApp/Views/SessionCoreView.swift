@@ -4,6 +4,8 @@ import SwiftUI
 struct SessionCoreView: View {
     @Bindable var store: ChatStore
     @State private var decisions = ""
+    @State private var budget = 12000
+    @State private var keepRecent = 12
     @State private var branchTitle = "Rama de conversación"
     @State private var rewindPoint = 0
 
@@ -24,7 +26,7 @@ struct SessionCoreView: View {
                     LabeledContent("Revisión", value: String(snapshot.revision))
                     LabeledContent("Mensajes y registros", value: String(snapshot.messageCount))
                     if let checkpoint = snapshot.checkpoint {
-                        Text("Último contexto: \(checkpoint.keptMessages) mensajes conservados, \(checkpoint.omittedMessages) omitidos del contexto; \(checkpoint.byteLength) bytes.")
+                        Text("El último contexto conserva \(checkpoint.keptMessages) mensajes y omite \(checkpoint.omittedMessages). Ocupa \(checkpoint.byteLength) bytes.")
                             .font(.callout)
                         Text("\(checkpoint.decisions) decisiones explícitas · \(checkpoint.receipts) recibos históricos")
                             .font(.caption).foregroundStyle(.secondary)
@@ -34,9 +36,26 @@ struct SessionCoreView: View {
                     Text("Una por línea, hasta 16 en total. Si lo dejas vacío, conserva las anteriores. Son datos de contexto y no autorizaciones de herramientas.")
                         .font(.caption).foregroundStyle(.secondary)
                     TextEditor(text: $decisions).frame(minHeight: 90).border(.quaternary)
+                        .disabled(store.sessionCore.blocksInteraction)
                         .accessibilityLabel("Decisiones para conservar en el contexto")
-                    Button("Revisar compactación…") { Task { await store.compactSession(decisions: decisions) } }
-                        .disabled(!mayChange || snapshot.revision == 0)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Picker("Límite de historial", selection: $budget) {
+                            ForEach([4096, 8000, 12000, 16000], id: \.self) { count in
+                                Text("\(count) bytes").tag(count)
+                            }
+                        }
+                        Stepper("Mensajes recientes · hasta \(keepRecent)", value: $keepRecent, in: 1...40)
+                        Text("La vista previa calcula localmente qué cabe sin cambiar la conversación.")
+                            .font(.caption).foregroundStyle(.secondary)
+                        Button("Revisar compactación…") {
+                            guard let scope = store.selected?.scope else { return }
+                            Task { [decisions, budget, keepRecent] in
+                                await store.compactSession(decisions: decisions, budget: budget,
+                                    keepRecent: keepRecent, scope: scope, revision: snapshot.revision)
+                            }
+                        }
+                    }
+                    .disabled(!mayChange || snapshot.revision == 0 || store.sessionCore.blocksInteraction)
                     Divider()
                     Text("Continuar desde un punto anterior").font(.headline)
                     Text("Crea otra conversación. Los efectos ya ejecutados se conservan.")

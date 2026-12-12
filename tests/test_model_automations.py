@@ -191,19 +191,36 @@ async def test_denied_continuation_does_not_create_a_job(product_connection):
     assert [call["message"] for call in peer.calls] == [_ORIGIN]
 
 
-async def test_continuation_cannot_use_its_approval_to_write(product_connection):
+@pytest.mark.parametrize("recurring", [False, True])
+async def test_continuation_cannot_use_its_approval_to_write(product_connection, recurring):
     service, client, peer, *_ = product_connection
     await initialize(client)
     ref = await new_session(client)
     clock = Clock(service)
     await start_scheduler(client)
-    schedule = await _create(client, peer, ref)
+    if recurring:
+        schedule = (await _change(client, peer, ref, _PERIODIC))["schedule"]
+        prompt = _PERIODIC["prompt"]
+    else:
+        schedule = await _create(client, peer, ref)
+        prompt = _PROMPT
     arguments = {"path": "continuation.txt", "text": "MARCADOR SINTÉTICO"}
-    peer.scoped_calls[_PROMPT] = [("workspace_write", arguments)]
-    clock.advance()
+    peer.scoped_calls[prompt] = [("workspace_write", arguments)]
+    clock.now = schedule["next_at"] + 1
+    service.scheduler.wake()
     [first] = await _history(client, schedule, 1, final=False)
     decision = await _scheduled_approval(service, client, ref, first["occurrence_id"])
     assert decision["tool_name"] == "workspace_write" and decision["arguments"] == arguments
+    assert decision["requires_fresh_approval"] is True
+    before = service.automation_permissions.snapshot()
+    for mode in ("session", "always"):
+        with pytest.raises(RpcError) as error:
+            await client.call("approvals.decide", {
+                **ref, "approval_id": decision["approval_id"], "digest": decision["digest"],
+                "allow": True, "remember": mode,
+            })
+        assert error.value.code == -32602
+    assert service.automation_permissions.snapshot() == before
     assert not (service._workspace_path / arguments["path"]).exists()
     assert (await synthetic_decision(client, ref, decision, allow=False))["accepted"]
     [first] = await _history(client, schedule, 1)
@@ -211,7 +228,7 @@ async def test_continuation_cannot_use_its_approval_to_write(product_connection)
         "failed", "known", "approval_denied",
     )
     assert not (service._workspace_path / arguments["path"]).exists()
-    assert _PROMPT not in peer.scoped_outputs
+    assert prompt not in peer.scoped_outputs
 
 
 async def test_sharing_the_chat_invalidates_the_pending_continuation(product_connection):

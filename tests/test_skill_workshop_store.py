@@ -283,6 +283,9 @@ def test_imported_binary_removal_and_rollback_preserve_the_snapshot_not_the_sour
     observed = _view(store, skill, BINARY)["resource"]
     assert observed["binary"] and observed["text"] is None
     assert observed["sha256"] == hashlib.sha256(raw).hexdigest()
+    snapshot = store.document.path.read_bytes()
+    assert _write_binary(store, skill, raw, expected=observed["sha256"]) == skill
+    assert store.document.path.read_bytes() == snapshot
     resource.write_bytes(b"cambio en origen")
     removed = _remove(store, skill, BINARY, observed["sha256"])
     assert not removed.enabled and _view(store, removed, BINARY)["resource"]["sha256"] is None
@@ -290,6 +293,42 @@ def test_imported_binary_removal_and_rollback_preserve_the_snapshot_not_the_sour
                               **_revision(removed))
     assert not restored.enabled and _view(store, restored, BINARY)["resource"] == observed
     assert resource.read_bytes() == b"cambio en origen"
+
+
+def test_identical_imported_bytes_keep_type_and_enablement_even_with_full_history(
+        store, tmp_path):
+    source = tmp_path.resolve() / "source"
+    text = "Prueba de revisión\r\n"
+    data = text.encode()
+    digest = hashlib.sha256(data).hexdigest()
+    for path in (BINARY, NOTE, OTHER):
+        resource = source / path
+        resource.parent.mkdir(mode=0o700, parents=True)
+        resource.write_bytes(data)
+    (source / "SKILL.md").write_text(_manifest(BINARY, NOTE, OTHER))
+    preview = store.inspect_library(source)
+    skill = store.import_library(AGENT, source, expected_sha256=preview.manifest.sha256,
+                                 expected_library_sha256=preview.sha256, enabled=True)
+    for replacement in ("uno", "dos", "tres"):
+        old = _view(store, skill, OTHER)["resource"]["sha256"]
+        skill = _write(store, skill, OTHER, replacement, expected=old)
+    versions = store.versions(AGENT, skill.skill_id)
+    assert len(versions) == 4 and skill.enabled
+    before = store.document.path.read_bytes()
+    assert _write_binary(store, skill, data, expected=digest, digest=digest) == skill
+    assert _write(store, skill, NOTE, text, expected=digest) == skill
+    assert _view(store, skill, BINARY)["resource"]["text"] is None
+    assert _view(store, skill, NOTE)["resource"]["text"] == text
+    with pytest.raises(SkillError, match="skill_workshop_resource_binary"):
+        _write(store, skill, BINARY, text, expected=digest)
+    with pytest.raises(SkillError, match="skill_binary_resource_invalid"):
+        _write_binary(store, skill, data, path=NOTE, expected=digest)
+    with pytest.raises(SkillError, match="skill_resource_revision_conflict"):
+        _write_binary(store, skill, data, expected="0" * 64)
+    with pytest.raises(SkillError, match="skill_history_limit"):
+        _write_binary(store, skill, data + b"!", expected=digest)
+    assert store.document.path.read_bytes() == before
+    assert store.versions(AGENT, skill.skill_id) == versions
 
 
 @pytest.mark.parametrize("historical", [False, True])

@@ -249,9 +249,10 @@ async def test_branch_manifest_rejects_unsafe_sources(branch_fixture):
     (root / "link").symlink_to(root / "nota.txt")
     with pytest.raises(ProjectError, match="source_unsafe"):
         await publication_file_manifest(projects, project, ["link"])
-    (root / "nota.txt").chmod(0o700)
-    with pytest.raises(ProjectError, match="file_mode_unsupported"):
-        await publication_file_manifest(projects, project, ["nota.txt"])
+    for permissions in (0o700, 0o641, 0o650):
+        (root / "nota.txt").chmod(permissions)
+        with pytest.raises(ProjectError, match="file_mode_unsupported"):
+            await publication_file_manifest(projects, project, ["nota.txt"])
     (root / "nota.txt").chmod(0o600)
     projects.runner.index["nota.txt"] = projects.runner.blob(b"staged only")
     with pytest.raises(ProjectError, match="split_index_unsupported"):

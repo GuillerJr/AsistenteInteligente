@@ -270,7 +270,8 @@ public struct PluginThemeSource: Identifiable, Sendable {
     }
 
     public init?(plugin: PluginDescriptor, file: ExtensionFileDescriptor) {
-        guard plugin.enabled, (1...ProfileThemeImport.limit).contains(file.bytes),
+        guard plugin.enabled, file.mediaType == "application/json",
+              (1...ProfileThemeImport.limit).contains(file.bytes),
               file.path.range(of: #"^themes/[a-z0-9][a-z0-9_-]{0,31}\.json\z"#,
                               options: .regularExpression) != nil else { return nil }
         self.plugin = plugin

@@ -193,9 +193,11 @@ final class ExtensionSelectionRaceTests: XCTestCase {
     func testThemeSourcePinsEnabledPackageRevisionAndFileHash() throws {
         let plugin = try PluginDescriptor(ExtensionReadFixture.plugin(1))
         let digest = ManagementValidation.digest("tema")
-        func file(_ path: String, bytes: Int = 128) throws -> ExtensionFileDescriptor {
-            try ExtensionFileDescriptor(.object(["path": .string(path), "sha256": .string(digest),
-                                                  "bytes": .number(Double(bytes))]))
+        func file(_ path: String, bytes: Int = 128, mediaType: String? = "application/json") throws -> ExtensionFileDescriptor {
+            var row: [String: RPCValue] = ["path": .string(path), "sha256": .string(digest),
+                                          "bytes": .number(Double(bytes))]
+            if let mediaType { row["media_type"] = .string(mediaType) }
+            return try ExtensionFileDescriptor(.object(row))
         }
         let valid = try file("themes/papel-1.json")
         let selection = try XCTUnwrap(PluginThemeSource(plugin: plugin, file: valid))
@@ -209,6 +211,13 @@ final class ExtensionSelectionRaceTests: XCTestCase {
         XCTAssertNil(PluginThemeSource(plugin: try PluginDescriptor(.object(disabled)), file: valid))
         for other in ["widgets/papel.json", "themes/archivo.html", "themes/sub/tema.json"] {
             XCTAssertNil(PluginThemeSource(plugin: plugin, file: try file(other)))
+        }
+        let invalidTypes: [String?] = [nil, "text/plain", "text/markdown", "application/octet-stream",
+                                       "application/json; charset=utf-8"]
+        for type in invalidTypes {
+            let readable = try file(valid.path, mediaType: type)
+            XCTAssertEqual(readable.path, valid.path)
+            XCTAssertNil(PluginThemeSource(plugin: plugin, file: readable))
         }
         XCTAssertNil(PluginThemeSource(plugin: plugin, file: try file(valid.path, bytes: 16385)))
     }

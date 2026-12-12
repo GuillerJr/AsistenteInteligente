@@ -43,6 +43,41 @@ hacer caber una cola demasiado grande; la operación falla si su cápsula no cab
 en el presupuesto del transporte. Las omisiones no prometen conservar todo el
 texto original en la ventana del modelo; el historial original sigue consultable.
 
+## Vista previa del contexto
+
+En «Contexto y ramas» el dueño puede elegir 4.096, 8.000, 12.000 o
+16.000 bytes para el historial y un tope de 1 a 40 mensajes recientes.
+«Revisar compactación» calcula localmente qué cabe y muestra los recuentos
+de mensajes conservados y omitidos, decisiones y referencias a recibos.
+El historial original se conserva. Si ni siquiera caben los elementos
+imprescindibles, Jarvis detiene la operación. Al cambiar de chat se descarta
+el borrador de esa vista, incluido el nombre de la rama.
+
+El lote [OC-40P](REA_COVERAGE.json) incluye seis fuentes de OpenClaw
+`1e3ff306` con 22.837 bytes, 2.595 nodos AST, cero errores de análisis
+y 495 incógnitas semánticas. Evidencia padre
+`ev_724bff368371059012dbec8b3ae6b8c7a32416d40fe32ad32db32df213247b12`. La referencia estima
+[el coste fijo, la entrada pendiente y la reserva](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/sessions/compaction/request-budget.ts#L144-L185)
+y ensaya [límites para texto multilingüe](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/agent-hooks/compaction-safeguard.summary-budget.test.ts#L37-L88).
+Jarvis mide los bytes UTF-8 del historial serializado. El límite cubre esa
+parte del contexto. Siguen pendientes la estimación de la ventana total
+del modelo y la generación de síntesis por Codex.
+
+`sessions.compact_preview` devuelve metadatos, sin textos, sin abrir un
+turno y sin guardar un checkpoint. Se comprueban identidad, acceso del dueño
+y ausencia de actividad. El cálculo comparte la selección de mensajes con
+`sessions.compact`. Una huella SHA-256 vincula el chat, su revisión, la
+operación, el presupuesto, las decisiones y los mensajes elegidos. El cliente
+nativo envía al confirmar la misma solicitud con esa huella, que el servicio
+recalcula antes de escribir. La respuesta final se coteja con el cálculo.
+La interfaz renueva la revisión si cambian las opciones y permite cancelar
+sin publicar. Clientes antiguos conservan la llamada directa con revisión e
+identidad de operación. La huella protege la coincidencia de la revisión,
+y la autenticación y los permisos se comprueban por separado.
+
+[Pruebas IPC](../../tests/test_service_session_context.py) ·
+[Integración del cliente nativo](../../native/JarvisDesktop/Tests/DesktopCoreTests/SessionCoreIntegrationTests.swift)
+
 ## Continuación desde un punto
 
 `sessions.rewind` requiere revisión, `operation_id`, secuencia de mensaje elegida

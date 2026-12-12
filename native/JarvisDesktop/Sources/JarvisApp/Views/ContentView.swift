@@ -441,7 +441,9 @@ import SwiftUI
                         onRunStarted: store.observeProductRun, canManage: store.canChangeSession)
                 }
                 else if inspector.selection == "mcp" { MCPView(store: store) }
-                else if inspector.selection == "sessionCore" { SessionCoreView(store: store) }
+                else if inspector.selection == "sessionCore" {
+                    SessionCoreView(store: store).id(store.selected?.scope)
+                }
                 else if inspector.selection == "clients" { ClientIdentityView(store: store) }
                 else if inspector.selection == "delegation" { DelegationView(store: store) }
                 else if inspector.selection == "runInput" { RunInputView(store: store) }
