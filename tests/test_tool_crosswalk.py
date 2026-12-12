@@ -39,8 +39,12 @@ def test_tool_crosswalk_covers_every_pinned_id_with_traceable_evidence():
     assert source_paths == set(coverage["rea_parsed_unique_source_paths"])
     assert len(source_paths) == coverage["rea_parsed_unique_source_files"]
     assert len(source_paths) == rea_snapshot["unique_ts_js_paths_in_completed_batches"]
-    referenced = {name for row in rows for name in re.findall(r"OC-3[6-9][A-Z]", row[1])}
-    assert len(referenced) == 63
+    # Tool-specific partitions start at OC-36. Check their identities, not just a count.
+    partition = re.compile(r"OC-(?:3[6-9]|[4-9]\d)[A-Z]")
+    tool_batches = {name for name in batches if partition.fullmatch(name)}
+    referenced = {name for row in rows for name in partition.findall(row[1])}
+    assert referenced == tool_batches
+    assert "OC-40A" in next(row[1] for row in core_rows if row[0] == "agents_wait")
     for name in referenced:
         batch = batches[name]
         assert batch["reference_commit"] == coverage["reference"]["revision"]
@@ -51,3 +55,10 @@ def test_tool_crosswalk_covers_every_pinned_id_with_traceable_evidence():
         assert all(
             re.fullmatch(r"[a-f0-9]{64}", entry["sha256"]) for entry in batch["source_files"]
         )
+    admission = batches["OC-40A"]
+    assert {row["source_path"] for row in admission["selected_observations"]} == set(
+        admission["source_paths"])
+    family = next(item for item in matrix["capabilities"] if item["id"] == "A-20")
+    record = next(item for item in family["reference_analysis"] if item["batch_id"] == "OC-40A")
+    for key in ("parent_evidence_id", "summary_evidence_id"):
+        assert record[key] == admission[key]

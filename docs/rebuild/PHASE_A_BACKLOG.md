@@ -61,7 +61,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 
 | # y herramienta | Familias de la matriz | Implementado | Código o variantes abiertas | Prueba real pendiente y participación del dueño |
 | --- | --- | --- | --- | --- |
-| 1 `agents_wait` | A-20 Subagentes y objetivos | Espera acotada de un objetivo exacto desde el mismo chat privado, con recibo y cancelación. | La delegación en segundo plano con presupuesto queda fuera del contrato actual. | Codex real agotó un plazo de un segundo y la cancelación de una espera de 25 segundos dejó al hijo pendiente. Una consulta posterior recuperó el resultado y se verificó el archivo de prueba. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
+| 1 `agents_wait` | A-20 Subagentes y objetivos | Espera acotada del objetivo exacto en el mismo chat privado. Reserva parcial del mensaje y asignación independiente de fondo con aprobación. [Contrato](PHASE_A_CORE_DELEGATION.md#delegación-en-segundo-plano-con-presupuesto) | Pendiente comprobar el reparto con Codex real, incluida la consulta posterior con saldo restante. | Sin reparto, Codex real agotó un plazo de un segundo y cancelar una espera de 25 segundos dejó al hijo pendiente. Una consulta posterior recuperó el resultado y se verificó el archivo. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 2 `automations` | A-46 Automatizaciones, A-47 Flujos relacionada | Continuación única y rearme de la ocurrencia activa con aprobación y limpieza confirmada. El panel ya gestiona programación y pausas. [Automatización](PHASE_A_AUTOMATION.md#continuaciones-y-rearme-desde-el-chat) | El control general de tareas por el agente y la equivalencia amplia de flujos siguen abiertos. | Codex real acreditó la continuación al vencer el plazo, el rearme con aprobación nueva, la persistencia tras reiniciar y la ejecución única al reactivar el programador. [Evidencia](PHASE_A_AUTOMATION.md#cualificación-con-codex-real-por-ipc-firmado) |
 | 3 `browser` | A-34 Navegador administrado, A-35 Navegador existente | Cargas, diálogos principales y lotes revisados en WebKit y CDP. Relay de Chrome con invitación de un uso, una pestaña y un chat. [Relay](PHASE_A_BROWSER_AUTOMATION.md#enlace-de-una-pestaña-con-la-extensión-de-chrome) | Fuera del relay actual: otras pestañas o perfiles, grupos, navegación, descargas y diálogos de otros marcos. | Codex real comprobó WebKit, Chrome por CDP directo y Chrome por extensión. En el relay, la segunda pestaña no recibió efectos y se rechazó la referencia desde otro chat y después de revocar. [Evidencia del relay](PHASE_A_BROWSER_AUTOMATION.md#cualificación-del-relay-con-codex-real) |
 | 4 `canvas` | A-52 Superficies del nodo, A-62 Portales y vistas, A-61 relacionada | Mostrar, navegar y ocultar HTTPS público en WebKit aislado, con doble revisión. [Canvas remoto](PHASE_A_REMOTE_NODES.md#canvas-remoto) | El recorrido elegido está completo en código. Queda abierta la variante de canvas interactivo con contenido propio y otros destinos. | El nodo nativo abrió dos páginas, mantuvo la identidad de la ventana al navegar y la cerró por orden y al revocar. En dos equipos físicos queda repetirlo por LAN y confirmar la ventana y el cierre en el Mac de destino. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
@@ -168,6 +168,25 @@ cierre de cada familia siguen en la [matriz general](OPENCLAW_BASELINE_PARITY.js
   [Distribución y firma](PHASE_A_DISTRIBUTION_RESIDENT.md)
 
 ## Punto de reanudación
+
+**A-20 · Punto 1, delegación con presupuesto de chat**. El 12 de diciembre
+de 2026 se incorporó la reserva opcional del siguiente mensaje manual.
+En un chat privado persistente, `agents_delegate` permite un objetivo de
+fondo con su propia asignación y aprobación exacta. `agents_wait` puede
+recuperar el resultado con ambos identificadores. REA OC-40A contrastó
+la admisión y espera en cinco fuentes de OpenClaw `1e3ff306`.
+Pasaron 98 pruebas Python y 29 Swift focales con datos sintéticos. Incluyen
+exceso, revisión obsoleta, revocación, limpieza en curso y cierre justo en
+el límite. La validación completa depende de la CI del commit publicado.
+[Evidencia y prueba reproducible](PHASE_A_CORE_DELEGATION.md#delegación-en-segundo-plano-con-presupuesto)
+
+**Siguiente comprobación**. En un perfil de prueba con Codex real, verificar
+el reparto desde el formulario, la aprobación separada del objetivo y la
+espera posterior con saldo. Cotejar las reservas y el único recibo del hijo.
+Ese recorrido requiere una conexión del dueño. Para seguir desarrollando
+sin una cuenta, continuar con el **punto 2, A-46/A-47**, control de tareas
+existentes desde `automations`. Revisar con REA la selección de una tarea
+por identidad y la autorización antes de cambiar su estado.
 
 **A-34/A-35, navegador comprobado con Codex real**. Dos chats de prueba
 completaron confirmación, diálogo de texto, carga y lote con aprobación
@@ -341,9 +360,9 @@ cada recorrido.
   runtime de OpenClaw quedan fuera de la evidencia.
   [Registro REA](REA_COVERAGE.json)
 - **Implementación y aceptación**. `agents_delegate` admite `background: true`
-  bajo aprobación exacta y con un objetivo de segundo plano por chat sin
-  presupuesto configurado. Los chats con presupuesto conservan la delegación
-  normal y la consulta de objetivos desde turnos posteriores.
+  bajo aprobación exacta y con un objetivo de segundo plano por chat.
+  El incremento inicial cubrió chats sin presupuesto. OC-40A amplió el
+  recorrido a chats con saldo reservado por separado.
   `agents_wait` consulta o espera el par exacto `parent_run_id` y `goal_id`
   hasta 25 segundos. El resultado se conserva en el registro de la delegación.
   El plazo, la cancelación y una consulta rechazada conservan la ejecución

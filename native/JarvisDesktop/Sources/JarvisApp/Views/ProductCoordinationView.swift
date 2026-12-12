@@ -211,6 +211,10 @@ struct ProductCoordinationView: View {
             Button("Guardar presupuesto") {
                 Task { if await store.configureBudget(tokens: tokenLimit, cost: costLimit) { loadBudget() } }
             }.disabled(!mayChange || budgetRevision != (snapshot.budget?.revision ?? 0))
+            if snapshot.supportsMessageReservation, let budget = snapshot.budget {
+                MessageReservationView(store: store, budget: budget, mayChange: mayChange)
+                    .id("\(store.viewIdentity):\(budget.revision)")
+            }
         }
     }
 
@@ -323,5 +327,65 @@ struct ProductCoordinationView: View {
         guard let snapshot = store.snapshot else { return }
         tokenLimit = snapshot.budget?.tokenLimit.map(String.init) ?? ""
         costLimit = snapshot.budget?.costLimit ?? ""; budgetRevision = snapshot.budget?.revision ?? 0
+    }
+}
+
+/// Keep reviewed amounts legible even when the panel needs a second line.
+struct BudgetAllocationLabel: View {
+    let title: LocalizedStringKey
+    let amount: String
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                Text(title)
+                Text(verbatim: amount).monospacedDigit()
+            }.fixedSize()
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                Text(verbatim: amount).monospacedDigit()
+            }.fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct MessageReservationView: View {
+    let store: ProductCoordinationStore
+    let budget: ProductBudgetSnapshot
+    let mayChange: Bool
+    @State private var tokens = ""
+    @State private var cost = ""
+    @State private var invalid = false
+
+    var body: some View {
+        if let reservation = store.messageReservation {
+            BudgetAllocationLabel(title: "Próximo mensaje", amount: reservation.summary)
+            if store.messageReservationParameters(for: budget.scope) == nil {
+                Text("Cambió el presupuesto o la conversación. Quita esta reserva y prepara otra antes de enviar.")
+                    .font(.caption).foregroundStyle(.red)
+            }
+            Button("Quitar reserva") { store.removeMessageReservation(reservation) }.disabled(!mayChange)
+        } else {
+            DisclosureGroup("Reserva para el próximo mensaje") {
+                Text("Elige cuánto reservar al enviar. El resto quedará disponible para tareas en segundo plano que apruebes. Al cambiar de chat se borra esta selección.")
+                    .font(.caption).foregroundStyle(.secondary)
+                if budget.tokenLimit != nil {
+                    LabeledContent("Tokens disponibles", value: budget.availableTokens.map(String.init) ?? "Desconocidos")
+                    TextField("Tokens del mensaje", text: $tokens)
+                }
+                if budget.costLimit != nil {
+                    LabeledContent("USD disponibles", value: budget.availableCost?.description ?? "Desconocidos")
+                    TextField("USD del mensaje · usa punto decimal", text: $cost)
+                }
+                if invalid {
+                    Text("Completa cada campo con una cantidad positiva menor que el saldo disponible.")
+                        .font(.caption).foregroundStyle(.red)
+                }
+                Button("Aplicar al próximo mensaje") {
+                    invalid = !store.prepareMessageReservation(tokens: tokens, cost: cost)
+                }.disabled(!mayChange)
+            }
+        }
     }
 }

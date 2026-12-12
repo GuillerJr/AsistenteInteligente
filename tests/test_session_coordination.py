@@ -492,6 +492,64 @@ def test_reservation_owner_and_cleanup_are_required_at_dispatch(harness):
                                         expected_revision=1)["status"] == "dispatched"
 
 
+def test_host_pair_needs_the_exact_live_root_and_rejection_rolls_back_both_rows(harness):
+    h = harness
+    h.workspace()
+    ref = h.session()
+    h.store.configure_budget(OWNER, ref, token_limit=20)
+    first, second, third = (uuid4().hex for _ in range(3))
+
+    def admit(run_id, companion=None):
+        return h.store.admit_run_budget(OWNER, ref, run_id=run_id, tokens=4, cost=None,
+                                        expected_budget_revision=1, companion_run_id=companion)
+
+    admit(first)
+    before = h.store.get_budget(OWNER, ref)
+    for wrong in (None, third, second):
+        with pytest.raises(CoordinationError, match="custody_pending"):
+            admit(second, wrong)
+        assert h.store.get_budget(OWNER, ref) == before
+    # The same ID remains free because neither the reservation nor its tombstone committed.
+    assert admit(second, first)["status"] == "dispatched"
+    assert h.authorizations[-1][3]["companion_run_id"] == first
+    with pytest.raises(CoordinationError, match="custody_pending"):
+        admit(third, second)
+    assert h.store.get_budget(OWNER, ref)["committed_tokens"] == 8
+    h.store.close()
+    h.store = h.open_store()
+    after = h.store.get_budget(OWNER, ref)
+    assert [row["status"] for row in after["reservations"]] == ["unknown", "unknown"]
+    with pytest.raises(CoordinationError, match="custody_pending"):
+        admit(third, first)
+    assert h.store.get_budget(OWNER, ref) == after
+
+
+def test_dispatch_revocation_cannot_leave_an_orphan_or_enable_a_shared_pair(harness):
+    h = harness
+    h.workspace()
+    ref = h.session()
+    h.store.configure_budget(OWNER, ref, token_limit=10)
+    first, second = uuid4().hex, uuid4().hex
+    h.store.admit_run_budget(OWNER, ref, run_id=first, tokens=2, cost=None)
+
+    def revoke(client, operation, scope, arguments):
+        if operation == "budget.dispatch":
+            del h.clients[client]
+
+    h.store.authorize_change = revoke
+    with pytest.raises(CoordinationError, match="client_not_admitted"):
+        h.store.admit_run_budget(OWNER, ref, run_id=second, tokens=3, cost=None,
+                                 companion_run_id=first)
+    h.clients[OWNER] = "owner"
+    h.store.authorize_change = h.authorize
+    h.store.set_member(OWNER, ref, member_id=OTHER, role="collaborate", expected_revision=1)
+    for client in (OWNER, OTHER):
+        with pytest.raises(CoordinationError, match="custody_pending"):
+            h.store.admit_run_budget(client, ref, run_id=second, tokens=3, cost=None,
+                                     companion_run_id=first)
+    assert h.store.get_budget(OWNER, ref)["committed_tokens"] == 2
+
+
 def test_usage_overrun_is_recorded_truthfully_and_prevents_next_reservation(harness):
     h = harness
     h.workspace()

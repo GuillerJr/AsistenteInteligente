@@ -327,11 +327,12 @@ final class ChatStore {
     }
 
     func startVoiceConversation() {
-        guard canUseVoice, draft.isEmpty,
+        guard canUseVoice, draft.isEmpty, productCoordination.messageReservation == nil,
               attachments.selectedIDs.isEmpty, let context = voiceConversationContext else { return }
         guard OwnerManagementReview.confirm(title: "Conversar por voz", action: "Iniciar hasta tres turnos",
             detail: "El micrófono se abrirá de forma visible, hasta tres turnos o cinco minutos. El reconocimiento y la lectura usan el Mac. Sólo el TEXTO final reconocido se enviará a Codex con ChatGPT. El micrófono se cierra mientras Codex responde y durante la lectura. El modo se detiene ante una aprobación, cambio de conversación o pérdida de foco. Las herramientas conservan sus permisos habituales.",
             isCurrent: { self.voiceConversationContext == context && self.canUseVoice
+                && self.productCoordination.messageReservation == nil
                 && self.draft.isEmpty
                 && self.attachments.selectedIDs.isEmpty }) else { return }
         talkRunID = nil; talkSession = nil
@@ -1155,10 +1156,19 @@ final class ChatStore {
 
     private func performSend(spokenContext: LocalVoiceConversationContext? = nil) async {
         guard submissionEligible, let session = selected else { return }
+        let reservation = productCoordination.messageReservation
+        var params = scope(session)
+        if reservation != nil {
+            guard spokenContext == nil,
+                  let values = productCoordination.messageReservationParameters(for: session.scope) else {
+                errorMessage = "Revisa o quita la reserva del mensaje en Conversaciones y colaboración antes de enviar."
+                return
+            }
+            params.merge(values) { _, next in next }
+        }
         voice.cancel(); dictationNotice = nil
         busy = true
         defer { busy = false }
-        var params = scope(session)
         let submittedText = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Revisa estos adjuntos." : draft
         params["message"] = .string(submittedText)
         let attachmentIDs = attachments.selectedIDs
@@ -1175,6 +1185,7 @@ final class ChatStore {
             let result = try await rpc("runs.start", params)
             guard let runID = result["run_id"].string, ManagementValidation.identifier(runID),
                   spokenContext == nil || runID == requestID else { throw RPCFailure.invalidResponse }
+            if let reservation { productCoordination.removeMessageReservation(reservation) }
             activeRunID = runID
             if spokenContext != nil { talkRunID = runID }
             attachments.didSubmit(attachmentIDs, scope: session.scope)
@@ -1194,6 +1205,7 @@ final class ChatStore {
                 return
             }
             // A missing acknowledgement is not proof that the server did not start.
+            if let reservation { productCoordination.removeMessageReservation(reservation) }
             activeRunID = requestID
             runPhase = "disconnected"
         }

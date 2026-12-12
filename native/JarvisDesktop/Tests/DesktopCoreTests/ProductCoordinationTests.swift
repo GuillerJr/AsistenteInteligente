@@ -79,6 +79,7 @@ private actor CoordinationWire {
     private var held: CheckedContinuation<RPCValue, Error>?
     private var requestID: String?
     func losingChange() { loseChangeResponse = true }
+    func setBudget(_ value: RPCValue) { budget = value }
     func losingStart() { loseStartResponse = true }
     func rejectingStart(_ value: Bool) { rejectStartResponse = value }
     func holdNextSnapshot() { holdSnapshot = true }
@@ -131,6 +132,90 @@ private actor CoordinationWire {
 }
 
 final class ProductCoordinationTests: XCTestCase {
+    @MainActor func testMessageReservationIsLocalExactScopedAndUsedOnlyOnce() async throws {
+        let wire = CoordinationWire(), store = ProductCoordinationStore(), scope = CoordinationFixture.scope
+        let other = SessionScope(sessionID: CoordinationFixture.other, temporary: false)
+        store.configure(request: { try await wire.request($0, $1) })
+        await wire.setBudget(CoordinationFixture.budget([
+            "cost_limit": .string("1"), "committed_cost": .string("0.9")
+        ]))
+        store.setScope(scope)
+        await store.refresh()
+        for (tokens, cost) in [("0", "0.01"), ("80", "0.01"), ("1.2", "0.01"), ("1", ""),
+                               ("", "0.01"), ("1", "1e-2"), ("1", "0.1"), ("1", "0")] {
+            XCTAssertFalse(store.prepareMessageReservation(tokens: tokens, cost: cost))
+        }
+        XCTAssertTrue(store.prepareMessageReservation(tokens: "79", cost: "0.099999999999"))
+        let selection = try XCTUnwrap(store.messageReservation)
+        XCTAssertNil(store.messageReservationParameters(for: other))
+        XCTAssertEqual(store.messageReservationParameters(for: scope), [
+            "reservation_tokens": .number(79), "reservation_cost": .string("0.099999999999"),
+            "expected_budget_revision": .number(1), "expected_security_generation": .number(1),
+            "expected_workspace_id": .string(CoordinationFixture.workspace)
+        ])
+        let writes = await wire.count("product.coordination")
+        XCTAssertEqual(writes, 0)
+        store.removeMessageReservation(selection)
+        XCTAssertEqual(store.messageReservationParameters(for: scope), [:])
+        XCTAssertTrue(store.prepareMessageReservation(tokens: "79", cost: "0.099999999999"))
+        store.removeMessageReservation(selection) // A late acknowledgement cannot consume a newer choice.
+        XCTAssertNotNil(store.messageReservation)
+        store.setScope(other)
+        store.setScope(scope)
+        XCTAssertNil(store.messageReservation)
+    }
+
+    @MainActor func testMessageReservationFailsClosedOnBalanceRevisionAndProfileChanges() async throws {
+        let wire = CoordinationWire(), store = ProductCoordinationStore(), scope = CoordinationFixture.scope
+        store.configure(request: { try await wire.request($0, $1) })
+        store.setScope(scope)
+        await store.refresh()
+        XCTAssertFalse(store.prepareMessageReservation(tokens: "1", cost: ""))
+        await wire.setBudget(CoordinationFixture.budget())
+        await store.refresh()
+        XCTAssertFalse(store.prepareMessageReservation(tokens: "1", cost: "0.01"))
+        XCTAssertTrue(store.prepareMessageReservation(tokens: "40", cost: ""))
+        let parameters = try XCTUnwrap(store.messageReservationParameters(for: scope))
+        XCTAssertNil(parameters["reservation_cost"])
+        for change in [["revision": RPCValue.number(2)], ["committed_tokens": .number(90)],
+                       ["committed_tokens": .null]] {
+            await wire.setBudget(CoordinationFixture.budget(change))
+            await store.refresh()
+            XCTAssertNil(store.messageReservationParameters(for: scope))
+            XCTAssertNotNil(store.messageReservation)
+        }
+        XCTAssertFalse(store.prepareMessageReservation(tokens: "1", cost: ""))
+        store.configure(request: { try await wire.request($0, $1) })
+        XCTAssertNil(store.messageReservation)
+        store.setScope(scope)
+        await wire.setBudget(CoordinationFixture.budget([
+            "token_limit": .null, "cost_limit": .string("0.5"), "committed_cost": .string("0")
+        ]))
+        await store.refresh()
+        XCTAssertFalse(store.prepareMessageReservation(tokens: "1", cost: "0.4"))
+        XCTAssertTrue(store.prepareMessageReservation(tokens: "", cost: "0.4"))
+        let costOnly = try XCTUnwrap(store.messageReservationParameters(for: scope))
+        XCTAssertNil(costOnly["reservation_tokens"])
+        XCTAssertEqual(costOnly["reservation_cost"], .string("0.4"))
+        store.close()
+        XCTAssertNil(store.messageReservation)
+    }
+
+    func testSharedSessionCannotPrepareMessageReservation() throws {
+        let member = RPCValue.object(["client_id": .string(CoordinationFixture.peer),
+                                      "role": .string("collaborate")])
+        let shared = CoordinationFixture.binding(members: [member])
+        for client in [CoordinationFixture.owner, CoordinationFixture.peer] {
+            let data = CoordinationFixture.replacing(CoordinationFixture.snapshot(), [
+                "binding": shared, "sessions": .array([shared]), "client_id": .string(client),
+                "budget": CoordinationFixture.budget()
+            ])
+            let snapshot = try ProductCoordinationSnapshot(data, expectedScope: CoordinationFixture.scope)
+            XCTAssertFalse(snapshot.supportsMessageReservation)
+            XCTAssertNil(ProductMessageReservation(snapshot: snapshot, tokens: "10", cost: ""))
+        }
+    }
+
     func testFreshSecurityGenerationZeroIsValidAndStillBoundToContext() throws {
         let binding = CoordinationFixture.replacing(CoordinationFixture.binding(),
             ["security_generation": .number(0)])

@@ -41,6 +41,16 @@ struct ComposerView: View {
                 }
             }
             AttachmentComposerView(store: store)
+            if let reservation = store.productCoordination.messageReservation {
+                HStack {
+                    BudgetAllocationLabel(title: "Próximo mensaje", amount: reservation.summary)
+                        .foregroundStyle(secondary)
+                    Spacer()
+                    Button("Quitar reserva") {
+                        store.productCoordination.removeMessageReservation(reservation)
+                    }.fixedSize().disabled(store.busy)
+                }.font(.caption)
+            }
             VStack(spacing: 10) {
                 TextField("Escribe un mensaje…", text: $store.draft, axis: .vertical)
                     .textFieldStyle(.plain).lineLimit(2...7).focused($focused)
@@ -54,7 +64,8 @@ struct ComposerView: View {
                         Button("Detener conversación", systemImage: "stop.circle") { store.stopVoice() }
                     } else {
                         Button("Conversar por voz", systemImage: "waveform") { store.startVoiceConversation() }
-                            .disabled(!store.canUseVoice || !store.draft.isEmpty || !store.attachments.selectedIDs.isEmpty)
+                            .disabled(!store.canUseVoice || !store.draft.isEmpty || !store.attachments.selectedIDs.isEmpty
+                                || store.productCoordination.messageReservation != nil)
                     }
                     LocalVoiceControlsView(voice: store.voice, canUseVoice: store.canUseVoice,
                                            start: store.startDictation, cancel: store.stopVoice)

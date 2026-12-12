@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 122 lotes REA con 553 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 123 lotes REA con 555 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -1063,6 +1063,10 @@
         {
           "progress_id": "P-CORE-DELEGATION",
           "scope": "Codex real en un perfil macOS aislado con el bundle firmado de ed00cad2. agents_wait agotó el plazo y pudo cancelarse mientras el hijo seguía pendiente. sessions_send inició un turno en B, lo reanudó una sola vez y confirmó por recibos la guía del turno activo exacto, que terminó con limpieza confirmada y el marcador indicado. sessions_yield confirmó el cierre de A, el contexto conservado en un único sucesor y el rechazo desde C y al repetir. subagents acreditó dos niveles locales, aprobación desde la raíz, lista, espera, bytes del archivo y cancelación en cascada. Evidencia en PHASE_A_A20_NATIVE.md."
+        },
+        {
+          "progress_id": "P-CORE-DELEGATION",
+          "scope": "Reserva opcional del siguiente mensaje y asignación independiente aprobada para agents_delegate de fondo. Control de saldo y admisión transaccional de dos ejecuciones del mismo dueño en chat privado. Pruebas focales con proveedor sintético en PHASE_A_CORE_DELEGATION.md. Falta repetir este reparto con Codex real."
         }
       ],
       "acceptance": {
@@ -1120,6 +1124,13 @@
           "parent_evidence_id": "ev_9a790dceae1fc10c2096f1c9e64498efed13bb04293ef5faef5950e163ec05ad",
           "summary_evidence_id": "ev_c2070953bd2e52b848c44bdabbe20805c3d99a8c83f5c6eb53d4b564b3af9358",
           "scope": "Fuentes estáticas de profundidad, custodia, reservas de admisión y arranque local."
+        },
+        {
+          "batch_id": "OC-40A",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_bf731026c1e9c2363a98459d6cb1eeb0692f74a920505125e454f01761c34ebb",
+          "summary_evidence_id": "ev_7faff96be00805ff5aa59006b783353cffb0a6012903665f0481ff185cef18e4",
+          "scope": "Admisión de hijos, reserva de capacidad y comprobación antes del lanzamiento. Espera acotada del solicitante. Solo lectura estática."
         }
       ]
     },
@@ -16569,8 +16580,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 122,
-      "unique_typescript_paths_in_completed_batches": 551,
+      "static_batches": 123,
+      "unique_typescript_paths_in_completed_batches": 553,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16696,10 +16707,11 @@
         "OC-39Q",
         "OC-39R",
         "OC-39S",
-        "OC-39T"
+        "OC-39T",
+        "OC-40A"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 553,
+      "unique_ts_js_paths_in_completed_batches": 555,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

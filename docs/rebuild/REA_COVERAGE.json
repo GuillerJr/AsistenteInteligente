@@ -11152,6 +11152,85 @@
           "source_path": "extensions/browser/src/browser/extension-relay/relay-runtime.test.ts"
         }
       ]
+    },
+    {
+      "id": "OC-40A",
+      "topic": "Admisión de objetivos de fondo, ciclo de vida y espera por identidad",
+      "partition_sha256": "7486fea5245e440fc1e67d33fd1394d6a847162f898e3945add0fa8f30d2364a",
+      "parent_evidence_id": "ev_bf731026c1e9c2363a98459d6cb1eeb0692f74a920505125e454f01761c34ebb",
+      "summary_evidence_id": "ev_7faff96be00805ff5aa59006b783353cffb0a6012903665f0481ff185cef18e4",
+      "source_paths": [
+        "src/agents/child-admission.ts",
+        "src/agents/subagents/spawn/subagent-spawn.ts",
+        "src/agents/subagents/spawn/subagent-spawn-collector.ts",
+        "src/agents/subagents/spawn/subagent-spawn-lifecycle.ts",
+        "src/agents/tools/agents-wait-tool.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_CORE_DELEGATION.md",
+      "execution_observed": false,
+      "coverage": "5 fuentes TS inertes, 68927 bytes, 0 fallos de análisis, 7495 nodos AST y 196 hallazgos. Reserva de capacidad, comprobación previa al lanzamiento, liberación y espera limitada por identidad. La contabilidad de tokens y USD es propia de Jarvis. Quedan abiertos los imports externos y la ejecución de la referencia.",
+      "source_files": [
+        {
+          "path": "src/agents/child-admission.ts",
+          "bytes": 4190,
+          "sha256": "891b7c0da0a4d5075cc1c472ffe14ec3bab50f7c2954e480000d796e33da86b9",
+          "git_blob_sha1": "03464a677a568b5d2d9e5e3e4d8612262dad1a38"
+        },
+        {
+          "path": "src/agents/subagents/spawn/subagent-spawn.ts",
+          "bytes": 27657,
+          "sha256": "444235c1254e4db4b5a8408be7f392f9a29c67235e6476779fde28cdeb9bb2cd",
+          "git_blob_sha1": "8e3dd5b8ac7246b23d3587ba0aab4abca0164933"
+        },
+        {
+          "path": "src/agents/subagents/spawn/subagent-spawn-collector.ts",
+          "bytes": 13726,
+          "sha256": "930b330581408769e129f38ac54f49e62136f9e55b240cc90ff33ab0fb04e310",
+          "git_blob_sha1": "4dc3cc9f6db97600af4327706947226bfcc6f0e6"
+        },
+        {
+          "path": "src/agents/subagents/spawn/subagent-spawn-lifecycle.ts",
+          "bytes": 5136,
+          "sha256": "7bcc197eaf09f151479faa007fe686547cf909a9642c1a62c62ea2fa454df8d8",
+          "git_blob_sha1": "1050143fd78e599258c058e0e5c8e2e6f73441fd"
+        },
+        {
+          "path": "src/agents/tools/agents-wait-tool.ts",
+          "bytes": 18218,
+          "sha256": "65ec98e51030ad6125a7a5602d0eac342af5d01d0d4787c082b0e07355abf42a",
+          "git_blob_sha1": "1d0b7a9246979a684a66d611a70976ac7187ac63"
+        }
+      ],
+      "semantic_unknowns": 1408,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_844bd090d2c6e7cd372eaff92e8c70946e6b591f945c1cc8244e4b35effea7b1",
+          "node_id": "jag_node_65ddc8f6e4476dfcfd20c8e2e2b30de296225f152e0c5258bac57e88a38eb0ac",
+          "source_path": "src/agents/subagents/spawn/subagent-spawn.ts"
+        },
+        {
+          "evidence_id": "ev_9aba119847171205320bcb70ec00399b29ce99af2cfe8fdf3e31183c6817ba8d",
+          "node_id": "jag_node_b9ab5a340daafe8d92f0330742486f8de17d580209c86771a6efe814ad66caab",
+          "source_path": "src/agents/subagents/spawn/subagent-spawn-lifecycle.ts"
+        },
+        {
+          "evidence_id": "ev_88f375030e24d46206358bb3fa3bd859a945c86adc76e59f673b0d83d4a83043",
+          "node_id": "jag_node_c8b98f9e5c11ed36a9c35daf000f2505e7dd9083fd6674692fa452fbb77715f5",
+          "source_path": "src/agents/subagents/spawn/subagent-spawn-collector.ts"
+        },
+        {
+          "evidence_id": "ev_498d13eb88a2c2eca620fae4a1f038fde4854f94afc2f1991811c3ef03aa2aad",
+          "node_id": "jag_node_f4b1bd31348447184bd4335e25f5756a859cf0707c00f2fee82f69bb96b8b3ad",
+          "source_path": "src/agents/child-admission.ts"
+        },
+        {
+          "evidence_id": "ev_4bf85053bc22e5efd89b5d756bfbf243d62373848535fe5853d37a19dfe7eec6",
+          "node_id": "jag_node_f515a874f5bb126b5d8db84a9de48a56402a8c06b66c3ee0505d52bc656df28f",
+          "source_path": "src/agents/tools/agents-wait-tool.ts"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -11168,9 +11247,10 @@
         "OC-39G",
         "OC-39H",
         "OC-39K",
-        "OC-39L"
+        "OC-39L",
+        "OC-40A"
       ],
-      "remaining_note": "OC-21C adds a fixed static subset for subagent controls, owner scope, steering identity and restart helpers. Remaining orchestration, resources, runtime dependencies and reference settlement behavior are unqualified. OC-22A adds a selected PTY/worker lifecycle subset; remaining orchestration, execution resources and full settlement behavior remain unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-39G/H examinan la cesión controlada del turno y la custodia de la tarea pausada. Quedan abiertas las variantes de worker y la ejecución de la referencia. OC-39K/L examinan control por linaje, cancelación recursiva y admisión local. Quedan abiertas la liquidación en ejecución y las variantes de worker."
+      "remaining_note": "OC-21C adds a fixed static subset for subagent controls, owner scope, steering identity and restart helpers. Remaining orchestration, resources, runtime dependencies and reference settlement behavior are unqualified. OC-22A adds a selected PTY/worker lifecycle subset; remaining orchestration, execution resources and full settlement behavior remain unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-39G/H examinan la cesión controlada del turno y la custodia de la tarea pausada. Quedan abiertas las variantes de worker y la ejecución de la referencia. OC-39K/L examinan control por linaje, cancelación recursiva y admisión local. Quedan abiertas la liquidación en ejecución y las variantes de worker. OC-40A contrasta la admisión y la espera por identidad. La selección no acredita el comportamiento contable ni la ejecución de OpenClaw."
     },
     {
       "id": "SCOPE-02",
@@ -11343,7 +11423,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 553,
+  "rea_parsed_unique_source_files": 555,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -11556,6 +11636,8 @@
     "src/agents/subagents/registry/subagent-registry-run-recovery.ts",
     "src/agents/subagents/spawn/subagent-depth-policy.ts",
     "src/agents/subagents/spawn/subagent-depth.ts",
+    "src/agents/subagents/spawn/subagent-spawn-collector.ts",
+    "src/agents/subagents/spawn/subagent-spawn-lifecycle.ts",
     "src/agents/subagents/spawn/subagent-spawn-ownership.ts",
     "src/agents/subagents/spawn/subagent-spawn-request.ts",
     "src/agents/subagents/spawn/subagent-spawn.ts",

@@ -12,6 +12,7 @@ import Observation
     public private(set) var notice: String?
     public private(set) var pendingRunID: String?
     public private(set) var pendingRequestID: String?
+    public private(set) var messageReservation: ProductMessageReservation?
     @ObservationIgnored private var request: MaintenanceClient.Request?
     @ObservationIgnored private var version = 0
     @ObservationIgnored private var mutationVersion = 0
@@ -42,6 +43,7 @@ import Observation
         configure(request: { try await transport.call($0, params: $1) })
     }
     public func configure(request: @escaping MaintenanceClient.Request) {
+        messageReservation = nil
         version += 1; mutationVersion += 1; self.request = request
         scope = nil; runID = nil; snapshot = nil; initialWorkspaces = []
         pending = [:]; observedSettled = [:]; uncertain = []; pendingRunID = nil; pendingRequestID = nil
@@ -50,6 +52,7 @@ import Observation
     }
     public func setScope(_ scope: SessionScope?, runID: String? = nil) {
         guard self.scope != scope || self.runID != runID else { return }
+        if self.scope != scope { messageReservation = nil }
         version += 1; self.scope = scope; self.runID = runID; snapshot = nil
         initialWorkspaces = []; isRequesting = false; isChanging = false
         errorMessage = nil; notice = nil; pendingRunID = nil
@@ -57,6 +60,7 @@ import Observation
         responseUnconfirmed = scope.map { selected in uncertain.contains { $0.scope == selected } } ?? false
     }
     public func close() {
+        messageReservation = nil
         version += 1; request = nil; scope = nil; runID = nil; snapshot = nil
         initialWorkspaces = []; isRequesting = false; isChanging = false
         pendingRunID = nil; pendingRequestID = nil; responseUnconfirmed = false
@@ -209,6 +213,24 @@ import Observation
                 guard role == "remove" ? member == nil : member?.role == role else { throw RPCFailure.invalidResponse }
             }
     }
+    public func prepareMessageReservation(tokens: String, cost: String) -> Bool {
+        guard !blocksInteraction, !isRequesting, let snapshot,
+              let reservation = ProductMessageReservation(snapshot: snapshot, tokens: tokens, cost: cost)
+        else { return false }
+        messageReservation = reservation
+        return true
+    }
+
+    public func removeMessageReservation(_ reservation: ProductMessageReservation) {
+        if messageReservation == reservation { messageReservation = nil }
+    }
+
+    public func messageReservationParameters(for scope: SessionScope) -> [String: RPCValue]? {
+        guard let messageReservation else { return [:] }
+        guard !blocksInteraction, self.scope == scope, let snapshot else { return nil }
+        return messageReservation.parameters(for: snapshot)
+    }
+
     public func configureBudget(tokens: String, cost: String) async -> Bool {
         guard let snapshot, isOwner else { return false }
         let tokenText = tokens.trimmingCharacters(in: .whitespacesAndNewlines)

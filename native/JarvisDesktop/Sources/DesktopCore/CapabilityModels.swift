@@ -153,6 +153,8 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
     public let profileThemeReview: ProfileThemeReview?
     public let localSpeechReview: LocalSpeechReview?
     public let webSearchReview: WebSearchReview?
+    public let isBackgroundDelegation: Bool
+    public let delegationAllocation: String?
     public var isTelegramConversation: Bool { TelegramApprovalDestination.tools.contains(toolName) }
 
     public init(_ value: RPCValue, expectedScope: SessionScope, expectedRunID: String?) throws {
@@ -176,6 +178,13 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
         runID = run
         toolName = name
         argumentsJSON = arguments
+        isBackgroundDelegation = name == "agents_delegate" && decoded["background"] as? Bool == true
+        let tokens = (decoded["background_tokens"] as? Int).map { "\($0) tokens" }
+        let cost = (decoded["background_cost"] as? String).flatMap {
+            ProductCoordinationValidation.cost($0) ? "\($0) USD" : nil
+        }
+        let allocation = [tokens, cost].compactMap { $0 }.joined(separator: " · ")
+        delegationAllocation = isBackgroundDelegation && !allocation.isEmpty ? allocation : nil
         self.digest = digest
         expiresAt = Date(timeIntervalSince1970: expiry)
         telegramDestination = TelegramApprovalDestination.tools.contains(name)

@@ -217,6 +217,12 @@ class CoordinationBudgets:
     def reserve_budget(self, client_id, ref, *, reservation_id, run_id, tokens=None, cost=None,
                        parent_reservation_id=None):
         ref_value(ref)
+        with self._transaction(ref.temporary) as connection:
+            return self._reserve(connection, client_id, ref, reservation_id, run_id,
+                                 tokens, cost, parent_reservation_id)
+
+    def _reserve(self, connection, client_id, ref, reservation_id, run_id,
+                 tokens, cost, parent_reservation_id, *, fresh=False):
         identity(reservation_id)
         identity(run_id)
         if tokens is not None:
@@ -228,48 +234,49 @@ class CoordinationBudgets:
                      "tokens": tokens, "cost": cost,
                      "parent_reservation_id": parent_reservation_id}
         request_digest = digest(arguments)
-        with self._transaction(ref.temporary) as connection:
-            link = self._access(connection, client_id, ref, write=True)
-            previous = connection.execute("SELECT * FROM reservations WHERE reservation_id=? "
-                                          "OR run_id=?", (reservation_id, run_id)).fetchall()
-            if previous:
-                if (len(previous) != 1 or previous[0]["request_digest"] != request_digest
-                        or previous[0]["session_id"] != ref.session_id
-                        or previous[0]["owner_id"] != client_id):
-                    raise CoordinationError("coordination_reservation_conflict")
-                return self._reservation_value(previous[0], ref.temporary)
-            if connection.execute("SELECT 1 FROM run_requests WHERE run_id=? OR reservation_id=?",
-                                  (run_id, reservation_id)).fetchone() is not None:
-                raise CoordinationError("coordination_reservation_retired")
-            if connection.execute("SELECT count(*) FROM run_requests").fetchone()[0] >= (
-                    self.limits.max_reservations):
-                raise CoordinationError("coordination_capacity_exceeded")
-            if connection.execute(
-                "SELECT 1 FROM reservations WHERE session_id=? AND "
-                "(status='unknown' OR effect_status='unknown' OR "
-                "(status IN('settled','cancelled') AND cleanup_confirmed=0))",
-                (ref.session_id,)).fetchone() is not None:
-                raise CoordinationError("coordination_budget_custody_pending")
-            self._within_session_budget(connection, ref, tokens, cost)
-            if parent_reservation_id is not None:
-                parent = self._reservation_row(connection, parent_reservation_id)
-                parent_ref = SessionRef(parent["session_id"], ref.temporary)
-                parent_link = self._access(connection, client_id, parent_ref, write=True)
-                if (parent["status"] not in {"reserved", "dispatched"}
-                        or link["parent_session_id"] != parent_ref.session_id
-                        or link["workspace_id"] != parent_link["workspace_id"]):
-                    raise CoordinationError("coordination_reservation_parent_invalid")
-                self._within_parent_budget(connection, parent, tokens, cost)
-            self._authorize(client_id, "budget.reserve", ref, arguments)
-            connection.execute(
-                "INSERT INTO reservations VALUES(?,?,?,?,?,?,?,?,NULL,NULL,NULL,'reserved',"
-                "'known',0,1,?,NULL)",
-                (reservation_id, run_id, ref.session_id, client_id,
-                 parent_reservation_id, request_digest,
-                 tokens, cost, self.clock_ns()))
-            connection.execute("INSERT INTO run_requests VALUES(?,?)", (run_id, reservation_id))
-            return self._reservation_value(self._reservation_row(connection, reservation_id),
-                                           ref.temporary)
+        link = self._access(connection, client_id, ref, write=True)
+        previous = connection.execute("SELECT * FROM reservations WHERE reservation_id=? "
+                                      "OR run_id=?", (reservation_id, run_id)).fetchall()
+        if previous:
+            if fresh:
+                raise CoordinationError("coordination_reservation_not_replayable")
+            if (len(previous) != 1 or previous[0]["request_digest"] != request_digest
+                    or previous[0]["session_id"] != ref.session_id
+                    or previous[0]["owner_id"] != client_id):
+                raise CoordinationError("coordination_reservation_conflict")
+            return self._reservation_value(previous[0], ref.temporary)
+        if connection.execute("SELECT 1 FROM run_requests WHERE run_id=? OR reservation_id=?",
+                              (run_id, reservation_id)).fetchone() is not None:
+            raise CoordinationError("coordination_reservation_retired")
+        if connection.execute("SELECT count(*) FROM run_requests").fetchone()[0] >= (
+                self.limits.max_reservations):
+            raise CoordinationError("coordination_capacity_exceeded")
+        if connection.execute(
+            "SELECT 1 FROM reservations WHERE session_id=? AND "
+            "(status='unknown' OR effect_status='unknown' OR "
+            "(status IN('settled','cancelled') AND cleanup_confirmed=0))",
+            (ref.session_id,)).fetchone() is not None:
+            raise CoordinationError("coordination_budget_custody_pending")
+        self._within_session_budget(connection, ref, tokens, cost)
+        if parent_reservation_id is not None:
+            parent = self._reservation_row(connection, parent_reservation_id)
+            parent_ref = SessionRef(parent["session_id"], ref.temporary)
+            parent_link = self._access(connection, client_id, parent_ref, write=True)
+            if (parent["status"] not in {"reserved", "dispatched"}
+                    or link["parent_session_id"] != parent_ref.session_id
+                    or link["workspace_id"] != parent_link["workspace_id"]):
+                raise CoordinationError("coordination_reservation_parent_invalid")
+            self._within_parent_budget(connection, parent, tokens, cost)
+        self._authorize(client_id, "budget.reserve", ref, arguments)
+        connection.execute(
+            "INSERT INTO reservations VALUES(?,?,?,?,?,?,?,?,NULL,NULL,NULL,'reserved',"
+            "'known',0,1,?,NULL)",
+            (reservation_id, run_id, ref.session_id, client_id,
+             parent_reservation_id, request_digest,
+             tokens, cost, self.clock_ns()))
+        connection.execute("INSERT INTO run_requests VALUES(?,?)", (run_id, reservation_id))
+        return self._reservation_value(self._reservation_row(connection, reservation_id),
+                                       ref.temporary)
 
     def get_reservation(self, client_id, ref, reservation_id):
         ref_value(ref)
@@ -283,26 +290,60 @@ class CoordinationBudgets:
     def dispatch_reservation(self, client_id, ref, *, reservation_id, expected_revision):
         ref_value(ref)
         with self._transaction(ref.temporary) as connection:
-            self._access(connection, client_id, ref, write=True)
-            row = self._reservation_row(connection, reservation_id)
-            if row["session_id"] != ref.session_id or row["owner_id"] != client_id:
-                raise CoordinationError("coordination_access_denied")
-            self._cas(row, expected_revision)
-            if row["status"] != "reserved":
-                raise CoordinationError("coordination_dispatch_not_repeatable")
-            if connection.execute(
-                "SELECT 1 FROM reservations WHERE session_id=? AND reservation_id<>? "
-                "AND (status IN('dispatched','unknown') OR (status IN('settled','cancelled') "
-                "AND cleanup_confirmed=0) OR effect_status='unknown')",
-                (ref.session_id, reservation_id)).fetchone() is not None:
+            return self._dispatch(connection, client_id, ref, reservation_id, expected_revision)
+
+    def admit_run_budget(self, client_id, ref, *, run_id, tokens, cost,
+                         parent_reservation_id=None, companion_run_id=None,
+                         expected_budget_revision=None):
+        """Host admission. A rejected dispatch must not strand a new reservation."""
+        ref_value(ref)
+        with self._transaction(ref.temporary) as connection:
+            if expected_budget_revision is not None:
+                self._cas(self._budget_row(connection, ref.session_id), expected_budget_revision)
+            row = self._reserve(connection, client_id, ref, run_id, run_id, tokens, cost,
+                                parent_reservation_id, fresh=True)
+            return self._dispatch(connection, client_id, ref, run_id, row["revision"],
+                                  companion_run_id=companion_run_id)
+
+    def _dispatch(self, connection, client_id, ref, reservation_id, expected_revision,
+                  *, companion_run_id=None):
+        link = self._access(connection, client_id, ref, write=True)
+        row = self._reservation_row(connection, reservation_id)
+        if row["session_id"] != ref.session_id or row["owner_id"] != client_id:
+            raise CoordinationError("coordination_access_denied")
+        self._cas(row, expected_revision)
+        if row["status"] != "reserved":
+            raise CoordinationError("coordination_dispatch_not_repeatable")
+        pending = connection.execute(
+            "SELECT * FROM reservations WHERE session_id=? AND reservation_id<>? "
+            "AND (status IN('dispatched','unknown') OR (status IN('settled','cancelled') "
+            "AND cleanup_confirmed=0) OR effect_status='unknown') LIMIT 2",
+            (ref.session_id, reservation_id)).fetchall()
+        arguments = {"reservation_id": reservation_id, "run_id": row["run_id"],
+                     "expected_revision": expected_revision}
+        if companion_run_id is not None:
+            # Only the host can designate the live foreground/background pair.
+            # Neither root inherits the other's authority or accounting.
+            identity(companion_run_id)
+            if (ref.temporary or link["owner_id"] != client_id
+                    or connection.execute("SELECT 1 FROM members WHERE session_id=?",
+                                          (ref.session_id,)).fetchone() is not None
+                    or row["parent_reservation_id"] is not None or len(pending) != 1
+                    or pending[0]["owner_id"] != client_id
+                    or pending[0]["parent_reservation_id"] is not None
+                    or pending[0]["reservation_id"] != companion_run_id
+                    or pending[0]["run_id"] != companion_run_id
+                    or pending[0]["status"] != "dispatched"
+                    or pending[0]["effect_status"] != "known"):
                 raise CoordinationError("coordination_budget_custody_pending")
-            self._authorize(client_id, "budget.dispatch", ref,
-                            {"reservation_id": reservation_id, "run_id": row["run_id"],
-                             "expected_revision": expected_revision})
-            connection.execute("UPDATE reservations SET status='dispatched',revision=revision+1 "
-                               "WHERE reservation_id=?", (reservation_id,))
-            return self._reservation_value(self._reservation_row(connection, reservation_id),
-                                           ref.temporary)
+            arguments["companion_run_id"] = companion_run_id
+        elif pending:
+            raise CoordinationError("coordination_budget_custody_pending")
+        self._authorize(client_id, "budget.dispatch", ref, arguments)
+        connection.execute("UPDATE reservations SET status='dispatched',revision=revision+1 "
+                           "WHERE reservation_id=?", (reservation_id,))
+        return self._reservation_value(self._reservation_row(connection, reservation_id),
+                                       ref.temporary)
 
     def reconcile_budget(self, client_id, ref, *, reservation_id, actual_tokens=None,
                          actual_cost=None, effect_status="known", cleanup_confirmed=False,

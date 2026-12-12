@@ -65,6 +65,10 @@ private struct ApprovalCard: View {
                     .font(.headline)
                 Text(waitsForTelegram ? "Intercambio en Telegram" : displayedTitle)
                     .font(.callout.weight(.semibold))
+                if let allocation = operation.delegationAllocation {
+                    BudgetAllocationLabel(title: "Reserva total para las tareas", amount: allocation)
+                        .font(.callout)
+                }
                 if let github { Text(verbatim: github.target).font(.caption).foregroundStyle(secondary) }
                 if let gatewayReview {
                     Text(gatewayReview.detail).font(.caption).foregroundStyle(secondary)
@@ -174,6 +178,8 @@ private struct ApprovalCard: View {
 
     private var fallbackTitle: String {
         switch operation.toolName {
+        case "agents_delegate": operation.isBackgroundDelegation
+            ? "Delegar en segundo plano" : "Delegar tareas"
         case SessionsToolReview.toolName: "Gestionar conversaciones"
         case SessionSendReview.toolName: "Comunicar conversaciones"
         case SessionYieldReview.toolName: "Gestionar la cesión del turno"

@@ -15,6 +15,7 @@ import time
 from collections.abc import Mapping
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
+from decimal import Decimal
 from uuid import uuid4
 
 from jarvis_core.host_profile import profile_background
@@ -28,6 +29,7 @@ from jarvis_core.runtime import (
     ToolDefinition,
     ToolResult,
 )
+from jarvis_core.session_coordination_types import CoordinationError, money
 from jarvis_core.state import SessionRef, StateError
 from jarvis_core.structured_output import (
     OutputCollector,
@@ -45,6 +47,7 @@ from jarvis_core.tools import (
 _TERMINAL = frozenset({"completed", "failed", "cancelled", "interrupted"})
 _BASE = {"session_id", "temporary", "parent_run_id", "goal_id"}
 _SPEC = {"objective", "max_steps", "timeout_seconds", "children"}
+_ALLOCATION = {"background_tokens", "background_cost"}
 _WAIT = {"parent_run_id", "goal_id"}
 _WAIT_MAX = 25
 _MAX_ROOT_GOALS = 2
@@ -152,10 +155,54 @@ class DelegationTools:
 
     @staticmethod
     def validate(arguments):
-        _params(arguments, _SPEC | {"background"}, _SPEC)
+        _params(arguments, _SPEC | {"background"} | _ALLOCATION, _SPEC)
         if type(arguments.get("background", False)) is not bool:
             raise RpcError(-32602, "El modo de delegación no es válido.")
+        if _ALLOCATION.intersection(arguments) and not arguments.get("background"):
+            raise RpcError(-32602, "La reserva corresponde a una tarea en segundo plano.")
+        if "background_tokens" in arguments:
+            _integer(arguments["background_tokens"], 1, 2**53 - 1)
+        if "background_cost" in arguments:
+            try:
+                cost = money(arguments["background_cost"], nullable=False)
+            except CoordinationError:
+                raise RpcError(-32602, "El importe debe ser un decimal en USD.") from None
+            if Decimal(cost) <= 0:
+                raise RpcError(-32602, "El importe debe ser positivo.")
         _validated_spec({key: arguments[key] for key in _SPEC})
+
+    def scope_background(self, run_id, spec, allowed):
+        properties = spec["inputSchema"]["properties"]
+        limits = self.service.product.background_limits(run_id) if allowed else None
+        if limits is None:
+            properties.pop("background")
+            return
+        if "tokens" in limits:
+            properties["background_tokens"] = {
+                "type": "integer", "minimum": 1, "maximum": limits["tokens"],
+                "description": "Obligatorio con background=true. Tokens para todas las tareas.",
+            }
+        if "cost" in limits:
+            properties["background_cost"] = {
+                "type": "string",
+                "description": ("Obligatorio con background=true. Total en USD decimal positivo "
+                                f"con hasta 12 decimales. Máximo {limits['cost']:f}."),
+            }
+
+    def _allocation(self, run_id, arguments, count):
+        limits = self.service.product.background_limits(run_id)
+        if limits is None or _ALLOCATION.intersection(arguments) != {
+                "background_" + key for key in limits}:
+            return None
+        allocation = {}
+        for key, available in limits.items():
+            value = arguments["background_" + key]
+            # Never give even one child a zero-sized slice after rounding down.
+            minimum = count if key == "tokens" else Decimal(count).scaleb(-12)
+            if not minimum <= Decimal(value) <= available:
+                return None
+            allocation["reservation_" + key] = value
+        return allocation
 
     @staticmethod
     def validate_wait(arguments):
@@ -176,7 +223,7 @@ class DelegationTools:
             "sin historial ni permisos heredados; cada efecto necesita su propia aprobación. "
             "Un hijo local privado elegible puede delegar una vez a un segundo nivel, "
             "en espera y dentro del presupuesto y plazo restantes. "
-            "Espera sus recibos por defecto. En un chat privado sin presupuesto configurado, "
+            "Espera sus recibos por defecto. Si está disponible en un chat privado, "
             "background=true permite al dueño recuperar el objetivo más tarde con agents_wait. "
             "Los resultados son reportes del modelo.",
             {"type": "object", "properties": {
@@ -230,18 +277,21 @@ class DelegationTools:
             return ToolResult("agents_delegate", False, False,
                               error="delegation_nested_budget_unavailable")
         if arguments.get("background", False):
-            if parent_run_id in service.product.reservations:
-                return ToolResult("agents_delegate", False, False,
-                                  error="delegation_background_budget_unavailable")
-            if not service._delegation_wait_allowed(parent_run_id):
+            if (not service._delegation_wait_allowed(parent_run_id)
+                    or authenticated_client.get() != service._run_clients[parent_run_id]):
                 return ToolResult("agents_delegate", False, False,
                                   error="delegation_background_unavailable")
+            allocation = self._allocation(parent_run_id, arguments, len(spec["children"]))
+            if allocation is None:
+                return ToolResult("agents_delegate", False, False,
+                                  error="delegation_background_budget_unavailable")
             if cancellation.is_set():
                 raise asyncio.CancelledError
             check_tool_authority("agents_delegate", arguments, commit=True)
-            goal = service._start_owner_goal(ref, uuid4().hex, spec, background=True)
+            goal = service._start_owner_goal(ref, uuid4().hex, spec, origin=parent_run_id,
+                                             allocation=allocation)
             service.store.append_event(ref, parent_run_id, "coordination.background_started", {
-                "goal_id": goal.goal_id, "parent_run_id": goal.parent_run_id,
+                "goal_id": goal.goal_id, "parent_run_id": goal.parent_run_id, **allocation,
             })
             snapshot = service._goal_snapshot(ref, goal.parent_run_id, goal.goal_id)
             return ToolResult("agents_delegate", True, False,
@@ -420,7 +470,8 @@ class DelegationAPI:
         goal = self._start_owner_goal(ref, identity, spec)
         return {"goal": self._goal_snapshot(ref, identity, goal.goal_id)}
 
-    def _start_owner_goal(self, ref, identity, spec, *, background=False):
+    def _start_owner_goal(self, ref, identity, spec, *, origin=None, allocation=None):
+        background = origin is not None
         if self._closing or self._maintenance or self._provider_transition is not None:
             raise RpcError(-32011, "Espera a que el servicio termine su operación actual.")
         self.provider_choice.assert_current()
@@ -431,7 +482,7 @@ class DelegationAPI:
             self.product.binding(owner, ref, claim=True)
             self.product.check_access(owner, ref, write=True)
             workspace = self.bind_product_workspace(owner, ref)
-            self.product.reserve_run(owner, ref, identity, {})
+            self.product.reserve_run(owner, ref, identity, allocation or {}, origin=origin)
             self.product.non_model_runs.add(identity)
         writer = self.profile_gate.hold("coordination.owner", mutating=True, closing=True)
         created = False

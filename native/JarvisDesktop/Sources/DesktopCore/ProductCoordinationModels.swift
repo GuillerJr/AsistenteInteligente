@@ -183,6 +183,17 @@ public struct ProductBudgetSnapshot: Equatable, Sendable {
     public let costKnown: Bool
     public let overTokenLimit: Bool
     public let overCostLimit: Bool
+    public var availableTokens: Int? {
+        guard let tokenLimit, let committedTokens else { return nil }
+        return max(0, tokenLimit - committedTokens)
+    }
+    public var availableCost: Decimal? {
+        let locale = Locale(identifier: "en_US_POSIX")
+        guard let costLimit, let committedCost,
+              let limit = Decimal(string: costLimit, locale: locale),
+              let used = Decimal(string: committedCost, locale: locale) else { return nil }
+        return max(0, limit - used)
+    }
     public init(_ value: RPCValue) throws {
         scope = try ProductCoordinationValidation.scope(value)
         tokenLimit = try ProductCoordinationValidation.tokens(value["token_limit"])
@@ -204,6 +215,57 @@ public struct ProductBudgetSnapshot: Equatable, Sendable {
     }
 }
 
+/// A local choice for one manual submission. Only runs.start reserves the funds.
+public struct ProductMessageReservation: Equatable, Sendable {
+    private let id = UUID()
+    private let budget: ProductBudgetSnapshot
+    private let binding: ProductSessionBinding
+    private let tokens: Int?
+    private let cost: String?
+
+    public var summary: String {
+        [tokens.map { "\($0) tokens" }, cost.map { "\($0) USD" }].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    init?(snapshot: ProductCoordinationSnapshot, tokens: String, cost: String) {
+        guard snapshot.supportsMessageReservation, let budget = snapshot.budget else { return nil }
+        self.budget = budget
+        binding = snapshot.binding
+        let tokenText = tokens.trimmingCharacters(in: .whitespacesAndNewlines)
+        let costText = cost.trimmingCharacters(in: .whitespacesAndNewlines)
+        if budget.tokenLimit != nil {
+            guard let available = budget.availableTokens, let count = Int(tokenText),
+                  tokenText.allSatisfy(\.isNumber), count > 0, count < available else { return nil }
+            self.tokens = count
+        } else {
+            guard tokenText.isEmpty else { return nil }
+            self.tokens = nil
+        }
+        if budget.costLimit != nil {
+            guard let available = budget.availableCost, ProductCoordinationValidation.cost(costText),
+                  let amount = Decimal(string: costText, locale: Locale(identifier: "en_US_POSIX")),
+                  amount > 0, amount < available else { return nil }
+            self.cost = costText
+        } else {
+            guard costText.isEmpty else { return nil }
+            self.cost = nil
+        }
+    }
+
+    func parameters(for snapshot: ProductCoordinationSnapshot) -> [String: RPCValue]? {
+        guard snapshot.supportsMessageReservation, snapshot.budget == budget,
+              snapshot.binding == binding else { return nil }
+        var result: [String: RPCValue] = [
+            "expected_budget_revision": .number(Double(budget.revision)),
+            "expected_workspace_id": .string(binding.workspaceID),
+            "expected_security_generation": .number(Double(binding.securityGeneration))
+        ]
+        if let tokens { result["reservation_tokens"] = .number(Double(tokens)) }
+        if let cost { result["reservation_cost"] = .string(cost) }
+        return result
+    }
+}
+
 public struct ProductCoordinationSnapshot: Equatable, Sendable {
     public let context: ProductInteractionBinding
     public let clientID: String
@@ -215,6 +277,10 @@ public struct ProductCoordinationSnapshot: Equatable, Sendable {
     public let budget: ProductBudgetSnapshot?
     public var isOwner: Bool { binding.ownerID == clientID }
     public var mayWrite: Bool { binding.mayWrite(clientID: clientID) }
+    public var supportsMessageReservation: Bool {
+        isOwner && !binding.scope.temporary && binding.members.isEmpty
+            && (budget?.tokenLimit != nil || budget?.costLimit != nil)
+    }
     public init(_ value: RPCValue, expectedScope: SessionScope, expectedRunID: String? = nil) throws {
         try ProductInteractionValidation.bounded(value)
         context = try ProductInteractionBinding(value["scope"], expectedScope: expectedScope,

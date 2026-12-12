@@ -477,7 +477,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         return (operation.tool_name == SUBAGENTS_TOOL
                 or self._delegation_depth(operation.run_id) == 2
                 or (operation.tool_name == "agents_delegate"
-                    and operation.run_id in self._delegated_child_runs))
+                    and (operation.run_id in self._delegated_child_runs
+                         or json.loads(operation.arguments_json).get("background") is True)))
 
     def _desktop_sequence_ref(self, run_id):
         if (not scoped_tools_allowed(self, run_id) or self.host_tools.get(run_id) is not None
@@ -829,9 +830,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             if (name == "agents_delegate" and run_id in self._delegated_child_runs
                     and not self._nested_delegation_allowed(run_id)):
                 continue
-            if name == "agents_delegate" and (
-                    not wait_allowed or run_id in self.product.reservations):
-                spec["inputSchema"]["properties"].pop("background")
+            if name == "agents_delegate":
+                self.delegation_tools.scope_background(run_id, spec, wait_allowed)
             if name == AUTOMATIONS_TOOL:
                 spec = self.continuation_tools.for_run(run_id, spec)
                 if spec is None:
@@ -1944,8 +1944,12 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     async def start_run(self, params: dict) -> dict:
         _params(params, _BASE | {"message", "request_id", "attachment_ids",
                                "reservation_tokens", "reservation_cost", "expected_workspace_id",
-                               "expected_security_generation"},
+                               "expected_security_generation", "expected_budget_revision"},
                 {"session_id", "message"})
+        if "expected_budget_revision" in params and (
+                not self.product.enabled or authenticated_client.get() is None
+                or self.host_tools.pending.get() is not None):
+            raise RpcError(-32012, "La reserva necesita una conversación del dueño.")
         if self._closing:
             raise RpcError(-32011, "Jarvis está cerrando el servicio.")
         if self._provider_transition is not None:
@@ -2014,7 +2018,14 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             selected_workspace = self.bind_product_workspace(identity, ref)
             self._product_workspace_context.set(selected_workspace)
             request_id = request_id or uuid4().hex
-            self.product.reserve_run(identity, ref, request_id, params)
+            try:
+                self.product.reserve_run(identity, ref, request_id, params)
+            except CoordinationError as error:
+                if "expected_budget_revision" not in params:
+                    raise
+                if error.code in {"coordination_cost_invalid", "coordination_integer_invalid"}:
+                    raise RpcError(-32602, "Revisa el formato de la reserva.") from None
+                raise RpcError(-32012, "Revisa el saldo y las reservas pendientes.") from None
         writer = self.profile_gate.hold("run.owner", mutating=True, closing=True)
         try:
             record = self.store.create_run(

@@ -21,8 +21,9 @@ from jarvis_core.product_projects_github import (
     GitHubPublicationsStore,
 )
 from jarvis_core.protocol import RpcError, authenticated_client
+from jarvis_core.runtime import RunPhase
 from jarvis_core.session_coordination import SessionCoordinationStore
-from jarvis_core.session_coordination_types import CoordinationError
+from jarvis_core.session_coordination_types import CoordinationError, integer, money
 from jarvis_core.state import SessionRef, ensure_private_directory
 from jarvis_core.workspace import WorkspaceTools
 
@@ -314,7 +315,54 @@ class ProductService:
             return None
         return text
 
-    def reserve_run(self, identity, ref, run_id, parameters):
+    @staticmethod
+    def _remaining_budget(budget):
+        remaining = {}
+        if budget["token_limit"] is not None:
+            if budget["committed_tokens"] is None:
+                raise CoordinationError("coordination_budget_usage_unknown")
+            remaining["tokens"] = budget["token_limit"] - budget["committed_tokens"]
+        if budget["cost_limit"] is not None:
+            if budget["committed_cost"] is None:
+                raise CoordinationError("coordination_budget_usage_unknown")
+            with localcontext() as context:
+                context.prec = 100
+                remaining["cost"] = (Decimal(budget["cost_limit"])
+                                     - Decimal(budget["committed_cost"]))
+        return remaining
+
+    def background_limits(self, origin):
+        """Only expose the uncommitted balance. Never split an in-flight reservation."""
+        if origin not in self.reservations:
+            return {}
+        owner, reservation_id = self.reservations[origin]
+        ref = self.service._refs[origin]
+        budget = self.coordination.get_budget(owner, ref)
+        active = [row for row in budget["reservations"] if row["status"] == "dispatched"]
+        if (len(active) != 1 or active[0]["reservation_id"] != reservation_id
+                or active[0]["parent_reservation_id"] is not None
+                or any(row["status"] == "unknown" or row["effect_status"] == "unknown"
+                       for row in budget["reservations"])):
+            return None
+        remaining = self._remaining_budget(budget)
+        return remaining if all(value > 0 for value in remaining.values()) else None
+
+    def _check_turn_allocation(self, identity, ref, parameters, budget, remaining):
+        revision = parameters["expected_budget_revision"]
+        binding = self.binding(identity, ref)
+        requested = {key: parameters["reservation_" + key] for key in ("tokens", "cost")
+                     if "reservation_" + key in parameters}
+        if (ref.temporary or binding["owner_id"] != identity or binding["members"]
+                or type(revision) is not int or revision != budget["revision"]
+                or not remaining or requested.keys() != remaining.keys()):
+            raise RpcError(-32012, "Revisa la conversación y su presupuesto antes de enviar.")
+        for key, value in requested.items():
+            amount = integer(value, minimum=1) if key == "tokens" else Decimal(
+                money(value, nullable=False))
+            if not 0 < amount < remaining[key]:
+                raise RpcError(-32012, "La reserva debe dejar saldo para la delegación.")
+
+    def reserve_run(self, identity, ref, run_id, parameters, *, origin=None):
         if self.service.host_tools.pending.get() is not None:
             return  # host-only operations do not call a billable model
         parent_id = None
@@ -355,6 +403,8 @@ class ProductService:
         except CoordinationError as error:
             if error.code != "coordination_budget_not_configured":
                 raise
+            if "expected_budget_revision" in parameters:
+                raise RpcError(-32012, "Actualiza el presupuesto antes de enviar.") from None
             if parent_envelope is None:
                 return
             budget = self.coordination.configure_budget(
@@ -363,33 +413,39 @@ class ProductService:
                 token_limit=parent_envelope["tokens"],
                 cost_limit=parent_envelope["cost"],
             )
+        remaining = self._remaining_budget(budget)
+        if "expected_budget_revision" in parameters:
+            self._check_turn_allocation(identity, ref, parameters, budget, remaining)
         tokens = parameters.get("reservation_tokens")
         cost = parameters.get("reservation_cost")
-        if tokens is None and budget["token_limit"] is not None:
-            used = budget["committed_tokens"]
-            if used is None:
-                raise CoordinationError("coordination_budget_usage_unknown")
-            tokens = budget["token_limit"] - used
-            if tokens <= 0:
-                raise CoordinationError("coordination_budget_exceeded")
-        if cost is None and budget["cost_limit"] is not None:
-            used = budget["committed_cost"]
-            if used is None:
-                raise CoordinationError("coordination_budget_usage_unknown")
-            cost = format(Decimal(budget["cost_limit"]) - Decimal(used), "f")
-        reservation = self.coordination.reserve_budget(
-            identity,
-            ref,
-            reservation_id=run_id,
-            run_id=run_id,
-            tokens=tokens,
-            cost=cost,
-            parent_reservation_id=parent_id,
-        )
-        if reservation["status"] != "reserved":
-            raise CoordinationError("coordination_reservation_not_replayable")
-        reservation = self.coordination.dispatch_reservation(
-            identity, ref, reservation_id=run_id, expected_revision=reservation["revision"]
+        if tokens is None:
+            tokens = remaining.get("tokens")
+        if cost is None and "cost" in remaining:
+            cost = format(remaining["cost"], "f")
+        if (("tokens" in remaining and integer(tokens) <= 0)
+                or ("cost" in remaining and Decimal(money(cost, nullable=False)) <= 0)):
+            raise CoordinationError("coordination_budget_exceeded")
+        # Never take an exception to dispatch exclusivity from client/model input.
+        companion = origin
+        if companion is None:
+            companion = next((key for key in self.service._background_delegations
+                              if self.service._refs.get(key) == ref
+                              and self.service._parallel_background(key, identity)), None)
+        if companion is not None:
+            handle = self.service._handles.get(companion)
+            goal = self.service._active_goals.get(companion)
+            if (self.reservations.get(companion) != (identity, companion)
+                    or self.service._refs.get(companion) != ref
+                    or self.service._run_clients.get(companion) != identity
+                    or handle is None or handle._cancellation.is_set()
+                    or handle.phase in {RunPhase.CLEANING, RunPhase.SETTLED}
+                    or (origin is None and (goal is None or goal.status != "running"))):
+                raise CoordinationError("coordination_budget_custody_pending")
+            self.guard_run(companion)
+        reservation = self.coordination.admit_run_budget(
+            identity, ref, run_id=run_id, tokens=tokens, cost=cost,
+            parent_reservation_id=parent_id, companion_run_id=companion,
+            expected_budget_revision=budget["revision"],
         )
         self.reservations[run_id] = identity, reservation["reservation_id"]
         self.envelopes[run_id] = {"parent": parent_id, "tokens": tokens}
@@ -415,7 +471,12 @@ class ProductService:
         while current in self.envelopes:
             row = self.envelopes[current]
             limit = row["tokens"]
-            if limit is not None and total(current) >= limit and (current != run_id or not final):
+            # A host-only coordinator cannot spend another token after its children
+            # finish. A model parent still has to return to the provider.
+            used = total(current) if limit is not None else 0
+            can_finish = final and (current == run_id or (
+                current in self.non_model_runs and used == limit))
+            if limit is not None and used >= limit and not can_finish:
                 handle = self.service._handles.get(current)
                 if handle is not None:
                     handle.cancel()

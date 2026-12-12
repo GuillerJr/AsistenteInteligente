@@ -258,7 +258,8 @@ final class AccessStore {
     }
 
     func requiresFreshApproval(_ operation: ApprovalOperation) -> Bool {
-        Self.requiresFreshApproval(operation.toolName) || mediaApprovalDetails[operation.id]?.isPublicPDFInspection == true
+        operation.isBackgroundDelegation || Self.requiresFreshApproval(operation.toolName)
+            || mediaApprovalDetails[operation.id]?.isPublicPDFInspection == true
     }
 
     func decide(_ operation: ApprovalOperation, allow: Bool, remember: String = "operation") async {

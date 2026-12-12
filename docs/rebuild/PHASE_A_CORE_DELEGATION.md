@@ -19,9 +19,9 @@ La herramienta de modelo `agents_delegate` necesita una aprobación de la
 autoridad común ligada al run, sesión, operación y argumentos. Sus hijos entran
 por el mismo `start_run`, proveedor elegido, barrera de perfil, Runtime y recibo
 SQLite. Cada efecto del hijo necesita su propia aprobación; aprobar la
-delegación no autoriza una escritura. Durante una tarea hija el catálogo efectivo
-excluye delegación recursiva. Este límite de un nivel es una decisión explícita
-del producto para mantener presupuesto y propiedad finitos.
+delegación no autoriza una escritura. Un hijo local elegible puede delegar
+en espera hasta un segundo nivel dentro del saldo y plazo de su padre.
+[Ámbito y condiciones de la recursión](PHASE_A_SUBAGENTS.md)
 
 `agents_available` permite consultar IDs y revisiones actuales antes de proponer
 una delegación. Devuelve únicamente etiquetas del registro local, sin exportar
@@ -33,9 +33,88 @@ El padre controla sólo los hijos de su objetivo. `delegations.get`, `list` y
 inicia una continuación. `delegations.cancel` solicita cancelar el padre y sus
 hijos y devuelve un recibo de aceptación separado del cierre real.
 
+## Delegación en segundo plano con presupuesto
+
+### Referencia OC-40A y decisión de Jarvis
+
+El 12 de diciembre de 2026 se revisaron cinco objetos Git de OpenClaw
+`1e3ff306abaff29f03e7668d53b01c07f10294ac`. El registro
+[REA_COVERAGE.json](REA_COVERAGE.json) conserva la huella por archivo,
+el árbol, los identificadores de evidencia y las 1.408 incógnitas semánticas.
+La partición tiene SHA-256
+`7486fea5245e440fc1e67d33fd1394d6a847162f898e3945add0fa8f30d2364a`.
+
+- [Admisión de hijos](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/child-admission.ts#L42-L81).
+  El controlador cuenta las plazas pendientes y protege su liberación repetida.
+- [Lanzamiento](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/subagents/spawn/subagent-spawn.ts#L536-L551)
+  y [colector](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/subagents/spawn/subagent-spawn-collector.ts#L133-L202).
+  La admisión se comprueba de nuevo antes del inicio. La selección incluye
+  el [registro del ciclo de vida](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/subagents/spawn/subagent-spawn-lifecycle.ts).
+- [Espera](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/tools/agents-wait-tool.ts#L282-L411).
+  El solicitante delimita las identidades disponibles y la espera tiene plazo
+  y señal de cancelación.
+
+La lectura estática sirve de referencia para reservar capacidad, revisar
+el permiso y acotar la espera. OpenClaw no se ejecutó. La asignación de
+tokens y USD y la transacción SQLite son decisiones propias de Jarvis.
+
+### Recorrido y garantías
+
+1. En un chat privado persistente del dueño, abrir **Conversaciones y
+   colaboración → Presupuesto opcional → Reserva para el próximo mensaje**.
+   Con 12.000 tokens disponibles se pueden elegir 4.000 para el mensaje.
+   Preparar la selección es local. Al cambiar de chat se descarta. Sin
+   selección se mantiene la reserva habitual del saldo disponible.
+2. Al enviar, `runs.start` comprueba la carpeta, su generación de seguridad,
+   la revisión del presupuesto y el saldo. El importe de cada dimensión
+   configurada debe ser positivo y dejar margen para la tarea.
+3. Pedir a `agents_delegate` una tarea con `background=true`. En el ejemplo
+   se pueden aprobar 6.000 tokens en total y quedan al menos 2.000 para una
+   consulta posterior si el uso respeta lo reservado. La tarjeta presenta
+   el total y los argumentos. Cada lanzamiento exige una decisión nueva.
+   Los efectos de los hijos conservan sus propias aprobaciones.
+4. El servicio comprueba otra vez dueño, chat, ejecución y saldo. Solo
+   ofrece `background_tokens` y `background_cost` para los límites definidos.
+   Divide el total entre los hijos, redondeando hacia abajo a tokens enteros
+   y a doce decimales de USD. Rechaza una parte de tamaño cero.
+5. La reserva y la autorización de despacho se confirman juntas en SQLite.
+   Solo el servicio puede vincular el mensaje y el objetivo de fondo. Cada
+   uno tiene una reserva independiente. Una revocación al despachar revierte
+   la reserva y el registro que impediría reutilizar la solicitud rechazada.
+   No se admite una tercera ejecución ni un turno durante la cancelación.
+6. El evento `coordination.background_started` conserva la asignación y
+   el par `parent_run_id`, `goal_id`. Un turno posterior con saldo puede
+   esperar ese par mediante `agents_wait`. Vencer o cancelar la espera
+   conserva la tarea. La cancelación de un turno sin consumo confirmado
+   deja su reserva en custodia y bloquea nuevos despachos facturables.
+
+El coordinador de fondo registra cero consumo directo y cuenta los hijos
+una vez. Puede cerrar cuando el consumo final coincide con el límite.
+Si falta el coste del proveedor, el importe reservado sigue comprometido.
+Es un control local de admisión. El proveedor puede comunicar excesos después
+de procesar la solicitud.
+
+### Comprobación de OC-40A
+
+- La selección supervisada de Python pasó 98 casos. Incluyó
+  `test_agents_wait.py`, `test_session_coordination.py`, `test_product_goal_budgets.py`,
+  `test_subagent_recursion.py`, `test_delegation.py`, `test_tool_crosswalk.py`
+  y dos casos de consumo de `test_product_service.py`. Se verificaron IPC firmado,
+  rechazo de importes o revisiones inválidas, revocación, cancelación con
+  limpieza retenida, plazos, recuperación tras reinicio y consumo desconocido.
+- Pasaron 29 casos Swift de `ProductCoordinationTests` y
+  `SessionApprovalTests`. Incluyen la selección de un uso, cambio de
+  sesión y perfil, rechazo de permisos recordados y renderizado del
+  importe a 270 y 800 puntos en modo claro y oscuro.
+- Ambas selecciones usaron perfiles sintéticos y volúmenes APFS con cuota y
+  limpieza confirmada. Las suites completas y el empaquetado corresponden a
+  GitHub Actions para el SHA publicado. La [prueba anterior con Codex](PHASE_A_A20_NATIVE.md)
+  verificó la espera sin este reparto. Queda probar el recorrido anterior con
+  el cliente oficial en macOS y cotejar ambas reservas y el recibo del hijo.
+
 ## Presupuesto y cierre
 
-Hay como máximo dos objetivos activos, cuatro hijos por objetivo y ocho lanes
+Hay como máximo dos objetivos raíz activos, cuatro hijos por objetivo y ocho lanes
 de Runtime. Cada hijo reserva entre 1 y 32 llamadas `provider.next_step`; la suma
 no puede superar el presupuesto total explícito, entre 1 y 100. No se presenta
 ese contador como tokens ni como consumo facturado por Codex.

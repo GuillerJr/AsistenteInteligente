@@ -1,4 +1,5 @@
-import Foundation
+import AppKit
+import SwiftUI
 import XCTest
 @testable import DesktopCore
 @testable import JarvisApp
@@ -128,6 +129,32 @@ private actor SessionApprovalWire {
 }
 
 final class SessionApprovalTests: XCTestCase {
+    @MainActor func testDelegationAmountWrapsInNarrowPanels() throws {
+        _ = NSApplication.shared
+        let amount = "9007199254740991 tokens · 999999999999999999.123456789012 USD"
+        for scheme in [ColorScheme.light, .dark] {
+            let label = BudgetAllocationLabel(title: "Reserva total para las tareas", amount: amount)
+                .font(.callout).environment(\.colorScheme, scheme)
+            let wide = try XCTUnwrap(ImageRenderer(content: label.frame(width: 800)).cgImage)
+            let compact = try XCTUnwrap(ImageRenderer(content: label.frame(width: 270)).cgImage)
+            XCTAssertEqual(compact.width, 270)
+            XCTAssertGreaterThan(compact.height, wide.height * 2)
+        }
+    }
+
+    @MainActor func testBackgroundDelegationShowsTotalAndRejectsRememberedApproval() async throws {
+        let value = SessionApprovalFixture.operation([
+            "background": .bool(true), "background_tokens": .number(6000),
+            "background_cost": .string("0.123456789012")
+        ], toolName: "agents_delegate")
+        let (store, wire, operation) = try await fixture(value)
+        XCTAssertTrue(store.requiresFreshApproval(operation))
+        XCTAssertEqual(operation.delegationAllocation, "6000 tokens · 0.123456789012 USD")
+        await store.decide(operation, allow: true, remember: "always")
+        let decisions = await wire.decisions()
+        XCTAssertTrue(decisions.isEmpty)
+    }
+
     func testBatchShowsEveryExactTargetAndGroup() throws {
         let targets = [SessionApprovalFixture.target("1", title: "Diseño"),
                        SessionApprovalFixture.target("2", title: "Implementación")]
