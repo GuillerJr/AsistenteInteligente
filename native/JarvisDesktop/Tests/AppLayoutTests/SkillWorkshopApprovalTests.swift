@@ -167,6 +167,155 @@ final class SkillWorkshopApprovalTests: XCTestCase {
         XCTAssertNil(WorkshopFixture.review(WorkshopFixture.args("create", ["text": .string("")])))
     }
 
+    func testVersionHistoryAndHistoricalReadsBindTheCurrentRevisionSeparately() throws {
+        let versions = WorkshopFixture.args("versions", WorkshopFixture.selection)
+        let history = try XCTUnwrap(WorkshopFixture.review(versions))
+        XCTAssertEqual(history.action, .versions)
+        XCTAssertEqual(history.target?.revision, 7)
+        XCTAssertNil(history.version)
+        XCTAssertTrue(history.effect.contains("solo los metadatos"))
+        XCTAssertEqual(history.action.buttonTitle, "Autorizar consulta")
+        for key in ["path", "version", "limit", "expected_resource_sha256", "enabled"] {
+            var invalid = versions
+            invalid[key] = .null
+            XCTAssertNil(WorkshopFixture.review(invalid), key)
+        }
+        var view = WorkshopFixture.args("view", WorkshopFixture.selection)
+        view["version"] = .number(1)
+        let manifest = try XCTUnwrap(WorkshopFixture.review(view))
+        XCTAssertEqual(manifest.version, 1)
+        XCTAssertEqual(manifest.target, history.target)
+        XCTAssertTrue(manifest.effect.contains("manifiesto de la revisión histórica 1"))
+        view["path"] = .string(WorkshopFixture.path)
+        view["version"] = .number(6)
+        let resource = try XCTUnwrap(WorkshopFixture.review(view))
+        XCTAssertEqual(resource.resourcePath, WorkshopFixture.path)
+        XCTAssertEqual(resource.version, 6)
+        XCTAssertTrue(resource.effect.contains("recurso de la revisión histórica 6"))
+        for review in [manifest, resource, history] {
+            XCTAssertTrue(review.effect.contains("no modifica, restaura ni habilita"))
+            XCTAssertNil(review.patch)
+        }
+        let invalidVersions: [RPCValue] = [.null, .bool(true), .string("1"), .number(0), .number(-1),
+                                           .number(1.5), .number(7), .number(8), .number(9_007_199_254_740_992)]
+        for invalid in invalidVersions {
+            view["version"] = invalid
+            XCTAssertNil(WorkshopFixture.review(view))
+        }
+        view["expected_revision"] = .number(9_007_199_254_740_991)
+        view["version"] = .number(9_007_199_254_740_990)
+        XCTAssertEqual(WorkshopFixture.review(view)?.version, 9_007_199_254_740_990)
+        view["expected_resource_sha256"] = .string(WorkshopFixture.resourceHash)
+        XCTAssertNil(WorkshopFixture.review(view))
+    }
+
+    func testLiteralPatchShowsWhitespaceDeletionAndUnicodeWithoutNormalization() throws {
+        var args = WorkshopFixture.args("patch", WorkshopFixture.selection)
+        args["old_text"] = .string(" \t\r\n")
+        args["new_text"] = .string("")
+        let manifest = try XCTUnwrap(WorkshopFixture.review(args))
+        let deletion = try XCTUnwrap(manifest.patch)
+        XCTAssertEqual(manifest.action, .patch)
+        XCTAssertTrue(manifest.effect.contains("SKILL.md"))
+        XCTAssertTrue(manifest.effect.contains("una sola coincidencia literal"))
+        XCTAssertTrue(manifest.effect.contains("conservará la versión anterior"))
+        XCTAssertTrue(manifest.effect.contains("no habilita una habilidad desactivada"))
+        XCTAssertTrue(manifest.effect.contains("seguirá activa con los cambios desde el próximo turno"))
+        XCTAssertNil(manifest.resourceHash)
+        XCTAssertNil(manifest.resourcePath)
+        XCTAssertEqual(deletion.displayOldText, #"␠\t\r\n"# + "\n")
+        XCTAssertEqual(deletion.newText, "")
+        args["old_text"] = .string("é")
+        args["new_text"] = .string("e\u{301}")
+        args["path"] = .string(WorkshopFixture.path)
+        args["expected_resource_sha256"] = .string(WorkshopFixture.resourceHash)
+        let resource = try XCTUnwrap(WorkshopFixture.review(args))
+        let patch = try XCTUnwrap(resource.patch)
+        XCTAssertEqual(resource.resourcePath, WorkshopFixture.path)
+        XCTAssertEqual(resource.resourceHash, WorkshopFixture.resourceHash)
+        XCTAssertTrue(resource.effect.contains("recurso de texto"))
+        XCTAssertEqual(patch.displayOldText, "é")
+        XCTAssertEqual(patch.displayNewText, #"e\u{301}"#)
+        args["old_text"] = .string(patch.newText)
+        args["new_text"] = .string(patch.oldText)
+        XCTAssertNotEqual(WorkshopFixture.review(args)?.patch, patch)
+        args["old_text"] = .string("\\n␠\u{202e}")
+        args["new_text"] = .string(" ")
+        XCTAssertEqual(WorkshopFixture.review(args)?.patch?.displayOldText, #"\\n\u{2420}\u{202e}"#)
+        XCTAssertEqual(WorkshopFixture.review(args)?.patch?.displayNewText, "␠")
+    }
+
+    func testPatchRequiresExactFieldsTextBoundsAndAnExistingNonbinaryResource() {
+        var args = WorkshopFixture.args("patch", WorkshopFixture.selection)
+        let boundary = String(repeating: "é", count: 2000)
+        args["old_text"] = .string(boundary)
+        args["new_text"] = .string(String(repeating: "a", count: 4000))
+        XCTAssertNotNil(WorkshopFixture.review(args))
+        for key in ["old_text", "new_text", "expected_name", "expected_sha256", "expected_revision",
+                    "agent_id", "expected_agent_revision", "skill_id"] {
+            var missing = args
+            missing.removeValue(forKey: key)
+            XCTAssertNil(WorkshopFixture.review(missing), key)
+        }
+        let invalid: [(String, RPCValue)] = [
+            ("old_text", .string("")), ("new_text", .string(boundary)), ("old_text", .null),
+            ("new_text", .bool(true)), ("old_text", .string(boundary + "a")),
+            ("new_text", .string(boundary + "a")), ("old_text", .string("a\0")), ("new_text", .string("\0")),
+            ("path", .string(WorkshopFixture.path)), ("expected_resource_sha256", .string(WorkshopFixture.resourceHash)),
+            ("version", .number(1)), ("enabled", .bool(true)), ("text", .string("extra"))
+        ]
+        for (key, value) in invalid {
+            var altered = args
+            altered[key] = value
+            XCTAssertNil(WorkshopFixture.review(altered), key)
+        }
+        args["path"] = .string(WorkshopFixture.path)
+        for hash in [RPCValue.null, .string(""), .string("incorrecta"), .string(String(repeating: "A", count: 64))] {
+            args["expected_resource_sha256"] = hash
+            XCTAssertNil(WorkshopFixture.review(args))
+        }
+        args["expected_resource_sha256"] = .string(WorkshopFixture.resourceHash)
+        for path in ["recurso.BIN", "assets/image.png", "a.OGG", "SKILL.md", ".env", "../x.txt"] {
+            args["path"] = .string(path)
+            XCTAssertNil(WorkshopFixture.review(args), path)
+        }
+    }
+
+    @MainActor func testVersionsHistoryAndPatchEachRequireSignedOneTimeConsent() async throws {
+        let history = WorkshopFixture.args("versions", WorkshopFixture.selection)
+        var view = WorkshopFixture.args("view", WorkshopFixture.selection)
+        view["version"] = .number(6)
+        var patch = WorkshopFixture.args("patch", WorkshopFixture.selection)
+        patch["old_text"] = .string("contenido anterior")
+        patch["new_text"] = .string("contenido nuevo")
+        for args in [history, view, patch] {
+            let (store, wire, card) = try await fixture(WorkshopFixture.operation(args))
+            XCTAssertTrue(store.mayApprove(card))
+            XCTAssertTrue(store.requiresFreshApproval(card))
+            await store.decide(card, allow: true, remember: "session")
+            let remembered = await wire.decisions
+            XCTAssertTrue(remembered.isEmpty)
+            await store.decide(card, allow: true)
+            let decisions = await wire.decisions
+            XCTAssertEqual(decisions, [card.decision(allow: true)])
+            let decision = try XCTUnwrap(decisions.first)
+            XCTAssertFalse(ManagementValidation.json(.object(decision)).contains("contenido nuevo"))
+            let (unsigned, _, operation) = try await fixture(WorkshopFixture.operation(args, client: nil))
+            XCTAssertFalse(unsigned.mayApprove(operation))
+            let temporary = SessionScope(sessionID: WorkshopFixture.scope.sessionID, temporary: true)
+            XCTAssertNil(SkillWorkshopReview(argumentsJSON: ManagementValidation.json(.object(args)), source: temporary))
+        }
+        patch["path"] = .string(WorkshopFixture.path)
+        let (invalid, transport, invalidCard) = try await fixture(WorkshopFixture.operation(patch))
+        XCTAssertFalse(invalid.mayApprove(invalidCard))
+        await invalid.decide(invalidCard, allow: true)
+        let skipped = await transport.decisions
+        XCTAssertTrue(skipped.isEmpty)
+        await invalid.decide(invalidCard, allow: false)
+        let denied = await transport.decisions
+        XCTAssertEqual(denied, [invalidCard.decision(allow: false)])
+    }
+
     @MainActor func testBinaryReviewBindsOpaqueBytesAndRequiresASeparateDecision() async throws {
         let raw = Data([0, 255, 32, 10])
         let encoded = raw.base64EncodedString()

@@ -881,6 +881,19 @@ class SkillsStore:
     def metadata(self, agent_id, skill_id):
         return skill_metadata(self.get(agent_id, skill_id).text)
 
+    @staticmethod
+    def _version_summary(row, *, current):
+        return {"revision": row["revision"], "sha256": row["sha256"],
+                "version": skill_metadata(row["text"])["version"], "current": current,
+                "resources_count": len(row.get("files", {}))}
+
+    @staticmethod
+    def _historical_version(row, revision):
+        for item in row.get("history", ()):
+            if item["revision"] == revision:
+                return item
+        raise SkillError("skill_version_not_found")
+
     def versions(self, agent_id, skill_id):
         _agent(agent_id)
         _identity(skill_id)
@@ -888,9 +901,7 @@ class SkillsStore:
         row = value["skills"].get(skill_id)
         if row is None or row["agent_id"] != agent_id:
             raise SkillError("skill_not_found")
-        return tuple({"revision": item["revision"], "sha256": item["sha256"],
-                      "version": skill_metadata(item["text"])["version"], "current": index == 0,
-                      "resources_count": len(item.get("files", {}))}
+        return tuple(self._version_summary(item, current=index == 0)
                      for index, item in enumerate([row, *reversed(row.get("history", []))]))
 
     def rollback(self, agent_id, skill_id, *, target_revision, expected_revision,
@@ -898,10 +909,7 @@ class SkillsStore:
         _revision(target_revision)
 
         def apply(value, row):
-            target = next((item for item in row.get("history", [])
-                           if item["revision"] == target_revision), None)
-            if target is None:
-                raise SkillError("skill_version_not_found")
+            target = self._historical_version(row, target_revision)
             if any(key != skill_id and item["agent_id"] == agent_id
                    and item["sha256"] == target["sha256"]
                    for key, item in value["skills"].items()):
@@ -921,10 +929,7 @@ class SkillsStore:
         _revision(target_revision)
 
         def apply(value, row):
-            target = next((item for item in row.get("history", [])
-                           if item["revision"] == target_revision), None)
-            if target is None:
-                raise SkillError("skill_version_not_found")
+            target = self._historical_version(row, target_revision)
             row["history"].remove(target)
             row.update(revision=row["revision"] + 1,
                        updated_ns=max(time.time_ns(), row["updated_ns"]))
@@ -968,15 +973,67 @@ class SkillsStore:
             raise SkillError("skill_workshop_resource_binary")
         return {**summary, "text": text}
 
-    def workshop_view(self, agent_id, skill_id, *, expected_revision, expected_sha256, path=None):
+    def workshop_view(self, agent_id, skill_id, *, expected_revision, expected_sha256, path=None,
+                      version=None):
         row = self._current(self.document.read(), _agent(agent_id), _identity(skill_id),
                             _revision(expected_revision), _digest(expected_sha256))
-        record = self._record(skill_id, row)
+        result = {"skill": self._record(skill_id, row)}
+        if version is not None:
+            # Keep the current selector for subsequent reviews. The requested
+            # snapshot alone determines the manifest, paths and bytes returned.
+            row = self._historical_version(row, _revision(version))
+            result["version"] = self._version_summary(row, current=False)
         if path is not None:
-            return {"skill": record, "resource": self._workshop_resource(row, _resource(path))}
-        if record.content_bytes > _WORKSHOP_BYTES:
+            result["resource"] = self._workshop_resource(row, _resource(path))
+        elif len(row["text"].encode()) > _WORKSHOP_BYTES:
             raise SkillError("skill_workshop_manifest_too_large")
-        return {"skill": record, "text": row["text"]}
+        else:
+            result["text"] = row["text"]
+        return result
+
+    def patch_workshop(self, agent_id, skill_id, *, expected_revision, expected_sha256,
+                       old_text, new_text, assert_current, path=None,
+                       expected_resource_sha256=None):
+        """Replace a single literal match, checking the same selectors again at publication."""
+        _text(old_text, 4000, empty=True)
+        _text(new_text, 4000, empty=True)
+        if not old_text or old_text == new_text:
+            raise SkillError("skill_patch_invalid")
+        selector = {"expected_revision": expected_revision, "expected_sha256": expected_sha256}
+        view = self.workshop_view(agent_id, skill_id, path=path, **selector)
+        if view["skill"].archived:
+            raise SkillError("skill_archived")
+        if path is None:
+            if expected_resource_sha256 is not None:
+                raise SkillError("skill_patch_invalid")
+            text = view["text"]
+        else:
+            resource = view["resource"]
+            if resource.get("binary"):
+                raise SkillError("skill_workshop_resource_binary")
+            if resource["text"] is None:
+                raise SkillError("skill_resource_not_imported")
+            if _digest(expected_resource_sha256) != resource["sha256"]:
+                raise SkillError("skill_resource_revision_conflict")
+            text = resource["text"]
+        start = text.find(old_text)
+        if start < 0:
+            raise SkillError("skill_patch_not_found")
+        # Count overlaps, e.g. "aa" occurs twice in "aaa".
+        if text.find(old_text, start + 1) >= 0:
+            raise SkillError("skill_patch_ambiguous")
+        patched = _text(text[:start] + new_text + text[start + len(old_text):], 8000, empty=True)
+        if path is None:
+            if _parse(patched)[0] != view["skill"].name:
+                raise SkillError("skill_name_change_requires_owner_editor")
+            record = self.update(agent_id, skill_id, text=patched, preserve_resources=True,
+                                 assert_current=assert_current, **selector)
+            return record, None
+        record = self.write_workshop_resource(
+            agent_id, skill_id, path=path, text=patched,
+            expected_resource_sha256=expected_resource_sha256,
+            assert_current=assert_current, **selector)
+        return record, hashlib.sha256(patched.encode()).hexdigest()
 
     def _change_workshop_resource(self, agent_id, skill_id, *, path, entry, expected_revision,
                                   expected_sha256, expected_resource_sha256, assert_current):

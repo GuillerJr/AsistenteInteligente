@@ -147,8 +147,14 @@ final class NativeScreenIntegrationTests: XCTestCase {
         XCTAssertEqual(layout["surface"], .string("portal"))
         XCTAssertEqual(layout["primary"], .object(source.params))
         XCTAssertEqual(store.screen.selectedPortal, selected)
-        try await waitFor("una sola marca en el portal elegido de la ventana activa") {
-            Self.portalMarkers(in: hosting) == ["jarvis.portal.selected." + selected.id]
+        do {
+            try await waitFor("una sola marca en el portal elegido de la ventana activa") {
+                Self.portalMarkers(in: hosting) == ["jarvis.portal.selected." + selected.id]
+            }
+        } catch {
+            let count = Self.portalMarkers(in: hosting).count
+            XCTFail("Etiquetas de portal visibles: \(count). Ventana activa: \(hosting.window?.isKeyWindow == true).")
+            throw error
         }
         let hidden = try await invoke(client, source: source, args: command("hide_surface", screen: store.screen,
             fields: ["surface": .string("portal")]))
@@ -161,34 +167,19 @@ final class NativeScreenIntegrationTests: XCTestCase {
         }
     }
 
-    private static func portalMarkers(in hosting: NSView) -> Set<String> {
+    private static func portalMarkers(in hosting: NSView) -> [String] {
         guard let window = hosting.window, window.isKeyWindow else { return [] }
         hosting.layoutSubtreeIfNeeded()
-        // Only inspect the fixture's own accessibility objects. SwiftUI also returns proxy objects.
-        var pending: [AnyObject] = [window, hosting]
-        var visited = Set<ObjectIdentifier>()
-        var markers = Set<String>()
-        while let object = pending.popLast(), visited.count < 2_000 {
-            guard visited.insert(ObjectIdentifier(object)).inserted,
-                  let node = object as? any NSObjectProtocol else { continue }
-            if let view = object as? NSView {
-                guard view.window === window, !view.isHiddenOrHasHiddenAncestor else { continue }
-                pending.append(contentsOf: view.subviews)
-            }
-            let identifier = NSSelectorFromString("accessibilityIdentifier")
-            if node.responds(to: identifier),
-               let value = node.perform(identifier)?.takeUnretainedValue() as? String,
-               value.hasPrefix("jarvis.portal.selected.") {
-                markers.insert(value)
-            }
-            for getter in ["accessibilityChildren", "accessibilityVisibleChildren", "accessibilityChildrenInNavigationOrder"] {
-                let selector = NSSelectorFromString(getter)
-                guard node.responds(to: selector),
-                      let children = node.perform(selector)?.takeUnretainedValue() as? NSArray else { continue }
-                for index in 0..<min(children.count, 2_000) {
-                    pending.append(children.object(at: index) as AnyObject)
-                }
-            }
+        var pending = [hosting]
+        var markers: [String] = []
+        while let view = pending.popLast() {
+            guard !view.isHidden, view.alphaValue > 0 else { continue }
+            pending.append(contentsOf: view.subviews)
+            guard let label = view as? NSTextField, label.window === window,
+                  let id = label.identifier?.rawValue, id.hasPrefix("jarvis.portal.selected."),
+                  label.accessibilityIdentifier() == id, label.stringValue == "Enlace seleccionado",
+                  !label.visibleRect.isEmpty else { continue }
+            markers.append(id)
         }
         return markers
     }

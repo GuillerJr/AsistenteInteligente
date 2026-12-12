@@ -27,12 +27,13 @@ _SELECTOR = {"skill_id", "expected_name", "expected_revision", "expected_sha256"
 _LEGACY = (_SELECTOR - {"expected_name"}) | {"text"}
 _ACTIONS = {
     "list": set(), "create": {"text"}, "view": _SELECTOR,
+    "versions": _SELECTOR, "patch": _SELECTOR | {"old_text", "new_text"},
     "edit_manifest": _SELECTOR | {"text"}, "archive": _SELECTOR, "restore": _SELECTOR,
     "write_file": _SELECTOR | {"path", "text", "expected_resource_sha256"},
     "write_binary": _SELECTOR | {"path", "content_base64", "expected_resource_sha256"},
     "remove_file": _SELECTOR | {"path", "expected_resource_sha256"},
 }
-_READS = {"list", "view"}
+WORKSHOP_READS = frozenset({"list", "view", "versions"})
 _REVISION = {"type": "integer", "minimum": 1, "maximum": 2**53 - 1}
 _HASH = {"type": "string", "pattern": r"^[a-f0-9]{64}(?![\s\S])"}
 _SKILL = {"type": "string", "pattern": r"^skill_[a-f0-9]{32}(?![\s\S])"}
@@ -43,6 +44,9 @@ WORKSHOP_SCHEMA = {"type": "object", "additionalProperties": False, "properties"
     "skill_id": _SKILL,
     "expected_name": {"type": "string", "minLength": 1, "maxLength": 256},
     "expected_revision": _REVISION,
+    "version": _REVISION,
+    "old_text": {"type": "string", "minLength": 1, "maxLength": 4000},
+    "new_text": {"type": "string", "maxLength": 4000},
     "expected_sha256": _HASH,
     "text": {"type": "string", "maxLength": 8000},
     "path": {"type": "string", "minLength": 1, "maxLength": 512},
@@ -59,6 +63,11 @@ WORKSHOP_DESCRIPTION = (
     "incluye habilidades deshabilitadas y archivadas. create recibe el SKILL.md completo y "
     "crea la habilidad deshabilitada. Para las demás acciones copia skill_id, expected_name, "
     "expected_revision y expected_sha256 de list. view lee el manifiesto o un path declarado. "
+    "versions lista revisiones. En view, pasa el número revision anterior como version para "
+    "leer sin restaurar. Conserva los datos actuales del selector. patch sustituye una única "
+    "coincidencia literal de old_text por new_text (hasta 4000 bytes cada uno). Para "
+    "un recurso de texto añade path y expected_resource_sha256 vigentes. Omite ambos para "
+    "el manifiesto. El resultado admite 8000 bytes. "
     "edit_manifest reemplaza el texto sin cambiar los recursos declarados. write_file guarda "
     "texto UTF-8. write_binary guarda de 1 a 8192 bytes inertes en content_base64 canónico "
     f"para recursos declarados ({', '.join(WORKSHOP_BINARY_SUFFIXES)}). Si conoces la huella "
@@ -90,12 +99,19 @@ def validate_workshop(values):
         skill_metadata(values["text"])
     elif type(action) is str and action in _ACTIONS:
         required = _COMMON | _ACTIONS[action]
-        optional = {"list": {"query", "offset", "limit"}, "view": {"path"},
+        if action == "patch" and "path" in values:
+            required |= {"path", "expected_resource_sha256"}
+        optional = {"list": {"query", "offset", "limit"}, "view": {"path", "version"},
                     "write_binary": {"content_sha256"}}.get(action, set())
         if not required <= values.keys() <= required | optional:
             raise ToolError("skill_workshop_arguments_invalid")
         agent_identity(values["agent_id"])
         _integer(values["expected_agent_revision"])
+        if action == "patch":
+            before = _text(values["old_text"], 4000, empty=True)
+            after = _text(values["new_text"], 4000, empty=True)
+            if not before or before == after:
+                raise ToolError("skill_patch_invalid")
         if "text" in values:
             _text(values["text"], 8000, empty=action == "write_file")
             if action != "write_file":
@@ -104,7 +120,7 @@ def validate_workshop(values):
             _resource(values["path"])
             if values["path"].casefold() == "skill.md":
                 raise ToolError("skill_workshop_resource_required")
-            if action == "write_file" and workshop_binary_path(values["path"]):
+            if action in {"write_file", "patch"} and workshop_binary_path(values["path"]):
                 raise ToolError("skill_workshop_resource_binary")
         if "expected_resource_sha256" in values:
             digest = values["expected_resource_sha256"]
@@ -126,6 +142,8 @@ def validate_workshop(values):
         _match(values["skill_id"], r"skill_[a-f0-9]{32}")
         _match(values["expected_sha256"], r"[a-f0-9]{64}")
         _integer(values["expected_revision"])
+        if "version" in values:
+            _integer(values["version"], maximum=values["expected_revision"] - 1)
 
 
 def _summary(record):
@@ -173,7 +191,7 @@ class SkillWorkshop:
             if (action != "legacy" and service.agent_profiles.get(agent_id).revision
                     != values["expected_agent_revision"]):
                 raise ToolError("skill_workshop_agent_changed")
-            if action not in _READS:
+            if action not in WORKSHOP_READS:
                 assert_idle(ref, run_id, agent_id)
 
         current()
@@ -196,11 +214,25 @@ class SkillWorkshop:
                     or selected.sha256 != selector["expected_sha256"]
                     or (action != "legacy" and selected.name != values["expected_name"])):
                 raise ToolError("scoped_tool_skill_changed")
+            if action == "versions":
+                versions = store.versions(agent_id, selected.skill_id)
+                if (versions[0]["revision"] != selected.revision
+                        or versions[0]["sha256"] != selected.sha256):
+                    raise ToolError("scoped_tool_skill_changed")
+                current()
+                return {"action": action, "skill": _summary(selected), "versions": versions}
             if action == "view":
-                result = store.workshop_view(agent_id, **selector, path=values.get("path"))
+                result = store.workshop_view(agent_id, **selector, path=values.get("path"),
+                                             version=values.get("version"))
                 current()
                 return {"action": action, **result, "skill": _summary(result["skill"])}
-            if action in {"legacy", "edit_manifest"}:
+            if action == "patch":
+                record, digest = store.patch_workshop(
+                    agent_id, **selector, path=values.get("path"), old_text=values["old_text"],
+                    new_text=values["new_text"], assert_current=current,
+                    expected_resource_sha256=values.get("expected_resource_sha256"),
+                )
+            elif action in {"legacy", "edit_manifest"}:
                 if action == "legacy" and not selected.enabled:
                     raise ToolError("scoped_tool_skill_unavailable")
                 if selected.content_bytes > 8000:
@@ -235,7 +267,9 @@ class SkillWorkshop:
                                                             assert_current=current)
         result = {"action": action, "skill": _summary(record), "applies": "next_run",
                   "executed_code": False}
-        if action in {"write_file", "remove_file"}:
+        if action == "patch" and "path" in values:
+            result.update(path=values["path"], resource_sha256=digest)
+        elif action in {"write_file", "remove_file"}:
             digest = (hashlib.sha256(values["text"].encode()).hexdigest()
                       if action == "write_file" else None)
             result.update(path=values["path"], resource_sha256=digest)

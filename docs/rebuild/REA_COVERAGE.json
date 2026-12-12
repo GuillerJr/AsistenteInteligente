@@ -12507,6 +12507,85 @@
           "node_id": "jag_node_7307ce8944b48ee32d1f3c285db76d44b9ef26afe067ca3f7485cb7e25c8c2d6"
         }
       ]
+    },
+    {
+      "id": "OC-40T",
+      "topic": "Parches literales y lectura de versiones en el taller de habilidades",
+      "partition_sha256": "5c7108bac07064f6feb15a451d82c946807959ce3fad53094c57b426e51b1201",
+      "parent_evidence_id": "ev_ccd49f14f1a034b79c248c066a3699adc80023ea09b73a2710b5e2d7ee4eb039",
+      "summary_evidence_id": "ev_dedb8da882fe03602533fdebeeff55f9296480c1b5587fe81aa42c0b24335c2b",
+      "source_paths": [
+        "src/skills/workshop/library.ts",
+        "src/skills/workshop/library.test.ts",
+        "src/skills/lifecycle/workspace-skill-write.ts",
+        "src/skills/workshop/skill-versions.ts",
+        "src/agents/tools/skill-workshop-tool-schema.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_SKILL_WORKSHOP.md",
+      "execution_observed": false,
+      "coverage": "Cinco fuentes TS inertes, 56.543 bytes, 7.640 nodos AST, 168 hallazgos, cero fallos de análisis. Rutas anidadas, reemplazo de una coincidencia y consulta de versiones. Cobertura parcial, sin ejecución de la referencia.",
+      "source_files": [
+        {
+          "path": "src/skills/workshop/library.ts",
+          "bytes": 26693,
+          "sha256": "5b40e7401bf25c6a5ec4027698186b01ecce8bd3077916ceae5e2c9063302d3e",
+          "git_blob_sha1": "10e3fe5aa05f084211de06a1127317c957cab29e"
+        },
+        {
+          "path": "src/skills/workshop/library.test.ts",
+          "bytes": 16780,
+          "sha256": "3c25bcb572ef980eaa98d1f66e68395963dcd7e569d982af9dfc9bad7457c88f",
+          "git_blob_sha1": "428d96b9b49935c817acf7c8ccf409cad54c5703"
+        },
+        {
+          "path": "src/skills/lifecycle/workspace-skill-write.ts",
+          "bytes": 7609,
+          "sha256": "951b07c316e103495ee59caa017539146443ead1757ab2bdbe6414215b0357e0",
+          "git_blob_sha1": "ce7e2e7d7dcf1e3a4fc24e71cd9b7ef8f5b4ff6c"
+        },
+        {
+          "path": "src/skills/workshop/skill-versions.ts",
+          "bytes": 3934,
+          "sha256": "91363cd762a0ca3f10553bac03e712e6122d5f389a7da559edd84e37f98ad32b",
+          "git_blob_sha1": "f6298cbb753e8440255c0712add54ef00cc5c111"
+        },
+        {
+          "path": "src/agents/tools/skill-workshop-tool-schema.ts",
+          "bytes": 1527,
+          "sha256": "af11ef129eb370fbf779767e52337d3f199de03abd5e70f7b1926156aaaeaebc",
+          "git_blob_sha1": "e406e8ea7fdee9ba3ad535ff3305923c30dcc3c5"
+        }
+      ],
+      "semantic_unknowns": 1709,
+      "selected_observations": [
+        {
+          "source_path": "src/skills/workshop/library.ts",
+          "evidence_id": "ev_9d9004af50145323c61988bcf49c3456366b1ecaf8a2b2dced8380769f589b29",
+          "node_id": "jag_node_88359cf12975a4f90e343b78c91cc5fef32f7e4314b313cd503bb85b9e08d34a"
+        },
+        {
+          "source_path": "src/skills/workshop/library.test.ts",
+          "evidence_id": "ev_9d9004af50145323c61988bcf49c3456366b1ecaf8a2b2dced8380769f589b29",
+          "node_id": "jag_node_67e04695b71fa81d6d76feb29ca232efd0abbd9ab7a3d6b18e6f983a3035dae0"
+        },
+        {
+          "source_path": "src/skills/lifecycle/workspace-skill-write.ts",
+          "evidence_id": "ev_9d9004af50145323c61988bcf49c3456366b1ecaf8a2b2dced8380769f589b29",
+          "node_id": "jag_node_fe4ed261445a69b1de8fabaea51096d5f14ebdf836e5a34a0bc60706e4d273a2"
+        },
+        {
+          "source_path": "src/skills/workshop/skill-versions.ts",
+          "evidence_id": "ev_9d9004af50145323c61988bcf49c3456366b1ecaf8a2b2dced8380769f589b29",
+          "node_id": "jag_node_273cfdaff4d5eb8ffa9cbeb0507443d9d12fe2c717ac38341e8254bbbc235829"
+        },
+        {
+          "source_path": "src/agents/tools/skill-workshop-tool-schema.ts",
+          "evidence_id": "ev_9d9004af50145323c61988bcf49c3456366b1ecaf8a2b2dced8380769f589b29",
+          "node_id": "jag_node_2c58f5e120d2bee9567e139257f26f5319c400c99d6c861237d3f4295fe7438b"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -12598,9 +12677,10 @@
         "OC-39L",
         "OC-39Q",
         "OC-39R",
-        "OC-40K"
+        "OC-40K",
+        "OC-40T"
       ],
-      "remaining_note": "Selected sources inform dedicated admission boundaries and source/target binding only. All execution admission paths, MCP/plugins and dependencies remain open. OC-38U/V añaden selecciones de catálogo remoto, identidad de versión y ciclo gestionado de extensiones. Quedan abiertas las dependencias no seleccionadas, las fuentes adicionales y el runtime de OpenClaw. OC-39I/J examinan el ciclo del taller de habilidades, las revisiones y la edición de recursos. Quedan abiertas las rutas de ejecución y las dependencias no seleccionadas. OC-39L examina las reservas de admisión, la profundidad y el origen del resultado. Las rutas de admisión fuera de la selección siguen abiertas. OC-39Q/R examinan selección de proveedor, titular de la credencial, cancelación y fuentes de búsqueda web. Quedan abiertos otros proveedores, las dependencias no seleccionadas y la ejecución de la referencia. OC-40K Contrasta los presentadores de widgets de extensiones. En Jarvis se importa una copia de datos declarativos, sin cargar código."
+      "remaining_note": "Selected sources inform dedicated admission boundaries and source/target binding only. All execution admission paths, MCP/plugins and dependencies remain open. OC-38U/V añaden selecciones de catálogo remoto, identidad de versión y ciclo gestionado de extensiones. Quedan abiertas las dependencias no seleccionadas, las fuentes adicionales y el runtime de OpenClaw. OC-39I/J examinan el ciclo del taller de habilidades, las revisiones y la edición de recursos. Quedan abiertas las rutas de ejecución y las dependencias no seleccionadas. OC-39L examina las reservas de admisión, la profundidad y el origen del resultado. Las rutas de admisión fuera de la selección siguen abiertas. OC-39Q/R examinan selección de proveedor, titular de la credencial, cancelación y fuentes de búsqueda web. Quedan abiertos otros proveedores, las dependencias no seleccionadas y la ejecución de la referencia. OC-40K Contrasta los presentadores de widgets de extensiones. En Jarvis se importa una copia de datos declarativos, sin cargar código. OC-40T cubre parches únicos y consulta de revisiones de habilidades. Quedan otras fuentes, la biblioteca personal y el aprendizaje en segundo plano."
     },
     {
       "id": "SCOPE-05",
@@ -12715,7 +12795,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 615,
+  "rea_parsed_unique_source_files": 616,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -13282,6 +13362,7 @@
     "src/skills/loading/frontmatter.ts",
     "src/skills/security/skill-bundle-scan.ts",
     "src/skills/workshop/changes.kernel.ts",
+    "src/skills/workshop/library.test.ts",
     "src/skills/workshop/library.ts",
     "src/skills/workshop/skill-versions.ts",
     "src/skills/workshop/skills-root.ts",

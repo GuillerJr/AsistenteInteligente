@@ -771,6 +771,21 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             details = json.loads(raw)
             if details["action"] == "list":
                 summary = {"action": "list", "skill_count": len(details["skills"])}
+            elif details["action"] in {"versions", "patch"} or "version" in details:
+                # Historical text, the updated description and literal patch fragments
+                # are private to the review and the approved tool exchange.
+                skill = details["skill"]
+                summary = {"action": details["action"], "skill_id": skill["skill_id"],
+                           "revision": skill["revision"], "sha256": skill["sha256"]}
+                if "versions" in details:
+                    summary["revisions"] = [item["revision"] for item in details["versions"]]
+                if "version" in details:
+                    summary["read_revision"] = details["version"]["revision"]
+                    summary["read_sha256"] = details["version"]["sha256"]
+                if "resource" in details:
+                    summary["resource_sha256"] = details["resource"]["sha256"]
+                elif "resource_sha256" in details:
+                    summary["resource_sha256"] = details["resource_sha256"]
             else:
                 summary = {key: value for key, value in details.items() if key != "text"}
                 if "resource" in summary:

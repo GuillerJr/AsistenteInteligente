@@ -387,3 +387,165 @@ def test_binary_publication_stays_within_library_budget(store, tmp_path):
     with pytest.raises(SkillError, match="skill_library_limit"):
         _write_binary(store, skill, b"\x00\x01", expected=hashlib.sha256(b"\x00").hexdigest())
     assert store.document.path.read_bytes() == before
+
+
+def _snapshot(store, skill, revision, path=None):
+    return store.workshop_view(skill.agent_id, skill.skill_id, version=revision,
+                               path=path, **_revision(skill))
+
+
+def _patch(store, skill, old, new, *, path=None, digest=None, guard=lambda: None):
+    return store.patch_workshop(skill.agent_id, skill.skill_id, old_text=old, new_text=new,
+                                path=path, expected_resource_sha256=digest,
+                                assert_current=guard, **_revision(skill))
+
+
+def test_manifest_patch_keeps_files_and_returns_the_exact_previous_view(store):
+    first = _write(store, _create(store, NOTE), NOTE, "Conservar.\n")
+    original = _view(store, first, NOTE)["resource"]
+    edited, digest = _patch(store, first, "description: Prueba local",
+                            "description: Prueba nueva\nversion: 1.2.3")
+    assert digest is None and not edited.enabled and edited.revision == first.revision + 1
+    assert edited.name == first.name and edited.description == "Prueba nueva"
+    assert _view(store, edited, NOTE)["resource"] == original
+    assert store.metadata(AGENT, edited.skill_id)["version"] == "1.2.3"
+    store = SkillsStore(store.document.directory)
+    versions = store.versions(AGENT, edited.skill_id)
+    assert _snapshot(store, edited, first.revision) == {
+        "skill": edited, "text": _manifest(NOTE), "version": versions[1],
+    }
+    assert versions[1] == {"revision": first.revision, "sha256": first.sha256,
+                           "version": "0.0.0", "current": False, "resources_count": 1}
+    assert _snapshot(store, edited, first.revision, NOTE)["resource"] == original
+    assert _snapshot(store, edited, 1, NOTE)["resource"]["text"] is None
+    restored = store.rollback(AGENT, edited.skill_id, target_revision=first.revision,
+                              **_revision(edited))
+    assert restored.sha256 == first.sha256 and not restored.enabled
+    assert _view(store, restored, NOTE)["resource"] == original
+    assert _snapshot(store, restored, edited.revision)["version"]["version"] == "1.2.3"
+
+
+def test_nested_literal_patch_does_not_interpret_regex_or_replacement_syntax(store):
+    path = "references/info/estado.md"
+    skill = _write(store, _create(store, path), path, "Inicio\r\n.*\r\nFin\n")
+    original = _view(store, skill, path)["resource"]
+    edited, digest = _patch(store, skill, ".*", r"\1$&ñ", path=path, digest=original["sha256"])
+    expected = "Inicio\r\n\\1$&ñ\r\nFin\n"
+    assert digest == hashlib.sha256(expected.encode()).hexdigest()
+    assert not edited.enabled and edited.sha256 == skill.sha256 and edited.revision == 3
+    assert _view(store, edited, path)["resource"]["text"] == expected
+    assert _snapshot(store, edited, skill.revision, path)["resource"] == original
+    assert not (store.document.directory / path).exists()
+    with pytest.raises(SkillError, match="skill_revision_conflict"):
+        _patch(store, skill, ".*", "obsoleto", path=path, digest=original["sha256"])
+    restored = store.rollback(AGENT, edited.skill_id, target_revision=skill.revision,
+                              **_revision(edited))
+    assert _view(store, restored, path)["resource"] == original
+
+
+def test_workshop_history_is_bound_to_the_current_skill_and_its_historical_declarations(store):
+    first = _write_binary(store, _create(store, BINARY), b"OPACO")
+    current = store.update(AGENT, first.skill_id, text=_manifest(NOTE), **_revision(first))
+    current = store.set_enabled(AGENT, first.skill_id, True, **_revision(current))
+    before = store.document.path.read_bytes()
+    old = _snapshot(store, current, first.revision, BINARY)
+    assert old["skill"] == current and old["version"]["resources_count"] == 1
+    assert old["resource"] == {"path": BINARY, "bytes": 5, "binary": True, "text": None,
+                                "sha256": hashlib.sha256(b"OPACO").hexdigest()}
+    with pytest.raises(SkillError, match="skill_resource_not_declared"):
+        _snapshot(store, current, first.revision, NOTE)
+    with pytest.raises(SkillError, match="skill_not_found"):
+        store.workshop_view("other", current.skill_id, version=1, **_revision(current))
+    with pytest.raises(SkillError, match="skill_revision_conflict"):
+        _snapshot(store, first, 1)
+    with pytest.raises(SkillError, match="skill_revision_conflict"):
+        store.workshop_view(AGENT, current.skill_id, version=1,
+                            expected_revision=current.revision, expected_sha256=first.sha256)
+    for invalid in (True, 0, -1, "1", 1.0):
+        with pytest.raises(SkillError, match="skill_revision_invalid"):
+            _snapshot(store, current, invalid)
+    for missing in (3, current.revision, current.revision + 1):
+        with pytest.raises(SkillError, match="skill_version_not_found"):
+            _snapshot(store, current, missing)
+    assert store.document.path.read_bytes() == before
+    retired = store.retire_version(AGENT, current.skill_id, target_revision=first.revision,
+                                   **_revision(current))
+    with pytest.raises(SkillError, match="skill_version_not_found"):
+        _snapshot(store, retired, first.revision)
+
+
+def test_historical_view_measures_the_selected_manifest(store):
+    first = _create(store, NOTE)
+    large = store.update(AGENT, first.skill_id, text=_manifest(NOTE, body="ñ" * 4096),
+                         **_revision(first))
+    assert _snapshot(store, large, first.revision)["text"] == _manifest(NOTE)
+    small = store.update(AGENT, large.skill_id, text=_manifest(NOTE), **_revision(large))
+    with pytest.raises(SkillError, match="skill_workshop_manifest_too_large"):
+        _snapshot(store, small, large.revision)
+
+
+def test_patch_rejects_missing_ambiguous_and_unbound_edits_without_effects(store):
+    skill = _write(store, _create(store, NOTE, OTHER, BINARY), NOTE, "aaa")
+    skill = _write_binary(store, skill, b"aaa")
+    digest = hashlib.sha256(b"aaa").hexdigest()
+    before = store.document.path.read_bytes()
+    for old, new, path, expected, error in (
+        ("", "x", NOTE, digest, "skill_patch_invalid"),
+        ("aaa", "aaa", NOTE, digest, "skill_patch_invalid"),
+        ("aa", "x", NOTE, digest, "skill_patch_ambiguous"),
+        ("z", "x", NOTE, digest, "skill_patch_not_found"),
+        ("aaa", "x", NOTE, "f" * 64, "skill_resource_revision_conflict"),
+        ("aaa", "x", NOTE, None, "skill_digest_invalid"),
+        ("aaa", "x", OTHER, digest, "skill_resource_not_imported"),
+        ("aaa", "x", BINARY, digest, "skill_workshop_resource_binary"),
+        ("aaa", "x", "other.txt", digest, "skill_resource_not_declared"),
+        ("aaa", "x", "../escape", digest, "skill_resource_path_invalid"),
+        ("aaa", "x", None, digest, "skill_patch_invalid"),
+        ("Taller sintético", "Cambio", None, None, "skill_name_change_requires_owner_editor"),
+        (NOTE, "nueva.md", None, None, "skill_resource_change_requires_owner_editor"),
+    ):
+        with pytest.raises(SkillError, match=error):
+            _patch(store, skill, old, new, path=path, digest=expected)
+    with pytest.raises(SkillError, match="skill_not_found"):
+        store.patch_workshop("other", skill.skill_id, old_text="local", new_text="nuevo",
+                             assert_current=lambda: None, **_revision(skill))
+    assert store.document.path.read_bytes() == before
+
+
+def test_patch_limits_are_utf8_bytes_and_whitespace_can_be_removed(store):
+    skill = _write(store, _create(store, NOTE), NOTE, " " * 4000 + "ñ" * 2000)
+    digest = _view(store, skill, NOTE)["resource"]["sha256"]
+    before = store.document.path.read_bytes()
+    for old, new in [
+        (True, "b"), ("a", False), ("a\0", "b"), ("a", "\0"), ("\ud800", "x"),
+        ("ñ" * 2001, "x"), (" " * 4000, "ñ" * 2001), (" ñ", "1234"),
+    ]:
+        with pytest.raises(SkillError, match="skill_text_invalid"):
+            _patch(store, skill, old, new, path=NOTE, digest=digest)
+    assert store.document.path.read_bytes() == before
+    edited, digest = _patch(store, skill, " " * 4000, "á" * 2000, path=NOTE, digest=digest)
+    assert _view(store, edited, NOTE)["resource"]["bytes"] == 8000
+    result, _ = _patch(store, edited, "á" * 2000, "", path=NOTE, digest=digest)
+    assert _view(store, result, NOTE)["resource"]["text"] == "ñ" * 2000
+
+
+@pytest.mark.parametrize("path", [None, NOTE])
+def test_patch_requires_live_authority_at_publication_and_rejects_archived(store, path):
+    skill = _write(store, _create(store, NOTE), NOTE, "local")
+    digest = _view(store, skill, path)["resource"]["sha256"] if path else None
+    before = store.document.path.read_bytes()
+    calls = 0
+
+    def revoke():
+        nonlocal calls
+        calls += 1
+        if calls == 3:
+            raise SkillError("revocada")
+
+    with pytest.raises(SkillError, match="revocada"):
+        _patch(store, skill, "local", "editado", path=path, digest=digest, guard=revoke)
+    assert calls == 3 and store.document.path.read_bytes() == before
+    archived = store.archive_workshop(AGENT, skill.skill_id, assert_current=lambda: None,
+                                      **_revision(skill))
+    with pytest.raises(SkillError, match="skill_archived"):
+        _patch(store, archived, "local", "editado", path=path, digest=digest)

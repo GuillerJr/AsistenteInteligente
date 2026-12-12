@@ -91,7 +91,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 18 `sessions` | A-14 Catálogo de sesiones, A-17 Propiedad y colaboración | Codex real fijó y agrupó dos chats y asignó un responsable sin concederle acceso al historial. El grupo, la asignación y los recibos persistieron al reabrir. El lote y la asignación sobre una revisión obsoleta se rechazaron sin cambios parciales. [Prueba por IPC firmado](PHASE_A_SESSIONS.md#cualificación-con-codex-real-por-ipc-firmado) | Orden, fijación, carpeta y árbol Git existente por grupo implementados. No crea ramas ni traslada chats. | Falta Codex real para order, group_order, group_defaults, group_join, group_folders, group_workspace y group_start. |
 | 19 `sessions_send` | A-20 Coordinación, A-09/A-50 relacionadas | Inicio, guía de turno activo y continuación de un envío entre dos chats privados con recibos ligados a las ejecuciones. La integración sintética también acreditó la recuperación tras reabrir el perfil. [Envío entre sesiones](PHASE_A_SESSIONS_SEND.md#cualificación-entre-dos-chats-de-prueba) | Falta pausar el mismo turno del proveedor, condicionado a su soporte oficial. Los destinos externos tienen alcance propio. | Codex real inició un turno en B, lo reanudó una vez y rechazó la repetición. Los recibos de A y B confirmaron la aceptación de la guía para el turno activo exacto. Ese turno terminó con limpieza confirmada y devolvió el marcador indicado. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 20 `sessions_yield` | A-20 Coordinación, A-08/A-12 relacionadas | La integración acreditó cierre confirmado, contexto de A, autorización de B, rechazo desde C y reanudación única tras reabrir el perfil. [Cesión](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats) | Se añade la reanudación por un hijo de fondo específico. Falta acreditarla con Codex real. Retomar el mismo turno remoto depende de soporte oficial. | Codex real confirmó el cierre de A y la continuación única desde B. El sucesor recuperó el marcador de A y el punto de continuación. Se rechazaron el intento de C y la repetición de B. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
-| 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | Codex real creó, editó, archivó y restauró una habilidad por IPC firmado. La reversión recuperó los bytes de la primera versión. Sólo una solicitud separada del dueño habilitó el manifiesto para un chat nuevo. Swift verificó la confirmación de biblioteca. [Prueba](PHASE_A_SKILL_WORKSHOP.md#cualificación-con-codex-real-por-ipc-firmado) | Binarios inertes versionados hasta 8 KiB con SHA-256. Quedan otros catálogos, carpetas y variantes de versionado. | Pendiente comprobar la ampliación binaria con Codex real. |
+| 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | Codex real creó, editó, archivó y restauró una habilidad por IPC firmado. La reversión recuperó los bytes de la primera versión. Sólo una solicitud separada del dueño habilitó el manifiesto para un chat nuevo. Swift verificó la confirmación de biblioteca. [Prueba](PHASE_A_SKILL_WORKSHOP.md#cualificación-con-codex-real-por-ipc-firmado) | Binarios inertes de hasta 8 KiB, [parches únicos y lectura de versiones](PHASE_A_SKILL_WORKSHOP.md#parches-de-texto-y-consulta-de-versiones) en rutas declaradas, incluidas subcarpetas. Quedan otros catálogos y el alta de rutas nuevas desde el taller. | Pendiente comprobar binarios, parches y lectura histórica con Codex real. |
 | 22 `subagents` | A-20 Subagentes y objetivos, A-67 Workers remotos opcional | La integración firmada comprobó las dos generaciones locales, las aprobaciones desde el chat raíz, los recibos correlacionados tras reabrir y la cancelación en cascada. [Subagentes](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local) | Workers externos y swarm distribuido requieren elegir otro alcance. | Codex real delegó hasta el nieto con aprobaciones desde la raíz. Se verificaron los bytes y la huella del archivo aprobado. `list` y `wait` consultaron el hijo exacto y `stop` canceló al hijo y al nieto. El archivo del efecto cancelado quedó ausente. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 23 `theme` | A-61 Temas y dashboards | Codex real importó las dos paletas. Una ventana de Jarvis recuperó el modo oscuro, mostró ambas revisiones, aplicó claro y oscuro y conservó la configuración tras rechazar otra importación. [Temas](PHASE_A_THEME.md#cualificación-con-codex-real-y-ventana-nativa) | Importación desde JSON local, HTTPS público y extensiones habilitadas con revisión de huella y paletas. Quedan otros formatos. | Pendientes selector, URL real y tema de extensión en Ajustes. |
 | 24 `tts` | A-55 TTS y voz, A-58 Reproducción relacionada | Codex real generó el WAV en el chat. Jarvis abrió la vista previa y guardó una copia idéntica. El dueño confirmó que escuchó la frase completa. [Síntesis](PHASE_A_TTS.md#cualificación-del-wav-con-codex-real) | Entrega revisada del WAV como documento por Telegram. Otros canales y motores remotos requieren elección. | Recorrido local verificado. Falta el envío mediante el bot real. |
@@ -195,10 +195,20 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
    elegir uno con `portal_list` y pedir a Codex que lo destaque con `screen`.
    Comprobar que el origen continúa sin conexiones. Abrir el enlace, cerrar
    durante la emisión y comprobar que B conserva su propio portal.
-5. Sin cuentas externas, continuar por el punto 21 (A-45). Contrastar con
-   REA las carpetas de recursos del taller de habilidades. Probar en un
-   perfil sintético el versionado, la restauración y el rechazo de rutas
-   fuera de la habilidad.
+5. En A-45, comprobar con Codex real una sustitución única en un recurso
+   de texto anidado. Consultar la revisión anterior sin restaurarla,
+   verificar que sigue deshabilitada y rechazar un segundo parche obsoleto.
+6. Sin cuentas externas, retomar el punto 8 (A-71). Contrastar con REA la
+   conservación y retirada revisada de copias de actualización. Trabajar
+   solo con paquetes de prueba en un perfil sintético, proteger la versión
+   activa y comprobar cancelación y recuperación ante un fallo.
+
+**Novena tanda.** OC-40T completa 140 lotes REA con 616 rutas TS/JS
+únicas. A-45 añade `versions`, `view` de una revisión anterior y `patch`
+para un único fragmento. Se preservan las rutas declaradas y la aprobación
+separada para activar la habilidad. La selección supervisada de Python
+pasó 65 casos de almacenamiento, IPC, catálogo y cruce, con 4,49 MiB
+temporales como máximo y limpieza confirmada.
 
 **Octava tanda.** OC-40R y OC-40S llevan el registro a 139 lotes REA
 y 615 rutas TS/JS únicas. A-62 añade texto local en vivo con límites
@@ -210,8 +220,10 @@ y 77), con un pico temporal inferior a 4 MiB por selección y limpieza
 confirmada. Para probar el cierre antes de que la ventana reclame la
 operación se renovó la revisión tras la aprobación que cambia la generación
 del perfil. La CI de [cb2bb09d](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/49005547690)
-validó la tanda anterior de A-12. Consultar la ejecución del SHA actual
-para estas dos ampliaciones.
+validó la tanda anterior de A-12. La [primera ejecución de portales](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/49021576582)
+pasó los dos casos de WebKit y falló en la prueba de la ventana nativa.
+La corrección comprueba la etiqueta visible en la ventana activa. Consultar
+la CI del SHA posterior para el resultado conjunto con A-45.
 
 **Séptima tanda.** A-12 añade un límite conjunto con reserva para la
 entrada pendiente, estimación por hilo si Codex informa su ventana y

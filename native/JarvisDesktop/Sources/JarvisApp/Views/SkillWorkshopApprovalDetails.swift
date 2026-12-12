@@ -18,10 +18,14 @@ struct SkillWorkshopApprovalDetails: View {
                         Text(verbatim: name).fontWeight(.semibold)
                     }
                     Text("Habilidad · \(target.id)").monospaced()
-                    Text("Revisión \(target.revision)")
-                    Text("SHA-256 del manifiesto · \(target.hash)").monospaced()
+                    Text("Revisión actual · \(String(target.revision))")
+                    Text("SHA-256 del manifiesto actual · \(target.hash)").monospaced()
                 }
                 .font(.caption).textSelection(.enabled).accessibilityElement(children: .combine)
+            }
+            if let version = review.version {
+                Text("Consultar revisión histórica · \(String(version))")
+                    .font(.callout.weight(.semibold)).textSelection(.enabled)
             }
             if let path = review.displayPath {
                 VStack(alignment: .leading, spacing: 2) {
@@ -33,6 +37,9 @@ struct SkillWorkshopApprovalDetails: View {
                     }
                 }
                 .font(.caption).textSelection(.enabled).accessibilityElement(children: .combine)
+            }
+            if let patch = review.patch {
+                SkillTextReplacementDetails(patch: patch)
             }
             if let binary = review.binary {
                 VStack(alignment: .leading, spacing: 4) {
@@ -76,6 +83,41 @@ struct SkillWorkshopApprovalDetails: View {
                 }
                 .accessibilityElement(children: .contain)
             }
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+private struct SkillTextReplacementDetails: View {
+    let patch: SkillWorkshopReview.Patch
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            fragment("Antes", text: patch.oldText, display: patch.displayOldText)
+            fragment("Después", text: patch.newText, display: patch.displayNewText)
+            Text("␠ indica un espacio, \\t una tabulación y \\n un salto de línea. Las barras invertidas se muestran dobles.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private func fragment(_ title: String, text: String, display: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: title).font(.subheadline.weight(.semibold))
+            if text.isEmpty {
+                Text("Se eliminará el fragmento.").font(.callout)
+            } else {
+                ScrollView {
+                    Text(verbatim: display)
+                        .font(.callout.monospaced()).textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxHeight: 130)
+                .accessibilityLabel("Fragmento · \(title)")
+            }
+            Text("\(text.utf8.count) bytes · SHA-256 \(ManagementValidation.digest(text))")
+                .font(.caption.monospaced()).textSelection(.enabled)
         }
         .accessibilityElement(children: .contain)
     }

@@ -184,6 +184,20 @@ y recursos auxiliares en el modo en vivo. Listar o destacar el enlace con
   consumir toda su reserva. La vigencia del portal manda incluso en reposo.
   El cierre del cliente o la pérdida de autoridad corta el origen.
 
+En [15b35b37](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/49021576582)
+el caso de WebKit para texto en vivo pasó en 2,068 s y el de HTTP en
+17,633 s. Se comprobó que crear y listar el portal, así como obtener
+su URL temporal, no inició la conexión WebSocket. La prueba de WebKit solo accedió al servidor sintético
+al navegar, recibió etiquetas literales, texto UTF-8 y ningún script.
+Esa ejecución tuvo un fallo aparte en el caso de AppKit de `screen`.
+
+En la comprobación adicional por IPC firmado, dos chats abrieron en
+paralelo la misma ruta del mismo puerto. El cierre desde el chat ajeno
+fue rechazado. Tras el cierre autorizado del primero, su servidor vio
+el fin de conexión y el navegador del segundo recibió otro mensaje en
+el mismo socket. Pasaron los 66 casos focales de `test_session_portals.py`
+en una selección independiente con limpieza confirmada.
+
 [Pruebas de transporte](../../tests/test_portal_websocket.py) ·
 [Controles por sesión](../../tests/test_session_portals.py) ·
 [WebKit en macOS con servidor local sintético](../../native/JarvisDesktop/Tests/DesktopCoreTests/PortalBrowserIntegrationTests.swift)

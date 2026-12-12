@@ -153,6 +153,26 @@ private struct PortalLinksView: View {
     }
 }
 
+/// Keep the visible label and its accessibility identity on the same native
+/// view, even when SwiftUI groups or reorders the surrounding controls.
+@MainActor
+private struct SelectedPortalLabel: NSViewRepresentable {
+    let portalID: String
+
+    func makeNSView(context: Context) -> NSTextField {
+        let label = NSTextField(labelWithString: "Enlace seleccionado")
+        label.font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
+        label.textColor = .labelColor
+        return label
+    }
+
+    func updateNSView(_ label: NSTextField, context: Context) {
+        let identifier = "jarvis.portal.selected." + portalID
+        label.identifier = NSUserInterfaceItemIdentifier(identifier)
+        label.setAccessibilityIdentifier(identifier)
+    }
+}
+
 private struct PortalLinkRow: View {
     let row: PortalDescriptor
     let isFocused: Bool
@@ -163,9 +183,10 @@ private struct PortalLinkRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if isFocused {
-                Label("Enlace seleccionado", systemImage: "scope")
-                    .font(.caption.weight(.semibold)).foregroundStyle(.tint)
-                    .accessibilityIdentifier("jarvis.portal.selected." + row.id)
+                HStack(spacing: 4) {
+                    Image(systemName: "scope").foregroundStyle(.tint).accessibilityHidden(true)
+                    SelectedPortalLabel(portalID: row.id).fixedSize()
+                }
             }
             Text(verbatim: row.label).font(.subheadline.weight(.semibold))
             if row.websocket {

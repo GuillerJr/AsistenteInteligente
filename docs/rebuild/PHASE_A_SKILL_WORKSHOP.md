@@ -18,6 +18,7 @@ abiertas. [Registro REA](REA_COVERAGE.json)
 | --- | --- | --- |
 | OC-39I | Siete fuentes TS, 54.432 bytes, cero fallos de análisis y 1.438 incógnitas semánticas. Escritura, recursos, archivo y versiones. | `ev_53699d0651a14b9b33f95a1479c73c208592caf57c82f0bca6c8ce0319e1d77e` |
 | OC-39J | Siete fuentes TS, 22.277 bytes, cero fallos de análisis y 532 incógnitas semánticas. Admisión, biblioteca personal, inventario y registro de cambios. | `ev_6d290703e279f766950b5cd96376dd5385358c79cec7696ef6e12704f1b4bb1a` |
+| OC-40T | Cinco fuentes TS, 56.543 bytes, cero fallos de análisis y 1.709 incógnitas semánticas. Parches y lectura de revisiones. | `ev_ccd49f14f1a034b79c248c066a3699adc80023ea09b73a2710b5e2d7ee4eb039` |
 
 El taller aprendido distingue creación, parche de coincidencia única,
 escritura, retirada de un recurso, archivo y restauración. Las
@@ -69,6 +70,45 @@ dentro de su límite de retención. La biblioteca nativa admite archivo
 y restauración por RPC firmado. Los recursos del taller son datos. Su
 edición carece de autoridad para ejecutarlos, acceder a otras rutas o
 usar la red. Quedan abiertas otras bibliotecas y los workers remotos.
+
+## Parches de texto y consulta de versiones
+
+OC-40T contrasta el [parche de coincidencia única](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/skills/workshop/library.ts#L485-L519)
+y la [lectura de una versión conservada](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/skills/workshop/library.ts#L432-L454).
+La referencia [valida las rutas de soporte](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/skills/lifecycle/workspace-skill-write.ts#L35-L72).
+Jarvis usa las rutas ya declaradas del manifiesto, incluso en subcarpetas.
+Los nombres identifican recursos de una instantánea privada. La herramienta
+no recorre directorios del Mac ni crea archivos en ellos.
+
+Cada operación requiere aprobación de un uso en el chat privado y los
+datos **actuales** de la habilidad y del agente. El flujo es el siguiente.
+
+1. `versions` consulta la revisión vigente y hasta tres anteriores.
+   `revision` es el número entero que identifica la copia. La etiqueta de
+   versión del manifiesto puede repetirse y no sirve para seleccionar.
+2. `view` con `version` igual a un número de revisión anterior devuelve
+   el manifiesto de esa copia o, con `path`, su recurso declarado. La
+   respuesta distingue la ficha actual y los metadatos de la copia leída.
+   Si se retiró la copia, falla sin sustituirla por la actual. Consultar
+   conserva el estado de activación y no añade revisiones.
+3. Para editar, consultar primero el texto vigente. `patch` recibe
+   `old_text` y `new_text`, hasta 4.000 bytes UTF-8 cada uno. Para un
+   recurso, añadir la ruta y `expected_resource_sha256`. Omitir ambos
+   para modificar el manifiesto. El nombre y los recursos declarados
+   se conservan. Los binarios siguen su revisión independiente.
+4. Comparar los fragmentos en la tarjeta. El texto anterior debe aparecer
+   una sola vez, contando coincidencias solapadas. El reemplazo es literal,
+   puede quedar vacío y debe cambiar el texto. El resultado completo
+   admite 8.000 bytes. Una revisión obsoleta o un permiso retirado impiden
+   publicar. Una habilidad ya activa aplica el cambio desde el siguiente
+   turno. Habilitar una desactivada exige la decisión separada del dueño.
+
+Los recibos de estas operaciones conservan identificadores, revisiones y
+huellas sin los fragmentos ni el texto histórico. Se conserva la reversión
+desde la biblioteca nativa. Las pruebas usan [datos sintéticos](../../tests/test_skill_workshop_store.py),
+[IPC firmado](../../tests/test_skill_workshop_service.py) y
+[tarjetas nativas](../../native/JarvisDesktop/Tests/AppLayoutTests/SkillWorkshopApprovalTests.swift).
+Queda la comprobación con Codex real de estas ampliaciones.
 
 ## Recursos binarios inertes (A-45)
 

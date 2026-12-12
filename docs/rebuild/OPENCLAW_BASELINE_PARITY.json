@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 139 lotes REA con 615 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 140 lotes REA con 616 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -2109,6 +2109,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Edición versionada de recursos binarios inertes con huella, reversión y habilitación separada. Falta verificación con Codex para binarios."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Taller local con inventario de versiones, lectura histórica y parche de coincidencia única en el manifiesto o un recurso textual declarado. Se conserva la revisión de activación del dueño. Ver PHASE_A_SKILL_WORKSHOP.md."
         }
       ],
       "acceptance": {
@@ -2138,6 +2142,13 @@
           "parent_evidence_id": "ev_6d290703e279f766950b5cd96376dd5385358c79cec7696ef6e12704f1b4bb1a",
           "summary_evidence_id": "ev_59d978dd07ab5e04522a5d1cdf091587fcc6d5206c6cb0fe0eceed2ef81449e9",
           "scope": "Fuentes estáticas de admisión, catálogo y recibo del taller. El runtime permanece abierto."
+        },
+        {
+          "batch_id": "OC-40T",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_ccd49f14f1a034b79c248c066a3699adc80023ea09b73a2710b5e2d7ee4eb039",
+          "summary_evidence_id": "ev_dedb8da882fe03602533fdebeeff55f9296480c1b5587fe81aa42c0b24335c2b",
+          "scope": "Taller local con inventario de versiones, lectura histórica y parche de coincidencia única en el manifiesto o un recurso textual declarado. Se conserva la revisión de activación del dueño. Ver PHASE_A_SKILL_WORKSHOP.md."
         }
       ]
     },
@@ -16832,8 +16843,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 139,
-      "unique_typescript_paths_in_completed_batches": 610,
+      "static_batches": 140,
+      "unique_typescript_paths_in_completed_batches": 611,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16976,10 +16987,11 @@
         "OC-40P",
         "OC-40Q",
         "OC-40R",
-        "OC-40S"
+        "OC-40S",
+        "OC-40T"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 615,
+      "unique_ts_js_paths_in_completed_batches": 616,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

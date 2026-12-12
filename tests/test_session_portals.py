@@ -8,6 +8,7 @@ import pytest
 from test_pdf_tools import choice, pending
 from test_portal_transport import MARKER, fetch, request, response
 from test_portal_transport import service as upstream
+from test_portal_websocket import handshake
 from test_service import session, settled
 from test_service_media import admit
 from test_service_media import media_service as media_service
@@ -152,6 +153,52 @@ async def test_websocket_requires_its_own_review_and_never_downgrades_to_http(me
         ticket = await review(client, ref, {"action": "close", "portal_id": row["portal_id"]})
         assert ticket["portal"] == row
         assert (await decide(client, ref, ticket))["closed"]
+
+
+async def test_closing_one_stream_preserves_the_other_chat_on_the_same_endpoint(media_service):
+    _, client, _, _ = media_service
+    await client.call("product.initialize", {})
+    first, second = await session(client), await session(client)
+    sockets = []
+    ended = [asyncio.Event(), asyncio.Event()]
+
+    async def stream(reader, writer):
+        index = len(sockets)
+        sockets.append(writer)
+        writer.write(handshake(requests[index]) + b"\x81\x01" + bytes([65 + index]))
+        await writer.drain()
+        if await reader.read() == b"":
+            ended[index].set()
+
+    async with upstream(stream) as (port, requests), asyncio.timeout(8):
+        rows, readers, writers = [], [], []
+        try:
+            for ref, marker in ((first, b"A\n"), (second, b"B\n")):
+                row = await opened(client, ref, port, websocket=True)
+                rows.append(row)
+                local, path = await link(client, ref, row)
+                reader, writer = await asyncio.open_connection("127.0.0.1", local)
+                readers.append(reader)
+                writers.append(writer)
+                writer.write(request(local, route=path))
+                await writer.drain()
+                assert b"200 OK" in await reader.readuntil(b"\r\n\r\n")
+                assert await reader.readline() == marker
+            close = {"action": "close", "portal_id": rows[0]["portal_id"]}
+            with pytest.raises(RpcError):
+                await review(client, second, close)
+            assert (await decide(client, first, await review(client, first, close)))["closed"]
+            await ended[0].wait()
+            assert await readers[0].read() == b"" and not ended[1].is_set()
+            sockets[1].write(b"\x81\x05SIGUE")
+            await sockets[1].drain()
+            assert await readers[1].readline() == b"SIGUE\n"
+            assert (await client.call("portal.list", second))["portals"] == [rows[1]]
+            assert len(requests) == 2
+        finally:
+            for writer in writers:
+                writer.close()
+                await writer.wait_closed()
 
 
 async def test_asset_review_rejects_changes_denial_and_other_chat(media_service):

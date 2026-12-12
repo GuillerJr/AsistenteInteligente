@@ -345,3 +345,217 @@ async def test_workshop_binary_signed_lifecycle_omits_payload_and_requires_fresh
     assert checked["resource"] == {"path": path, "content_base64": encoded, "sha256": digest,
                                    "bytes": len(payload), "binary": True}
     assert service.skills.context("jarvis").records == ()
+
+
+def test_workshop_patch_and_version_selectors_reject_mixed_or_ambiguous_arguments():
+    selector = {**AGENT, "expected_name": "Taller", "skill_id": "skill_" + "a" * 32,
+                "expected_revision": 3, "expected_sha256": "b" * 64}
+    view = {"action": "view", **selector, "version": 2}
+    versions = {"action": "versions", **selector}
+    patch = {"action": "patch", **selector, "old_text": " ", "new_text": ""}
+    resource = {**patch, "path": PATH, "expected_resource_sha256": "c" * 64}
+    for args in (view, {**view, "path": PATH}, versions, patch, resource,
+                 {**patch, "old_text": "é" * 2000, "new_text": " " * 4000}):
+        validate_workshop(args)
+    invalid = [
+        *({**view, "version": value} for value in (None, True, 0, -1, 1.0, "1", 3, 4)),
+        {**versions, "path": PATH}, {**versions, "version": 1},
+        {**view, "expected_resource_sha256": "c" * 64},
+        {**patch, "version": 1}, {**patch, "text": MANIFEST}, {**patch, "enabled": True},
+        {**patch, "old_text": ""}, {**patch, "new_text": " "},
+        {**patch, "path": PATH}, {**patch, "expected_resource_sha256": "c" * 64},
+        {**resource, "expected_resource_sha256": None}, {**resource, "path": "SKILL.md"},
+        {**resource, "path": "assets/ejemplo.bin"}, {**resource, "path": "../archivo.md"},
+    ]
+    for key in ("old_text", "new_text"):
+        invalid.append({field: value for field, value in patch.items() if field != key})
+        invalid.extend({**patch, key: value} for value in (None, 1, "\0", "é" * 2000 + "a"))
+    for args in invalid:
+        with pytest.raises(ValueError):
+            validate_workshop(args)
+
+
+async def test_workshop_signed_patches_preserve_exact_versions_and_omit_private_text(
+        product_connection):
+    service, client, peer, *_ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    original = MANIFEST.replace("\n---\n", "\nversion: 1.2.3\n---\n")
+    previous = "1.2.3\n---\nMARCADOR_MANIFIESTO_PRIVADO"
+    replacement = "1.2.4\n---\nMARCADOR_NUEVO_PRIVADO"
+    updated = original.replace(previous, replacement)
+    created, _ = await _apply(client, peer, ref, "create", text=original)
+    first = model_tool_output(created)["skill"]
+    literal = "[x]*.PRIVADO"
+    body = f"línea uno\n{literal}  línea dos\n"
+    write, _ = await _apply(client, peer, ref, "write_file", **_selector(first),
+                            path=PATH, text=body, expected_resource_sha256=None)
+    second = model_tool_output(write)["skill"]
+    patch, receipt = await _apply(client, peer, ref, "patch", **_selector(second),
+                                  old_text=previous, new_text=replacement)
+    third = {**second, "revision": 3, "sha256": hashlib.sha256(updated.encode()).hexdigest()}
+    assert model_tool_output(patch) == {
+        "action": "patch", "applies": "next_run", "executed_code": False, "skill": third,
+    }
+    private = json.dumps([patch, receipt["action_receipts"]])
+    for key in ("old_text", "new_text", "MARCADOR_MANIFIESTO_PRIVADO", "MARCADOR_NUEVO_PRIVADO"):
+        assert key not in private
+    assert json.loads(receipt["action_receipts"][0]["output"]) == {
+        "action": "patch", "skill_id": third["skill_id"], "revision": 3, "sha256": third["sha256"],
+    }
+    await _check_resource(client, third, body)
+
+    # Treat punctuation literally and preserve the spaces and final newline around the deletion.
+    result = body.replace(literal, "")
+    patch, receipt = await _apply(
+        client, peer, ref, "patch", **_selector(third), path=PATH,
+        expected_resource_sha256=hashlib.sha256(body.encode()).hexdigest(),
+        old_text=literal, new_text="",
+    )
+    fourth = {**third, "revision": 4}
+    assert model_tool_output(patch) == {
+        "action": "patch", "applies": "next_run", "executed_code": False, "skill": fourth,
+        "path": PATH, "resource_sha256": hashlib.sha256(result.encode()).hexdigest(),
+    }
+    audit = json.loads(receipt["action_receipts"][0]["output"])
+    assert audit == {"action": "patch", "skill_id": fourth["skill_id"],
+                     "revision": 4, "sha256": fourth["sha256"],
+                     "resource_sha256": hashlib.sha256(result.encode()).hexdigest()}
+    assert literal not in json.dumps([patch, receipt["action_receipts"]])
+    await _check_resource(client, fourth, result)
+
+    native = await client.call("skills.versions", _native_selector(fourth))
+    versions, receipt = await _apply(client, peer, ref, "versions", **_selector(fourth))
+    current = {"skill_id": fourth["skill_id"], "revision": 4, "sha256": fourth["sha256"]}
+    assert json.loads(receipt["action_receipts"][0]["output"]) == {
+        **current, "action": "versions", "revisions": [4, 3, 2, 1],
+    }
+    rows = native["versions"]
+    assert model_tool_output(versions) == {
+        "action": "versions", "skill": fourth, "versions": rows,
+    }
+    assert rows == [
+        {"revision": revision, "sha256": skill["sha256"], "version": version,
+         "current": revision == 4, "resources_count": int(revision > 1)}
+        for revision, skill, version in (
+            (4, fourth, "1.2.4"), (3, third, "1.2.4"), (2, second, "1.2.3"), (1, first, "1.2.3"))
+    ]
+    history = {**_selector(fourth), "version": 2}
+    viewed, receipt = await _apply(client, peer, ref, "view", **history)
+    assert model_tool_output(viewed) == {
+        "action": "view", "skill": fourth, "version": rows[2], "text": original,
+    }
+    assert json.loads(receipt["action_receipts"][0]["output"]) == {
+        **current, "action": "view", "read_revision": 2, "read_sha256": second["sha256"],
+    }
+    assert "MARCADOR_MANIFIESTO_PRIVADO" not in json.dumps(receipt["action_receipts"])
+    viewed, receipt = await _apply(client, peer, ref, "view", **history, path=PATH)
+    assert model_tool_output(viewed) == {
+        "action": "view", "skill": fourth, "version": rows[2],
+        "resource": {"path": PATH, "text": body, "bytes": len(body.encode()),
+                     "sha256": hashlib.sha256(body.encode()).hexdigest()},
+    }
+    assert json.loads(receipt["action_receipts"][0]["output"]) == {
+        **current, "action": "view", "read_revision": 2, "read_sha256": second["sha256"],
+        "resource_sha256": hashlib.sha256(body.encode()).hexdigest(),
+    }
+    assert literal not in json.dumps(receipt["action_receipts"])
+    missing, _ = await _apply(client, peer, ref, "view", **_selector(fourth),
+                              version=1, path=PATH)
+    assert model_tool_output(missing)["resource"]["sha256"] is None
+    assert await client.call("skills.versions", _native_selector(fourth)) == native
+    await _check_resource(client, fourth, result)
+    assert service.skills.context("jarvis").records == ()
+
+    retired = (await client.call("skills.retire_version", {
+        **_native_selector(fourth), "target_revision": 2,
+    }))["skill"]
+    gone, _ = await _apply(client, peer, ref, "view", **_selector(retired), version=2, path=PATH)
+    assert not gone["success"] and literal not in json.dumps(gone)
+
+
+async def test_workshop_patch_conflicts_do_not_create_a_version_or_touch_other_resources(
+        product_connection):
+    _, client, peer, *_ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    created, _ = await _apply(client, peer, ref, "create", text=MANIFEST)
+    first = model_tool_output(created)["skill"]
+    text = "ababa\n"
+    written, _ = await _apply(client, peer, ref, "write_file", **_selector(first),
+                              path=PATH, text=text, expected_resource_sha256=None)
+    skill = model_tool_output(written)["skill"]
+    resource = {"path": PATH, "expected_resource_sha256": hashlib.sha256(text.encode()).hexdigest()}
+    before = await client.call("skills.versions", _native_selector(skill))
+    for change, code in [
+        ({**resource, "old_text": "aba", "new_text": "x"}, "skill_patch_ambiguous"),
+        ({**resource, "old_text": "ausente", "new_text": "x"}, "skill_patch_not_found"),
+        ({**resource, "expected_resource_sha256": "0" * 64, "old_text": "bab", "new_text": "x"},
+         "skill_resource_revision_conflict"),
+        ({**resource, "path": "references/ajeno.md", "old_text": "bab", "new_text": "x"},
+         "skill_resource_not_declared"),
+        ({"old_text": PATH, "new_text": "references/ajeno.md"},
+         "skill_resource_change_requires_owner_editor"),
+        ({"old_text": "Taller sintético", "new_text": "Otro nombre"},
+         "skill_name_change_requires_owner_editor"),
+        ({"old_text": "MARCADOR_MANIFIESTO_PRIVADO", "new_text": ""}, "skill_text_invalid"),
+    ]:
+        rejected, receipt = await _apply(client, peer, ref, "patch", **_selector(skill), **change)
+        assert not rejected["success"]
+        assert receipt["action_receipts"][0]["error"] == code
+        assert receipt["action_receipts"][0]["effect_status"] == "known"
+    assert await client.call("skills.versions", _native_selector(skill)) == before
+    await _check_resource(client, skill, text)
+
+
+async def test_workshop_versions_and_patch_are_bound_to_approval_chat_and_current_revision(
+        product_connection):
+    service, client, peer, *_ = product_connection
+    await initialize(client)
+    ref, other = await new_session(client), await new_session(client)
+    value, _ = await _apply(client, peer, ref, "create", text=MANIFEST)
+    first = model_tool_output(value)["skill"]
+    written, _ = await _apply(client, peer, ref, "write_file", **_selector(first),
+                              path=PATH, text="PRIVADO", expected_resource_sha256=None)
+    second = model_tool_output(written)["skill"]
+    edits = {"action": "patch", "old_text": "MARCADOR_MANIFIESTO_PRIVADO", "new_text": "CAMBIO"}
+    operations = [{"action": "versions"}, {"action": "view", "version": 1}, edits]
+    for fields in operations:
+        _, run, card = await _start(client, peer, ref, {**AGENT, **_selector(second), **fields})
+        assert not (await decide(client, other, card))["accepted"]
+        decision = {**ref, "approval_id": card["approval_id"], "digest": card["digest"]}
+        with pytest.raises(RpcError, match="aprobación nueva"):
+            await client.call("approvals.decide",
+                              {**decision, "allow": True, "remember": "session"})
+        assert (await client.call("approvals.decide", {**decision, "allow": False}))["accepted"]
+        assert (await settle(client, ref, run))["error"] == "approval_denied"
+        assert not (await decide(client, ref, card))["accepted"]
+    before = await client.call("skills.versions", _native_selector(second))
+    other_agent = service.agent_profiles.create("Otro agente del taller")
+    for fields in operations:
+        message, run, card = await _start(client, peer, ref, {
+            **AGENT, **_selector(second), **fields, "agent_id": other_agent.agent_id,
+        })
+        assert (await decide(client, ref, card))["accepted"]
+        result = await settle(client, ref, run)
+        assert result["action_receipts"][0]["error"] == "skill_workshop_agent_unavailable"
+        assert not peer.scoped_outputs[message][0]["success"]
+    assert await client.call("skills.versions", _native_selector(second)) == before
+
+    # A resource-only revision leaves the manifest hash unchanged during review.
+    message, run, card = await _start(client, peer, ref, {**AGENT, **_selector(second), **edits})
+    updated = service.skills.write_workshop_resource(
+        **_native_selector(second), path=PATH, text="NUEVO",
+        expected_resource_sha256=hashlib.sha256(b"PRIVADO").hexdigest(),
+        assert_current=lambda: None,
+    )
+    assert updated.sha256 == second["sha256"] and updated.revision == 3
+    assert (await decide(client, ref, card))["accepted"]
+    result = await settle(client, ref, run)
+    assert result["action_receipts"][0]["error"] == "scoped_tool_skill_changed"
+    assert not peer.scoped_outputs[message][0]["success"]
+    for fields in operations[:2]:
+        stale, _ = await _apply(client, peer, ref, **_selector(second), **fields)
+        assert not stale["success"]
+    await _check_resource(client, {**second, "revision": 3}, "NUEVO")
+    assert service.skills.context("jarvis").records == ()

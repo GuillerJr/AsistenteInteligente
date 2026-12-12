@@ -3,7 +3,7 @@ import Foundation
 
 public struct SkillWorkshopReview: Equatable, Sendable {
     public enum Action: String, Equatable, Sendable {
-        case list, create, view, archive, restore
+        case list, create, view, versions, patch, archive, restore
         case editManifest = "edit_manifest"
         case writeFile = "write_file"
         case writeBinary = "write_binary"
@@ -14,6 +14,8 @@ public struct SkillWorkshopReview: Equatable, Sendable {
             case .list: "Consultar habilidades del agente"
             case .create: "Crear habilidad deshabilitada"
             case .view: "Consultar una habilidad"
+            case .versions: "Consultar historial de versiones"
+            case .patch: "Sustituir un fragmento de texto"
             case .editManifest: "Editar manifiesto de una habilidad"
             case .archive: "Archivar habilidad"
             case .restore: "Restaurar habilidad deshabilitada"
@@ -25,7 +27,8 @@ public struct SkillWorkshopReview: Equatable, Sendable {
 
         public var buttonTitle: String {
             switch self {
-            case .list, .view: "Autorizar consulta"
+            case .list, .view, .versions: "Autorizar consulta"
+            case .patch: "Aplicar sustitución"
             case .create: "Crear habilidad"
             case .editManifest: "Guardar manifiesto"
             case .archive: "Archivar habilidad"
@@ -34,6 +37,45 @@ public struct SkillWorkshopReview: Equatable, Sendable {
             case .writeBinary: "Guardar binario"
             case .removeFile: "Retirar recurso"
             }
+        }
+    }
+
+    public struct Patch: Equatable, Sendable {
+        public let oldText: String
+        public let newText: String
+        public var displayOldText: String { Self.visible(oldText) }
+        public var displayNewText: String { Self.visible(newText) }
+
+        fileprivate init(_ value: RPCValue) throws {
+            guard let old = value["old_text"].string, let new = value["new_text"].string,
+                  (1...4000).contains(old.utf8.count), new.utf8.count <= 4000,
+                  !old.utf8.contains(0), !new.utf8.contains(0), !old.utf8.elementsEqual(new.utf8)
+            else { throw RPCFailure.invalidResponse }
+            oldText = old
+            newText = new
+        }
+
+        // Swift String equality merges canonically equivalent forms. A literal patch must not.
+        public static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.oldText.utf8.elementsEqual(rhs.oldText.utf8) && lhs.newText.utf8.elementsEqual(rhs.newText.utf8)
+        }
+
+        private static func visible(_ text: String) -> String {
+            text.unicodeScalars.map { scalar in
+                switch scalar {
+                case " ": return "␠"
+                case "\\": return "\\\\"
+                case "\n": return "\\n\n"
+                case "\r": return "\\r"
+                case "\t": return "\\t"
+                default:
+                    if scalar == "␠" || scalar.properties.isWhitespace || scalar.properties.isDefaultIgnorableCodePoint
+                        || [.control, .format, .nonspacingMark, .enclosingMark].contains(scalar.properties.generalCategory) {
+                        return "\\u{\(String(scalar.value, radix: 16))}"
+                    }
+                    return String(scalar)
+                }
+            }.joined()
         }
     }
 
@@ -98,6 +140,8 @@ public struct SkillWorkshopReview: Equatable, Sendable {
     public let agentID: String?
     public let agentRevision: Int?
     public let target: Target?
+    public let version: Int?
+    public let patch: Patch?
     public let resourcePath: String?
     public let resourceHash: String?
     public let binary: Binary?
@@ -116,9 +160,21 @@ public struct SkillWorkshopReview: Equatable, Sendable {
         switch action {
         case .list:
             "El modelo recibirá los datos de identificación y estado de esta página de habilidades."
+        case .versions:
+            "El modelo recibirá solo los metadatos de la revisión actual y de las anteriores. Esta consulta no modifica, restaura ni habilita la habilidad."
         case .view:
-            resourcePath == nil ? "El modelo podrá leer el manifiesto de la revisión indicada."
-                : "El modelo podrá leer el texto del recurso indicado. Si es binario, sólo recibirá su ruta, tamaño y huella."
+            if let version {
+                (resourcePath == nil ? "El modelo podrá leer el manifiesto de la revisión histórica \(version)."
+                    : "El modelo podrá leer el recurso de la revisión histórica \(version). Si es binario, solo recibirá su ruta, tamaño y huella.")
+                    + " Esta consulta no modifica, restaura ni habilita la habilidad."
+            } else {
+                resourcePath == nil ? "El modelo podrá leer el manifiesto de la revisión indicada."
+                    : "El modelo podrá leer el texto del recurso indicado. Si es binario, sólo recibirá su ruta, tamaño y huella."
+            }
+        case .patch:
+            (resourcePath == nil ? "Jarvis editará el manifiesto SKILL.md." : "Jarvis editará el recurso de texto indicado.")
+                + " Debe haber una sola coincidencia literal. Jarvis conservará la versión anterior."
+                + " Esta aprobación no habilita una habilidad desactivada. Si ya estaba habilitada, seguirá activa con los cambios desde el próximo turno."
         case .create:
             "Jarvis guardará una copia local deshabilitada. Habilitarla requiere otra decisión."
         case .editManifest:
@@ -150,6 +206,8 @@ public struct SkillWorkshopReview: Equatable, Sendable {
         if keys == revisionFields.union(["text"]) {
             action = .editManifest
             target = try Target(value, legacy: true)
+            version = nil
+            patch = nil
             text = try Self.boundedText(value["text"])
             agentID = nil
             agentRevision = nil
@@ -172,6 +230,8 @@ public struct SkillWorkshopReview: Equatable, Sendable {
         agentRevision = revision
 
         var selected: Target?
+        var historicalVersion: Int?
+        var replacement: Patch?
         var path: String?
         var hash: String?
         var binaryResource: Binary?
@@ -199,7 +259,14 @@ public struct SkillWorkshopReview: Equatable, Sendable {
             contents = try Self.boundedText(value["text"])
         } else {
             var required = common.union(revisionFields).union(["expected_name"])
-            if action == .view, arguments["path"] != nil { required.insert("path") }
+            if action == .view {
+                if arguments["path"] != nil { required.insert("path") }
+                if arguments["version"] != nil { required.insert("version") }
+            }
+            if action == .patch {
+                required.formUnion(["old_text", "new_text"])
+                if arguments["path"] != nil { required.formUnion(["path", "expected_resource_sha256"]) }
+            }
             if action == .editManifest { required.insert("text") }
             if action == .writeFile || action == .writeBinary || action == .removeFile {
                 required.formUnion(["path", "expected_resource_sha256"])
@@ -210,12 +277,19 @@ public struct SkillWorkshopReview: Equatable, Sendable {
                 }
             }
             guard keys == required else { throw RPCFailure.invalidResponse }
-            selected = try Target(value, legacy: false)
+            let selector = try Target(value, legacy: false)
+            selected = selector
+            if let rawVersion = arguments["version"] {
+                guard let version = rawVersion.integer, version > 0, version < selector.revision
+                else { throw RPCFailure.invalidResponse }
+                historicalVersion = version
+            }
+            if action == .patch { replacement = try Patch(value) }
             if let rawPath = arguments["path"] { path = try Self.checkedPath(rawPath) }
             if action == .writeBinary, let path {
                 binaryResource = try Binary(value, path: path)
             }
-            if action == .writeFile, let path, Binary.acceptsPath(path) {
+            if action == .writeFile || action == .patch, let path, Binary.acceptsPath(path) {
                 throw RPCFailure.invalidResponse
             }
             if let rawHash = arguments["expected_resource_sha256"] {
@@ -230,6 +304,8 @@ public struct SkillWorkshopReview: Equatable, Sendable {
             }
         }
         target = selected
+        version = historicalVersion
+        patch = replacement
         resourcePath = path
         resourceHash = hash
         binary = binaryResource

@@ -173,6 +173,15 @@ Jarvis integra la selección en la acción existente.
    El acuse describe la selección del inspector. La disponibilidad del
    servicio y el contenido del enlace deben comprobarse aparte.
 
+En [15b35b37](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/49021576582),
+el caso de AppKit terminó con `InvalidTransition` al añadir la comprobación
+visual. La primera prueba recorría objetos de accesibilidad de toda la
+ventana. Para acotar la observación, la etiqueta «Enlace seleccionado»
+usa un campo de texto estático de AppKit. El caso comprueba que hay una
+sola etiqueta visible en la ventana activa, con el texto y el identificador
+del segundo de dos portales homónimos. Cualquier petición de la URL privada
+desde la vista durante esa selección hace fallar el caso.
+
 [Pruebas de autorización y acuse](../../tests/test_screen_tools.py) ·
 [Portales y límites](PHASE_A_PORTAL.md#texto-en-vivo)
 

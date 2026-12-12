@@ -16,6 +16,7 @@ from jarvis_core.session_coordination_types import CoordinationError
 from jarvis_core.skill_workshop import (
     SKILL_WORKSHOP_TOOL,
     WORKSHOP_DESCRIPTION,
+    WORKSHOP_READS,
     WORKSHOP_SCHEMA,
     SkillWorkshop,
     validate_workshop,
@@ -206,7 +207,7 @@ class ScopedTools:
             if name != SKILL_WORKSHOP_TOOL:
                 raise
             code = error.code
-            mutating = values.get("action") not in {"list", "view"}
+            mutating = values.get("action") not in WORKSHOP_READS
             uncertain = mutating and (getattr(error, "owner", None) is not None or code in {
                 "registry_durability_uncertain", "registry_unavailable", "registry_cleanup_pending",
             })
