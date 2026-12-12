@@ -194,8 +194,9 @@ La actualización se aplica desde Recuperación mediante
 seleccionada, una copia verificada del perfil y la aprobación del dueño.
 El corte de actualización exige que terminen los turnos activos y se
 cierre el listener. La selección conserva originales y copias de rollback.
-La actualización iniciada por el modelo, la actualización remota firmada y
-la retirada de copias de rollback siguen abiertas.
+La retirada de una copia de desarrollo antigua requiere una revisión
+independiente. Quedan abiertas las actualizaciones iniciadas por el modelo
+y las que se descargan desde una fuente remota firmada.
 [Flujo de recuperación](PHASE_A_RECOVERY_COMPLETION.md)
 
 La CI de `3914cb9502fa97f9e2fb6782bc89cfa01a2d0467` aprobó Ubuntu, macOS,
@@ -204,6 +205,55 @@ reinicio del mismo destino TLS, el rechazo de revisiones viejas, la limpieza
 de custodia y la actualización local firmada con recibo durable. La
 comprobación física del gateway y los nodos en dos Macs sigue abierta.
 [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42688491882)
+
+## Retirada revisada de una versión local
+
+OC-40U cubre cinco fuentes de la referencia. En
+`src/gateway/server-methods/update-cleanup.ts` se comprueba la autoridad
+del dueño y se distingue una ejecución seleccionada de la simulación.
+OC-40V cubre cuatro fuentes. En `src/commands/update-capture-cleanup.ts`
+se protegen actualizaciones incompletas y se revalidan las identidades bajo
+bloqueo antes de retirar una captura. Las dos selecciones son estáticas,
+con 495 y 930 incógnitas semánticas respectivamente. Las huellas e
+identificadores de evidencia están en [REA_COVERAGE.json](REA_COVERAGE.json).
+
+Jarvis limita el recorrido a instalaciones locales de desarrollo. En
+Recuperación se elige la instalación y se consulta `gateway.update.retained`.
+El inventario usa los manifiestos y los recibos de actualización del mismo
+perfil físico. Indica los archivos y bytes lógicos declarados, sin contar
+el manifiesto. El espacio libre real del volumen puede variar.
+
+1. Elegir explícitamente una copia antigua. La app protege su propio bundle.
+   El servicio protege su código y excluye tanto la versión activa como
+   la anterior indicada por `CURRENT`. Una instalación con solo esa pareja
+   no ofrece candidatos.
+2. `gateway.update.retire.review` exige la clave exacta, el SHA-256 y la
+   verificación del respaldo actual. Comprueba el inventario completo, la
+   identidad de los archivos y el recibo de instalación. Ambas versiones
+   protegidas deben poder leer el nuevo propósito del diario. La antigua
+   que se va a retirar puede preceder a ese formato.
+3. `gateway.update.retire.apply` usa una revisión de un solo uso. El dueño
+   aprueba una operación irreversible. Bajo `INSTALL.lock` se vuelve a
+   verificar el perfil, el respaldo, los paquetes y la selección. Una
+   publicación pendiente bloquea el procedimiento.
+4. El servicio aparta una única carpeta mediante un cambio de nombre
+   exclusivo. Vuelve a comprobarla y elimina únicamente entradas revisadas
+   mediante descriptores. Conserva el manifiesto hasta el final y asienta
+   el recibo antes de retirar la carpeta vacía. El mismo recibo de instalación
+   ya consumido no permite retirar una copia repuesta a mano.
+
+Antes de apartar la versión, la cancelación conserva la copia. Después de
+ese límite, un fallo deja un resultado incierto. La operación interrumpida
+puede haber retirado algunos archivos. La carpeta apartada se cuenta en el
+inventario y queda excluida de nuevos intentos. Se conserva el selector de
+arranque y se puede revisar una reversión. La reconciliación de los restos
+es manual. El límite es de 16 carpetas de versión y 1.024 entradas al
+consultar recibos. Quedan fuera la autenticación del editor y la detección de otros
+procesos que estén usando esa instalación.
+
+La cobertura automatizada usa paquetes sintéticos, IPC firmado y decisiones
+de prueba. Queda la comprobación visual en una app de desarrollo aislada.
+[Recuperación y límites](PHASE_A_RECOVERY_COMPLETION.md)
 
 ## Validación remota
 

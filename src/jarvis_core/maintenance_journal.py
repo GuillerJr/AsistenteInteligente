@@ -15,7 +15,8 @@ _TERMINAL = frozenset({"complete", "staged_disarmed", "activated_not_opened", "c
 _PHASES = _TERMINAL | {"awaiting_owner", "quiescing", "working"}
 _PURPOSES = {"backup.create", "restore.stage", "profile.restore.activate",
              "memory.restore.copy_scope", "doctor.repair.apply", "workspace.backup.create",
-             "workspace.restore.stage", "release.update.apply", "release.rollback.apply"}
+             "workspace.restore.stage", "release.update.apply", "release.rollback.apply",
+             "release.retire.apply"}
 _PURPOSES.add("telegram.restore.reconcile")
 DURABLE_MAINTENANCE_PURPOSES = frozenset(_PURPOSES)
 

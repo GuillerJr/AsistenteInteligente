@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 140 lotes REA con 616 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 142 lotes REA con 624 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -3480,7 +3480,15 @@
         },
         {
           "progress_id": "P-RECOVERY",
-          "scope": "OC-38J. gateway.update.review y gateway.update.apply integran la actualización local firmada con artefacto seleccionado, respaldo verificado, revisión y corte de mantenimiento. La actualización iniciada por el modelo, la actualización remota firmada y la retirada de rollback quedan abiertas."
+          "scope": "OC-38J. gateway.update.review y gateway.update.apply integran la actualización local firmada con artefacto seleccionado, respaldo verificado, revisión y corte de mantenimiento. La retirada local revisada se incorpora en OC-40U y OC-40V. La actualización iniciada por el modelo y la actualización remota firmada siguen abiertas."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Punto 8. Inventario de copias locales y selección de una versión por clave y SHA-256 mediante IPC de mantenimiento firmado, con revisión de respaldo y aprobación de un uso."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Protección de CURRENT y su predecesora, validación de recibo, identidad e inventario bajo bloqueo. La interrupción retiene la copia apartada y prohíbe repetir el efecto automáticamente. Alcance local de desarrollo."
         }
       ],
       "acceptance": {
@@ -3505,6 +3513,20 @@
           "parent_evidence_id": "ev_d46ca7d36b2586aef869fb94ca2cc1ff929b76699ea2ae0b3b5ee4eaa9ea5292",
           "summary_evidence_id": "ev_3e9ddf4d6526b9510a344285b017a882844ad85457c1ee3ca2ca2470ae94aa3e",
           "scope": "Selección estática de la admisión de actualización y la entrada de limpieza de copias de recuperación de la referencia."
+        },
+        {
+          "batch_id": "OC-40U",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_615e0afecb2c0e049aec67aecec28dee72927b043055e9171dabd9802bf2ecc2",
+          "summary_evidence_id": "ev_25fac1656cb4f88107bfcc21520f78af0ce4e25bd507fa7e148448e65294720a",
+          "scope": "Punto 8. Inventario de copias locales y selección de una versión por clave y SHA-256 mediante IPC de mantenimiento firmado, con revisión de respaldo y aprobación de un uso."
+        },
+        {
+          "batch_id": "OC-40V",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_c4004df02304f5b45f94e26750c7ed8209c93b62c6aea3d822bec973b16f3d43",
+          "summary_evidence_id": "ev_0e662f973881de2f05b9948f5c7cdb82bb9d07b8a6a7c0c24f2b90343c3b9e04",
+          "scope": "Protección de CURRENT y su predecesora, validación de recibo, identidad e inventario bajo bloqueo. La interrupción retiene la copia apartada y prohíbe repetir el efecto automáticamente. Alcance local de desarrollo."
         }
       ]
     },
@@ -16843,8 +16865,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 140,
-      "unique_typescript_paths_in_completed_batches": 611,
+      "static_batches": 142,
+      "unique_typescript_paths_in_completed_batches": 619,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16988,10 +17010,12 @@
         "OC-40Q",
         "OC-40R",
         "OC-40S",
-        "OC-40T"
+        "OC-40T",
+        "OC-40U",
+        "OC-40V"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 616,
+      "unique_ts_js_paths_in_completed_batches": 624,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

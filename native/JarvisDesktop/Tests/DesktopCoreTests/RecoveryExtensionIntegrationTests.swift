@@ -7,7 +7,7 @@ import XCTest
 /// Actual native DTO/client -> authenticated IPC -> own service and private
 /// files. All accounts, user decisions and release payloads are synthetic.
 final class RecoveryExtensionIntegrationTests: XCTestCase {
-    @MainActor private func fixture(_ mode: String = "workspace", _ body: (RecoveryExtensionClient, LocalRPCClient, String) async throws -> Void) async throws {
+    @MainActor private func fixture(_ mode: String = "workspace", _ body: @MainActor (RecoveryExtensionClient, LocalRPCClient, String) async throws -> Void) async throws {
         let environment = ProcessInfo.processInfo.environment
         guard let python = environment["JARVIS_DESKTOP_PYTHON"], let source = environment["JARVIS_DESKTOP_SOURCE"] else { throw XCTSkip("Usa script/test_desktop.sh para el IPC propio de recuperación.") }
         let directory = "/private/tmp/jarvis-recovery-native-" + UUID().uuidString.prefix(8)
@@ -45,7 +45,7 @@ final class RecoveryExtensionIntegrationTests: XCTestCase {
           if mode=='release':
             from test_release_maintenance import verification,source
             identity=await verification(service.maintenance_coordinator,parent)
-            source(parent,'v1'); source(parent,'v2')
+            source(parent,'v1'); source(parent,'v2'); source(parent,'v3')
             legacy=source(parent,'oldfour')
             purposes=['backup.create','memory.restore.copy_scope','profile.restore.activate','restore.stage']
             literal=('_PURPOSES = {'+','.join(repr(value) for value in purposes)+'}').encode()+bytes([10])
@@ -177,6 +177,105 @@ final class RecoveryExtensionIntegrationTests: XCTestCase {
             let after = try await transport.call("fixture.recovery.trace"); XCTAssertEqual(after["provider_calls"], .number(0))
         }
     }
+    @MainActor func testGatewayRetiresOneReviewedVersionWithoutLosingRollback() async throws {
+        try await fixture("release") { client, transport, parent in
+            let trace = try await transport.call("fixture.recovery.trace")
+            let verification = try XCTUnwrap(trace["verification_id"].string)
+            let install = parent + "/installation"
+            for key in ["v1", "v2", "v3"] {
+                let review = try await self.reviewed(client, client.release(
+                    artifact: parent + "/" + key, installation: install, verificationID: verification))
+                let done = try await self.perform(client, review)
+                XCTAssertTrue(done.success)
+            }
+            let current = URL(fileURLWithPath: install + "/CURRENT")
+            let currentBytes = try Data(contentsOf: current)
+            let store = RecoveryExtensionStore(runtime: ProfileRuntimeGuard())
+            let viewID = UUID()
+            store.configure(client)
+            store.setVisible(viewID, visible: true)
+            defer { store.setVisible(viewID, visible: false) }
+            await store.loadRetained(installation: install)
+            let inventory = try XCTUnwrap(store.retainedReleases, store.errorMessage ?? "")
+            XCTAssertEqual(inventory.currentKey, "v3")
+            XCTAssertEqual(inventory.previousKey, "v2")
+            XCTAssertEqual(inventory.candidates.map(\.versionKey), ["v1"])
+            XCTAssertNil(store.preview)
+            let item = try XCTUnwrap(inventory.candidates.first)
+            await store.prepareRetirement(item, installation: install + "-other", verificationID: verification)
+            XCTAssertNil(store.preview)
+            await store.prepareRetirement(item, installation: install, verificationID: verification)
+            let first = try XCTUnwrap(store.preview, store.errorMessage ?? "")
+            XCTAssertTrue(first.isRetirement)
+            XCTAssertEqual(first.release?.protectedPreviousKey, "v2")
+            XCTAssertEqual(first.release?.previousKey, "v3")
+            XCTAssertNil(store.retainedReleases)
+            let refusal = try await self.perform(client, first, allow: false)
+            XCTAssertEqual(refusal.phase, "denied")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: install + "/releases/v1"))
+            store.discardPreview()
+            let reviewed = try await self.reviewed(client, client.retire(item, from: inventory, verificationID: verification))
+            try inventory.validate(reviewed, selecting: item)
+            for field in ["protected_previous_key", "previous_key", "artifact_root", "expected_current_sha256"] {
+                var forged = try XCTUnwrap(reviewed.metadata.object)
+                forged[field] = field.hasSuffix("_key") ? .string("v1") : .null
+                XCTAssertThrowsError(try RecoveryExtensionReview(RecoveryFixture.wrap(.object(forged))))
+            }
+            var substituted = try XCTUnwrap(reviewed.metadata.object)
+            var pin = try XCTUnwrap(reviewed.metadata["profile_pin"].object)
+            pin["maintenance_purposes"] = .array([.string("release.rollback.apply"), .string("release.update.apply")])
+            substituted["profile_pin"] = .object(pin)
+            XCTAssertThrowsError(try RecoveryExtensionReview(RecoveryFixture.wrap(.object(substituted))))
+            substituted["profile_pin"] = reviewed.metadata["profile_pin"]
+            substituted["manifest_sha256"] = .string(RecoveryFixture.hash)
+            let changed = try RecoveryExtensionReview(RecoveryFixture.wrap(.object(substituted)))
+            XCTAssertThrowsError(try inventory.validate(changed, selecting: item))
+            let result = try await self.perform(client, reviewed)
+            XCTAssertTrue(result.success)
+            XCTAssertEqual(result.receipt?.effect, "retired")
+            XCTAssertEqual(result.receipt?.manifestHash, item.manifestSHA)
+            XCTAssertEqual(result.result["release"]["current_sha256"], reviewed.metadata["expected_current_sha256"])
+            XCTAssertEqual(try Data(contentsOf: current), currentBytes)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: install + "/releases/v1"))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: parent + "/v1/release.json"))
+            let snapshot = try await transport.call("maintenance.status", params: ["operation_id": .string(result.id)])
+            try Self.checkRetirementReceipt(snapshot, review: reviewed)
+            let rollback = try await self.reviewed(client, client.rollback(installation: install, verificationID: verification))
+            XCTAssertEqual(rollback.release?.versionKey, "v2")
+            let rolledBack = try await self.perform(client, rollback)
+            XCTAssertTrue(rolledBack.success)
+        }
+    }
+
+    private static func checkRetirementReceipt(_ snapshot: RPCValue, review: RecoveryExtensionReview) throws {
+        var row = try XCTUnwrap(snapshot.object)
+        var release = try XCTUnwrap(snapshot["result"]["release"].object)
+        release["current_sha256"] = .string(RecoveryFixture.hash)
+        row["result"] = .object(["release": .object(release)])
+        XCTAssertThrowsError(try review.validateResult(MaintenanceOperation(.object(row))))
+        row["result"] = snapshot["result"]
+        row["phase"] = .string("publication_unknown")
+        row["receipt_durable"] = .bool(false)
+        let uncertain = try MaintenanceOperation(.object(row))
+        try review.validateResult(uncertain)
+        XCTAssertFalse(uncertain.success)
+        var receipt = try XCTUnwrap(snapshot["receipt"].object)
+        receipt["effect_status"] = .string("current_selected")
+        row["receipt"] = .object(receipt)
+        XCTAssertThrowsError(try MaintenanceOperation(.object(row)))
+        row["phase"] = .string("failed")
+        row["result"] = .null
+        row["receipt_durable"] = .bool(true)
+        receipt["status"] = .string("failed")
+        receipt["effect_status"] = .string("no_published_effect")
+        receipt["target_name"] = .string("jarvis-release")
+        receipt["manifest_sha256"] = .null
+        row["receipt"] = .object(receipt)
+        let failed = try MaintenanceOperation(.object(row))
+        try review.validateResult(failed)
+        XCTAssertFalse(failed.success)
+    }
+
     @MainActor func testActualServiceRejectsOldPurposeCapabilitiesBeforeApprovalOrPublication() async throws {
         try await fixture("release") { client, transport, parent in
             let trace = try await transport.call("fixture.recovery.trace"), verification = try XCTUnwrap(trace["verification_id"].string)

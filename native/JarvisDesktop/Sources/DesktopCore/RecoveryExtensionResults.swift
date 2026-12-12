@@ -32,11 +32,12 @@ public extension RecoveryExtensionValidation {
             guard !receiptDurable, !hasReceipt else { throw RPCFailure.invalidResponse }
             guard result != .null else { if phase == "complete" { throw RPCFailure.invalidResponse }; return }
             if kind == "release.inspect" { _ = try RecoveryInstallationSummary(result) }
+            else if kind == "release.retained" { _ = try RecoveryRetainedReleases(result) }
             else if kind == "release.resolve_launch" { _ = try RecoveryLaunchPlan(result) }
             else {
                 try MaintenanceValidation.keys(result, ["review"])
                 let review = try RecoveryExtensionReview(result["review"])
-                let expected = ["workspace.backup.review":"workspace.backup.create", "workspace.restore.review":"workspace.restore.stage", "doctor.repair.review":"doctor.repair.apply", "release.review":"release.update.apply", "release.rollback.review":"release.rollback.apply"]
+                let expected = ["workspace.backup.review":"workspace.backup.create", "workspace.restore.review":"workspace.restore.stage", "doctor.repair.review":"doctor.repair.apply", "release.review":"release.update.apply", "release.rollback.review":"release.rollback.apply", "release.retire.review":"release.retire.apply"]
                 guard review.kind == expected[kind] else { throw RPCFailure.invalidResponse }
             }
             return
@@ -61,11 +62,23 @@ public extension RecoveryExtensionValidation {
             try MaintenanceValidation.keys(result, ["release"])
             let row = result["release"]
             try MaintenanceValidation.keys(row, ["operation_id", "kind", "status", "effect_status", "review_digest", "version_key", "manifest_sha256", "previous_key", "current_sha256", "profile_pin", "error_code", "cleanup_pending", "release_authenticity", "launch_performed", "profile_data_modified", "automatic_replay", "restored_profile_activation_requires_owner"])
-            guard row["kind"] == .string(kind == "release.update.apply" ? "release.update" : "release.rollback"), row["release_authenticity"] == .string("not_established"), ["launch_performed", "profile_data_modified", "automatic_replay"].allSatisfy({ row[$0] == .bool(false) }), row["restored_profile_activation_requires_owner"] == .bool(true), row["cleanup_pending"].bool != nil else { throw RPCFailure.invalidResponse }
+            let retirement = kind == "release.retire.apply"
+            let expectedKind = String(kind.dropLast(".apply".count))
+            guard row["kind"] == .string(expectedKind), row["release_authenticity"] == .string("not_established"), ["launch_performed", "profile_data_modified", "automatic_replay"].allSatisfy({ row[$0] == .bool(false) }), row["restored_profile_activation_requires_owner"] == .bool(true), row["cleanup_pending"].bool != nil else { throw RPCFailure.invalidResponse }
             _ = try hash(row["review_digest"]); _ = try hash(row["manifest_sha256"]); _ = try RecoveryReleaseDetails.key(row["version_key"])
             if row["current_sha256"] != .null { _ = try hash(row["current_sha256"]) }
-            try RecoveryReleaseDetails.profilePin(row["profile_pin"])
-            if phase == "complete" { guard row["status"] == .string("completed"), row["effect_status"] == .string("current_selected"), row["current_sha256"] != .null, row["cleanup_pending"] == .bool(false) else { throw RPCFailure.invalidResponse } }
+            try RecoveryReleaseDetails.profilePin(row["profile_pin"], retirement: retirement)
+            if retirement {
+                let active = try RecoveryReleaseDetails.key(row["previous_key"])
+                guard active.lowercased() != row["version_key"].string?.lowercased(),
+                      row["effect_status"] != .string("current_selected") else { throw RPCFailure.invalidResponse }
+            }
+            if phase == "complete" {
+                guard row["status"] == .string("completed"),
+                      row["effect_status"] == .string(retirement ? "retired" : "current_selected"),
+                      row["current_sha256"] != .null, row["cleanup_pending"] == .bool(false),
+                      row["error_code"] == .null else { throw RPCFailure.invalidResponse }
+            }
         }
     }
 }
@@ -74,6 +87,7 @@ public extension RecoveryExtensionReview {
     func validateResult(_ operation: MaintenanceOperation) throws {
         guard matches(operation) else { throw RPCFailure.invalidResponse }
         try RecoveryExtensionValidation.validateResult(kind: kind, result: operation.result, phase: operation.phase, receiptDurable: operation.receiptDurable, hasReceipt: operation.receipt != nil)
+        // A pre-worker failure can carry a generic receipt without a release result.
         if operation.result == .null { return }
         if let workspace {
             let row = operation.result["workspace"]
@@ -84,6 +98,9 @@ public extension RecoveryExtensionReview {
             let row = operation.result["release"]
             guard row["operation_id"] == .string(operation.id), row["manifest_sha256"] == .string(release.manifestSHA), row["version_key"] == .string(release.versionKey), row["previous_key"] == metadata["previous_key"], row["review_digest"] == metadata["digest"], row["profile_pin"] == metadata["profile_pin"] else { throw RPCFailure.invalidResponse }
             if let receipt = operation.receipt { guard receipt.targetName == release.versionKey, receipt.manifestHash == nil || receipt.manifestHash == release.manifestSHA else { throw RPCFailure.invalidResponse } }
+            if isRetirement && row["status"] == .string("completed") {
+                guard row["current_sha256"] == metadata["expected_current_sha256"] else { throw RPCFailure.invalidResponse }
+            }
         }
     }
 }

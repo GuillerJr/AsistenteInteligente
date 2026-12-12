@@ -81,6 +81,48 @@ async def host(tmp_path):
         await service.aclose()
 
 
+@pytest.mark.parametrize("legacy", ["v2", "v3"])
+async def test_retirement_requires_current_and_rollback_to_read_its_future_journal_purpose(
+    host, legacy,
+):
+    service, parent, peer = host
+    coordinator = service.maintenance_coordinator
+    identity = await verification(coordinator, parent)
+    target = parent / "installation"
+    target.mkdir(mode=0o700)
+    base = {"install_root": str(target), "verification_id": identity}
+    purpose = "release.retire.apply"
+    for version in ("v1", "v2", "v3"):
+        supported = _EFFECT_PURPOSES | {"backup.create"}
+        if version != legacy:
+            supported.add(purpose)
+        package = declared_artifact(parent / version, supported, version)
+        result = await finish(coordinator, await coordinator.release_review({
+            **base, "artifact_path": str(package),
+        }))
+        assert result["phase"] == "complete", result
+        operation = await coordinator.release_apply(params(result["result"]["review"]))
+        await decision(coordinator, True)
+        installed = await finish(coordinator, operation)
+        assert installed["phase"] == "complete", installed
+    journal = coordinator.journal.document.read()
+    assert all(row["purpose"] != purpose for row in journal["operations"])
+    current = (target / "CURRENT").read_bytes()
+    manifest = target / "releases/v1/release.json"
+    digest = hashlib.sha256(manifest.read_bytes()).hexdigest()
+    request = await coordinator.handlers()["gateway.update.retire.review"]({
+        **base, "version_key": "v1", "manifest_sha256": digest,
+    })
+    rejected = await finish(coordinator, request)
+    assert rejected["phase"] == "failed" and rejected["result"] is None, rejected
+    assert rejected["error_code"] == "release_maintenance_purposes_incompatible"
+    assert not (await coordinator.pending({}))["pending"]
+    assert coordinator.journal.document.read() == journal
+    assert (target / "CURRENT").read_bytes() == current
+    assert hashlib.sha256(manifest.read_bytes()).hexdigest() == digest
+    assert peer.calls == 0
+
+
 @pytest.mark.parametrize("when", ["awaiting_owner", "after_pin", "before_current_cas"])
 async def test_new_journal_purpose_invalidates_review_before_selecting_incompatible_reader(
     host, monkeypatch, when,

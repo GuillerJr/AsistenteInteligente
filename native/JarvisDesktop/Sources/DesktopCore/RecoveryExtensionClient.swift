@@ -48,6 +48,20 @@ public final class RecoveryExtensionClient: Sendable {
         guard MaintenanceValidation.path(installation), ManagementValidation.identifier(verificationID) else { throw RPCFailure.configuration }
         return try await read("maintenance.release.rollback.review", kind: "release.rollback.review", ["install_root": .string(installation), "verification_id": .string(verificationID)])
     }
+    public func retained(installation: String) async throws -> MaintenanceOperation {
+        _ = try RecoveryRetainedReleases.installation(.string(installation))
+        return try await read("gateway.update.retained", kind: "release.retained", ["install_root": .string(installation)])
+    }
+    public func retire(_ candidate: RecoveryRetainedReleases.Candidate, from inventory: RecoveryRetainedReleases,
+                       verificationID: String) async throws -> MaintenanceOperation {
+        guard inventory.canRetire(candidate), ManagementValidation.identifier(verificationID) else {
+            throw RPCFailure.configuration
+        }
+        return try await read("gateway.update.retire.review", kind: "release.retire.review", [
+            "install_root": .string(inventory.installRoot), "verification_id": .string(verificationID),
+            "version_key": .string(candidate.versionKey), "manifest_sha256": .string(candidate.manifestSHA)
+        ])
+    }
     public func inspect(installation: String) async throws -> MaintenanceOperation {
         guard MaintenanceValidation.path(installation) else { throw RPCFailure.configuration }
         return try await read("maintenance.release.inspect", kind: "release.inspect", ["install_root": .string(installation)])
@@ -59,17 +73,18 @@ public final class RecoveryExtensionClient: Sendable {
         return try await read("maintenance.release.resolve_launch", kind: "release.resolve_launch", params)
     }
     public func submit(_ review: RecoveryExtensionReview, now: Date = Date()) async throws -> MaintenanceOperation {
-        guard review.expiresAt > now else { throw RPCFailure.configuration }; try runtime.check()
+        guard review.expiresAt > now, !review.protectsRunningBundle else { throw RPCFailure.configuration }; try runtime.check()
         let method = switch review.kind {
         case "release.update.apply": "gateway.update.apply"
         case "release.rollback.apply": "maintenance.release.rollback.apply"
+        case "release.retire.apply": "gateway.update.retire.apply"
         default: review.kind
         }
         let value = try await MaintenanceOperation(request(method, review.params)); try runtime.check()
         try review.validateResult(value); return value
     }
     public func decide(_ ticket: MaintenanceApproval, review: RecoveryExtensionReview, operation: MaintenanceOperation, allow: Bool) async throws -> Bool {
-        guard review.matches(ticket, operation: operation) else { throw RPCFailure.configuration }; try runtime.check()
+        guard review.matches(ticket, operation: operation), !allow || !review.protectsRunningBundle else { throw RPCFailure.configuration }; try runtime.check()
         var params = ticket.params; params["allow"] = .bool(allow)
         let value = try await request("maintenance.decide", params); try runtime.check()
         try MaintenanceValidation.keys(value, ["accepted"])

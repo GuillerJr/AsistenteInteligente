@@ -131,6 +131,7 @@ async def test_all_registered_rpc_handlers_are_denied_before_validation_during_c
         "maintenance.release.rollback.review", "maintenance.release.rollback.apply",
         "maintenance.release.resolve_launch",
         "gateway.update.review", "gateway.update.apply",
+        "gateway.update.retained", "gateway.update.retire.review", "gateway.update.retire.apply",
     }
     assert set(service.maintenance_coordinator.handlers()) == controls
     with gate.exclusive():

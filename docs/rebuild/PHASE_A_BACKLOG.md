@@ -68,7 +68,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 5 `computer` | A-36 Escritorio, A-37 Superficies | Registro y reproducción de hasta ocho acciones AX verificadas en una ventana. La corrección comprueba el foco antes de cada despacho. [Secuencias](PHASE_A_MAC_AUTOMATION.md#secuencias-de-interacción) | Grabación global y reproducción entre ventanas quedan fuera del contrato. | Codex real acreditó grabación, reproducción, parada por reemplazo y revocación entre pasos. El binario corregido detuvo la secuencia al cambiar el foco y completó una reproducción válida con Jarvis en primer plano. [Evidencia](PHASE_A_MAC_AUTOMATION.md#cualificación-de-secuencias-con-codex-real) |
 | 6 `conversations_turn` | A-50 Conversaciones externas y A2A | Envío aprobado por Telegram y retorno de la respuesta directa al turno exacto desde el acuse. [Intercambios](PHASE_A_TELEGRAM_VOICE_MEDIA.md#intercambios-correlacionados) | Falta el intercambio autenticado entre gateways de la familia amplia, con transporte por elegir. | Codex y un bot real acreditaron en una ruta privada la correlación, el descarte de un mensaje sin cita durante la espera y el de una cita exacta tras el vencimiento. Quedan las variantes de destinos y gateways. [Evidencia](PHASE_A_TELEGRAM_VOICE_MEDIA.md#prueba-con-bot-real) |
 | 7 `dashboard` | A-61 Widgets y dashboards | Crea, ordena y enfoca pestañas y mueve o redimensiona widgets. [Dashboard](PHASE_A_PRODUCT_COORDINATION.md#pestañas-y-distribución-del-panel) | Admite una copia aprobada de widgets JSON desde plugins habilitados. Quedan su recorrido real, los presentadores dinámicos y los paneles remotos. | Codex real completó las cinco mutaciones. Se confirmó la persistencia tras reiniciar y el rechazo de una revisión obsoleta. REA observó el orden, el foco y el tamaño recuperados en la app nativa. [Evidencia](PHASE_A_PRODUCT_COORDINATION.md#cualificación-del-dashboard-con-codex-real) |
-| 8 `gateway` | A-04 Acceso remoto, A-05 Configuración, A-71 Actualización, A-01/A-02/A-06/A-72 relacionadas | Consulta de configuración pública y esquema por ruta, reinicio y limpieza del listener TLS, actualización local revisada con respaldo. [Gateway](PHASE_A_REMOTE_NODES.md#consultas-y-mantenimiento-del-gateway) | Faltan el reinicio del servicio completo desde la herramienta, la actualización iniciada por el modelo o desde una fuente remota firmada y la retirada revisada de copias de rollback. | En loopback pasaron el enlace del nodo nativo, el rechazo de huella incorrecta, la reconexión al mismo endpoint tras reiniciar y el bloqueo tras revocar. En dos equipos físicos siguen pendientes Bonjour y permiso de red local, conexión por IPv4 privada y recuperación tras perder la LAN. El update/rollback local ya se comprobó por otro recorrido. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
+| 8 `gateway` | A-04 Acceso remoto, A-05 Configuración, A-71 Actualización, A-01/A-02/A-06/A-72 relacionadas | Consulta de configuración pública y esquema por ruta, reinicio y limpieza del listener TLS, actualización local revisada con respaldo y [retirada de una copia antigua](PHASE_A_REMOTE_NODES.md#retirada-revisada-de-una-versión-local). [Gateway](PHASE_A_REMOTE_NODES.md#consultas-y-mantenimiento-del-gateway) | Faltan el reinicio del servicio completo desde la herramienta y la actualización iniciada por el modelo o desde una fuente remota firmada. | En loopback pasaron el enlace del nodo nativo, el rechazo de huella incorrecta, la reconexión al mismo endpoint tras reiniciar y el bloqueo tras revocar. En dos equipos físicos siguen pendientes Bonjour y permiso de red local, conexión por IPv4 privada y recuperación tras perder la LAN. Ya se comprobó la actualización y reversión local. Queda el recorrido visual de la retirada. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
 
 ### Publicación, canales e integraciones
 
@@ -198,10 +198,27 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
 5. En A-45, comprobar con Codex real una sustitución única en un recurso
    de texto anidado. Consultar la revisión anterior sin restaurarla,
    verificar que sigue deshabilitada y rechazar un segundo parche obsoleto.
-6. Sin cuentas externas, retomar el punto 8 (A-71). Contrastar con REA la
-   conservación y retirada revisada de copias de actualización. Trabajar
-   solo con paquetes de prueba en un perfil sintético, proteger la versión
-   activa y comprobar cancelación y recuperación ante un fallo.
+6. Sin cuentas externas, probar visualmente la retirada del punto 8 (A-71)
+   en un bundle aislado de la CI. Instalar tres versiones sintéticas en orden.
+   Comprobar que solo se ofrece la primera. Rechazar, revisar otra vez,
+   aceptar y comprobar el recibo, el arranque de la tercera y la reversión a
+   la segunda. Usar otra carpeta para simular una retirada interrumpida.
+7. Para el siguiente incremento sin proveedores, revisar con REA el reinicio
+   completo del servicio desde `gateway` (A-01/A-02/A-71). Estudiar primero
+   la entrega del acuse antes de apagar y el arranque bajo la supervisión
+   existente. Mantener separada la operación que reinicia solo el listener.
+
+**Décima tanda.** OC-40U y OC-40V completan 142 lotes de REA con 624 rutas
+TS/JS únicas. A-71 incorpora el inventario y la retirada de una copia antigua
+por el dueño. Las pruebas de fallo abarcan el cambio de identidad, la
+cancelación parcial y la recuperación con la pareja protegida. Pasaron 94
+pruebas focales de Python bajo supervisión, con un máximo de 16,27 MiB
+temporales y limpieza confirmada. Incluyen el rechazo de permisos de solo
+lectura por IPC firmado, una negativa explícita, la comprobación del plan de
+arranque y la reversión tras un fallo parcial. La
+[CI del incremento anterior](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/49023222185)
+aprobó `fc6ff5f5` con 5.510 casos Python en macOS, 5.463 en Ubuntu, 961 en
+Swift y 11 del relay. Esa ejecución precede a la retirada.
 
 **Novena tanda.** OC-40T completa 140 lotes REA con 616 rutas TS/JS
 únicas. A-45 añade `versions`, `view` de una revisión anterior y `patch`

@@ -13,6 +13,14 @@ public enum RecoveryExtensionPresentation {
         case "release_recovery_copy_stale", "release_recovery_copy_source_mismatch": return "El respaldo verificado ya no coincide con el perfil actual. Prepara y verifica una copia nueva en Mantenimiento."
         case "release_pending_requires_reconciliation": return "La instalación conserva una publicación sin resolver. Inspecciona su estado; no repitas la actualización ni el rollback."
         case "release_no_current_version": return "Todavía no hay una versión local seleccionada para consultar su arranque o rollback."
+        case "release_retirement_protected", "release_protected_version_missing", "release_protected_version_changed":
+            return "La versión está en uso o cambió la selección protegida. Vuelve a consultar la instalación."
+        case "release_retirement_provenance_missing":
+            return "Falta un recibo de instalación válido para este perfil y esta versión."
+        case "release_retirement_changed", "release_retirement_entry_changed", "release_artifact_changed":
+            return "El paquete cambió. Comprueba su estado antes de solicitar otra revisión."
+        case "release_maintenance_purposes_incompatible":
+            return "Una versión protegida no reconoce las operaciones del diario de mantenimiento."
         case "recovery_cancelled", "recovery_deadline_exceeded": return "La operación se canceló o agotó su tiempo. Consulta el recibo y completa cualquier limpieza pendiente."
         default: return MaintenancePresentation.operationError(value) ?? "La recuperación no se completó. Revisa el diagnóstico y el estado antes de preparar otra operación."
         }

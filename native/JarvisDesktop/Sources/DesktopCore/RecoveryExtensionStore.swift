@@ -9,6 +9,7 @@ import Observation
     public private(set) var approval: MaintenanceApproval?
     public private(set) var launchPlan: RecoveryLaunchPlan?
     public private(set) var installationNotice: String?
+    public private(set) var retainedReleases: RecoveryRetainedReleases?
     public private(set) var errorMessage: String?
     public private(set) var isRequesting = false
     public private(set) var isRefreshing = false
@@ -36,7 +37,7 @@ import Observation
     public var blocksInteraction: Bool { isRequesting || isRefreshing || preview != nil || responseUnconfirmed || readAwaitingSettlement || hostResourcesPending || operation?.resourcesPending == true || readOperation?.resourcesPending == true }
     public var monitorPaused: Bool { !visibleViews.isEmpty || blocksInteraction }
     public var mayPrepare: Bool { runtime.isActive && !isRequesting && !isRefreshing && !responseUnconfirmed && !readAwaitingSettlement && !hostResourcesPending && operation?.resourcesPending != true && readOperation?.resourcesPending != true }
-    public var maySubmit: Bool { mayPrepare && preview.map { $0.expiresAt > Date() && $0.scope == currentScope } == true }
+    public var maySubmit: Bool { mayPrepare && preview.map { $0.expiresAt > Date() && $0.scope == currentScope && !$0.protectsRunningBundle } == true }
     public var canDecide: Bool {
         guard runtime.isActive, !isRequesting, !responseUnconfirmed, !readAwaitingSettlement, let review = effectReview, let operation, let approval, currentScope == review.scope else { return false }
         return review.matches(approval, operation: operation)
@@ -51,14 +52,15 @@ import Observation
     public func configure(_ client: RecoveryExtensionClient) {
         guard runtime.isActive, !configuredOnce || !blocksInteraction else { errorMessage = "La recuperación conserva una operación o respuesta pendiente; no se cambiará su conexión."; return }
         epoch += 1; readSequence += 1; polling?.cancel(); self.client = client
+        retainedReleases = nil
         configuredOnce = true
         preview = nil; effectReview = nil; operation = nil; readOperation = nil; approval = nil; launchPlan = nil; installationNotice = nil; errorMessage = nil
         currentScope = nil; unconfirmedRead = nil; hostResourcesPending = false; responseUnconfirmed = false; readAwaitingSettlement = false; isRequesting = false; isRefreshing = false; pollingPaused = false
     }
-    public func close() async { epoch += 1; polling?.cancel(); preview = nil; approval = nil; let old = client; client = nil; await old?.close() }
+    public func close() async { epoch += 1; polling?.cancel(); preview = nil; approval = nil; retainedReleases = nil; let old = client; client = nil; await old?.close() }
     public func setVisible(_ id: UUID, visible: Bool) { if visible { visibleViews.insert(id) } else { visibleViews.remove(id) }; discardHiddenPreview() }
     public func discardPreview() { guard mayPrepare else { return }; preview = nil }
-    private func discardHiddenPreview() { if visibleViews.isEmpty && !isRequesting { preview = nil } }
+    private func discardHiddenPreview() { if visibleViews.isEmpty && !isRequesting { preview = nil; retainedReleases = nil } }
     private func check(_ version: Int) throws { try runtime.check(); try Task.checkCancellation(); guard epoch == version else { throw CancellationError() } }
 
     private func runRead(kind: String, _ request: (RecoveryExtensionClient) async throws -> MaintenanceOperation) async throws -> MaintenanceOperation {
@@ -91,6 +93,7 @@ import Observation
     }
     private func prepare(kind: String, _ request: (RecoveryExtensionClient) async throws -> MaintenanceOperation, validate: (RecoveryExtensionReview) throws -> Void) async {
         guard mayPrepare else { return }; let version = epoch; isRequesting = true; readSequence += 1; preview = nil
+        retainedReleases = nil
         defer { if epoch == version { isRequesting = false; discardHiddenPreview() } }
         do {
             let row = try await runRead(kind: kind, request); try check(version)
@@ -125,6 +128,30 @@ import Observation
             guard review.kind == "release.rollback.apply", review.release?.installRoot == installation else { throw RPCFailure.invalidResponse }
         }
     }
+    public func loadRetained(installation: String) async {
+        guard mayPrepare, preview == nil else { return }
+        let version = epoch
+        isRequesting = true; readSequence += 1; retainedReleases = nil
+        defer { if epoch == version { isRequesting = false; discardHiddenPreview() } }
+        do {
+            let row = try await runRead(kind: "release.retained") { try await $0.retained(installation: installation) }
+            try check(version)
+            let inventory = try RecoveryRetainedReleases(row.result)
+            guard inventory.installRoot.utf8.elementsEqual(installation.utf8) else { throw RPCFailure.invalidResponse }
+            retainedReleases = inventory
+            errorMessage = nil
+        } catch { if epoch == version { errorMessage = RecoveryExtensionPresentation.error(error) } }
+    }
+    public func prepareRetirement(_ candidate: RecoveryRetainedReleases.Candidate,
+                                  installation: String, verificationID: String) async {
+        guard mayPrepare, preview == nil, let inventory = retainedReleases,
+              inventory.installRoot.utf8.elementsEqual(installation.utf8), inventory.canRetire(candidate) else { return }
+        await prepare(kind: "release.retire.review", {
+            try await $0.retire(candidate, from: inventory, verificationID: verificationID)
+        }) { review in
+            try inventory.validate(review, selecting: candidate)
+        }
+    }
     public func inspectRelease(installation: String) async {
         guard mayPrepare else { return }; let version = epoch; isRequesting = true; readSequence += 1
         defer { if epoch == version { isRequesting = false } }
@@ -152,6 +179,7 @@ import Observation
             let snapshot = try await client.status(); try current()
             let pending = try await client.pending(); try current()
             guard snapshot.scope == pending.scope else { throw RPCFailure.invalidResponse }
+            if currentScope != snapshot.scope { retainedReleases = nil }
             currentScope = snapshot.scope; hostResourcesPending = snapshot.operations.contains { $0.resourcesPending }
             if let expected = unconfirmedRead, readOperation == nil {
                 let candidates = snapshot.operations.filter {
@@ -196,6 +224,7 @@ import Observation
     }
     public func decide(allow: Bool, ticket: MaintenanceApproval) async {
         guard let client, let review = effectReview, let operation, canDecide, approval?.params == ticket.params, approval?.reviewMetadata == ticket.reviewMetadata, review.matches(ticket, operation: operation) else { return }
+        guard !allow || !review.protectsRunningBundle else { return }
         let version = epoch; isRequesting = true; readSequence += 1; approval = nil
         defer { if epoch == version { isRequesting = false } }
         do { let accepted = try await client.decide(ticket, review: review, operation: operation, allow: allow); try check(version); errorMessage = accepted ? nil : "La decisión caducó o cambió. No se concedió otra autorización."; beginPolling() }
@@ -205,14 +234,24 @@ import Observation
         guard let client, !isRequesting, let captured = readOperation?.resourcesPending == true ? readOperation : operation, !captured.settled else { return }
         let version = epoch; isRequesting = true; readSequence += 1; approval = nil
         defer { if epoch == version { isRequesting = false } }
-        do { let row = try await client.cancel(captured); try check(version); if captured.id == readOperation?.id { readOperation = row } else { operation = row }; errorMessage = nil; beginPolling() }
+        do {
+            let row = try await client.cancel(captured); try check(version)
+            if captured.id == readOperation?.id { readOperation = row }
+            else { try effectReview?.validateResult(row); operation = row }
+            errorMessage = nil; beginPolling()
+        }
         catch { if epoch == version { errorMessage = RecoveryExtensionPresentation.error(error) } }
     }
     public func cleanup() async {
         guard let client, !isRequesting, !isRefreshing, let captured = cleanupOperation else { return }; let version = epoch
         isRequesting = true; readSequence += 1
         defer { if epoch == version { isRequesting = false } }
-        do { let row = try await client.cleanup(captured); try check(version); if captured.id == readOperation?.id { readOperation = row.resourcesPending ? row : nil; readAwaitingSettlement = row.resourcesPending } else { operation = row }; hostResourcesPending = row.resourcesPending; errorMessage = nil; beginPolling() }
+        do {
+            let row = try await client.cleanup(captured); try check(version)
+            if captured.id == readOperation?.id { readOperation = row.resourcesPending ? row : nil; readAwaitingSettlement = row.resourcesPending }
+            else { try effectReview?.validateResult(row); operation = row }
+            hostResourcesPending = row.resourcesPending; errorMessage = nil; beginPolling()
+        }
         catch { if epoch == version { errorMessage = RecoveryExtensionPresentation.error(error) } }
     }
     public func acknowledgeUnconfirmedLocally() {

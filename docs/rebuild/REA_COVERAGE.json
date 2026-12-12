@@ -12586,6 +12586,152 @@
           "node_id": "jag_node_2c58f5e120d2bee9567e139257f26f5319c400c99d6c861237d3f4295fe7438b"
         }
       ]
+    },
+    {
+      "id": "OC-40U",
+      "topic": "Gateway. Selección revisada de copias de actualización y control del dueño",
+      "partition_sha256": "a305de714ed3ab8d294397aac0f5f5d96f2fa2ea1f646d2be3dfe890f010e012",
+      "parent_evidence_id": "ev_615e0afecb2c0e049aec67aecec28dee72927b043055e9171dabd9802bf2ecc2",
+      "summary_evidence_id": "ev_25fac1656cb4f88107bfcc21520f78af0ce4e25bd507fa7e148448e65294720a",
+      "source_paths": [
+        "src/gateway/server-methods/update-cleanup.ts",
+        "src/cli/update-cli/cleanup.ts",
+        "src/commands/update-cleanup-types.ts",
+        "src/cli/update-cli/cleanup.test.ts",
+        "src/cli/update-cli/update-command-retained-cleanup.test.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
+      "execution_observed": false,
+      "coverage": "5 fuentes TS, 16.709 bytes, 2.163 nodos y 103 hallazgos. Contrato, selección, revisión y pruebas. Cobertura estática parcial, sin ejecutar la referencia.",
+      "source_files": [
+        {
+          "path": "src/gateway/server-methods/update-cleanup.ts",
+          "bytes": 977,
+          "sha256": "20fe812effb3b7cfd9d1d87e970afcdf12ac7a074735c3382a2a26b1ced20750",
+          "git_blob_sha1": "d073344533fe18a2dec34993df4aec5db2f15f2d"
+        },
+        {
+          "path": "src/cli/update-cli/cleanup.ts",
+          "bytes": 6442,
+          "sha256": "4a6420a599f7d565239456685477d11ef4a115a8322272114f339691fde011e7",
+          "git_blob_sha1": "7b582bb7efd30331dae325634eac857475eaaeb0"
+        },
+        {
+          "path": "src/commands/update-cleanup-types.ts",
+          "bytes": 589,
+          "sha256": "adf97d5c5408899179701c6063418032ec2a51c0bc1ee46b196bdaed103dde1c",
+          "git_blob_sha1": "e497673934458e40fbca48fd2cb619f36ce72843"
+        },
+        {
+          "path": "src/cli/update-cli/cleanup.test.ts",
+          "bytes": 4464,
+          "sha256": "09fb5314be83a5312665a9d94710ae65866fc7507fa81dc9d7afb9358b3e2cf0",
+          "git_blob_sha1": "3880e3d46ec6eb01ffcfb630a237dabb375bc09b"
+        },
+        {
+          "path": "src/cli/update-cli/update-command-retained-cleanup.test.ts",
+          "bytes": 4237,
+          "sha256": "5a5ae9470672932047e95a13c621a867f5277dbcc86717e3260ca4cb92723069",
+          "git_blob_sha1": "da0877745a40bac7e89f7c8738ca5fda0cee615e"
+        }
+      ],
+      "semantic_unknowns": 495,
+      "selected_observations": [
+        {
+          "source_path": "src/gateway/server-methods/update-cleanup.ts",
+          "evidence_id": "ev_abee6b06677ff4b2ae2f9e878637d53f4d32d31a7ad583422f8d5957f5de5e5d",
+          "node_id": "jag_node_1869f4b10a12b9f6b330fbe7c8fa34849d411dca6907a73da4f83dd465b6663d"
+        },
+        {
+          "source_path": "src/cli/update-cli/cleanup.ts",
+          "evidence_id": "ev_abee6b06677ff4b2ae2f9e878637d53f4d32d31a7ad583422f8d5957f5de5e5d",
+          "node_id": "jag_node_c5375a66485bb0e4e6986247c06e52372d7c97396e48886706b473792607983e"
+        },
+        {
+          "source_path": "src/commands/update-cleanup-types.ts",
+          "evidence_id": "ev_abee6b06677ff4b2ae2f9e878637d53f4d32d31a7ad583422f8d5957f5de5e5d",
+          "node_id": "jag_node_f6a1d6cc56960d08cab8b973b7140cfd2f9d944ae33b8704af4a41bed50e41f5"
+        },
+        {
+          "source_path": "src/cli/update-cli/cleanup.test.ts",
+          "evidence_id": "ev_abee6b06677ff4b2ae2f9e878637d53f4d32d31a7ad583422f8d5957f5de5e5d",
+          "node_id": "jag_node_79a835f1d90753b826f5a71ba797d604ad9499d54d9727ced171ca57f92aae2a"
+        },
+        {
+          "source_path": "src/cli/update-cli/update-command-retained-cleanup.test.ts",
+          "evidence_id": "ev_abee6b06677ff4b2ae2f9e878637d53f4d32d31a7ad583422f8d5957f5de5e5d",
+          "node_id": "jag_node_433a8780d75bbc395119bc4986a00bf8dd452b62b09f0cb1a54522c48d0e499d"
+        }
+      ]
+    },
+    {
+      "id": "OC-40V",
+      "topic": "Retención de capturas de recuperación, control del estado y retirada bajo bloqueo",
+      "partition_sha256": "a4a5b02c155a7bfa116267b372f0fa9aecaa169c9802fa9f129eba853954e43e",
+      "parent_evidence_id": "ev_c4004df02304f5b45f94e26750c7ed8209c93b62c6aea3d822bec973b16f3d43",
+      "summary_evidence_id": "ev_0e662f973881de2f05b9948f5c7cdb82bb9d07b8a6a7c0c24f2b90343c3b9e04",
+      "source_paths": [
+        "src/commands/update-automatic-cleanup.ts",
+        "src/commands/update-capture-cleanup.ts",
+        "src/gateway/update-automatic-cleanup.ts",
+        "src/gateway/update-recovery-cleanup.authority.integration.test.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
+      "execution_observed": false,
+      "coverage": "4 fuentes TS, 33.897 bytes, 4.245 nodos y 119 hallazgos. Conservación de dependencias, revalidación e interrupciones. Cobertura estática parcial, sin ejecutar la referencia.",
+      "source_files": [
+        {
+          "path": "src/commands/update-automatic-cleanup.ts",
+          "bytes": 4006,
+          "sha256": "e28e6a6cc0c6476cce9af688b347a7b7b8c0e1e12ae330fd65aa2db5e135e801",
+          "git_blob_sha1": "8a84bfca6771c824bc53fb246e9105e835d2aacb"
+        },
+        {
+          "path": "src/commands/update-capture-cleanup.ts",
+          "bytes": 10844,
+          "sha256": "af9238a31c6a9130bdbb29aed5794515f350b7fc0731731d71e98257560c055d",
+          "git_blob_sha1": "9f6ca8e392364b3439625596950e5626124d2c6a"
+        },
+        {
+          "path": "src/gateway/update-automatic-cleanup.ts",
+          "bytes": 3602,
+          "sha256": "038dd3a24f6fa2a0e5b100c68e0ebb91294fdb5e406a9aefe377ea277b50aafd",
+          "git_blob_sha1": "78476701fec2857b4702624ffb1ee32dacdbf4be"
+        },
+        {
+          "path": "src/gateway/update-recovery-cleanup.authority.integration.test.ts",
+          "bytes": 15445,
+          "sha256": "65e87bab7414fa4e0699f50e3e4ca53b8f9313f92ccbb2737fa5e365a3593826",
+          "git_blob_sha1": "e57b34cb03fec18daf62c7b7157653efc77569a8"
+        }
+      ],
+      "semantic_unknowns": 930,
+      "selected_observations": [
+        {
+          "source_path": "src/commands/update-automatic-cleanup.ts",
+          "evidence_id": "ev_f2185db4ce2270ab40cf5efc07101c838daa36a6c699eb0111b04d30f6a4324f",
+          "node_id": "jag_node_382f009ec2504ceb7e64df310c4042273b40e6ca12ff22856635de8d00e6fa8f"
+        },
+        {
+          "source_path": "src/commands/update-capture-cleanup.ts",
+          "evidence_id": "ev_f2185db4ce2270ab40cf5efc07101c838daa36a6c699eb0111b04d30f6a4324f",
+          "node_id": "jag_node_7bd25afaa5efe3ce608c9eb7e9e742d4eacf4b01d4ee3c86758d7909cf8058c7"
+        },
+        {
+          "source_path": "src/gateway/update-automatic-cleanup.ts",
+          "evidence_id": "ev_f2185db4ce2270ab40cf5efc07101c838daa36a6c699eb0111b04d30f6a4324f",
+          "node_id": "jag_node_b14a2050bea922b772ad9affa14d31b0297b048ea4635427cda57a84cdaa8c01"
+        },
+        {
+          "source_path": "src/gateway/update-recovery-cleanup.authority.integration.test.ts",
+          "evidence_id": "ev_f2185db4ce2270ab40cf5efc07101c838daa36a6c699eb0111b04d30f6a4324f",
+          "node_id": "jag_node_848baaac0ba8e6e6e50408288516533d3c6be9958dc6082842cb1f6c7eac037a"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -12642,9 +12788,10 @@
         "OC-40J",
         "OC-40M",
         "OC-40O",
-        "OC-40R"
+        "OC-40R",
+        "OC-40U"
       ],
-      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos. OC-39K examina la dirección sobre el intento activo y la autoridad del controlador. La comprobación en ejecución sigue abierta. OC-39M examina la identidad del solicitante y la persistencia por perfil con precondiciones. La ejecución de la referencia sigue abierta. OC-40D reviews session ordering and group defaults. Other worktrees remain open. OC-40E reviews portal resource and header isolation in static test contracts. Dynamic apps remain open. OC-40J Contrasta la vinculación de una copia con la identidad de la PR y la rama en el gateway. OC-40M Se revisan redirecciones, origen y cabeceras de portales. La implementación sigue limitada al destino local. OC-40O Preferencias de carpeta y árbol Git de un grupo, con aplicación al iniciar otro chat. OC-40R estudia la vida del WebSocket de un portal. Quedan el uso bidireccional y la exposición remota."
+      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos. OC-39K examina la dirección sobre el intento activo y la autoridad del controlador. La comprobación en ejecución sigue abierta. OC-39M examina la identidad del solicitante y la persistencia por perfil con precondiciones. La ejecución de la referencia sigue abierta. OC-40D reviews session ordering and group defaults. Other worktrees remain open. OC-40E reviews portal resource and header isolation in static test contracts. Dynamic apps remain open. OC-40J Contrasta la vinculación de una copia con la identidad de la PR y la rama en el gateway. OC-40M Se revisan redirecciones, origen y cabeceras de portales. La implementación sigue limitada al destino local. OC-40O Preferencias de carpeta y árbol Git de un grupo, con aplicación al iniciar otro chat. OC-40R estudia la vida del WebSocket de un portal. Quedan el uso bidireccional y la exposición remota. OC-40U Contrasta la revisión de copias de actualización por el dueño. Falta la administración remota completa."
     },
     {
       "id": "SCOPE-03",
@@ -12784,9 +12931,10 @@
         "OC-28C",
         "OC-38R",
         "OC-39A",
-        "OC-39B"
+        "OC-39B",
+        "OC-40V"
       ],
-      "remaining_note": "Static subsets add WAL prefixes, file walking, update intents/pointers/launchers and dead-lock recovery identity. Remaining helpers, distribution/authenticity and full reference runtime are unqualified; Jarvis implementations and native qualification are tracked separately. Selected source subsets inform resource identity, bounded input and action lifecycle. This does not certify full sandbox, secrets, distribution, recovery or reference runtime behavior. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38R añade las operaciones tipadas de sistema, la proyección de configuración saneada y la recuperación local ligada al espacio de trabajo. La equivalencia de instalación y reparación sigue abierta. OC-39A/B examinan el campo seguro, el almacenamiento, la resolución, la recarga y el control de destino de secretos. Quedan abiertas las dependencias no seleccionadas y la ejecución de la referencia."
+      "remaining_note": "Static subsets add WAL prefixes, file walking, update intents/pointers/launchers and dead-lock recovery identity. Remaining helpers, distribution/authenticity and full reference runtime are unqualified; Jarvis implementations and native qualification are tracked separately. Selected source subsets inform resource identity, bounded input and action lifecycle. This does not certify full sandbox, secrets, distribution, recovery or reference runtime behavior. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38R añade las operaciones tipadas de sistema, la proyección de configuración saneada y la recuperación local ligada al espacio de trabajo. La equivalencia de instalación y reparación sigue abierta. OC-39A/B examinan el campo seguro, el almacenamiento, la resolución, la recarga y el control de destino de secretos. Quedan abiertas las dependencias no seleccionadas y la ejecución de la referencia. OC-40V Contrasta la conservación tras una actualización y la retirada revisada. Quedan la distribución firmada y la recuperación de capturas ajenas al modelo local."
     },
     {
       "id": "SCOPE-11",
@@ -12795,7 +12943,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 616,
+  "rea_parsed_unique_source_files": 624,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -13151,10 +13299,16 @@
     "src/channels/plugins/registry.ts",
     "src/channels/plugins/tts-capabilities.ts",
     "src/cli/plugins-marketplace-list-command.ts",
+    "src/cli/update-cli/cleanup.test.ts",
+    "src/cli/update-cli/cleanup.ts",
+    "src/cli/update-cli/update-command-retained-cleanup.test.ts",
     "src/commands/backup-restore.ts",
     "src/commands/backup-sqlite.ts",
     "src/commands/backup-verify.ts",
     "src/commands/doctor-sqlite-maintenance-lock.ts",
+    "src/commands/update-automatic-cleanup.ts",
+    "src/commands/update-capture-cleanup.ts",
+    "src/commands/update-cleanup-types.ts",
     "src/config/gateway-portal-ingress.ts",
     "src/config/sessions/session-accessor.sqlite-owner.ts",
     "src/config/sessions/session-parent-fork.ts",
@@ -13264,6 +13418,8 @@
     "src/gateway/session-subagent-resume.ts",
     "src/gateway/terminal/session-manager.ts",
     "src/gateway/ui-command-target.ts",
+    "src/gateway/update-automatic-cleanup.ts",
+    "src/gateway/update-recovery-cleanup.authority.integration.test.ts",
     "src/gateway/worker-environments/portal-node-carrier.ts",
     "src/gateway/worker-environments/session-portal-target.ts",
     "src/gateway/worker-environments/worker-portal-tool-executor.ts",

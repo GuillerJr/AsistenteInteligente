@@ -213,16 +213,23 @@ public struct MaintenanceReceipt: Sendable {
         try MaintenanceValidation.keys(value, ["operation_id", "purpose", "status", "effect_status", "target_name", "artifact_id", "manifest_sha256", "target_identity", "new_profile_id", "error_code", "cleanup_error_code", "cleanup_pending"])
         guard value["operation_id"] == .string(operation), value["purpose"] == .string(kind),
               let status = value["status"].string, ["completed", "cancelled", "failed", "unknown"].contains(status),
-              let effect = value["effect_status"].string, ["published_verified_bytes", "new_disarmed_profile", "no_published_effect", "unknown", "current_selected", "publication_unknown", "no_current_change"].contains(effect),
+              let effect = value["effect_status"].string, ["published_verified_bytes", "new_disarmed_profile", "no_published_effect", "unknown", "current_selected", "publication_unknown", "no_current_change", "retired"].contains(effect),
               let name = value["target_name"].string, MaintenanceValidation.name(name),
               let cleanup = value["cleanup_pending"].bool else { throw RPCFailure.invalidResponse }
         for key in ["artifact_id", "new_profile_id"] { if value[key] != .null { guard let id = value[key].string, ManagementValidation.identifier(id) else { throw RPCFailure.invalidResponse } } }
         if value["manifest_sha256"] != .null { guard let hash = value["manifest_sha256"].string, ManagementValidation.hash(hash) else { throw RPCFailure.invalidResponse } }
         if value["target_identity"] != .null { _ = try MaintenanceFileIdentity(value["target_identity"]) }
         _ = try MaintenanceValidation.code(value["error_code"]); _ = try MaintenanceValidation.code(value["cleanup_error_code"])
+        let retirement = kind == "release.retire.apply"
+        guard effect != "retired" || retirement && status == "completed" else { throw RPCFailure.invalidResponse }
+        if retirement {
+            guard value["artifact_id"] == .null, value["new_profile_id"] == .null,
+                  effect != "current_selected" else { throw RPCFailure.invalidResponse }
+            _ = try RecoveryReleaseDetails.key(value["target_name"])
+        }
         if status == "completed" {
-            let release = ["release.update.apply", "release.rollback.apply"].contains(kind)
-            let expectedEffect = release ? "current_selected" : kind == "restore.stage" ? "new_disarmed_profile" : "published_verified_bytes"
+            let release = retirement || ["release.update.apply", "release.rollback.apply"].contains(kind)
+            let expectedEffect = retirement ? "retired" : release ? "current_selected" : kind == "restore.stage" ? "new_disarmed_profile" : "published_verified_bytes"
             guard !cleanup, value["target_identity"] != .null,
                   release || value["artifact_id"] != .null,
                   value["manifest_sha256"] != .null, effect == expectedEffect else { throw RPCFailure.invalidResponse }
@@ -329,6 +336,13 @@ public struct MaintenanceOperation: Identifiable, Sendable {
         }
         if RecoveryExtensionValidation.kinds.contains(kind) {
             try RecoveryExtensionValidation.validateResult(kind: kind, result: result, phase: phase, receiptDurable: durable, hasReceipt: value["receipt"] != .null)
+            if kind == "release.retire.apply", result != .null {
+                let row = result["release"]
+                guard row["operation_id"] == .string(id), try MaintenanceScope(row["profile_pin"]) == scope,
+                      receipt == nil || (row["version_key"].string == receipt?.targetName
+                        && row["manifest_sha256"].string == receipt?.manifestHash
+                        && row["effect_status"].string == receipt?.effect) else { throw RPCFailure.invalidResponse }
+            }
             if let payload = result.object?["review"] {
                 let prepared = try RecoveryExtensionReview(payload)
                 guard prepared.scope == scope else { throw RPCFailure.invalidResponse }

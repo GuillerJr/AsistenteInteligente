@@ -18,9 +18,10 @@ La equivalencia productiva de A-61 sigue pendiente.
 El [incremento de gateway](rebuild/PHASE_A_REMOTE_NODES.md#consultas-y-mantenimiento-del-gateway)
 añade consultas públicas por ruta, reinicio aprobado del listener TLS y
 limpieza aprobada de sus recursos de red retenidos. La actualización local
-usa mantenimiento firmado del dueño. La actualización iniciada por el
-modelo o desde una fuente remota y la retirada de copias de rollback
-siguen pendientes.
+usa mantenimiento firmado del dueño. Recuperación permite retirar una versión
+antigua tras una aprobación separada y protege la activa y la de reversión.
+Quedan la comprobación visual de la retirada y las actualizaciones iniciadas
+por el modelo o desde una fuente remota firmada.
 
 El [incremento de publicación GitHub](rebuild/PHASE_A_PRODUCT_COORDINATION.md#publicación-local-y-pr-existentes)
 añade publicación revisada de archivos seleccionados y operaciones sobre PR

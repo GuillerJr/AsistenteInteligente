@@ -1,6 +1,7 @@
 """Real service/cut/authority release integration with synthetic local artifacts."""
 
 import asyncio
+import hashlib
 import json
 import tempfile
 from pathlib import Path
@@ -14,6 +15,7 @@ from jarvis_core.client_identity import ClientIdentity
 from jarvis_core.local_release_launch import resolve_launch
 from jarvis_core.local_release_update import ReleaseError
 from jarvis_core.protocol import LocalRpcClient, RpcError
+from jarvis_core.recovery import canonical
 from jarvis_core.service import JarvisService
 
 
@@ -195,6 +197,224 @@ async def test_signed_gateway_update_requires_exact_owner_review_and_records_sel
             assert not service.provider.calls
         finally:
             await service.aclose()
+
+
+async def _release_status(rpc, operation):
+    async with asyncio.timeout(8):
+        while True:
+            status = await rpc.call("maintenance.status", {
+                "operation_id": operation["operation_id"],
+            })
+            if not status["worker_pending"]:
+                return status
+            await asyncio.sleep(0.005)
+
+
+async def _release_read(rpc, method, arguments, kind, *, error=None):
+    operation = await rpc.call(method, arguments)
+    assert operation["kind"] == kind
+    status = await _release_status(rpc, operation)
+    assert status["phase"] == ("failed" if error else "complete"), status
+    assert status["error_code"] == error, status
+    return status["result"]
+
+
+def _ticket(review):
+    return {key: review[key] for key in ("review_id", "review_digest")}
+
+
+async def _release_card(rpc, method, review):
+    ticket = _ticket(review)
+    operation = await rpc.call(method, ticket)
+    assert operation["phase"] == "awaiting_owner"
+    async with asyncio.timeout(3):
+        while not (cards := (await rpc.call("maintenance.pending"))["pending"]):
+            await asyncio.sleep(0.005)
+    [card] = cards
+    assert card["purpose"] == operation["kind"] == review["metadata"]["kind"]
+    assert json.loads(card["arguments_json"]) == {**ticket, "review": review["metadata"]}
+    return operation, {"approval_id": card["approval_id"], "digest": card["digest"],
+                       **card["scope"]}
+
+
+async def _release_decide(rpc, operation, decision, *, allow=True):
+    approved = await rpc.call("maintenance.decide", {**decision, "allow": allow})
+    assert approved == {"accepted": True}
+    return await _release_status(rpc, operation)
+
+
+@pytest.fixture
+async def signed_installation():
+    with tempfile.TemporaryDirectory(prefix="jgr-") as directory:
+        parent = Path(directory).resolve()
+        profile, target = parent / "p", parent / "install"
+        profile.mkdir(mode=0o700)
+        target.mkdir(mode=0o700)
+        owner, reader = ClientIdentity.generate(), ClientIdentity.generate()
+        service = JarvisService(profile, _OwnPeer(), bootstrap_public_key=owner.public_key)
+        coordinator = service.maintenance_coordinator
+        try:
+            service.store.create_session("Prueba de versiones conservadas")
+            await service.start()
+            async with LocalRpcClient(profile, identity=owner) as rpc:
+                grant = await rpc.call("clients.review", {
+                    "public_key": reader.public_key, "scope": "read", "expected_revision": 1,
+                })
+                await rpc.call("clients.admit", _ticket(grant))
+                identity = await verification(coordinator, parent)
+                base = {"install_root": str(target), "verification_id": identity}
+                for version in ("v1", "v2", "v3"):
+                    args = {**base, "artifact_path": str(source(parent, version))}
+                    result = await _release_read(rpc, "gateway.update.review", args,
+                                                 "release.review")
+                    job, card = await _release_card(rpc, "gateway.update.apply", result["review"])
+                    done = await _release_decide(rpc, job, card)
+                    assert done["phase"] == "complete" and done["receipt_durable"], done
+                    assert done["receipt"]["target_name"] == version
+                async with LocalRpcClient(profile, identity=reader) as restricted:
+                    yield rpc, restricted, coordinator, target, base
+                assert not service.provider.calls
+        finally:
+            await service.aclose()
+
+
+async def _retained(rpc, target):
+    result = await _release_read(rpc, "gateway.update.retained", {"install_root": str(target)},
+                                 "release.retained")
+    return result["retained"]
+
+
+def _manifest_digest(target, key):
+    return hashlib.sha256((target / "releases" / key / "release.json").read_bytes()).hexdigest()
+
+
+async def test_signed_gateway_retirement_preserves_current_backup_and_rollback(signed_installation):
+    rpc, reader, coordinator, target, base = signed_installation
+    releases = target / "releases"
+    current = (target / "CURRENT").read_bytes()
+    original = target.parent / "v1/release.json"
+    backup = target.parent / "recovery-copy/manifest.json"
+    backup_bytes = backup.read_bytes()
+    files = json.loads(original.read_bytes())["files"]
+    candidate = {"version_key": "v1", "manifest_sha256": _manifest_digest(target, "v1"),
+                 "files": len(files), "bytes": sum(item["size"] for item in files)}
+    inventory = await _retained(rpc, target)
+    assert inventory == {"install_root": str(target), "current_key": "v3", "previous_key": "v2",
+                         "candidates": [candidate], "interrupted": 0}
+    assert (await rpc.call("maintenance.pending"))["pending"] == []
+    args = {**base, "version_key": "v1", "manifest_sha256": candidate["manifest_sha256"]}
+    method = "gateway.update.retire"
+    result = await _release_read(rpc, method + ".review", args, "release.retire.review")
+    review = result["review"]
+    metadata = review["metadata"]
+    assert metadata["kind"] == "release.retire.apply"
+    assert metadata["artifact_root"] == str(releases / "v1")
+    assert metadata["previous_key"] == "v3" and metadata["protected_previous_key"] == "v2"
+    assert metadata["expected_current_sha256"] == hashlib.sha256(current).hexdigest()
+    assert metadata["source_profile_and_recovery_copy_match"]
+    assert metadata["recovery_copy"]["path"] == str(backup.parent)
+    assert "release.retire.apply" in metadata["profile_pin"]["maintenance_purposes"]
+    assert {key: metadata[key] for key in candidate} == candidate
+    ticket = _ticket(review)
+    for call, fields in [
+        ("gateway.update.retained", {"install_root": str(target)}),
+        (method + ".review", args), (method + ".apply", ticket),
+    ]:
+        with pytest.raises(RpcError) as forbidden:
+            await reader.call(call, fields)
+        assert forbidden.value.code == -32003
+    for call, fields in [
+        ("gateway.update.apply", ticket), ("maintenance.release.rollback.apply", ticket),
+        (method + ".apply", {**ticket, "review_digest": "0" * 64}),
+    ]:
+        with pytest.raises(RpcError, match="revisión cambió"):
+            await rpc.call(call, fields)
+    operation, decision = await _release_card(rpc, method + ".apply", review)
+    assert (releases / "v1").is_dir()
+    denied = await _release_decide(rpc, operation, decision, allow=False)
+    assert denied["phase"] == "denied"
+    assert await _retained(rpc, target) == inventory
+    assert (target / "CURRENT").read_bytes() == current
+
+    result = await _release_read(rpc, method + ".review", args, "release.retire.review")
+    review = result["review"]
+    assert review["review_id"] != ticket["review_id"]
+    operation, decision = await _release_card(rpc, method + ".apply", review)
+    assert await rpc.call("maintenance.decide", {
+        **decision, "digest": "0" * 64, "allow": True,
+    }) == {"accepted": False}
+    with pytest.raises(RpcError) as forbidden:
+        await reader.call("maintenance.decide", {**decision, "allow": True})
+    assert forbidden.value.code == -32003
+    assert (releases / "v1").is_dir()
+    done = await _release_decide(rpc, operation, decision)
+    assert done["phase"] == "complete" and done["receipt_durable"], done
+    receipt = done["receipt"]
+    assert receipt["purpose"] == "release.retire.apply" and receipt["target_name"] == "v1"
+    assert receipt["status"] == "completed" and receipt["effect_status"] == "retired"
+    assert receipt["manifest_sha256"] == candidate["manifest_sha256"]
+    detail = done["result"]["release"]
+    assert detail["kind"] == "release.retire" and detail["effect_status"] == "retired"
+    assert detail["status"] == "completed" and detail["previous_key"] == "v3"
+    assert detail["current_sha256"] == hashlib.sha256(current).hexdigest()
+    assert not detail["launch_performed"] and not detail["profile_data_modified"]
+    assert not detail["automatic_replay"] and not detail["cleanup_pending"]
+    assert (target / "CURRENT").read_bytes() == current and not (target / "PENDING").exists()
+    assert {p.name for p in releases.iterdir()} == {"v2", "v3"}
+    assert hashlib.sha256(original.read_bytes()).hexdigest() == candidate["manifest_sha256"]
+    assert backup.read_bytes() == backup_bytes
+    assert await _retained(rpc, target) == {**inventory, "candidates": []}
+    recovered = await rpc.call(method + ".apply", _ticket(review))
+    assert recovered["operation_id"] == operation["operation_id"]
+    assert recovered["receipt"] == receipt
+    assert (await rpc.call("maintenance.pending"))["pending"] == []
+    assert coordinator.journal.document.read()["operations"][-1]["receipt"] == receipt
+
+    rollback = await _release_read(rpc, "maintenance.release.rollback.review", base,
+                                   "release.rollback.review")
+    assert rollback["review"]["metadata"]["version_key"] == "v2"
+    operation, decision = await _release_card(rpc, "maintenance.release.rollback.apply",
+                                             rollback["review"])
+    back = await _release_decide(rpc, operation, decision)
+    assert back["phase"] == "complete" and back["receipt_durable"], back
+    selected = json.loads((target / "CURRENT").read_bytes())
+    assert selected["release_key"] == "v2" and selected["previous"]["release_key"] == "v3"
+    assert await _retained(rpc, target) == {
+        **inventory, "current_key": "v2", "previous_key": "v3", "candidates": [],
+    }
+
+
+async def test_signed_gateway_retirement_refuses_protected_forged_and_stale_selection(
+        signed_installation):
+    rpc, _, _, target, base = signed_installation
+    args = {**base, "version_key": "v1", "manifest_sha256": _manifest_digest(target, "v1")}
+    method = "gateway.update.retire.review"
+    for invalid in [
+        {**args, "verification_id": "f" * 32}, {**args, "version_key": "../v1"},
+        {**args, "artifact_path": str(target.parent / "v1")},
+        {**args, "manifest_sha256": "malformado"},
+    ]:
+        with pytest.raises(RpcError):
+            await rpc.call(method, invalid)
+    for key in ("v2", "v3"):
+        invalid = {**args, "version_key": key, "manifest_sha256": _manifest_digest(target, key)}
+        assert await _release_read(rpc, method, invalid, "release.retire.review",
+                                   error="release_retirement_protected") is None
+    forged = {**args, "manifest_sha256": "0" * 64}
+    assert await _release_read(rpc, method, forged, "release.retire.review",
+                               error="release_retirement_provenance_missing") is None
+    assert not (await rpc.call("maintenance.pending"))["pending"]
+    result = await _release_read(rpc, method, args, "release.retire.review")
+    operation, decision = await _release_card(rpc, "gateway.update.retire.apply", result["review"])
+    current = target / "CURRENT"
+    changed = canonical({**json.loads(current.read_bytes()), "revision": "e" * 32})
+    current.write_bytes(changed)
+    done = await _release_decide(rpc, operation, decision)
+    assert done["phase"] == "failed" and done["receipt_durable"], done
+    assert current.read_bytes() == changed
+    assert {p.name for p in (target / "releases").iterdir()} == {"v1", "v2", "v3"}
+    assert _manifest_digest(target, "v1") == args["manifest_sha256"]
+    assert not (target / "PENDING").exists()
 
 
 @pytest.mark.parametrize("decision", ["deny", "cancel", "revoke"])

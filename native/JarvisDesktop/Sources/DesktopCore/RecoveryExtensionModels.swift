@@ -1,8 +1,8 @@
 import Foundation
 
 public enum RecoveryExtensionValidation {
-    public static let reads = Set(["workspace.backup.review", "workspace.restore.review", "doctor.repair.review", "release.review", "release.rollback.review", "release.inspect", "release.resolve_launch"])
-    public static let effects = Set(["workspace.backup.create", "workspace.restore.stage", "doctor.repair.apply", "release.update.apply", "release.rollback.apply"])
+    public static let reads = Set(["workspace.backup.review", "workspace.restore.review", "doctor.repair.review", "release.review", "release.rollback.review", "release.inspect", "release.resolve_launch", "release.retained", "release.retire.review"])
+    public static let effects = Set(["workspace.backup.create", "workspace.restore.stage", "doctor.repair.apply", "release.update.apply", "release.rollback.apply", "release.retire.apply"])
     public static let kinds = reads.union(effects)
     static func text(_ value: RPCValue, max: Int = 4096) throws -> String {
         guard let result = value.string, result.utf8.count <= max, !result.contains("\0"), !result.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) else { throw RPCFailure.invalidResponse }; return result
@@ -138,6 +138,10 @@ public struct RecoveryExtensionReview: Identifiable, Sendable {
     public let workspace: RecoveryWorkspaceDetails?
     public let repair: RecoveryRepairDetails?
     public let release: RecoveryReleaseDetails?
+    public var isRetirement: Bool { kind == "release.retire.apply" }
+    public var protectsRunningBundle: Bool {
+        isRetirement && release.map { RecoveryRetainedReleases.containsRunningBundle($0.artifactPath) } == true
+    }
     public var params: [String: RPCValue] { ["review_id": .string(id), "review_digest": .string(digest)] }
     public init(_ value: RPCValue, now: Date = Date()) throws {
         try MaintenanceValidation.keys(value, ["review_id", "review_digest", "expires_in_seconds", "metadata"])

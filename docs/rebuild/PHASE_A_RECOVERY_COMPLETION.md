@@ -38,6 +38,11 @@ en RAM, después de inspeccionarlos, y se comparan completos. Los JSON conservan
 comparación exacta. Los bytes y hashes del respaldo original se verifican sin
 alterarlos; no se parchean cabeceras ni se omiten offsets para aceptar diferencias.
 
+La [retirada revisada de una versión antigua](PHASE_A_REMOTE_NODES.md#retirada-revisada-de-una-versión-local)
+es otra operación. Requiere que la versión actual y la anterior admitan
+`release.retire.apply`. Conserva los dos paquetes, el perfil y su respaldo.
+Un fallo durante la retirada no publica un selector de arranque distinto.
+
 ## Uso
 
 El panel **Recuperación** prepara revisiones de archivos, reparaciones y versiones.

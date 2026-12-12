@@ -21,6 +21,7 @@ struct RecoveryCenterView: View {
     @State private var artifact = ""
     @State private var installation = ""
     @State private var expectedCurrent = ""
+    @State private var selectedRelease: RecoveryRetainedReleases.Candidate?
     private var enabled: Bool { mayBegin && recovery.mayPrepare }
     private var validTarget: Bool { MaintenanceValidation.path(parent) && MaintenanceValidation.name(name) }
     var body: some View {
@@ -40,7 +41,10 @@ struct RecoveryCenterView: View {
                     if recovery.operation == nil { Button("Cerrar sólo la espera local") { recovery.acknowledgeUnconfirmedLocally() }.disabled(recovery.isRequesting) }
                 }
             }
-            if let review = recovery.preview ?? recovery.effectReview { reviewDetails(review) }
+            if let review = recovery.preview { reviewDetails(review) }
+            else if let review = recovery.effectReview, !review.isRetirement || recovery.operation?.settled != true {
+                reviewDetails(review)
+            }
             if let review = recovery.preview {
                 Section {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -98,6 +102,7 @@ struct RecoveryCenterView: View {
                 Button("Revisar candidato de reparación") { Task { await recovery.prepareRepair(role: repairRole, kind: repairKind, parent: parent, name: name) } }.disabled(!enabled || !validTarget || repairKind.isEmpty || repairKind == "memory_fts_rebuild" && repairRole != "memory")
             }.disabled(!recovery.mayPrepare).id(SettingsOwnerNavigation.repairFocusID)
             releaseControls
+            retirementControls
             if let notice = recovery.installationNotice { Section("Lectura de la instalación") { Text(notice).textSelection(.enabled) } }
             if let plan = recovery.launchPlan {
                 Section("Plan de arranque verificado, sin ejecutar") {
@@ -130,7 +135,60 @@ struct RecoveryCenterView: View {
                 Button("Inspeccionar selección local") { Task { await recovery.inspectRelease(installation: installation) } }.disabled(!enabled || !MaintenanceValidation.path(installation))
                 Button("Verificar plan de arranque") { if let verificationID { Task { await recovery.resolveLaunch(installation: installation, verificationID: verificationID, expectedCurrent: expectedCurrent) } } }.disabled(!enabled || verificationID == nil || !MaintenanceValidation.path(installation) || !expectedCurrent.isEmpty && !ManagementValidation.hash(expectedCurrent))
             }
-        }.disabled(!recovery.mayPrepare)
+        }.disabled(!recovery.mayPrepare || recovery.preview?.isRetirement == true)
+    }
+    private var retirementControls: some View {
+        Section("Retirar una versión antigua") {
+            Text("Consulta los paquetes de la instalación local indicada arriba. Jarvis protege la versión activa, la anterior para volver atrás y la app en uso.")
+                .font(.callout)
+            Button("Consultar versiones conservadas") {
+                selectedRelease = nil
+                let root = installation
+                Task { await recovery.loadRetained(installation: root) }
+            }.disabled(!MaintenanceValidation.path(installation))
+            if let inventory = recovery.retainedReleases, inventory.installRoot.utf8.elementsEqual(installation.utf8) {
+                Text("Activa · \(inventory.currentKey)").textSelection(.enabled)
+                if let previous = inventory.previousKey {
+                    Text("Protegida para volver atrás · \(previous)").textSelection(.enabled)
+                } else {
+                    Text("Todavía no hay una versión anterior protegida. No se puede retirar ningún paquete.")
+                        .font(.caption)
+                }
+                if inventory.interrupted > 0 {
+                    Label("Retiradas interrumpidas · \(inventory.interrupted). Esos paquetes quedan fuera de la lista.",
+                          systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                }
+                if inventory.previousKey != nil { retirementPicker(inventory) }
+            }
+        }
+        .disabled(!enabled || recovery.preview != nil)
+        .onChange(of: installation) { selectedRelease = nil }
+        .onChange(of: recovery.retainedReleases) { selectedRelease = nil }
+    }
+    @ViewBuilder private func retirementPicker(_ inventory: RecoveryRetainedReleases) -> some View {
+        let available = inventory.candidates.filter { inventory.canRetire($0) }
+        if available.isEmpty {
+            Text("No hay versiones antiguas que se puedan retirar.").font(.caption).foregroundStyle(.secondary)
+        } else {
+            Picker("Versión que se retirará", selection: $selectedRelease) {
+                Text("Elige una versión").tag(RecoveryRetainedReleases.Candidate?.none)
+                ForEach(available) { candidate in
+                    Text(verbatim: candidate.versionKey).tag(Optional(candidate))
+                }
+            }
+            if let selectedRelease, available.contains(selectedRelease) {
+                Text("\(selectedRelease.files) archivos · \(selectedRelease.bytes) bytes")
+                Text("SHA-256 del manifiesto · \(selectedRelease.manifestSHA)")
+                    .font(.caption.monospaced()).textSelection(.enabled)
+                Text("El borrado es irreversible. Revisar la versión todavía no elimina nada.").foregroundStyle(.orange)
+                Button("Revisar retirada…") {
+                    if let verificationID {
+                        Task { await recovery.prepareRetirement(selectedRelease, installation: inventory.installRoot,
+                                                                verificationID: verificationID) }
+                    }
+                }.disabled(verificationID == nil)
+            }
+        }
     }
     @ViewBuilder private func reviewDetails(_ review: RecoveryExtensionReview) -> some View {
         Section("Revisión exacta antes de solicitar permiso") {
@@ -154,7 +212,20 @@ struct RecoveryCenterView: View {
             } else if let detail = review.release {
                 Text("Artefacto: \(detail.artifactPath)").textSelection(.enabled)
                 Text("Instalación local: \(detail.installRoot)").textSelection(.enabled)
-                Text("Versión propuesta: \(detail.versionKey) · \(detail.files) archivos · \(detail.bytes) bytes")
+                if review.isRetirement {
+                    Text("Se eliminará \(detail.versionKey) · \(detail.files) archivos · \(detail.bytes) bytes")
+                        .fontWeight(.semibold)
+                    if let active = detail.previousKey, let previous = detail.protectedPreviousKey {
+                        Text("Se conservan \(active) como versión activa y \(previous) para volver atrás.")
+                    }
+                    Label("La eliminación de este paquete local es irreversible. El respaldo protege el perfil, no recupera el paquete.",
+                          systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                    if review.protectsRunningBundle {
+                        Text("Esta copia de Jarvis está en uso. No se puede retirar.").foregroundStyle(.red)
+                    }
+                } else {
+                    Text("Versión propuesta: \(detail.versionKey) · \(detail.files) archivos · \(detail.bytes) bytes")
+                }
                 Text("Manifiesto: \(detail.manifestSHA)").font(.caption.monospaced()).textSelection(.enabled)
                 Text("Respaldo verificado: \(detail.backupPath)").font(.caption).textSelection(.enabled)
                 Text("SHA-256 del respaldo: \(detail.backupSHA)").font(.caption.monospaced()).textSelection(.enabled)
@@ -177,7 +248,13 @@ struct RecoveryCenterView: View {
                         Text(min(review.expiresAt, ticket.expiresAt) > context.date ? "Esta decisión caduca en \(max(0, Int(min(review.expiresAt, ticket.expiresAt).timeIntervalSince(context.date)))) segundos." : "La decisión caducó. Consulta el estado antes de continuar.").font(.caption).foregroundStyle(.secondary)
                         if min(review.expiresAt, ticket.expiresAt) > context.date {
                         HStack {
-                            Button("Autorizar esta operación") { Task { await recovery.decide(allow: true, ticket: ticket) } }.buttonStyle(.borderedProminent)
+                            if review.isRetirement {
+                                Button("Retirar definitivamente", role: .destructive) {
+                                    Task { await recovery.decide(allow: true, ticket: ticket) }
+                                }.disabled(review.protectsRunningBundle)
+                            } else {
+                                Button("Autorizar esta operación") { Task { await recovery.decide(allow: true, ticket: ticket) } }.buttonStyle(.borderedProminent)
+                            }
                             Button("No autorizar") { Task { await recovery.decide(allow: false, ticket: ticket) } }
                         }.disabled(!recovery.canDecide || !review.matches(ticket, operation: operation, now: context.date))
                         }
@@ -186,6 +263,9 @@ struct RecoveryCenterView: View {
             }
             if operation.success {
                 if RecoveryExtensionValidation.reads.contains(operation.kind) { Text("Lectura local completada. No ejecutó ni autorizó un efecto.") }
+                else if operation.kind == "release.retire.apply", let receipt = operation.receipt {
+                    Text("Se retiró \(receipt.targetName). El recibo confirma que la versión activa y la opción de volver atrás se conservaron.")
+                }
                 else { Text("Operación confirmada con recibo durable. El origen se conserva; no se ejecutó ni se activó un perfil.") }
             }
             if let code = operation.errorCode {

@@ -11,9 +11,16 @@ import sqlite3
 from dataclasses import dataclass, replace
 
 from jarvis_core.host_profile import freeze_sources
+from jarvis_core.local_release_retirement import (
+    apply_retirement,
+    inspect_retained,
+    review_retirement,
+)
 from jarvis_core.local_release_update import (
+    _KEY,
     ProfilePin,
     ReleaseError,
+    _hash,
     apply_release,
     inspect_installation,
     review_release,
@@ -35,6 +42,7 @@ from jarvis_core.recovery_sqlite import deny_extension_loading, inspect_sqlite_s
 
 _UPDATE = "release.update.apply"
 _ROLLBACK = "release.rollback.apply"
+_RETIRE = "release.retire.apply"
 
 
 @dataclass(frozen=True)
@@ -167,10 +175,12 @@ def _common_receipt(detail, review, context):
 
 
 class ReleaseManagement:
-    def _release_required_purposes(self, cut):
+    def _release_required_purposes(self, cut, *, retiring=False):
         cut.assert_current()
         values = {row["purpose"] for row in self.journal.document.read()["operations"]}
         values.update((_UPDATE, _ROLLBACK))
+        if retiring:
+            values.add(_RETIRE)
         cut.assert_current()
         return tuple(sorted(values))
 
@@ -178,6 +188,9 @@ class ReleaseManagement:
         return {
             "gateway.update.review": self.release_review,
             "gateway.update.apply": self.release_apply,
+            "gateway.update.retained": self.release_retained,
+            "gateway.update.retire.review": self.release_retire_review,
+            "gateway.update.retire.apply": self.release_retire_apply,
             "maintenance.release.inspect": self.release_inspect,
             "maintenance.release.review": self.release_review,
             "maintenance.release.apply": self.release_apply,
@@ -187,7 +200,7 @@ class ReleaseManagement:
         }
 
     def release_workers(self):
-        return {_UPDATE: self._release_effect, _ROLLBACK: self._release_effect}
+        return dict.fromkeys((_UPDATE, _ROLLBACK, _RETIRE), self._release_effect)
 
     def _release_verifier(self):
         # An optional trusted, bounded platform callback is configured by the
@@ -231,26 +244,39 @@ class ReleaseManagement:
         )
 
     async def release_review(self, params):
-        return self._release_review(params, rollback=False)
+        return self._release_review(params, _UPDATE)
 
     async def release_rollback_review(self, params):
-        return self._release_review(params, rollback=True)
+        return self._release_review(params, _ROLLBACK)
 
-    def _release_review(self, params, *, rollback):
+    async def release_retire_review(self, params):
+        return self._release_review(params, _RETIRE)
+
+    def _release_review(self, params, purpose):
         from jarvis_core.maintenance import _params, _path
+        from jarvis_core.protocol import RpcError
         from jarvis_core.recovery_extensions import ExtensionPrepared
 
-        required = {"install_root", "verification_id"} | (set() if rollback else {"artifact_path"})
+        operation_kind, extra = {
+            _UPDATE: ("release.review", {"artifact_path"}),
+            _ROLLBACK: ("release.rollback.review", set()),
+            _RETIRE: ("release.retire.review", {"version_key", "manifest_sha256"}),
+        }[purpose]
+        required = {"install_root", "verification_id"} | extra
         _params(params, required, required)
         installation = _path(params["install_root"])
-        artifact = None if rollback else _path(params["artifact_path"])
+        artifact = _path(params["artifact_path"]) if purpose == _UPDATE else None
+        if purpose == _RETIRE:
+            key, manifest = params["version_key"], params["manifest_sha256"]
+            if type(key) is not str or not _KEY.fullmatch(key) or not _hash(manifest):
+                raise RpcError(-32602, "La versión o la huella seleccionada no es válida.")
         backup_path, verified = self._release_verified_copy(params["verification_id"])
         requested, verifier = self.clock(), self._release_verifier()
 
         def read(cut, operation):
             frozen = freeze_sources(self.service, cut)
             self._release_overlap(
-                (installation,) if rollback else (installation, artifact),
+                (installation,) if artifact is None else (installation, artifact),
                 (*frozen.forbidden_roots, backup_path),
             )
             if artifact is not None:
@@ -262,24 +288,34 @@ class ReleaseManagement:
                 context,
                 backup_path,
                 verified,
-                maintenance_purposes=self._release_required_purposes(cut),
+                maintenance_purposes=self._release_required_purposes(
+                    cut, retiring=purpose == _RETIRE
+                ),
             )
-            core = (
-                review_rollback(
+            if purpose == _RETIRE:
+                core = review_retirement(
+                    installation,
+                    _child_context(context),
+                    pin,
+                    version_key=key,
+                    manifest_sha256=manifest,
+                    authenticity_verifier=verifier,
+                )
+            elif purpose == _ROLLBACK:
+                core = review_rollback(
                     installation, _child_context(context), pin, authenticity_verifier=verifier
                 )
-                if rollback
-                else review_release(
+            else:
+                core = review_release(
                     artifact,
                     installation,
                     _child_context(context),
                     pin,
                     authenticity_verifier=verifier,
                 )
-            )
             metadata = {
                 **wire(core.metadata()),
-                "kind": _ROLLBACK if rollback else _UPDATE,
+                "kind": purpose,
                 "source": wire(frozen.metadata),
                 "provider_used": False,
                 "backup_created_by_this_operation": False,
@@ -294,22 +330,23 @@ class ReleaseManagement:
                 "credentials_included": False,
             }
             return ExtensionPrepared(
-                _ROLLBACK if rollback else _UPDATE,
+                purpose,
                 frozen,
                 None,
                 _ReleasePrepared(core, backup_path, verified),
                 metadata,
             )
 
-        return self._read_operation(
-            "release.rollback.review" if rollback else "release.review", read
-        )
+        return self._read_operation(operation_kind, read)
 
     async def release_apply(self, params):
         return self._extension_start(params, _UPDATE)
 
     async def release_rollback_apply(self, params):
         return self._extension_start(params, _ROLLBACK)
+
+    async def release_retire_apply(self, params):
+        return self._extension_start(params, _RETIRE)
 
     def _release_effect(self, review, context, cut, operation):
         from jarvis_core.recovery_extensions import ExtensionOutcome
@@ -338,9 +375,8 @@ class ReleaseManagement:
 
         context = replace(context, check_current=guard)
         try:
-            detail = apply_release(
-                payload.core, context, authenticity_verifier=self._release_verifier()
-            )
+            apply = apply_retirement if review.kind == _RETIRE else apply_release
+            detail = apply(payload.core, context, authenticity_verifier=self._release_verifier())
         except ReleaseError as error:
             receipt = (
                 None if error.receipt is None else _common_receipt(error.receipt, review, context)
@@ -349,6 +385,14 @@ class ReleaseManagement:
         return ExtensionOutcome(_common_receipt(detail, review, context), {"release": wire(detail)})
 
     async def release_inspect(self, params):
+        return self._release_inventory(
+            params, "release.inspect", "release_installation", inspect_installation
+        )
+
+    async def release_retained(self, params):
+        return self._release_inventory(params, "release.retained", "retained", inspect_retained)
+
+    def _release_inventory(self, params, kind, result_key, inspect):
         from jarvis_core.maintenance import _params, _path
 
         _params(params, {"install_root"}, {"install_root"})
@@ -358,9 +402,9 @@ class ReleaseManagement:
             frozen = freeze_sources(self.service, cut)
             self._release_overlap((root,), frozen.forbidden_roots)
             context = self._release_read_context(cut, operation, requested, frozen)
-            return {"release_installation": wire(inspect_installation(root, context))}
+            return {result_key: wire(inspect(root, context))}
 
-        return self._read_operation("release.inspect", read, allow_cleanup=True)
+        return self._read_operation(kind, read, allow_cleanup=True)
 
     async def release_resolve_launch(self, params):
         from jarvis_core.local_release_launch import resolve_launch

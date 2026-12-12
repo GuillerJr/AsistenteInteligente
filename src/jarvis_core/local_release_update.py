@@ -576,15 +576,20 @@ def source_maintenance_purposes(data):
     return tuple(sorted(values))
 
 
-def _artifact(directory, context, limits, pin):
-    raw, _ = _read(
+def _artifact(directory, context, limits, pin, *, retirement_bindings=None):
+    raw, manifest_stat = _read(
         directory,
         "release.json",
         limits.max_manifest_bytes,
         lambda: context.checkpoint("release.verify"),
     )
     manifest, inventory = _manifest(raw, limits)
-    _compatible(manifest, pin, context)
+    if retirement_bindings is None:
+        _compatible(manifest, pin, context)
+    else:
+        # The discarded version will never read the new journal. Both retained
+        # versions must still pass the normal launch compatibility check.
+        retirement_bindings["release.json"] = manifest_stat
     expected = {row[0]: row for row in inventory}
     seen, directories = set(), 0
     declared_purposes = None
@@ -603,7 +608,12 @@ def _artifact(directory, context, limits, pin):
                 directories += 1
                 if directories > limits.max_directories:
                     _fail("release_directories_limit")
-                visit(current.child(name), relative + "/")
+                child = current.child(name)
+                if retirement_bindings is not None:
+                    retirement_bindings[relative] = _metadata(os.fstat(child.fd))
+                visit(child, relative + "/")
+                child.check()
+                child.handle.close()
             else:
                 if relative not in expected:
                     _fail("release_unlisted_resource")
@@ -623,6 +633,8 @@ def _artifact(directory, context, limits, pin):
                 ):
                     _fail("release_resource_changed")
                 seen.add(relative)
+                if retirement_bindings is not None:
+                    retirement_bindings[relative] = metadata
                 if relative == _JOURNAL_SOURCE:
                     declared_purposes = source_maintenance_purposes(data)
 
@@ -919,10 +931,10 @@ def _write(parent, name, data, owner, context, *, executable=False, immutable=Fa
     parent.check()
 
 
-def _lock(root, owner):
+def _lock(root, owner, *, create=True):
     fd = os.open(
         "INSTALL.lock",
-        os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK,
+        os.O_RDWR | (os.O_CREAT if create else 0) | os.O_NOFOLLOW | os.O_NONBLOCK,
         0o600,
         dir_fd=root.fd,
     )
@@ -939,6 +951,11 @@ def _lock(root, owner):
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         _fail("release_installation_busy")
+    _check_lock(root, handle)
+    return handle
+
+
+def _check_lock(root, handle):
     root.check()
     if _identity(os.stat("INSTALL.lock", dir_fd=root.fd, follow_symlinks=False)) != handle.identity:
         _fail("release_lock_changed")
@@ -946,19 +963,20 @@ def _lock(root, owner):
 
 def _copy_artifact(source, target, owner, context, review, limits):
     _write(target, "release.json", review.manifest_bytes, owner, context, immutable=True)
+    sources = {"": source}
     destinations = {"": target}
     for relative, size, sha, executable in review.inventory:
-        parts, source_dir = relative.split("/"), source
+        parts = relative.split("/")
         prefix = ""
         for component in parts[:-1]:
-            source_dir = source_dir.child(component)
-            child = prefix + component
+            child = prefix + component + "/"
             if child not in destinations:
+                sources[child] = sources[prefix].child(component)
                 destinations[child] = _mkdir(destinations[prefix], component, owner)
-            prefix = child + "/"
-            destinations[prefix] = destinations[child]
+            prefix = child
         data, _ = _read(
-            source_dir, parts[-1], limits.max_file_bytes, lambda: context.checkpoint("release.copy")
+            sources[prefix], parts[-1], limits.max_file_bytes,
+            lambda: context.checkpoint("release.copy")
         )
         if len(data) != size or _sha(data) != sha:
             _fail("release_resource_changed")
@@ -1000,6 +1018,10 @@ def apply_release(
     ReleaseError. cleanup can close resources but leaves durable PENDING after
     publication was attempted. Inspect does not establish a lost fsync ACK.
     """
+    if type(review) is not ReleaseReview or review.kind not in {
+        "release.update", "release.rollback",
+    }:
+        _fail("release_review_invalid")
     limits = limits or ReleaseLimits()
     owner = ReleaseOwner()
     context.begin()

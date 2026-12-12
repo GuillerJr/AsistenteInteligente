@@ -112,6 +112,7 @@ class HostPurpose(StrEnum):
     WORKSPACE_RESTORE_STAGE = "workspace.restore.stage"
     RELEASE_UPDATE_APPLY = "release.update.apply"
     RELEASE_ROLLBACK_APPLY = "release.rollback.apply"
+    RELEASE_RETIRE_APPLY = "release.retire.apply"
 
 
 @dataclass(frozen=True)
