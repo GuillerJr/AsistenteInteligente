@@ -109,6 +109,8 @@ final class ChatStore {
 
     @ObservationIgnored private var client: LocalRPCClient?
     @ObservationIgnored private let request: MaintenanceClient.Request?
+    typealias ContextConfirmation = @MainActor (String, String, String, () -> Bool) -> Bool
+    @ObservationIgnored private let confirmContext: ContextConfirmation
     @ObservationIgnored private let service = ServiceProcess()
     @ObservationIgnored private var monitor: Task<Void, Never>?
     @ObservationIgnored private var monitorReadActive = false
@@ -160,7 +162,8 @@ final class ChatStore {
         !talk.isActive && !lifecycleBlocksInteraction && !isRecoveryOnly && ready && !busy
             && !access.isChangingWorkspace && !mcp.blocksContextChanges && !plugins.isChanging
             && access.decidingIDs.isEmpty
-            && !management.isChanging && !sessionCore.blocksInteraction && !clientIdentities.blocksInteraction
+            && !management.isChanging && (!sessionCore.blocksInteraction || sessionCore.isSummarizing)
+            && !clientIdentities.blocksInteraction
             && !delegation.isChanging && !delegation.responseUnconfirmed && !hasUnconfirmedQueue
             && !telegram.isChanging && !maintenance.blocksInteraction && !channelRestoration.blocksInteraction
             && !memoryRestoration.blocksInteraction && !memoryIntelligence.blocksInteraction
@@ -237,7 +240,11 @@ final class ChatStore {
     }
 
     init(voice: LocalVoiceController? = nil, options: LaunchOptions? = nil, target: ProfileOpenTarget? = nil,
-         runtime: ProfileRuntimeGuard = ProfileRuntimeGuard(), request: MaintenanceClient.Request? = nil) {
+         runtime: ProfileRuntimeGuard = ProfileRuntimeGuard(),
+         confirmContext: @escaping ContextConfirmation = { title, action, detail, current in
+             OwnerManagementReview.confirm(title: title, action: action, detail: detail, isCurrent: current)
+         }, request: MaintenanceClient.Request? = nil) {
+        self.confirmContext = confirmContext
         self.request = request
         access = AccessStore(request: request)
         self.runtime = runtime; memoryRestoration = RestoredMemoryStore(runtime: runtime); memoryIntelligence = MemoryIntelligenceStore(runtime: runtime); recovery = RecoveryExtensionStore(runtime: runtime); suppliedOptions = options; openTarget = target
@@ -1640,6 +1647,9 @@ final class ChatStore {
 
     private func clearProviderAccountData() {
         providerAccountRevision = UUID()
+        if sessionCore.isSummarizing || sessionCore.summaryPlan != nil || sessionCore.summaryResult != nil {
+            sessionCore.setScope(nil)
+        }
         providerModels = []
         providerLimits = []
         providerLimitsLoaded = false
@@ -1856,32 +1866,90 @@ final class ChatStore {
         await sessionCore.refresh()
     }
 
-    func compactSession(decisions: String, budget: Int, keepRecent: Int,
-                        scope: SessionScope, revision: Int) async {
+    private func contextDecisions(_ decisions: String) -> [String]? {
         let retained = decisions.split(whereSeparator: \.isNewline).map {
             $0.trimmingCharacters(in: .whitespacesAndNewlines)
         }.filter { !$0.isEmpty }
         guard retained.count <= 16, retained.allSatisfy({ $0.utf8.count <= 1024 }) else {
-            errorMessage = "Conserva como máximo 16 decisiones, de hasta 1024 bytes cada una."; return
+            errorMessage = "Conserva como máximo 16 decisiones, de hasta 1024 bytes cada una."; return nil
         }
-        guard canChangeSession, let selected, selected.scope == scope, sessionCore.scope == scope,
-              sessionCore.snapshot?.revision == revision, revision > 0,
+        return retained
+    }
+
+    var contextNeedsRefresh: Bool {
+        guard let revision = sessionCore.snapshot?.revision else { return false }
+        return messages.contains { ($0.sequence ?? 0) > revision }
+    }
+
+    private func canReviewContext(_ scope: SessionScope, revision: Int) -> Bool {
+        !Task.isCancelled && runtime.isActive && canChangeSession && selected?.scope == scope && sessionCore.scope == scope
+            && revision > 0 && sessionCore.snapshot?.revision == revision && !contextNeedsRefresh
+    }
+
+    func compactSession(decisions: String, budget: Int, keepRecent: Int,
+                        scope: SessionScope, revision: Int) async {
+        guard let selected, canReviewContext(scope, revision: revision),
+              let retained = contextDecisions(decisions),
               let preview = await sessionCore.previewCompact(decisions: retained, budget: budget,
                                                              keepRecent: keepRecent) else { return }
         defer { sessionCore.discardPreview() }
-        guard !Task.isCancelled,
-              OwnerManagementReview.confirm(title: "Compactar contexto", action: "Compactar este contexto",
-                detail: preview.reviewDetail(title: selected.title), isCurrent: {
-                    canChangeSession && self.selected?.scope == scope && sessionCore.scope == scope
-                        && sessionCore.snapshot?.revision == revision
-                }) else { return }
+        func isCurrent() -> Bool { canReviewContext(scope, revision: revision) }
+        guard isCurrent(), confirmContext("Compactar contexto", "Compactar este contexto",
+                preview.reviewDetail(title: selected.title), isCurrent), isCurrent() else { return }
+        await publishContext(preview, session: selected)
+    }
+
+    func requestContextSummary(decisions: String, budget: Int, keepRecent: Int,
+                               scope: SessionScope, revision: Int) async {
+        let account = providerAccountRevision
+        guard connected, let selected, canReviewContext(scope, revision: revision),
+              sessionCore.summaryResult == nil, sessionCore.summaryPlan == nil,
+              let retained = contextDecisions(decisions),
+              let plan = await sessionCore.planSummary(decisions: retained, budget: budget,
+                                                       keepRecent: keepRecent) else { return }
+        func isCurrent() -> Bool {
+            connected && account == providerAccountRevision && canReviewContext(scope, revision: revision)
+                && sessionCore.summaryPlan == plan && plan.scope == scope && plan.revision == revision
+                && plan.budget == budget && plan.keepRecent == keepRecent
+                && plan.decisions.elementsEqual(retained, by: { $0.utf8.elementsEqual($1.utf8) })
+        }
+        guard isCurrent(), confirmContext("Enviar mensajes a Codex con ChatGPT", "Enviar para sintetizar",
+                plan.reviewDetail(title: selected.title), isCurrent), isCurrent() else {
+            if sessionCore.summaryPlan == plan { await sessionCore.cancelSummary() }
+            return
+        }
+        guard let result = await sessionCore.startSummary(plan), sessionCore.summaryResult == result else { return }
+        if !connected || account != providerAccountRevision || !canReviewContext(scope, revision: revision) {
+            await sessionCore.cancelSummary()
+        }
+    }
+
+    func canApplyContextSummary(_ summary: SessionSummaryResult) -> Bool {
+        connected && sessionCore.summaryResult == summary
+            && canReviewContext(summary.plan.scope, revision: summary.plan.revision)
+    }
+
+    func applyContextSummary(_ summary: SessionSummaryResult) async {
+        guard let selected, canApplyContextSummary(summary),
+              confirmContext("Compactar con la síntesis revisada", "Aplicar al contexto",
+                  summary.reviewDetail(title: selected.title), { self.canApplyContextSummary(summary) }),
+              canApplyContextSummary(summary) else { return }
+        await publishContext(summary.preview, session: selected, summary: summary)
+    }
+
+    private func publishContext(_ preview: SessionCompactPreview, session: ChatSession,
+                                summary: SessionSummaryResult? = nil) async {
         conversationRefresh?.setScope(nil)
         defer { conversationRefresh?.setScope(self.selected?.scope) }
-        await sessionCore.compact(decisions: retained, preview: preview)
-        guard sessionCore.result?.id == preview.operationID, self.selected?.scope == scope else { return }
+        if let summary {
+            await sessionCore.compact(decisions: preview.decisions, summary: summary)
+        } else {
+            await sessionCore.compact(decisions: preview.decisions, preview: preview)
+        }
+        guard sessionCore.result?.id == preview.operationID, selected?.scope == session.scope else { return }
         do {
-            let updated = try await decodeMessages(fetchMessages(selected), scope: scope)
-            if self.selected?.scope == scope { messages = updated }
+            let updated = try await decodeMessages(fetchMessages(session), scope: session.scope)
+            if selected?.scope == session.scope { messages = updated }
         } catch { report(error) }
     }
 

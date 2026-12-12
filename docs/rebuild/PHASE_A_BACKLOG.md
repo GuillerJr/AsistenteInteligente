@@ -184,12 +184,24 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
    paneles, sesiones, temas, habilidades, portal y parches. Verificar las
    descargas del relay en Chrome aislado. Reservar GitHub y la entrega del
    WAV por Telegram para sus cuentas y destinos de prueba autorizados.
-3. Para desarrollo sin cuentas, continuar con A-12. Ya existe la
-   [vista previa de compactación](PHASE_A_CORE_SESSIONS.md#vista-previa-del-contexto).
-   Falta acotar el contexto total, incluida la entrada pendiente, y generar
-   una síntesis opcional del modelo con revisión del dueño, sin herramientas
-   y sin convertir texto generado en decisiones ni recibos. Empezar con el
-   proveedor sintético y comprobar cancelación, revocación y plazos.
+3. En ese perfil, probar [A-12 con Codex real](PHASE_A_CORE_SESSIONS.md#síntesis-opcional-y-presupuesto-del-turno).
+   Crear un chat privado largo con un marcador inicial, una decisión y un
+   recibo sintético. Reducir la cola de mensajes. Cancelar antes del envío,
+   descartar una propuesta y aplicar otra tras revisarla. Reiniciar y pedir
+   que continúe la tarea. Verificar qué recuerda, que no repite la acción
+   y que conserva los originales. Comprobar el límite de entrada cuando el
+   proveedor informe su ventana. No publicar contenido privado en el acta.
+4. Sin cuentas externas, continuar con las variantes locales del portal y
+   los paneles (puntos 15 y 16). Comprobar en un perfil aislado los límites
+   y el aislamiento al cambiar de chat antes de ampliar su alcance.
+
+**Séptima tanda.** A-12 añade un límite conjunto con reserva para la
+entrada pendiente, estimación por hilo si Codex informa su ventana y
+síntesis opcional con confirmaciones independientes. OC-40Q eleva el
+registro a 137 lotes REA y 612 rutas TS/JS únicas. La selección focal de
+92 casos de Python pasó con proveedor sintético y limpieza confirmada.
+Verificar las suites completas y la compilación en la CI del SHA exacto.
+La prueba con cuenta real sigue abierta.
 
 **Sexta tanda.** La revisión OC-40P eleva el registro a 136 lotes REA
 con 608 rutas TS/JS únicas. Pasaron 151 casos de Python bajo supervisión

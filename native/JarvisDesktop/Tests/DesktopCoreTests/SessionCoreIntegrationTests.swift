@@ -18,10 +18,18 @@ final class SessionCoreIntegrationTests: XCTestCase {
       async def chat(self,message,*,on_thread,on_event,**options):
         history=json.dumps(options.get('history',[]),ensure_ascii=False)
         self.calls.append({'marker':'TOPACIO-4826' in history,
+          'synthesis':'historical_model_summary' in history and 'SINTESIS-031' in history,
           'decision':'Conservar contrato-sintetico.txt' in history,
           'receipts':'historical_receipts' in history,
           'unknown':'unknown' in history,'bound':options.get('thread_id') is not None})
         on_thread(options.get('thread_id') or 'synthetic_'+uuid4().hex)
+        if message.startswith('[{'):
+          assert options['temporary'] and options['thread_id'] is None
+          assert not options['tool_specs'] and not options['history']
+          assert all(set(m)=={'role','text'} for m in json.loads(message))
+          assert 'TOPACIO-4826' not in message and 'contrato-sintetico' not in message
+          assert 'incierta' not in message
+          return {'answer':'SINTESIS-031 · Propuesta del modelo'}
         return {'answer':'Respuesta del peer propio; no acredita inferencia autenticada.'}
       async def aclose(self): pass
     async def main():
@@ -145,6 +153,61 @@ final class SessionCoreIntegrationTests: XCTestCase {
         XCTAssertEqual(checkpoint.decisions, preview.decisionCount)
         XCTAssertEqual(checkpoint.receipts, preview.receipts)
         return result
+    }
+
+    @MainActor
+    func testReviewedSummaryCrossesSignedIPCOnlyOnApprovalAndSurvivesRestart() async throws {
+        let parent = "/private/tmp/jarvis-summary-" + UUID().uuidString.prefix(8)
+        try FileManager.default.createDirectory(atPath: parent, withIntermediateDirectories: false,
+                                                attributes: [.posixPermissions: 0o700])
+        addTeardownBlock { try FileManager.default.removeItem(atPath: parent) }
+        let profile = parent + "/profile"
+        let host = try await startHost(profile)
+        let transport = LocalRPCClient(stateDirectory: profile)
+        let client = SessionCoreClient(transport: transport)
+        let trace = try await transport.call("fixture.context.trace")
+        let scope = SessionScope(sessionID: try XCTUnwrap(trace["source"].string), temporary: false)
+        let store = SessionCoreStore()
+        store.configure(client)
+        store.setScope(scope)
+        await store.refresh()
+        let decisions = ["Conservar contrato-sintetico.txt"]
+        let selection = await store.planSummary(decisions: decisions, keepRecent: 2)
+        let plan = try XCTUnwrap(selection, store.errorMessage ?? "Falta la selección")
+        let before = try await transport.call("fixture.context.trace")
+        XCTAssertEqual(before["calls"].array?.count, 0)
+        let proposal = await store.startSummary(plan)
+        let summary = try XCTUnwrap(proposal, store.errorMessage ?? "Falta la síntesis")
+        XCTAssertEqual(summary.summary, "SINTESIS-031 · Propuesta del modelo")
+        let uncommitted = try await client.context(scope)
+        XCTAssertNil(uncommitted.checkpoint)
+        await store.compact(decisions: decisions, summary: summary)
+        let saved = try XCTUnwrap(store.result?.context, store.errorMessage ?? "Falta el recibo")
+        XCTAssertEqual(saved.checkpoint?.receipts, 9)
+        XCTAssertEqual(saved.checkpoint?.decisions, 1)
+        let committed = try await transport.call("fixture.context.trace")
+        XCTAssertEqual(committed["calls"].array?.count, 1)
+        XCTAssertEqual(committed["operations"].integer, 1)
+        await store.close()
+        let stopped = await host.stop()
+        XCTAssertEqual(stopped, .stopped)
+
+        let restarted = try await startHost(profile)
+        let next = LocalRPCClient(stateDirectory: profile)
+        let second = SessionCoreClient(transport: next)
+        let observed = try await second.context(scope)
+        XCTAssertEqual(observed, saved)
+        try await run(next, scope: scope, message: "Continuar la tarea")
+        let after = try await next.call("fixture.context.trace")
+        let call = try XCTUnwrap(after["calls"].array?.last)
+        for field in ["marker", "synthesis", "decision", "receipts", "unknown"] {
+            XCTAssertEqual(call[field].bool, true, field)
+        }
+        XCTAssertEqual(call["bound"].bool, false)
+        XCTAssertEqual(after["originals_intact"].bool, true)
+        await second.close()
+        let closed = await restarted.stop()
+        XCTAssertEqual(closed, .stopped)
     }
 
     @MainActor

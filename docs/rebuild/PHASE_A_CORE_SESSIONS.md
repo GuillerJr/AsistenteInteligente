@@ -24,8 +24,8 @@ eliminar las anteriores; si la unión supera 16, falla sin mutación. Un editor
 vacío no descarta decisiones ya conservadas.
 Los mensajes recientes adicionales entran completos o se omiten, con recuento.
 
-La compactación es extractiva y determinista salvo la identidad del checkpoint;
-no llama a otro proveedor ni presenta una síntesis de modelo como autoridad.
+La compactación local predeterminada es extractiva y determinista salvo la
+identidad del checkpoint. La síntesis opcional requiere dos confirmaciones.
 Mantiene los mensajes, runs, eventos y recibos originales. Las instrucciones del
 perfil siguen en el canal propio de instrucciones, separado del historial.
 El checkpoint se guarda como mensaje de sistema tipado del formato SQLite v2
@@ -59,9 +59,8 @@ y 495 incógnitas semánticas. Evidencia padre
 `ev_724bff368371059012dbec8b3ae6b8c7a32416d40fe32ad32db32df213247b12`. La referencia estima
 [el coste fijo, la entrada pendiente y la reserva](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/sessions/compaction/request-budget.ts#L144-L185)
 y ensaya [límites para texto multilingüe](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/agent-hooks/compaction-safeguard.summary-budget.test.ts#L37-L88).
-Jarvis mide los bytes UTF-8 del historial serializado. El límite cubre esa
-parte del contexto. Siguen pendientes la estimación de la ventana total
-del modelo y la generación de síntesis por Codex.
+El límite elegido en la interfaz solo cubre el historial serializado en UTF-8.
+Jarvis también comprueba el espacio disponible para la entrada del turno.
 
 `sessions.compact_preview` devuelve metadatos, sin textos, sin abrir un
 turno y sin guardar un checkpoint. Se comprueban identidad, acceso del dueño
@@ -77,6 +76,62 @@ y la autenticación y los permisos se comprueban por separado.
 
 [Pruebas IPC](../../tests/test_service_session_context.py) ·
 [Integración del cliente nativo](../../native/JarvisDesktop/Tests/DesktopCoreTests/SessionCoreIntegrationTests.swift)
+
+## Síntesis opcional y presupuesto del turno
+
+El lote [OC-40Q](REA_COVERAGE.json) de OpenClaw `1e3ff306` cubre siete fuentes,
+53.699 bytes, 5.905 nodos AST, 128 hallazgos, cero fallos de análisis y 1.171
+incógnitas semánticas. Evidencia padre
+`ev_18498d29557488f8c34ead0ded908e890837c66121c75bc2f2e8cd250705197a`.
+La lectura estática incluye la [reserva de entrada](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/sessions/compaction/request-budget.ts#L144-L185),
+[controles de calidad](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/agent-hooks/compaction-safeguard-quality.ts#L486)
+y [casos de síntesis incompleta](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/embedded-agent-runner/compact.summary-fallback.test.ts#L221).
+La referencia se mantuvo inerte. En Jarvis el dueño conserva la elección
+de compactar localmente si la propuesta falla o resulta insuficiente.
+
+1. En un chat privado propio sin ruta Telegram, `sessions.summary_plan`
+   devuelve solo alcance, recuentos, tamaños y huella. El servicio elige hasta
+   80 mensajes completos que la selección local omitiría, con un máximo de
+   24.000 bytes de JSON de roles y texto. No envía la petición inicial,
+   decisiones del editor, registros de acciones ni mensajes de turnos fallidos.
+2. La confirmación de envío dura cinco minutos. `sessions.summary_start`
+   revalida la revisión, los permisos, la cuenta y la huella antes de usar
+   un hilo temporal independiente de Codex con ChatGPT, sin herramientas,
+   historial adicional ni memoria. El plazo de generación es de 60 segundos.
+   Se reserva el presupuesto del chat si está configurado. Cancelar no recupera
+   datos ya enviados ni elimina el posible consumo de la cuenta.
+3. `sessions.summary_status` entrega la propuesta de hasta 3.072 bytes,
+   su SHA-256 y la nueva vista previa. La revisión del resultado tiene otros
+   cinco minutos. Solo `sessions.compact` con ambas huellas y los mismos
+   argumentos publica el contexto. La síntesis queda marcada como dato histórico
+   sin autoridad. La primera petición, decisiones explícitas y referencias
+   a recibos siguen protegidas. Si no caben, el servicio conserva el original.
+4. `sessions.summary_cancel`, el vencimiento, la revocación o un cambio de
+   chat impiden aplicar una propuesta abandonada. El cliente consulta el
+   estado o el recibo si pierde una respuesta y evita reenviar la operación.
+   No se persisten planes ni propuestas pendientes. La síntesis aceptada se
+   conserva al compactar de nuevo y al crear una rama desde ese contexto.
+
+En un hilo nuevo, Jarvis reserva primero el mensaje pendiente, instrucciones,
+memoria y datos auxiliares. El texto tiene un límite de 64 KiB dentro de 320 KiB
+con las herramientas y 4 KiB de margen para el formato. Al historial le quedan
+como máximo 16.000 bytes. La cápsula obligatoria y el contexto congelado de una
+cesión deben caber completos. En un hilo reutilizado se evita reinyectar datos.
+Cuando Codex informa `modelContextWindow` y `last.totalTokens` válidos del
+último turno completado, Jarvis estima la nueva entrada de forma conservadora
+con un token por byte UTF-8 y reserva otros 4.096 tokens para la respuesta.
+La estimación puede rechazar texto que cabría con el tokenizador del modelo.
+La muestra se mantiene en memoria por hilo. Sin esa señal no se infiere la
+ocupación remota del consumo acumulado de la cuenta.
+
+[Selección e integridad](../../tests/test_session_summary_context.py) ·
+[Permisos, caducidad y cancelación](../../tests/test_session_summary_service.py) ·
+[Presupuesto local](../../tests/test_context_budget.py) ·
+[Ventana declarada por el proveedor](../../tests/test_codex_usage.py) ·
+[Flujo de la app](../../native/JarvisDesktop/Tests/AppLayoutTests/SessionContextSummaryTests.swift) ·
+[IPC firmado y reinicio](../../native/JarvisDesktop/Tests/DesktopCoreTests/SessionCoreIntegrationTests.swift).
+El proveedor de las pruebas es sintético. Sigue pendiente verificar con Codex
+real la conservación de los datos esenciales y la calidad de la síntesis.
 
 ## Continuación desde un punto
 

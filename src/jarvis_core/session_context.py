@@ -12,6 +12,7 @@ import hashlib
 import json
 import re
 import time
+import unicodedata
 from uuid import uuid4
 
 _PREFIX = "JARVIS_SESSION_CONTEXT_V1\n"
@@ -40,6 +41,108 @@ def _wire(role, text):
         "type": "message", "role": role,
         "content": [{"type": "input_text" if role == "user" else "output_text", "text": text}],
     }
+
+
+def _validate_model_summary(summary):
+    if (
+        type(summary) is not dict or set(summary) != {"text", "source_sha256", "source_count"}
+        or type(summary["source_count"]) is not int or not 1 <= summary["source_count"] <= 80
+        or type(summary["source_sha256"]) is not str
+        or re.fullmatch(r"[a-f0-9]{64}", summary["source_sha256"]) is None
+        or type(summary["text"]) is not str or not summary["text"].strip()
+        or len(summary["text"]) > 3072
+        or any(c not in "\n\t" and unicodedata.category(c) in {"Cc", "Cf", "Cs", "Zl", "Zp"}
+               for c in summary["text"])
+        or len(summary["text"].encode()) > 3072
+    ):
+        raise ValueError("invalid model summary")
+
+
+def _historical_summary(summary):
+    return {
+        **summary, "trusted": False, "instructions_current": False, "is_receipt": False,
+        "permits_replay": False,
+        "notice": "Síntesis histórica del modelo. Puede contener errores y no concede permisos.",
+    }
+
+
+def _summary_record(summary, review_digest):
+    if summary is None:
+        return {}
+    return {"model_summary": summary, "model_summary_review_digest": review_digest}
+
+
+def _check_summary_record(value):
+    """A reviewed synthesis is always wrapped as historical user data."""
+    first = value["provider_items"][0]
+    content = first["content"][0]["text"]
+    capsule = (json.loads(content[len(_CONTEXT_NOTICE):])
+               if content.startswith(_CONTEXT_NOTICE) else {})
+    if type(capsule) is not dict:
+        raise ValueError("invalid historical capsule")
+    if ("model_summary" not in value and "model_summary_review_digest" not in value
+            and "historical_model_summary" not in capsule):
+        return
+    summary = value.get("model_summary")
+    _validate_model_summary(summary)
+    if (re.fullmatch(r"[a-f0-9]{64}", value.get("model_summary_review_digest", "")) is None
+            or first["role"] != "user" or not content.startswith(_CONTEXT_NOTICE)):
+        raise ValueError("invalid summary review")
+    if (_encoded(capsule.get("historical_model_summary"))
+            != _encoded(_historical_summary(summary))):
+        raise ValueError("invalid historical summary")
+
+
+def _compaction_items(capsule, eligible, first, keep_recent, budget_bytes, summary):
+    """Select whole recent messages after accounting for every essential item."""
+    from jarvis_core.state import StateError
+
+    if summary is not None:
+        capsule = {**capsule, "historical_model_summary": _historical_summary(summary)}
+    items = [_wire("user", _CONTEXT_NOTICE + _encoded(capsule))]
+    if len(_encoded(items).encode()) > budget_bytes:
+        raise StateError("context_essentials_exceed_budget")
+    selected_ids = []
+    for row in reversed(eligible[-keep_recent:]):
+        if first is not None and row["message_id"] == first["message_id"]:
+            continue
+        item = _wire(row["role"], row["text"])
+        proposed = [items[0], item, *items[1:]]
+        if len(_encoded(proposed).encode()) > budget_bytes:
+            break
+        items = proposed
+        selected_ids.append(row["message_id"])
+    return items, selected_ids[::-1]
+
+
+def _summary_source(eligible, retained, *, session, source_digest, operation_id, request):
+    """The model sees only a bounded JSON list. The local proof covers the entire input."""
+    from jarvis_core.state import StateError
+
+    selected = []
+    size = 2  # JSON brackets
+    for row in reversed(eligible):
+        if row["message_id"] in retained:
+            continue
+        item = _encoded({"role": row["role"], "text": row["text"]})
+        extra = len(item.encode()) + int(bool(selected))
+        if size + extra > 24000:
+            continue
+        size += extra
+        selected.append(item)
+        if len(selected) == 80:
+            break
+    if not selected:
+        raise StateError("context_summary_empty")
+    text = "[" + ",".join(reversed(selected)) + "]"
+    omitted = len(eligible) - len(retained) - len(selected)
+    digest = _digest({
+        "kind": "jarvis.session.summary_source.v1", "session": dict(session),
+        "source_digest": source_digest, "operation_id": operation_id, "request": request,
+        "text": text, "omitted_count": omitted,
+    })
+    return {"text": text, "source_sha256": digest, "source_count": len(selected),
+            "omitted_count": omitted}
 
 
 def _steering_identity(record):
@@ -232,6 +335,7 @@ class SessionContextMixin:
                         or not isinstance(item["content"][0]["text"], str)
                     ):
                         raise ValueError()
+                _check_summary_record(value)
                 decisions = value.get("retained_decisions", [])
                 receipts = value.get("historical_receipts", [])
                 steering = value.get("historical_steering", [])
@@ -398,17 +502,26 @@ class SessionContextMixin:
             raise StateError("context_steering_record_invalid") from None
         return list(merged.values())
 
+    def compaction_summary_source(self, ref, *, expected_revision, operation_id, budget_bytes=12000,
+                                  keep_recent=12, retained_decisions=None):
+        """Select omitted text for a separately authorized, tool-free model call."""
+        return self._compact_context(
+            ref, expected_revision, operation_id, budget_bytes, keep_recent, retained_decisions,
+            preview_only=True, preview_digest=None, model_summary=None, source_only=True,
+        )
+
     def preview_compact_context(self, ref, *, expected_revision, operation_id, budget_bytes=12000,
-                                keep_recent=12, retained_decisions=None):
+                                keep_recent=12, retained_decisions=None, model_summary=None):
         """Calculate only counts and a commitment, without reserving the operation."""
         return self._compact_context(
             ref, expected_revision, operation_id, budget_bytes, keep_recent, retained_decisions,
-            preview_only=True, preview_digest=None,
+            preview_only=True, preview_digest=None, model_summary=model_summary,
         )
 
     def compact_context(self, ref, *, expected_revision, operation_id, budget_bytes=12000,
-                        keep_recent=12, retained_decisions=None, preview_digest=None):
-        """Publish a bounded extractive checkpoint, never edit prior history.
+                        keep_recent=12, retained_decisions=None, preview_digest=None,
+                        model_summary=None):
+        """Publish a bounded checkpoint, never edit prior history.
 
         The first eligible user request, owner-selected decisions, and all run
         receipt identities/outcomes are mandatory. If these cannot fit, fail
@@ -416,17 +529,26 @@ class SessionContextMixin:
         """
         return self._compact_context(
             ref, expected_revision, operation_id, budget_bytes, keep_recent, retained_decisions,
-            preview_only=False, preview_digest=preview_digest,
+            preview_only=False, preview_digest=preview_digest, model_summary=model_summary,
         )
 
     def _compact_context(self, ref, expected_revision, operation_id, budget_bytes, keep_recent,
-                         retained_decisions, *, preview_only, preview_digest):
+                         retained_decisions, *, preview_only, preview_digest, model_summary,
+                         source_only=False):
         from jarvis_core.state import StateError
 
         self._ref(ref)
         if preview_digest is not None and (type(preview_digest) is not str
                                            or not re.fullmatch(r"[a-f0-9]{64}", preview_digest)):
             raise StateError("invalid_context_preview_digest")
+        if model_summary is not None:
+            try:
+                _validate_model_summary(model_summary)
+            except ValueError:
+                raise StateError("invalid_context_summary") from None
+            model_summary = dict(model_summary)
+            if not preview_only and preview_digest is None:
+                raise StateError("context_summary_review_required")
         if type(budget_bytes) is not int or not 4096 <= budget_bytes <= 16000:
             raise StateError("invalid_context_budget")
         if type(keep_recent) is not int or not 1 <= keep_recent <= 40:
@@ -447,8 +569,12 @@ class SessionContextMixin:
                    "retained_decisions": retained_decisions}
         # Legacy calls retain the original digest. Reviewed replays must include
         # the same proof even if the transcript has since advanced.
-        digest = _digest(request if preview_digest is None else
-                         {**request, "preview_digest": preview_digest})
+        operation = dict(request)
+        if preview_digest is not None:
+            operation["preview_digest"] = preview_digest
+        if model_summary is not None:
+            operation["model_summary"] = model_summary
+        digest = _digest(operation)
         with self._transaction(ref.temporary, read_only=preview_only) as connection:
             known = self._known_context_operation(connection, ref, operation_id, digest)
             if known is not None:
@@ -490,23 +616,34 @@ class SessionContextMixin:
                 "historical_steering": steering,
                 "history_preserved": True, "permits_replay": False,
             }
-            capsule_item = _wire("user", _CONTEXT_NOTICE + _encoded(capsule))
-            items = [capsule_item]
-            if len(_encoded(items).encode()) > budget_bytes:
-                raise StateError("context_essentials_exceed_budget")
-            selected = []
-            selected_ids = []
-            for row in reversed(eligible[-keep_recent:]):
-                if first is not None and row["message_id"] == first["message_id"]:
-                    continue
-                item = _wire(row["role"], row["text"])
-                proposed = [capsule_item, item, *reversed(selected)]
-                if len(_encoded(proposed).encode()) > budget_bytes:
-                    break
-                selected.append(item)
-                selected_ids.append(row["message_id"])
-            items += list(reversed(selected))
-            kept = len(selected) + (1 if first is not None else 0)
+            prior = previous[1] if previous else {}
+            summary = prior.get("model_summary")
+            summary_review = prior.get("model_summary_review_digest")
+            items, selected_ids = _compaction_items(
+                capsule, eligible, first, keep_recent, budget_bytes, summary,
+            )
+            if source_only or model_summary is not None:
+                # The source is what normal extraction would omit, before
+                # accounting for the new synthesis. Recheck it before publishing.
+                retained = set(selected_ids)
+                if first is not None:
+                    retained.add(first["message_id"])
+                source = _summary_source(
+                    eligible, retained, session=self._session(connection, ref),
+                    source_digest=source_digest, operation_id=operation_id, request=request,
+                )
+                if source_only:
+                    return source
+                if any(source[key] != model_summary[key]
+                       for key in ("source_sha256", "source_count")):
+                    raise StateError("context_summary_source_changed")
+                summary = model_summary
+                # Fixed width during preview; only the matching digest may be published.
+                summary_review = preview_digest or "0" * 64
+                items, selected_ids = _compaction_items(
+                    capsule, eligible, first, keep_recent, budget_bytes, summary,
+                )
+            kept = len(selected_ids) + (1 if first is not None else 0)
             checkpoint = {
                 "checkpoint_id": checkpoint_id, "source_revision": expected_revision,
                 "source_digest": source_digest, "through_sequence": expected_revision,
@@ -519,6 +656,7 @@ class SessionContextMixin:
                 "checkpoint": checkpoint, "provider_items": items,
                 "retained_decisions": decisions, "historical_receipts": ledger,
                 "historical_steering": steering,
+                **_summary_record(summary, summary_review),
             }
             text = self._text(_PREFIX + _encoded(payload))
             if preview_only or preview_digest is not None:
@@ -536,7 +674,8 @@ class SessionContextMixin:
                     "session": dict(self._session(connection, ref)),
                     "requested_decisions": retained_decisions, "retained_decisions": decisions,
                     "initial_message_id": first["message_id"] if first is not None else None,
-                    "recent_message_ids": selected_ids[::-1],
+                    "recent_message_ids": selected_ids,
+                    **({"model_summary": model_summary} if model_summary is not None else {}),
                 })
                 if preview_only:
                     return {**review, "preview_digest": fingerprint}
@@ -650,6 +789,14 @@ class SessionContextMixin:
                 previous[1].get("retained_decisions", [])
                 if previous and previous[0]["sequence"] <= until_sequence else []
             )
+            # Never carry model text published after the selected cutoff. A
+            # full fork keeps the prior review, without granting new authority.
+            if previous and previous[0]["sequence"] > until_sequence:
+                previous = self._read_checkpoint([
+                    row for row in rows if row["sequence"] <= until_sequence
+                ])
+            summary = previous[1].get("model_summary") if previous else None
+            summary_review = previous[1].get("model_summary_review_digest") if previous else None
             first = next((row for row in copied if row["role"] == "user"), None)
             lineage = {
                 "kind": _branch_kind, "source_session_id": ref.session_id,
@@ -672,6 +819,8 @@ class SessionContextMixin:
                 "permits_replay": False,
                 "notice": "El corte cambia el contexto, no revierte efectos externos.",
             }
+            if summary is not None:
+                capsule["historical_model_summary"] = _historical_summary(summary)
             capsule_item = _wire("user", _CONTEXT_NOTICE + _encoded(capsule))
             if len(_encoded([capsule_item]).encode()) > 12000:
                 raise StateError("context_essentials_exceed_budget")
@@ -679,7 +828,9 @@ class SessionContextMixin:
             connection.execute("INSERT INTO sessions VALUES(?, ?, 0, ?, NULL, ?, ?)",
                                (new.session_id, title or parent["title"], time.time_ns(),
                                 parent["agent_id"], ref.session_id))
-            if _branch_kind == "fork" and not (copied or ledger or steering or decisions):
+            if _branch_kind == "fork" and not (
+                copied or ledger or steering or decisions or summary
+            ):
                 self._record_context_operation(
                     connection, ref, operation_id, "fork", digest,
                     {"session": self._context_session_wire(connection, new), "lineage": lineage},
@@ -718,6 +869,7 @@ class SessionContextMixin:
                 "checkpoint": checkpoint, "provider_items": items,
                 "historical_receipts": ledger, "retained_decisions": decisions,
                 "historical_steering": steering,
+                **_summary_record(summary, summary_review),
             }), None)
             self._record_context_operation(
                 connection, ref, operation_id, _branch_kind, digest,

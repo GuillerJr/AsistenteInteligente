@@ -764,7 +764,7 @@ class ManagementAPI:
         if self.product.enabled and not self.product.coordination.owns_context(
                 owner, ref, unbound_owner=self.product.primary_owner):
             raise RpcError(-32003, "Solo el dueño de la conversación puede compactarla.")
-        if self._busy(ref):
+        if self._busy(ref) or self.summaries.busy(ref):
             raise RpcError(-32011, "Espera a que termine la ejecución antes de compactar.")
         return ref, {key: item for key, item in value.items() if key not in {
             "session_id", "temporary",
@@ -775,8 +775,12 @@ class ManagementAPI:
         return self.store.preview_compact_context(ref, **options)
 
     async def compact_session(self, value):
-        ref, options = self._compact_request(value, preview=False)
-        snapshot = self.store.compact_context(ref, **options)
+        request = dict(value)
+        reviewed = "summary_sha256" in request
+        digest = request.pop("summary_sha256", None)
+        ref, options = self._compact_request(request, preview=False)
+        snapshot = (self.summaries.apply(ref, options, digest) if reviewed
+                    else self.store.compact_context(ref, **options))
         from jarvis_core.service import _session
 
         return {"context": snapshot, "session": _session(self.store.get_session(ref))}

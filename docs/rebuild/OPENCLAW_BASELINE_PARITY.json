@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 136 lotes REA con 608 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 137 lotes REA con 612 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -597,7 +597,11 @@
         },
         {
           "progress_id": "P-CORE-SESSIONS",
-          "scope": "Vista previa de compactación local con límites de historial, retención, revisión y recibos, ligada a una huella comprobada antes de aplicar. Queda la síntesis por modelo."
+          "scope": "Vista previa de compactación local con límites de historial, retención, revisión y recibos, ligada a una huella comprobada antes de aplicar."
+        },
+        {
+          "progress_id": "P-CORE-SESSIONS",
+          "scope": "Presupuesto de turno con entrada pendiente y herramientas. Síntesis opcional mediante Codex en hilo temporal, revisión previa del envío y del resultado, cancelación, revocación y vencimiento. Falta validar en la app con cuenta real."
         }
       ],
       "acceptance": {
@@ -618,7 +622,14 @@
           "summary_record": "REA_COVERAGE.json",
           "parent_evidence_id": "ev_724bff368371059012dbec8b3ae6b8c7a32416d40fe32ad32db32df213247b12",
           "summary_evidence_id": "ev_c1852e71916d2db54e43bce2878bdfe3328da8392de1d778cea19d5fb91205b9",
-          "scope": "Vista previa de compactación local con límites de historial, retención, revisión y recibos, ligada a una huella comprobada antes de aplicar. Queda la síntesis por modelo."
+          "scope": "Vista previa de compactación local con límites de historial, retención, revisión y recibos, ligada a una huella comprobada antes de aplicar."
+        },
+        {
+          "batch_id": "OC-40Q",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_18498d29557488f8c34ead0ded908e890837c66121c75bc2f2e8cd250705197a",
+          "summary_evidence_id": "ev_348b27bdc686986a6b390288a0b86152e2ba0cbe557e163c532cff2a997cb1b7",
+          "scope": "Presupuesto de turno con entrada pendiente y herramientas. Síntesis opcional mediante Codex en hilo temporal, revisión previa del envío y del resultado, cancelación, revocación y vencimiento. Falta validar en la app con cuenta real."
         }
       ]
     },
@@ -16799,8 +16810,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 136,
-      "unique_typescript_paths_in_completed_batches": 603,
+      "static_batches": 137,
+      "unique_typescript_paths_in_completed_batches": 607,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16940,10 +16951,11 @@
         "OC-40M",
         "OC-40N",
         "OC-40O",
-        "OC-40P"
+        "OC-40P",
+        "OC-40Q"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 608,
+      "unique_ts_js_paths_in_completed_batches": 612,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

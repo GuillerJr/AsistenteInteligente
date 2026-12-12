@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis_core.codex import CodexClient
+from jarvis_core import codex
+from jarvis_core.codex import CodexClient, CodexError
 
 
 class CounterPeer(CodexClient):
@@ -13,11 +14,14 @@ class CounterPeer(CodexClient):
         super().__init__(Path(sys.executable), directory)
         self.samples = iter(samples)
         self.turn = 0
+        self.requests = []
+        self.fail_turns = set()
 
     async def account_status(self):
         return {"connected": True, "mode": "chatgpt"}
 
     async def request(self, method, params, *, account_epoch=None, on_dispatch=None):
+        self.requests.append((method, params))
         if on_dispatch is not None:
             on_dispatch()
         if account_epoch is not None:
@@ -31,14 +35,17 @@ class CounterPeer(CodexClient):
         turn_id = str(self.turn)
         queue = self._events[params["threadId"]]
         for turn, tokens in next(self.samples):
+            packet = tokens if isinstance(tokens, dict) else {
+                "tokenUsage": {"total": {"totalTokens": tokens}},
+            }
             queue.put_nowait(("thread/tokenUsage/updated", {
                 "threadId": params["threadId"], "turnId": turn_id if turn is None else turn,
-                "tokenUsage": {"total": {"totalTokens": tokens}},
+                **packet,
             }))
         queue.put_nowait(("item/completed", {"turnId": turn_id,
             "item": {"type": "agentMessage", "id": "answer", "text": "Cuatro"}}))
-        queue.put_nowait(("turn/completed", {"turn": {"id": turn_id,
-                                                     "status": "completed"}}))
+        status = "failed" if self.turn in self.fail_turns else "completed"
+        queue.put_nowait(("turn/completed", {"turn": {"id": turn_id, "status": status}}))
         return {"turn": {"id": turn_id}}
 
 
@@ -95,3 +102,110 @@ async def test_missing_counter_loses_known_baseline_instead_of_undercounting(tmp
         assert events[-1][1]["run_total_tokens"] is None
     finally:
         await client.aclose()
+
+
+def _window(*, last=1000, window=5100, total=100000):
+    return {"tokenUsage": {"modelContextWindow": window, "last": {"totalTokens": last},
+                           "total": {"totalTokens": total}}}
+
+
+async def test_context_window_uses_last_not_total_and_rejects_before_registration(tmp_path):
+    client = CounterPeer(tmp_path / "provider", [
+        [(None, _window(window=8000, total=90000)), (None, _window()),
+         ("wrong-turn", _window(window=9000)),
+         (None, {**_window(window=9000), "threadId": "different"})],
+        [(None, 100007)],
+    ])
+    events = []
+    try:
+        await client.chat("Uno")
+        # 5100 - 1000 - 4096 leaves exactly four estimated input tokens.
+        for _ in range(2):
+            with pytest.raises(CodexError, match="codex_context_budget_exceeded"):
+                await client.chat("ññx", thread_id="own-thread")
+        assert [method for method, _ in client.requests] == ["thread/start", "turn/start"]
+        assert not client._events and not client._tool_turns and not client._active_turn_ids
+        assert not client._uncertain_threads
+        await client.chat("ññ", thread_id="own-thread",
+                          on_event=lambda *item: events.append(item))
+        assert client.turn == 2
+        assert events[-1] == ("usage.final", {
+            "run_total_tokens": 7, "cost": None, "source": "codex_cumulative_counter",
+        })
+        assert not client._thread_context_samples
+    finally:
+        await client.aclose()
+
+
+async def test_memory_payload_counts_once_in_utf8_and_is_scoped_to_the_thread(tmp_path):
+    window = 4096 + 1000 + len(codex._MEMORY_NOTICE.encode()) + len("🧩ñ".encode())
+    client = CounterPeer(tmp_path / "provider", [[(None, _window(window=window))], [], []])
+    try:
+        await client.chat("Inicio", thread_id="resumed")
+        await client.chat("x" * 2000, thread_id="other")
+        with pytest.raises(CodexError, match="codex_context_budget_exceeded"):
+            await client.chat("🧩", thread_id="resumed", memory_context="ñx")
+        await client.chat("🧩", thread_id="resumed", memory_context="ñ")
+        assert client.requests[-1] == ("turn/start", {
+            "threadId": "resumed", "input": [
+                {"type": "text", "text": codex._MEMORY_NOTICE + "ñ"},
+                {"type": "text", "text": "🧩"},
+            ],
+        })
+        assert client.turn == 3
+    finally:
+        await client.aclose()
+
+
+@pytest.mark.parametrize("bad", [
+    None, _window(last=True), _window(window=False), _window(last="1000"), _window(last=-1),
+    _window(last=0), _window(last=6000), _window(window=10**16), _window(total=1),
+    {"tokenUsage": {"total": {"totalTokens": 100002}}},
+])
+async def test_missing_or_unreliable_last_sample_clears_the_prior_estimate(tmp_path, bad):
+    observations = [] if bad is None else [(None, _window()), (None, bad)]
+    client = CounterPeer(tmp_path / "provider", [[(None, _window())], observations, []])
+    try:
+        await client.chat("Inicio")
+        await client.chat("Dos", thread_id="own-thread")
+        assert not client._thread_context_samples
+        await client.chat("Sin muestra nueva", thread_id="own-thread")
+        assert client.turn == 3
+    finally:
+        await client.aclose()
+
+
+async def test_context_sample_without_cumulative_counter_never_invents_usage(tmp_path):
+    packet = _window()
+    del packet["tokenUsage"]["total"]
+    client = CounterPeer(tmp_path / "provider", [[(None, packet)]])
+    events = []
+    try:
+        await client.chat("Uno", on_event=lambda *item: events.append(item))
+        assert not events and not client._thread_token_totals
+        with pytest.raises(CodexError, match="codex_context_budget_exceeded"):
+            await client.chat("Demasiado", thread_id="own-thread")
+    finally:
+        await client.aclose()
+
+
+async def test_failed_turn_revocation_and_close_remove_context_samples(tmp_path):
+    client = CounterPeer(tmp_path / "provider", [[(None, _window())] for _ in range(4)])
+    client.fail_turns.add(2)
+    try:
+        await client.chat("Uno")
+        with pytest.raises(CodexError, match="codex_turn_failed"):
+            await client.chat("Dos", thread_id="own-thread")
+        assert not client._thread_context_samples and not client._thread_token_totals
+        await client.chat("Ya no hay muestra", thread_id="own-thread")
+        assert "own-thread" in client._thread_context_samples
+        client._revoke_account()
+        assert not client._thread_context_samples and not client._thread_token_totals
+        client._account_revoked = False  # Synthetic account/updated for a new session.
+        with pytest.raises(CodexError, match="codex_thread_recovery_required"):
+            await client.chat("No reutilizar", thread_id="own-thread")
+        await client.chat("Cuenta nueva", thread_id="new-thread")
+        assert set(client._thread_context_samples) == {"new-thread"}
+    finally:
+        await client.aclose()
+    assert not client._thread_context_samples and not client._thread_token_totals

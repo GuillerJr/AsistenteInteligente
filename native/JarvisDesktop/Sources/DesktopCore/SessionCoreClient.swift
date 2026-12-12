@@ -45,9 +45,62 @@ public final class SessionCoreClient: Sendable {
                                          budget: budget, keepRecent: keepRecent, decisions: decisions)
     }
 
+    public func planSummary(_ scope: SessionScope, revision: Int, operationID: String,
+                            budget: Int = 12000, keepRecent: Int = 12,
+                            decisions: [String] = []) async throws -> SessionSummaryPlan {
+        let params = try compactParams(scope, revision: revision, operationID: operationID,
+                                       budget: budget, keepRecent: keepRecent, decisions: decisions)
+        let value = try await request("sessions.summary_plan", params)
+        return try SessionSummaryPlan(value, scope: scope, revision: revision, operationID: operationID,
+                                      budget: budget, keepRecent: keepRecent, decisions: decisions)
+    }
+
+    public func startSummary(_ plan: SessionSummaryPlan) async throws {
+        var params = try compactParams(plan.scope, revision: plan.revision, operationID: plan.operationID,
+                                       budget: plan.budget, keepRecent: plan.keepRecent, decisions: plan.decisions)
+        params["source_sha256"] = .string(plan.sourceDigest)
+        let value = try await request("sessions.summary_start", params)
+        guard try SessionSummaryStatus(value, plan: plan) == .running else { throw RPCFailure.invalidResponse }
+    }
+
+    public func summaryStatus(_ plan: SessionSummaryPlan) async throws -> SessionSummaryStatus {
+        let value = try await request("sessions.summary_status", plan.statusParams)
+        return try SessionSummaryStatus(value, plan: plan)
+    }
+
+    public func cancelSummary(_ plan: SessionSummaryPlan) async throws {
+        let value = try await request("sessions.summary_cancel", plan.statusParams)
+        guard try SessionSummaryStatus(value, plan: plan) == .cancelled else { throw RPCFailure.invalidResponse }
+    }
+
+    func waitForSummary(_ plan: SessionSummaryPlan, until deadline: ContinuousClock.Instant) async throws -> SessionSummaryResult {
+        try Task.checkCancellation()
+        guard ContinuousClock.now < deadline else { throw SessionSummaryFailure.expired }
+        do {
+            try await startSummary(plan)
+        } catch RPCFailure.disconnected, RPCFailure.unavailable {
+            // A lost acknowledgement permits a status read, never another submission.
+        }
+        while ContinuousClock.now < deadline {
+            try Task.checkCancellation()
+            let status = try await summaryStatus(plan)
+            try Task.checkCancellation()
+            guard ContinuousClock.now < deadline else { throw SessionSummaryFailure.expired }
+            switch status {
+            case .running: try await Task.sleep(for: .milliseconds(300))
+            case .ready(let result): return result
+            case .failed(let code): throw SessionSummaryFailure.failed(code)
+            case .expired: throw SessionSummaryFailure.expired
+            case .cancelled: throw SessionSummaryFailure.cancelled
+            }
+        }
+        throw SessionSummaryFailure.expired
+    }
+
     public func compact(_ scope: SessionScope, revision: Int, operationID: String,
                         budget: Int = 12000, keepRecent: Int = 12, decisions: [String] = [],
-                        preview: SessionCompactPreview? = nil) async throws -> SessionCoreOperation {
+                        preview: SessionCompactPreview? = nil,
+                        summary: SessionSummaryResult? = nil) async throws -> SessionCoreOperation {
         var params = try compactParams(scope, revision: revision, operationID: operationID,
                                        budget: budget, keepRecent: keepRecent, decisions: decisions)
         if let preview {
@@ -55,6 +108,11 @@ public final class SessionCoreClient: Sendable {
                   preview.budget == budget, preview.keepRecent == keepRecent, preview.decisions == decisions
             else { throw RPCFailure.configuration }
             params["preview_digest"] = .string(preview.digest)
+        }
+        if let summary {
+            guard summary.preview == preview, summary.plan.decisions.elementsEqual(decisions, by: { $0.utf8.elementsEqual($1.utf8) })
+            else { throw RPCFailure.configuration }
+            params["summary_sha256"] = .string(summary.summaryDigest)
         }
         let value = try await request("sessions.compact", params)
         let context = try SessionContextSnapshot(value["context"])

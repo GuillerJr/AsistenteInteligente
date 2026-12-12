@@ -408,6 +408,14 @@ public enum MaintenancePresentation {
             return "No se pudo validar el journal SQLite; el diagnóstico no acredita recuperación. Consulta el resultado, no se repetirá automáticamente."
         }
         switch code {
+        case "context_summary_empty":
+            return "No hay mensajes completos que resumir fuera de la selección local. Puedes usar «Revisar compactación» sin enviar nada a Codex."
+        case "context_summary_busy":
+            return "Espera a que termine la síntesis anterior antes de preparar otra."
+        case "context_summary_unavailable":
+            return "La síntesis requiere un chat privado propio, sin actividad ni conexión a Telegram."
+        case "context_summary_source_changed", "context_summary_review_required", "context_summary_revoked":
+            return "La revisión de la síntesis ya no es válida. Consulta el contexto de nuevo."
         case "context_essentials_exceed_budget":
             return "El primer mensaje, las decisiones y los recibos superan el límite. Aumenta los bytes o reduce las decisiones nuevas."
         case "context_preview_changed", "context_revision_changed":

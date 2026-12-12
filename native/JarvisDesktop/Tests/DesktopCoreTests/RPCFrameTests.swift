@@ -19,6 +19,9 @@ final class RPCFrameTests: XCTestCase {
 
     func testKnownAndUnknownRunErrorsAreLocalizedWithoutExposingMachineData() {
         XCTAssertTrue(RunPresentation.errorMessage("codex_login_required").contains("Inicia sesión"))
+        XCTAssertTrue(RunPresentation.errorMessage("codex_context_budget_exceeded").contains("Contexto y ramas"))
+        XCTAssertTrue(RunPresentation.errorMessage("session_yield_history_too_large").contains("sin recortar"))
+        XCTAssertTrue(MaintenancePresentation.operationError("context_summary_empty")?.contains("sin enviar") == true)
         XCTAssertTrue(RunPresentation.errorMessage("codex_thread_recovery_required").contains("no se repetirá"))
         XCTAssertTrue(RunPresentation.errorMessage("codex_version_unsupported").contains("0.163.0"))
         XCTAssertTrue(RunPresentation.errorMessage("codex_unavailable").contains("cliente oficial de Codex"))

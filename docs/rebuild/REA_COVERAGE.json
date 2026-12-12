@@ -12258,6 +12258,109 @@
           "node_id": "jag_node_9dd5d193e8c66e4bb5c06733306375d7aa11138f1d6472c4756afa9b7bbe6a3f"
         }
       ]
+    },
+    {
+      "id": "OC-40Q",
+      "topic": "Síntesis con revisión, calidad y límite total",
+      "partition_sha256": "847cb58e1ba6995e7f1c51706694d7b1d9a4fb5cc0285d47e781a8c5b479624c",
+      "parent_evidence_id": "ev_18498d29557488f8c34ead0ded908e890837c66121c75bc2f2e8cd250705197a",
+      "summary_evidence_id": "ev_348b27bdc686986a6b390288a0b86152e2ba0cbe557e163c532cff2a997cb1b7",
+      "source_paths": [
+        "src/agents/compaction.ts",
+        "src/agents/agent-hooks/compaction-safeguard-quality.ts",
+        "src/agents/agent-hooks/compaction-safeguard-quality.test.ts",
+        "src/agents/sessions/compaction/compaction.ts",
+        "src/agents/sessions/compaction/request-budget.ts",
+        "src/agents/sessions/compaction/request-budget.test.ts",
+        "src/agents/embedded-agent-runner/compact.summary-fallback.test.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_CORE_SESSIONS.md",
+      "execution_observed": false,
+      "coverage": "Siete fuentes TS inertes, 53.699 bytes, 5.905 nodos AST, 128 hallazgos, cero fallos de análisis. Reserva de entrada pendiente, validación de la síntesis y alternativas ante un resumen incompleto. Sin ejecución de la referencia.",
+      "source_files": [
+        {
+          "path": "src/agents/compaction.ts",
+          "bytes": 4632,
+          "sha256": "0d242785bf7203a41b21b3a3fcf89384a3a35e7bf3ef3ae7753e06566070b27a",
+          "git_blob_sha1": "c5230ec9cb44d857edee5a7dac4134dfdf701f45"
+        },
+        {
+          "path": "src/agents/agent-hooks/compaction-safeguard-quality.ts",
+          "bytes": 23412,
+          "sha256": "07e1c7f492a5856bed9ea4acc2f3b381ba21a67b01283b910959d78bfe72e93d",
+          "git_blob_sha1": "9d1f89caa091d9dc5615c7d735b11cdb9d2673e5"
+        },
+        {
+          "path": "src/agents/agent-hooks/compaction-safeguard-quality.test.ts",
+          "bytes": 3046,
+          "sha256": "13f4b9ace2febf62476089ca60c342328f87d54ed5571ed30d96257df549079d",
+          "git_blob_sha1": "911b7464f60a18ffdc1b5381fadf63d4b5ea9a72"
+        },
+        {
+          "path": "src/agents/sessions/compaction/compaction.ts",
+          "bytes": 1409,
+          "sha256": "643263982175a525767c2840e4ba6bedf70eaffe9e5abecb3546dc49ca48237b",
+          "git_blob_sha1": "8cc6dc9c87269c5d64de1bf4352365a79bfd57dd"
+        },
+        {
+          "path": "src/agents/sessions/compaction/request-budget.ts",
+          "bytes": 7508,
+          "sha256": "4a46ef02da54132e7c950d41440f42dc7020f36f608e394fedf1db393d9201ee",
+          "git_blob_sha1": "c16d0f27d4a6e3f6358121975c3de7be5a60b128"
+        },
+        {
+          "path": "src/agents/sessions/compaction/request-budget.test.ts",
+          "bytes": 3234,
+          "sha256": "59c5e469c7c2261e99e4f9b712c8c07d660a0b60788ba5273f99c9d7beac6be4",
+          "git_blob_sha1": "7404228c5434b510b63d8c3e729422a971d407d2"
+        },
+        {
+          "path": "src/agents/embedded-agent-runner/compact.summary-fallback.test.ts",
+          "bytes": 10458,
+          "sha256": "7b55cfffd321c3771b5c4460ffafb2ca21eb7072dc4f4ce50fa7381383d3e572",
+          "git_blob_sha1": "a3c61640496a6895643e17887cb1a1bb3b31315c"
+        }
+      ],
+      "semantic_unknowns": 1171,
+      "selected_observations": [
+        {
+          "source_path": "src/agents/compaction.ts",
+          "evidence_id": "ev_475cb13bb0f181989b6a83a2b61e56f513904b6c92a745b7b40502aa2b1910ac",
+          "node_id": "jag_node_454cd25dc58230422c3c25df3010aae7d53b7e0828f2f3e29540fe0f45719a80"
+        },
+        {
+          "source_path": "src/agents/agent-hooks/compaction-safeguard-quality.ts",
+          "evidence_id": "ev_475cb13bb0f181989b6a83a2b61e56f513904b6c92a745b7b40502aa2b1910ac",
+          "node_id": "jag_node_5081e1e7cb3371972e81e5389a693bcf31976f12418e5354da4fbd7675294491"
+        },
+        {
+          "source_path": "src/agents/agent-hooks/compaction-safeguard-quality.test.ts",
+          "evidence_id": "ev_475cb13bb0f181989b6a83a2b61e56f513904b6c92a745b7b40502aa2b1910ac",
+          "node_id": "jag_node_70ba6e35052f454be30a5457bf254e4ee4affcf109effbdc4facbe0cedfb31fc"
+        },
+        {
+          "source_path": "src/agents/sessions/compaction/compaction.ts",
+          "evidence_id": "ev_475cb13bb0f181989b6a83a2b61e56f513904b6c92a745b7b40502aa2b1910ac",
+          "node_id": "jag_node_b59ff517cdb52b0b3994671e1d1b8c00cb8041b952b8d02de13a464a7b4aa46b"
+        },
+        {
+          "source_path": "src/agents/sessions/compaction/request-budget.ts",
+          "evidence_id": "ev_475cb13bb0f181989b6a83a2b61e56f513904b6c92a745b7b40502aa2b1910ac",
+          "node_id": "jag_node_a50c7c3af9bbcc47081a6c4c737965fc8e1f8225b7879d8d8a656c1edbd26244"
+        },
+        {
+          "source_path": "src/agents/sessions/compaction/request-budget.test.ts",
+          "evidence_id": "ev_475cb13bb0f181989b6a83a2b61e56f513904b6c92a745b7b40502aa2b1910ac",
+          "node_id": "jag_node_b48b13eb12cb437f28f669c4854e390614af7388a0de309059fcecb0d38f708c"
+        },
+        {
+          "source_path": "src/agents/embedded-agent-runner/compact.summary-fallback.test.ts",
+          "evidence_id": "ev_475cb13bb0f181989b6a83a2b61e56f513904b6c92a745b7b40502aa2b1910ac",
+          "node_id": "jag_node_2f8425535004ce13516fea1bb4b66e91f7d1e5baff66558ef71b5ca2d7be47c5"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -12362,9 +12465,10 @@
         "OC-17",
         "OC-21B",
         "OC-21C",
-        "OC-40P"
+        "OC-40P",
+        "OC-40Q"
       ],
-      "remaining_note": "OC-06/17/21B/21C add cold memory, compaction, branches and steering-history subsets. Retrieval, semantic/hybrid memory, remaining helpers, migrations/imports and complete reference runtime remain unqualified. OC-40P Presupuesto de contexto de las peticiones y protección de hechos al compactar."
+      "remaining_note": "OC-06/17/21B/21C add cold memory, compaction, branches and steering-history subsets. Retrieval, semantic/hybrid memory, remaining helpers, migrations/imports and complete reference runtime remain unqualified. OC-40P Presupuesto de contexto de las peticiones y protección de hechos al compactar. OC-40Q Cubre reserva de entrada y protección de la síntesis. Falta comprobar el comportamiento de un hilo real bajo presión."
     },
     {
       "id": "SCOPE-06",
@@ -12463,7 +12567,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 608,
+  "rea_parsed_unique_source_files": 612,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -12634,6 +12738,8 @@
     "src/agents/agent-bundle-mcp-manager-lifecycle.ts",
     "src/agents/agent-bundle-mcp-manager.ts",
     "src/agents/agent-hooks/compaction-instructions.ts",
+    "src/agents/agent-hooks/compaction-safeguard-quality.test.ts",
+    "src/agents/agent-hooks/compaction-safeguard-quality.ts",
     "src/agents/agent-hooks/compaction-safeguard.summary-budget.test.ts",
     "src/agents/agent-scope.ts",
     "src/agents/agent-tools.before-tool-call.policy.ts",
@@ -12648,6 +12754,7 @@
     "src/agents/child-admission.ts",
     "src/agents/compaction.summary-format.test.ts",
     "src/agents/compaction.ts",
+    "src/agents/embedded-agent-runner/compact.summary-fallback.test.ts",
     "src/agents/embedded-agent-runner/run-orchestrator.ts",
     "src/agents/embedded-agent-runner/run/attempt-result.ts",
     "src/agents/embedded-agent-runner/run/attempt-sessions-yield.ts",
@@ -12679,6 +12786,7 @@
     "src/agents/openclaw-tools.ts",
     "src/agents/sessions-yield-context.ts",
     "src/agents/sessions/agent-session-compaction-noop-budget.test.ts",
+    "src/agents/sessions/compaction/compaction.ts",
     "src/agents/sessions/compaction/request-budget.test.ts",
     "src/agents/sessions/compaction/request-budget.ts",
     "src/agents/sessions/steering-message-identity.ts",

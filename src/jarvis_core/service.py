@@ -144,6 +144,7 @@ from jarvis_core.session_goal_tools import (
 )
 from jarvis_core.session_portals import PORTAL_READ_RPCS, PortalError, SessionPortals
 from jarvis_core.session_send import SESSIONS_SEND_TOOL, SessionSendTools
+from jarvis_core.session_summary import SessionSummaries
 from jarvis_core.session_yield import SESSIONS_YIELD_TOOL, SessionYieldTools
 from jarvis_core.setup_assistant import SETUP_RPCS, SetupAssistant, setup_tool_allowed
 from jarvis_core.setup_assistant import TOOL as SETUP_TOOL
@@ -375,6 +376,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.continuation_tools = AutomationContinuationTools(self)
         self.session_sends = SessionSendTools(self)
         self.session_yields = SessionYieldTools(self)
+        self.summaries = SessionSummaries(self)
         self.authority = ApprovalAuthority()
         self.native_broker = NativeAutomationBroker(
             assert_owner=lambda owner: self.client_authority.lookup(owner, scope="owner"))
@@ -438,7 +440,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             read_methods=(READ_RPCS - OWNER_READS - SETUP_RPCS - PORTAL_READ_RPCS
                           - SECRET_READ_RPCS) - {
                 "service.status", "provider.models", "provider.limits", "clients.status",
-                "sessions.compact_preview",
+                "sessions.compact_preview", "sessions.summary_plan", "sessions.summary_status",
                 "channels.status", THEME_STATUS, "themes.import.review", "themes.import.decide",
             },
             recover_stale=self.profile_lease.assert_current,
@@ -625,6 +627,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         # A reviewed successor may be between settlement and dispatch, when
         # neither the old handles nor the successor's handle exists yet.
         self._provider_account_generation += 1
+        self.summaries.revoke()
         # Cancel at the authority boundary while an approval or a tool can
         # still be pending. Runtime owns settlement and any uncertain receipt.
         for run_id, handle in tuple(self._handles.items()):
@@ -632,6 +635,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 self._errors[run_id] = "codex_login_required"
 
     def _client_revoked(self, client_id):
+        self.summaries.revoke(client_id)
         self.product.revoked(client_id)
         self._media_client_revoked(client_id)
         self._telegram_client_revoked(client_id)
@@ -895,6 +899,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
 
     @profile_background("run.prepare.memory")
     async def _prepare_memory_turn(self, context: RunContext) -> dict:
+        from jarvis_core.context_budget import prepare_history
+
         self._assert_run_client(context.run_id)
         self.provider_choice.assert_current(self._provider_epochs[context.run_id])
         ref = self._refs[context.run_id]
@@ -948,24 +954,22 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             )
         )
         thread_id = session.provider_thread_id if matches and frozen is None else None
-        history = []
-        if frozen is not None:
-            history = frozen
-        elif thread_id is None:
-            # Only our own session, with bounded recent context. Never thread/list
-            # or external owner history; failed user requests are not replayed.
-            history = self.store.context_for_provider(
-                ref, exclude_run_id=context.run_id,
-                max_items=99 if skills.text else 100)
-            if history:
-                self._event(
-                    context, "context.restored", {"messages": len(history), "budget_bytes": 16000}
-                )
         context_text = "" if frozen is not None else "\n".join(piece for piece in (
             self._media_context(context.run_id, ref), skills.text, extensions["text"]) if piece)
         if len(context_text.encode()) > 16000:
             context_text = (context_text.encode()[:15900].decode("utf-8", errors="ignore")
                             + "\n[Contexto externo truncado por el presupuesto del turno.]")
+        history = []
+        if thread_id is None:
+            history, budget = prepare_history(
+                self.store, ref, run_id=context.run_id, frozen=frozen,
+                message=context.message, tool_specs=tool_specs, instructions=profile.instructions,
+                memory_context=lease.text if lease is not None else "", context_data=context_text,
+            )
+            if history and frozen is None:
+                self._event(
+                    context, "context.restored", {"messages": len(history), "budget_bytes": budget}
+                )
         result = {
             "thread_id": thread_id,
             "temporary": ref.temporary,
@@ -1027,6 +1031,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             "mcp.remove": self.remove_mcp,
         }
         methods.update(self.management_handlers())
+        methods.update(self.summaries.handlers())
         methods.update(self.product_handlers())
         methods.update(self.telegram_handlers())
         methods.update(self.delegation_handlers())
@@ -1057,6 +1062,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                         # The preview validates ownership itself. Generic workspace
                         # binding would claim an unbound chat even on a read.
                         if (name != "sessions.compact_preview"
+                                and not name.startswith("sessions.summary_")
                                 and self.product.enabled and identity is not None
                                 and "session_id" in params and not name.startswith("product.")):
                             ref = self._ref(params)
@@ -1072,6 +1078,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                         if identity is not None:
                             self.client_authority.lookup(identity)
                             if (self.product.enabled and "session_id" in params
+                                    and not name.startswith("sessions.summary_")
                                     and name not in {
                                         "sessions.delete", "sessions.compact_preview",
                                     }):
@@ -1673,6 +1680,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if owner is not None:
             self.client_authority.lookup(owner, scope="owner")
         self.provider_choice.assert_current(self._provider_context.get())
+        self.summaries.before_io(method)
         if method == "turn/steer" and (guard := self._provider_steer_guard.get()) is not None:
             guard()
         run_id = self._memory_run_id.get()
@@ -1734,12 +1742,13 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
 
     async def login(self, params: dict) -> dict:
         _params(params, set())
-        if self._handles or self._provider_transition is not None:
+        if self._handles or self._provider_transition is not None or self.summaries.busy():
             raise RpcError(-32011, "Espera a que termine la conexión o ejecución actual.")
         # Reserve the transition before persistence/await; scheduled/channel runs
         # cannot start under an account while its connection is being changed.
         self._provider_transition = "login"
         try:
+            self.summaries.revoke()
             self.provider_choice.select()
             epoch = self.provider_choice.epoch()
             token = self._provider_context.set(epoch)
@@ -1759,6 +1768,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if self._provider_transition == "logout":
             return {"connected": False, "mode": None, "logout_confirmed": False,
                     "error_code": "profile_logout_unconfirmed"}
+        self.summaries.revoke()
         self.provider_choice.disable()
         if self._provider_transition == "login":
             # Revoke immediately, but do not race account/logout against a login
@@ -1771,6 +1781,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         epoch = self.provider_choice.epoch()
         self._provider_transition = "logout"
         try:
+            await self.summaries.stop()
             await self.provider.logout()
             self.provider_choice.assert_current(epoch, require_selected=False)
         except Exception:
@@ -1985,6 +1996,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 )
             self._refresh_mcp_catalog()
         ref = self._ref(params)
+        if self.summaries.busy(ref):
+            raise RpcError(-32011, "Espera a que termine la síntesis de este chat.")
         if {"expected_workspace_id", "expected_security_generation"} & set(params):
             expected = params.get("expected_workspace_id")
             generation = params.get("expected_security_generation")
@@ -2316,6 +2329,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.secrets.withdraw()
         self._media_cancel_uploads()
         self.profile_gate.begin_close()
+        await self.summaries.stop()
         await self.setup_assistant.aclose()
         if self.maintenance_coordinator is not None:
             await self.maintenance_coordinator.aclose()
