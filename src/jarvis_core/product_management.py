@@ -482,7 +482,7 @@ class ProductService:
                     handle.cancel()
             current = row["parent"]
 
-    def settle_run(self, ref, result):
+    def settle_run(self, ref, result, *, undispatched=False):
         if not self.enabled:
             return
         entry = self.reservations.pop(result.run_id, None)
@@ -499,12 +499,14 @@ class ProductService:
                 ref,
                 reservation_id=reservation_id,
                 actual_tokens=0
-                if non_model
+                if non_model or undispatched
                 else (measured if result.status == "completed" or final_known else None),
-                actual_cost="0" if non_model else None,
-                effect_status="known" if result.status == "completed" else "unknown",
+                actual_cost="0" if non_model or undispatched else None,
+                effect_status=("known" if result.status == "completed" or undispatched
+                               else "unknown"),
                 cleanup_confirmed=result.cleanup_confirmed,
-                status="settled" if result.status == "completed" else "unknown",
+                status=("cancelled" if undispatched else
+                        "settled" if result.status == "completed" else "unknown"),
                 expected_revision=current["revision"],
             )
         envelope = self.envelopes.get(result.run_id)

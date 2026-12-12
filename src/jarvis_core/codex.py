@@ -73,6 +73,10 @@ class CodexError(RuntimeError):
             _LOGGER.warning("codex_cleanup_incomplete stage=%s errno=%s", cleanup_stage, os_errno)
 
 
+class LocalContextRejected(CodexError):
+    """The host did not dispatch turn/start. No model or tool ran for this request."""
+
+
 # Items that are conversation text or Jarvis's own dynamic tools. Any other
 # completed item is a native Codex action that Jarvis neither offered nor ran.
 _CONVERSATION_ITEMS = frozenset({
@@ -1350,7 +1354,7 @@ class CodexClient:
             if previous + pending_bytes + _RESPONSE_RESERVE > window:
                 # No event queue, registration, interrupt or retry. Keep the
                 # sample until a real turn settles or the thread is discarded.
-                raise CodexError("codex_context_budget_exceeded")
+                raise LocalContextRejected("codex_context_budget_exceeded")
         usage_baseline = self._thread_token_totals.get(thread_id)
         usage_total = None
         context_sample = None
@@ -1366,11 +1370,16 @@ class CodexClient:
         if tool_turn:
             self._tool_turns[thread_id] = tool_turn
         turn_id = None
+        dispatch_started = False
         settled = False
         interrupt_observed = False
         try:
             def guard_turn_start() -> None:
+                nonlocal dispatch_started
                 self._assert_account(epoch)
+                # Under the write lock, after all local guards and immediately
+                # before stdin.write. Even a failed write can now be uncertain.
+                dispatch_started = True
 
             result = await self.request(
                 "turn/start",
@@ -1510,6 +1519,10 @@ class CodexClient:
                             self._thread_token_totals.pop(thread_id, None)
                         return {"thread_id": thread_id, "answer": answer}
         except BaseException as error:
+            if not dispatch_started and turn_id is None:
+                # No start could have reached the provider. The finally block
+                # releases our queue without disrupting unrelated live turns.
+                raise
             self._thread_token_totals.pop(thread_id, None)
             self._thread_context_samples.pop(thread_id, None)
             # An interrupt ACK is not settlement. Retain ownership until its

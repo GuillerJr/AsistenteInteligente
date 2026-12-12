@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 from uuid import uuid4
 
+from jarvis_core.codex import CodexClient
 from jarvis_core.protocol import RpcError, authenticated_client
 from jarvis_core.session_coordination_types import CoordinationError
 from jarvis_core.state import SessionRef, StateError
@@ -43,6 +44,7 @@ class _Review:
     timer: asyncio.TimerHandle | None = None
     ready: dict | None = None
     error: str | None = None
+    dispatch_possible: bool = False
 
     @property
     def active(self):
@@ -107,7 +109,7 @@ class SessionSummaries:
         service.client_authority.lookup(owner, scope="owner")
         service.provider_choice.assert_current(epoch)
         if (service._closing or service._provider_transition is not None
-                or service._busy(ref) or service.telegram_uses_session(ref)):
+                or service._run_busy(ref) or service.telegram_uses_session(ref)):
             raise StateError("context_summary_unavailable")
         authority = (service._provider_account_generation,)
         if service.product.enabled:
@@ -140,6 +142,8 @@ class SessionSummaries:
         job = self._current.get()
         if job is not None and method in {"thread/start", "thread/inject_items", "turn/start"}:
             self._source(job)
+            if method == "turn/start":
+                job.dispatch_possible = True
 
     def _find(self, ref, operation_id):
         owner = authenticated_client.get()
@@ -222,8 +226,12 @@ class SessionSummaries:
         if product.enabled:
             product.reserve_run(job.owner, job.ref, run_id, {})
         try:
+            source = self._source(job)
+            # Only the production client guarantees before_io immediately
+            # before every write. For other transports assume possible use.
+            job.dispatch_possible = type(service.provider) is not CodexClient
             answer = await service.provider.chat(
-                self._source(job), temporary=True, thread_id=None, history=[], tool_specs=[],
+                source, temporary=True, thread_id=None, history=[], tool_specs=[],
                 on_thread=lambda _: None, on_event=event, on_tool_call=deny,
                 turn_timeout=INFERENCE_SECONDS, instructions=_INSTRUCTIONS,
             )
@@ -231,10 +239,11 @@ class SessionSummaries:
             return answer["answer"]
         finally:
             if product.enabled:
+                undispatched = not (completed or job.dispatch_possible or run_id in product.usage)
                 product.settle_run(job.ref, SimpleNamespace(
                     run_id=run_id, status="completed" if completed else "failed",
-                    cleanup_confirmed=completed,
-                ))
+                    cleanup_confirmed=completed or undispatched,
+                ), undispatched=undispatched)
 
     async def _generate(self, job):
         service = self.service

@@ -5,6 +5,7 @@ from dataclasses import replace
 from uuid import uuid4
 
 import pytest
+from test_codex_usage import CounterPeer, _window
 from test_service_management import new_agent, run, session
 from test_service_session_context import context_host as context_host
 
@@ -123,3 +124,48 @@ async def test_signed_turn_with_oversized_essentials_fails_locally_and_can_retry
     assert peer.calls == []
     assert (await run(client, ref, "Reintentar"))["status"] == "completed"
     assert len(peer.calls) == 1 and peer.calls[0][1]["history"] == []
+
+
+@pytest.mark.parametrize("temporary", [False, True])
+async def test_rejected_pending_message_preserves_thread_and_releases_budget(
+        context_host, temporary):
+    service, client, peer, root = context_host
+    await client.call("product.initialize", {})
+    ref = await session(client, temporary=temporary)
+    await client.call("product.coordination", {**ref, "kind": "budget.configure",
+        "arguments": {"token_limit": 2000, "expected_revision": 0}})
+    provider = CounterPeer(root / "counter", [
+        [(None, _window(last=1000, window=5100, total=1000))], [(None, 1010)],
+    ])
+    peer.chat = provider.chat
+    try:
+        assert (await run(client, ref, "Uno"))["status"] == "completed"
+        rejected = await run(client, ref, "ññx")
+        assert rejected["status"] == "failed" and rejected["outcome"] == "known"
+        assert rejected["error"] == "codex_context_budget_exceeded"
+        assert service.store.get_session(SessionRef(**ref)).provider_thread_id == "own-thread"
+        budget = (await client.call("product.snapshot", ref))["budget"]
+        assert budget["actual_tokens"] == budget["committed_tokens"] == 1000
+        assert (await run(client, ref, "ññ"))["status"] == "completed"
+        assert [name for name, _ in provider.requests] == [
+            "thread/start", "turn/start", "turn/start",
+        ]
+        assert provider.requests[-1][1]["threadId"] == "own-thread"
+        assert provider.requests[-1][1]["input"] == [{"type": "text", "text": "ññ"}]
+        assert (await client.call("product.snapshot", ref))["budget"]["actual_tokens"] == 1010
+    finally:
+        await provider.aclose()
+
+
+async def test_remote_error_with_same_text_does_not_claim_zero_dispatch(context_host):
+    service, client, peer, _ = context_host
+    ref = await session(client)
+    await run(client, ref, "Inicio")
+
+    async def uncertain(*args, **kwargs):
+        raise CodexError("codex_context_budget_exceeded")
+
+    peer.chat = uncertain
+    rejected = await run(client, ref, "Segundo")
+    assert rejected["status"] == "failed" and rejected["outcome"] == "unknown"
+    assert service.store.get_session(SessionRef(**ref)).provider_thread_id is None

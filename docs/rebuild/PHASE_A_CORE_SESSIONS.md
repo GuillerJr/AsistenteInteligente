@@ -124,10 +124,19 @@ La estimación puede rechazar texto que cabría con el tokenizador del modelo.
 La muestra se mantiene en memoria por hilo. Sin esa señal no se infiere la
 ocupación remota del consumo acumulado de la cuenta.
 
+Una negativa local por falta de espacio antes de enviar el turno conserva
+el hilo y libera su reserva. El servicio exige prueba local de que el envío
+no comenzó y de que la limpieza terminó. Una respuesta de error con el mismo
+texto no basta. Si se cancela una síntesis mientras espera para escribir,
+los demás chats siguen activos. Si el envío pudo ocurrir, se conserva el
+tratamiento de resultado incierto. Hasta finalizar la limpieza se bloquean
+el borrado y los nuevos turnos del chat afectado.
+
 [Selección e integridad](../../tests/test_session_summary_context.py) ·
 [Permisos, caducidad y cancelación](../../tests/test_session_summary_service.py) ·
 [Presupuesto local](../../tests/test_context_budget.py) ·
 [Ventana declarada por el proveedor](../../tests/test_codex_usage.py) ·
+[Cancelación antes y después del envío](../../tests/test_codex_predispatch.py) ·
 [Flujo de la app](../../native/JarvisDesktop/Tests/AppLayoutTests/SessionContextSummaryTests.swift) ·
 [IPC firmado y reinicio](../../native/JarvisDesktop/Tests/DesktopCoreTests/SessionCoreIntegrationTests.swift).
 El proveedor de las pruebas es sintético. Sigue pendiente verificar con Codex
@@ -143,6 +152,9 @@ posteriores al corte. La nueva rama conserva ese ledger como dato histórico con
 `effects_reverted=false` y `permits_replay=false`. No hereda hilos del proveedor,
 runs, aprobaciones ni permisos. No ejecuta herramientas al crearla o inspeccionarla.
 El corte acepta mensajes de usuario/asistente, no registros internos de metadatos.
+Al retroceder a un mensaje entre dos compactaciones se recuperan las decisiones y
+la síntesis del último punto publicado hasta ese mensaje. Las decisiones
+posteriores quedan fuera de la rama.
 La operación rechaza un origen ocupado y cambios de revisión, y publica la rama
 y el registro de operación del padre en una sola transacción SQLite.
 

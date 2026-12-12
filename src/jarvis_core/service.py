@@ -29,7 +29,7 @@ from jarvis_core.automation_permissions import AutomationPermissions
 from jarvis_core.bridge import CodexBridge
 from jarvis_core.bundled_runtime import BundledRuntimeError, verify_runtime_tree
 from jarvis_core.client_identity import ClientAuthority, ClientIdentityError
-from jarvis_core.codex import CodexClient, CodexError
+from jarvis_core.codex import CodexClient, CodexError, LocalContextRejected
 from jarvis_core.config import ConfigError, ProfileConfig
 from jarvis_core.delegation import DelegationAPI
 from jarvis_core.device_management import OWNER_READS, DeviceManagement
@@ -254,6 +254,8 @@ class _ProviderAdapter:
             MediaError,
         ) as error:
             service._errors[context.run_id] = str(error)
+            if isinstance(error, LocalContextRejected):
+                service._undispatched.add(context.run_id)
             raise
         finally:
             service._provider_context.reset(token)
@@ -351,6 +353,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self._handles: dict[str, RunHandle] = {}
         self._refs: dict[str, SessionRef] = {}
         self._errors: dict[str, str] = {}
+        self._undispatched: set[str] = set()
         self._observers: set[asyncio.Task] = set()
         self._settlers: dict[str, asyncio.Task] = {}
         self.initialize_delegation()
@@ -1157,6 +1160,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         return ref
 
     def _busy(self, ref: SessionRef) -> bool:
+        return self._run_busy(ref) or self.summaries.busy(ref)
+
+    def _run_busy(self, ref: SessionRef) -> bool:
         return ref in self._retiring_sessions or any(value == ref for value in self._refs.values())
 
     async def status(self, params: dict) -> dict:
@@ -2150,6 +2156,13 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 not error_overridden and result.known_approval_denial
                 and error == result.error
             )
+            # Only the local exception, never a matching remote error string,
+            # proves the conversation and its reservation were not consumed.
+            undispatched = (
+                handle.run_id in self._undispatched and result.status == "failed"
+                and not result.action_receipts and result.cleanup_confirmed
+                and handle.run_id not in self.product.usage and handoff is None
+            )
             self.store.finish_run(
                 ref,
                 result.run_id,
@@ -2157,11 +2170,13 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 receipt=receipt,
                 assistant_text=result.answer,
                 clear_provider_thread=((result.status != "completed" or handoff is not None)
+                                       and not undispatched
                                        and handle.run_id not in self._background_delegations),
-                outcome="known" if result.status == "completed" or known_denial else "unknown",
+                outcome="known" if result.status == "completed" or known_denial or undispatched
+                else "unknown",
             )
             try:
-                self.product.settle_run(ref, result)
+                self.product.settle_run(ref, result, undispatched=undispatched)
             except (CoordinationError, ProductInteractionError, ClientIdentityError) as failure:
                 # A revoked accounting owner cannot settle a reservation. Keep
                 # its conservative durable custody rather than inventing usage.
@@ -2197,6 +2212,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             self._refs.pop(handle.run_id, None)
             self._run_fingerprints.pop(handle.run_id, None)
             self._provider_epochs.pop(handle.run_id, None)
+            self._undispatched.discard(handle.run_id)
             self._run_clients.pop(handle.run_id, None)
             self.screen_tools.run_finished(handle.run_id)
             self._run_workspaces.pop(handle.run_id, None)

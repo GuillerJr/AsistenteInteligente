@@ -198,8 +198,11 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
 **Séptima tanda.** A-12 añade un límite conjunto con reserva para la
 entrada pendiente, estimación por hilo si Codex informa su ventana y
 síntesis opcional con confirmaciones independientes. OC-40Q eleva el
-registro a 137 lotes REA y 612 rutas TS/JS únicas. La selección focal de
-92 casos de Python pasó con proveedor sintético y limpieza confirmada.
+registro a 137 lotes REA y 612 rutas TS/JS únicas. La primera selección
+ampliada pasó 92 casos de Python. Tras revisar el rechazo previo al envío,
+el saldo, la limpieza y el corte entre dos compactaciones, pasaron 99
+casos focales con proveedor sintético y limpieza confirmada. Las selecciones
+se solapan.
 Verificar las suites completas y la compilación en la CI del SHA exacto.
 La prueba con cuenta real sigue abierta.
 

@@ -784,17 +784,12 @@ class SessionContextMixin:
                            self.limits.max_sessions)
             ledger = self._receipt_ledger(connection, ref)
             steering = self._steering_ledger(connection, ref, rows)
-            previous = self._read_checkpoint(rows)
-            decisions = (
-                previous[1].get("retained_decisions", [])
-                if previous and previous[0]["sequence"] <= until_sequence else []
-            )
-            # Never carry model text published after the selected cutoff. A
-            # full fork keeps the prior review, without granting new authority.
-            if previous and previous[0]["sequence"] > until_sequence:
-                previous = self._read_checkpoint([
-                    row for row in rows if row["sequence"] <= until_sequence
-                ])
+            # Decisions and model text must come from the same checkpoint
+            # already published at the selected point, even after another review.
+            previous = self._read_checkpoint([
+                row for row in rows if row["sequence"] <= until_sequence
+            ])
+            decisions = previous[1].get("retained_decisions", []) if previous else []
             summary = previous[1].get("model_summary") if previous else None
             summary_review = previous[1].get("model_summary_review_digest") if previous else None
             first = next((row for row in copied if row["role"] == "user"), None)

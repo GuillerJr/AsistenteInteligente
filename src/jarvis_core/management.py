@@ -764,7 +764,7 @@ class ManagementAPI:
         if self.product.enabled and not self.product.coordination.owns_context(
                 owner, ref, unbound_owner=self.product.primary_owner):
             raise RpcError(-32003, "Solo el dueño de la conversación puede compactarla.")
-        if self._busy(ref) or self.summaries.busy(ref):
+        if self._busy(ref):
             raise RpcError(-32011, "Espera a que termine la ejecución antes de compactar.")
         return ref, {key: item for key, item in value.items() if key not in {
             "session_id", "temporary",

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from jarvis_core.codex import MAX_DYNAMIC_TOOL_BYTES, MAX_DYNAMIC_TOOLS, CodexError
+from jarvis_core.codex import MAX_DYNAMIC_TOOL_BYTES, MAX_DYNAMIC_TOOLS, LocalContextRejected
 from jarvis_core.state import StateError
 
 _TURN_BYTES = 320 * 1024
@@ -23,14 +23,14 @@ def history_budget(*, message, tool_specs, instructions, memory_context, context
     """
     tool_bytes = len(json.dumps(tool_specs, ensure_ascii=False, allow_nan=False).encode())
     if len(tool_specs) > MAX_DYNAMIC_TOOLS or tool_bytes > MAX_DYNAMIC_TOOL_BYTES:
-        raise CodexError("codex_tools_invalid")
+        raise LocalContextRejected("codex_tools_invalid")
     tool_bytes += len(tool_specs) * len(', "type": "function"')
     text_bytes = sum(len(value.encode()) for value in (
         message, instructions, memory_context, context_data,
     ))
     available = min(_TEXT_BYTES, _TURN_BYTES - tool_bytes) - _FRAMING_BYTES - text_bytes
     if available < 0:
-        raise CodexError("codex_context_budget_exceeded")
+        raise LocalContextRejected("codex_context_budget_exceeded")
     return min(available, _MAX_HISTORY_BYTES)
 
 
@@ -55,12 +55,12 @@ def prepare_history(store, ref, *, run_id, frozen, message, tool_specs, instruct
                 "context_checkpoint_exceeds_budget", "context_history_budget_exceeded",
             }:
                 raise
-            raise CodexError(error.code) from None
+            raise LocalContextRejected(error.code) from None
     # Below the store's minimum we still permit an empty or already fitting
     # history. Never slice a checkpoint, steering ledger, or frozen handoff.
     if history and (len(history) > max_items or len(json.dumps(
         history, ensure_ascii=False, separators=(",", ":"), allow_nan=False,
     ).encode()) > budget):
-        raise CodexError("session_yield_history_too_large" if frozen is not None
-                         else "context_checkpoint_exceeds_budget")
+        raise LocalContextRejected("session_yield_history_too_large" if frozen is not None
+                                   else "context_checkpoint_exceeds_budget")
     return history, budget

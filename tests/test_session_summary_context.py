@@ -224,17 +224,24 @@ def test_summary_survives_recompaction_and_fork_but_not_earlier_rewind(tmp_path)
         ref = store.create_session().ref
         turn(store, ref, "Primero")
         turn(store, ref, "Segundo")
-        options = request(store, ref)
+        options = request(store, ref, retained_decisions=["Dato anterior"])
         summary = summary_for(store, ref, options)
         preview = store.preview_compact_context(ref, **options, model_summary=summary)
         store.compact_context(ref, **options, model_summary=summary,
                               preview_digest=preview["preview_digest"])
         original = provider_capsule(store, ref)["historical_model_summary"]
         turn(store, ref, "Tercero")
-        store.compact_context(ref, **request(store, ref))
+        cutoff = store.context_snapshot(ref)["revision"]
+        store.compact_context(ref, **request(store, ref, retained_decisions=["Dato posterior"]))
         assert provider_capsule(store, ref)["historical_model_summary"] == original
         fork = store.fork_session(ref).ref
         assert provider_capsule(store, fork)["historical_model_summary"] == original
+        assert provider_capsule(store, fork)["retained_decisions"] == [
+            "Dato anterior", "Dato posterior",
+        ]
+        middle = store.fork_session(ref, until_sequence=cutoff).ref
+        assert provider_capsule(store, middle)["historical_model_summary"] == original
+        assert provider_capsule(store, middle)["retained_decisions"] == ["Dato anterior"]
         rewind = store.fork_session(ref, until_sequence=2).ref
         assert "historical_model_summary" not in provider_capsule(store, rewind)
         assert summary["text"] not in str(store.list_messages(rewind))

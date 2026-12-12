@@ -135,6 +135,9 @@ async def test_cancel_and_revocation_wait_for_cleanup_and_ignore_late_summary(
         with pytest.raises(RpcError) as error:
             await client.call("runs.start", {**ref, "message": "antes de terminar"})
         assert error.value.code == -32011
+        with pytest.raises(RpcError) as blocked:
+            await client.call("sessions.delete", ref)
+        assert blocked.value.code == -32011
     finally:
         release.set()
     async with asyncio.timeout(4):
@@ -298,3 +301,26 @@ async def test_summary_aborts_on_budget_signal_even_if_peer_returns_text(context
         **scope, "status": "failed", "error": "coordination_budget_exceeded",
     }
     assert (await client.call("sessions.context", ref))["context"]["checkpoint"] is None
+
+
+async def test_revocation_before_provider_contact_releases_summary_reservation(
+        context_host, monkeypatch):
+    service, client, peer, _ = context_host
+    ref, scope, request = await prepare(context_host, product=True)
+    await client.call("product.coordination", {**ref, "kind": "budget.configure",
+        "arguments": {"token_limit": 100, "expected_revision": 0}})
+    reserve = service.product.reserve_run
+
+    def revoke_after_reserving(*args):
+        reserve(*args)
+        service._provider_account_revoked()
+
+    monkeypatch.setattr(service.product, "reserve_run", revoke_after_reserving)
+    await start(client, request)
+    assert await result(client, scope) == {
+        **scope, "status": "failed", "error": "context_summary_revoked",
+    }
+    assert len(peer.calls) == 2
+    budget = (await client.call("product.snapshot", ref))["budget"]
+    assert budget["committed_tokens"] == 0
+    assert (await client.call("sessions.context", ref))["context"]["revision"] == 4
