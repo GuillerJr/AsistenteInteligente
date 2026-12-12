@@ -49,7 +49,32 @@ public final class ProfileDraftArchive {
 @MainActor
 public final class ProfileHandoffGate {
     public private(set) var inProgress = false
-    public init() {}
+    private let makeSuccessor: @MainActor () -> ServiceProcess
+    public init() { makeSuccessor = { ServiceProcess() } }
+    init(makeSuccessor: @escaping @MainActor () -> ServiceProcess) { self.makeSuccessor = makeSuccessor }
+
+    public func restart(acknowledgment ack: ServiceRestartAcknowledgment,
+                        source: LaunchOptions, origin: LocalProfileStatus, service: ServiceProcess,
+                        retireAndStop: @MainActor () async -> ServiceStopReport?,
+                        start: @MainActor (LaunchOptions, ServiceProcess) async throws -> LocalProfileStatus) async throws {
+        try ack.consume()
+        guard !inProgress else { throw RPCFailure.configuration }
+        try Task.checkCancellation()
+        inProgress = true
+        defer { inProgress = false }
+        let transition = try ServiceRestartTransition(ack: ack, source: source, origin: origin)
+        try service.beginRestartStop(transition)
+        defer { service.endRestartStop() }
+        guard let report = await retireAndStop(), transition.signalled, report == service.lastStopReport,
+              ack.request.predecessor.matches(report), !report.killAccepted, report.graceful,
+              service.ownedIdentity == nil else { throw ServiceProcessFailure.cleanupUnconfirmed }
+        try Task.checkCancellation()
+        let successor = makeSuccessor()
+        try successor.constrainRestart(transition)
+        let status = try await start(source, successor)
+        try Task.checkCancellation()
+        try successor.finishRestart(transition, status: status)
+    }
     public func open(target: ProfileOpenTarget, source: LaunchOptions,
                      origin: MaintenanceFileIdentity, predecessor: ServiceOwnerIdentity,
                      retireAndStop: @MainActor () async -> ServiceStopReport?,

@@ -95,6 +95,10 @@ private extension RPCValue {
     @ObservationIgnored private var registered = false
     @ObservationIgnored private var testOrigins: Set<String> = []
 
+    public var hasPendingWork: Bool {
+        !active.isEmpty || !admitted.isEmpty || speechWork != nil || relayLinkStarting
+    }
+
     public init() {}
 
     public func configure(_ transport: LocalRPCClient, testOrigins: Set<String> = [],

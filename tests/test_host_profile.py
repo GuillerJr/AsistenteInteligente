@@ -134,6 +134,9 @@ async def test_all_registered_rpc_handlers_are_denied_before_validation_during_c
         "gateway.update.retained", "gateway.update.retire.review", "gateway.update.retire.apply",
     }
     assert set(service.maintenance_coordinator.handlers()) == controls
+    restart_controls = {"gateway.service_restart." + action
+                        for action in ("identity", "status", "claim", "dismiss")}
+    assert restart_controls <= service.handlers().keys() - controls
     with gate.exclusive():
         for name, handler in service.handlers().items():
             if name in controls:

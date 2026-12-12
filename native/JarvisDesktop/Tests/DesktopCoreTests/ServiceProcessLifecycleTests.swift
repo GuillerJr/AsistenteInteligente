@@ -4,7 +4,7 @@ import Darwin
 @testable import DesktopCore
 
 @MainActor
-private final class SyntheticServiceChild: OwnedServiceChild {
+final class SyntheticServiceChild: OwnedServiceChild {
     let processIdentifier: Int32
     var observedExit: ServiceChildExit?
     var isRunning: Bool { observedExit == nil }

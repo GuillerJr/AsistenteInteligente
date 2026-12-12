@@ -17,6 +17,10 @@ public enum RecoveryExtensionPresentation {
             return "La versión está en uso o cambió la selección protegida. Vuelve a consultar la instalación."
         case "release_retirement_provenance_missing":
             return "Falta un recibo de instalación válido para este perfil y esta versión."
+        case "release_retirement_unresolved":
+            return "Una retirada interrumpida mantiene reservada esta versión. Revisa la instalación antes de continuar."
+        case "release_versions_limit":
+            return "La instalación llegó al límite de versiones. Retira una copia antigua compatible o elige otra carpeta vacía y conserva la instalación original."
         case "release_retirement_changed", "release_retirement_entry_changed", "release_artifact_changed":
             return "El paquete cambió. Comprueba su estado antes de solicitar otra revisión."
         case "release_maintenance_purposes_incompatible":

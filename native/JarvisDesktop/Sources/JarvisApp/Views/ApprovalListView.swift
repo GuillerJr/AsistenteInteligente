@@ -47,13 +47,15 @@ private struct ApprovalCard: View {
         let sessionActionTitle = handoff?.mode.title ?? send?.mode.title
         let isPDFDownload = operation.toolName == PDFDownloadReview.toolName
         let surfaceTitle = patch?.title ?? portal?.title ?? screen?.title ?? operation.sessionsReview?.title
+        let gatewayReview = GatewayActionReview(operation)
         let reviewedTitle = sequence?.title ?? github?.title ?? gatewayReview?.title ?? surfaceTitle
         let reviewTitle = reviewedTitle ?? telegramMessageTitle ?? operation.nodeDestination.map { NodeApprovalDetails.title($0.command) }
             ?? (isPDFDownload ? "Descargar un PDF público" : fallbackTitle)
         let canApprove = DesktopSequenceReview.supports(operation.toolName)
             ? sequence != nil : access.mayApprove(operation)
         let waitsForTelegram = operation.telegramDestination?.timeoutSeconds != nil
-        let standardButtonTitle = waitsForTelegram ? "Enviar y esperar respuesta"
+        let standardButtonTitle = gatewayReview == .restartService ? "Crear solicitud de reinicio"
+            : waitsForTelegram ? "Enviar y esperar respuesta"
             : (sequence?.isReplay == true ? "Reproducir secuencia"
                 : isPDFDownload ? "Descargar PDF" : "Permitir esta operación")
         let otherButtonTitle = subagent?.action.buttonTitle ?? workshop?.action.buttonTitle
@@ -214,6 +216,9 @@ private struct ApprovalCard: View {
     }
 
     private var unavailableReview: String {
+        if operation.toolName == "gateway" {
+            return "No se pudo validar la solicitud del servicio. Pide otra en un chat local guardado."
+        }
         if DesktopSequenceReview.supports(operation.toolName) {
             return "La solicitud de escritorio no se puede verificar. Recházala y vuelve a pedir el plan."
         }
@@ -254,21 +259,6 @@ private struct ApprovalCard: View {
             return "No se pudo confirmar la consulta. Pide una solicitud nueva."
         }
         return "Archivo o destino sin confirmar. La autorización sigue desactivada."
-    }
-
-    private var gatewayReview: (title: String, detail: String)? {
-        guard operation.toolName == "gateway",
-              let arguments = try? JSONDecoder().decode(RPCValue.self, from: Data(operation.argumentsJSON.utf8))
-        else { return nil }
-        switch arguments["action"].string {
-        case "restart":
-            return ("Reiniciar acceso remoto de este perfil",
-                    "Interrumpirá las conexiones de nodos y volverá a abrir el mismo destino.")
-        case "cleanup":
-            return ("Limpiar acceso remoto de este perfil",
-                    "Intentará cerrar el recurso de red retenido. El acceso seguirá apagado.")
-        default: return nil
-        }
     }
 
     private var exactArguments: some View {

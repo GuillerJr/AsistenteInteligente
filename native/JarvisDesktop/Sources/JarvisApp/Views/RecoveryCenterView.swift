@@ -218,7 +218,7 @@ struct RecoveryCenterView: View {
                     if let active = detail.previousKey, let previous = detail.protectedPreviousKey {
                         Text("Se conservan \(active) como versión activa y \(previous) para volver atrás.")
                     }
-                    Label("La eliminación de este paquete local es irreversible. El respaldo protege el perfil, no recupera el paquete.",
+                    Label("La eliminación de este paquete local es irreversible. El respaldo solo protege los datos del perfil.",
                           systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                     if review.protectsRunningBundle {
                         Text("Esta copia de Jarvis está en uso. No se puede retirar.").foregroundStyle(.red)

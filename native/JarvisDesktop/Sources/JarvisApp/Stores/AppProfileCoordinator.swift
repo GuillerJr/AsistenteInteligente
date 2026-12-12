@@ -6,8 +6,39 @@ import Observation
 final class ProfileSession {
     let store: ChatStore
     var runtimeID: UUID { store.runtime.id }
-    init(options: LaunchOptions? = nil, target: ProfileOpenTarget? = nil) {
-        store = ChatStore(options: options, target: target)
+    init(options: LaunchOptions? = nil, target: ProfileOpenTarget? = nil, service: ServiceProcess? = nil) {
+        store = ChatStore(options: options, target: target, service: service)
+    }
+}
+
+struct ServiceRestartReview: Equatable {
+    let source: ServiceRestartSource
+    let request: ServiceRestartRequest
+
+    init?(source: ServiceRestartSource, request: ServiceRestartRequest) {
+        guard source.accepts(request) else { return nil }
+        self.source = source
+        self.request = request
+    }
+
+    func detail(dismissing: Bool) -> String {
+        let effect = dismissing
+            ? "Se descartará únicamente esta solicitud. El servicio seguirá en ejecución."
+            : """
+              Se cerrará el servicio local de este perfil. Jarvis iniciará otro en la misma carpeta solo si confirma el cierre del anterior.
+
+              Se perderán las conexiones y credenciales en memoria. Tendrás que volver a conectar las cuentas. Se conservarán los borradores de chats guardados y no se reenviarán mensajes.
+              """
+        return """
+        \(effect)
+
+        Chat · \(request.sessionID)
+        Turno · \(request.runID)
+        Servicio · PID \(request.predecessor.processIdentifier)
+        Perfil · \(request.scope.profileID)
+        Generación · \(request.scope.generation)
+        Solicitud · \(request.requestID)
+        """
     }
 }
 
@@ -17,6 +48,9 @@ final class AppProfileCoordinator {
     private(set) var active = ProfileSession()
     private(set) var isOpening = false
     var notice: String?
+    private(set) var restartNotice: String?
+    private var restartReview: ServiceRestartReview?
+    @ObservationIgnored private var pendingRestartDrafts: SessionDrafts?
     @ObservationIgnored private var terminating = false
     @ObservationIgnored private let gate = ProfileHandoffGate()
     @ObservationIgnored private let drafts = ProfileDraftArchive()
@@ -25,6 +59,7 @@ final class AppProfileCoordinator {
         guard (try? active.store.runtime.check(expectedID: runtimeID)) != nil else { return }
         guard !terminating, !isOpening, active.store.mayHandoff else { notice = "Termina el trabajo o la decisión pendiente antes de cambiar de perfil."; return }
         let old = active
+        restartNotice = nil; restartReview = nil
         isOpening = true; old.store.handoffPreparing = true
         defer { isOpening = false; old.store.handoffPreparing = false }
         do {
@@ -68,4 +103,99 @@ final class AppProfileCoordinator {
     }
     func shutdown() async -> Bool { terminating = true; return await active.store.shutdown() }
     var shutdownWarning: String? { active.store.shutdownWarning }
+
+    func currentRestart(for store: ChatStore) -> ServiceRestartReview? {
+        guard !terminating, !isOpening, active.store === store, store.mayHandoff,
+              let restartReview, store.restartSource == restartReview.source else { return nil }
+        return restartReview
+    }
+
+    func consultRestart(from runtimeID: UUID) async {
+        let old = active
+        let store = old.store
+        guard !terminating, !isOpening, old.runtimeID == runtimeID, store.mayHandoff,
+              let initial = store.restartSource else { return }
+        restartReview = nil
+        restartNotice = "Consultando la solicitud del chat actual…"
+        isOpening = true
+        defer { store.handoffPreparing = false; isOpening = false }
+        do {
+            let local = try await store.reserveRestart(initial, consulting: true)
+            guard !terminating, active === old, let source = store.restartSource else { throw CancellationError() }
+            let request = try await store.serviceRestartClient.status(
+                sessionID: source.sessionID, origin: local, predecessor: source.owner)
+            guard !terminating, active === old, store.restartSource == source else { throw CancellationError() }
+            guard let request else {
+                restartNotice = "Este chat no tiene una solicitud de reinicio pendiente y vigente."
+                return
+            }
+            guard let review = ServiceRestartReview(source: source, request: request) else {
+                throw RPCFailure.invalidResponse
+            }
+            restartReview = review
+            restartNotice = nil
+        } catch {
+            restartNotice = "No se pudo verificar la solicitud. Comprueba que el turno terminó y vuelve a consultar."
+        }
+    }
+
+    func decideRestart(_ review: ServiceRestartReview, dismissing: Bool) async {
+        let old = active
+        let store = old.store
+        guard currentRestart(for: store) == review, let options = store.launchOptions,
+              OwnerManagementReview.confirm(
+                  title: dismissing ? "¿Descartar la solicitud?" : "¿Reiniciar el servicio local de Jarvis?",
+                  action: dismissing ? "Descartar solicitud" : "Reiniciar el servicio",
+                  detail: review.detail(dismissing: dismissing),
+                  isCurrent: { self.currentRestart(for: store) == review }
+              ), !Task.isCancelled else { return }
+
+        isOpening = true
+        restartReview = nil
+        restartNotice = "Verificando el servicio de este perfil…"
+        defer { store.handoffPreparing = false; isOpening = false }
+        var claiming = false
+        do {
+            let local = try await store.reserveRestart(review.source)
+            guard !terminating, active === old, store.restartSource == review.source else { throw CancellationError() }
+            if dismissing {
+                try await store.serviceRestartClient.dismiss(review.request)
+                restartNotice = "Solicitud descartada. El servicio no se ha reiniciado."
+                return
+            }
+            claiming = true
+            let ack = try await store.serviceRestartClient.claim(review.request)
+            guard !terminating, active === old, store.restartSource == review.source else { throw CancellationError() }
+            pendingRestartDrafts = store.durableDraftSnapshot
+            restartNotice = "Cerrando el servicio local…"
+            try await gate.restart(acknowledgment: ack, source: options, origin: local, service: store.restartService,
+                retireAndStop: { [self] in
+                    guard !terminating, active === old, store.restartSource == review.source else { return nil }
+                    store.preventAutomaticRestart()
+                    return await store.stopForHandoff()
+                }, start: { [self] options, successor in
+                    guard !terminating, active === old else { throw CancellationError() }
+                    let candidate = ProfileSession(options: options, target: store.restartTarget, service: successor)
+                    active = candidate
+                    restartNotice = "Verificando el nuevo servicio en el mismo perfil…"
+                    return try await candidate.store.startRestartSuccessor()
+                })
+            guard !terminating, active !== old, let snapshot = pendingRestartDrafts else { throw CancellationError() }
+            try await active.store.finishServiceRestart(origin: review.source, snapshot: snapshot)
+            pendingRestartDrafts = nil
+            restartNotice = "Servicio reiniciado. Tus borradores siguen disponibles. Conecta ChatGPT en General para continuar."
+        } catch RPCFailure.remote(-32037, "profile_not_quiescent") where claiming && active === old {
+            restartNotice = "El servicio aún tiene trabajo pendiente. Espera a que termine y vuelve a consultar."
+        } catch RPCFailure.remote(-32041, _) where active === old && pendingRestartDrafts == nil {
+            restartNotice = "La solicitud caducó o ya no coincide. Si quieres reiniciar, pide una nueva en el chat."
+        } catch {
+            if claiming {
+                if active === old { pendingRestartDrafts = nil; store.preventAutomaticRestart() }
+                else { active.store.markRestartUnconfirmed() }
+                restartNotice = "No se pudo confirmar el reinicio. Jarvis no repetirá el arranque ni reenviará mensajes."
+            } else {
+                restartNotice = "No se pudo confirmar la decisión. Consulta de nuevo el estado de la solicitud."
+            }
+        }
+    }
 }

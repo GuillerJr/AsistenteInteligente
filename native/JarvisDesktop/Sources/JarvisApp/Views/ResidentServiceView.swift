@@ -4,6 +4,7 @@ import SwiftUI
 @MainActor struct ResidentServiceView: View {
     let store: ChatStore
     let login: LoginItemController
+    let profiles: AppProfileCoordinator
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -19,6 +20,7 @@ import SwiftUI
                 Text(store.statusText).font(.caption).foregroundStyle(.secondary)
                 if let error = store.errorMessage { Text(error).font(.caption).foregroundStyle(.red) }
             }
+            if !store.isRecoveryOnly { serviceRestart }
             Section("Abrir al iniciar sesión") {
                 LabeledContent("Estado de macOS", value: login.status.title)
                 HStack {
@@ -42,6 +44,57 @@ import SwiftUI
         .formStyle(.grouped)
         .onAppear { login.refresh() }
         .onChange(of: scenePhase) { _, phase in if phase == .active { login.refresh() } }
+    }
+
+    private var serviceRestart: some View {
+        Section("Reiniciar el servicio local") {
+            Text("Después de aprobar una solicitud en el chat, espera a que termine el turno y consúltala aquí. Tienes cinco minutos desde que se crea la solicitud.")
+                .font(.callout)
+            if let review = profiles.currentRestart(for: store) {
+                LabeledContent("Chat", value: review.request.sessionID)
+                LabeledContent("Turno", value: review.request.runID)
+                LabeledContent("Servicio local", value: "PID \(review.source.owner.processIdentifier)")
+                Text("Se cerrarán las conexiones y perderás las credenciales en memoria. Los borradores de chats guardados se conservarán sin enviarse.")
+                    .font(.callout)
+                HStack {
+                    Button("Revisar reinicio…") {
+                        Task { await profiles.decideRestart(review, dismissing: false) }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("jarvis.service-restart.review")
+                    Button("Descartar solicitud…") {
+                        Task { await profiles.decideRestart(review, dismissing: true) }
+                    }
+                    .accessibilityIdentifier("jarvis.service-restart.dismiss")
+                }
+            } else if !profiles.isOpening, let hint = restartHint {
+                Text(hint).font(.caption).foregroundStyle(.secondary)
+            }
+            Button("Consultar solicitud") {
+                let runtime = store.runtime.id
+                Task { await profiles.consultRestart(from: runtime) }
+            }
+            .disabled(!store.mayHandoff || store.restartSource == nil || profiles.active.store !== store)
+            .accessibilityIdentifier("jarvis.service-restart.status")
+            if let notice = profiles.restartNotice {
+                Text(notice).font(.callout).textSelection(.enabled)
+                    .accessibilityIdentifier("jarvis.service-restart.notice")
+            }
+        }
+        .disabled(login.isChanging || profiles.isOpening)
+    }
+
+    private var restartHint: String? {
+        if store.hasTemporaryRestartState {
+            return "Conserva tus borradores temporales fuera del chat y cierra todos los chats temporales antes de reiniciar."
+        }
+        if store.selected?.archived != false {
+            return "Abre el chat local guardado en el que aprobaste la solicitud."
+        }
+        if !store.mayHandoff || store.restartSource == nil {
+            return "Espera a que el servicio esté disponible y terminen las operaciones y decisiones pendientes."
+        }
+        return nil
     }
 
     private var serviceStatus: String {

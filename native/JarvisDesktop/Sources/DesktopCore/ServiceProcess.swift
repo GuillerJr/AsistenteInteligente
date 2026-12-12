@@ -165,12 +165,18 @@ final class FoundationServiceChild: OwnedServiceChild {
         return .unknown
     }
 
-    convenience init(_ options: LaunchOptions, preparedPlan: ServiceLaunchPlan? = nil) throws {
+    convenience init(_ options: LaunchOptions, preparedPlan: ServiceLaunchPlan? = nil,
+                     expectedProfile: MaintenanceFileIdentity? = nil) throws {
         let plan = try preparedPlan ?? ServiceLaunchPlan(options)
         let parentWatch = try ServiceParentWatch()
         let child = Process()
         child.executableURL = plan.executable
-        child.arguments = plan.arguments + ["--parent-watch-stdin"]
+        var arguments = plan.arguments
+        if let expectedProfile {
+            arguments += ["--expected-profile-device", expectedProfile.device,
+                          "--expected-profile-inode", expectedProfile.inode]
+        }
+        child.arguments = arguments + ["--parent-watch-stdin"]
         child.currentDirectoryURL = plan.workingDirectory
         var environment = plan.environment
         // The launching desktop chooses its own public pin. The private key
@@ -208,7 +214,7 @@ public final class ServiceProcess {
     private var stopID: UUID?
     private var killAccepted = false
     private let makeChild: @MainActor (LaunchOptions) throws -> any OwnedServiceChild
-    private var makePreparedChild: (@MainActor (LaunchOptions, ServiceLaunchPlan) throws -> any OwnedServiceChild)?
+    private var makePreparedChild: (@MainActor (LaunchOptions, ServiceLaunchPlan, MaintenanceFileIdentity?) throws -> any OwnedServiceChild)?
     private var prepareLaunch: @Sendable (LaunchOptions) async throws -> ServiceLaunchPlan = { try ServiceLaunchPlan($0) }
     private var preparation: (id: UUID, task: Task<ServiceLaunchPlan, Error>)?
     private var preparationStop: Task<Bool, Never>?
@@ -217,6 +223,10 @@ public final class ServiceProcess {
     private let gracePeriod: TimeInterval
     private var launchOptions: LaunchOptions?
     private var readyProfileBinding: String?
+    private var restartStop: ServiceRestartTransition?
+    private var restartStart: ServiceRestartTransition?
+    private var gracefulOnlyOwner: UUID?
+    private var restartSignalDelivered = false
     private var recoveryAttempts: [TimeInterval] = []
     public private(set) var lastCrashRecoveryReport: ServiceStopReport?
     public private(set) var lastStopReport: ServiceStopReport?
@@ -226,7 +236,7 @@ public final class ServiceProcess {
         self.init(makeChild: { try FoundationServiceChild($0) },
                   now: { ProcessInfo.processInfo.systemUptime },
                   sleep: { try await Task.sleep(for: .seconds($0)) }, gracePeriod: 35)
-        makePreparedChild = { try FoundationServiceChild($0, preparedPlan: $1) }
+        makePreparedChild = { try FoundationServiceChild($0, preparedPlan: $1, expectedProfile: $2) }
     }
 
     init(makeChild: @escaping @MainActor (LaunchOptions) throws -> any OwnedServiceChild,
@@ -244,7 +254,8 @@ public final class ServiceProcess {
                      now: @escaping @MainActor () -> TimeInterval,
                      sleep: @escaping @MainActor (TimeInterval) async throws -> Void, gracePeriod: TimeInterval) {
         self.init(makeChild: makeChild, now: now, sleep: sleep, gracePeriod: gracePeriod)
-        self.makePreparedChild = makePreparedChild; self.prepareLaunch = prepareLaunch
+        self.makePreparedChild = { options, plan, _ in try makePreparedChild(options, plan) }
+        self.prepareLaunch = prepareLaunch
     }
 
     public var isRunning: Bool { process?.isRunning == true }
@@ -255,11 +266,13 @@ public final class ServiceProcess {
     }
 
     public func start(_ options: LaunchOptions) throws {
-        guard preparation == nil, preparationStop == nil, stopTask == nil, !requiresCleanupConfirmation else {
+        guard preparation == nil, preparationStop == nil, stopTask == nil, !requiresCleanupConfirmation,
+              restartStop == nil, restartStart == nil || makePreparedChild == nil else {
             throw ServiceProcessFailure.cleanupUnconfirmed
         }
         guard options.bundledRuntime == nil else { throw BundledRuntimeFailure.invalidManifest }
         guard process == nil else { return }
+        try restartStart?.reserveLaunch(options)
         let child = try makeChild(options)
         own(child, options: options)
     }
@@ -268,7 +281,8 @@ public final class ServiceProcess {
     /// actor, then creates exactly one child. Cancellation/Stop joins that
     /// validation and invalidates its admission before any launch can occur.
     public func startVerified(_ options: LaunchOptions) async throws {
-        guard preparation == nil, preparationStop == nil, stopTask == nil, !requiresCleanupConfirmation else {
+        guard preparation == nil, preparationStop == nil, stopTask == nil, !requiresCleanupConfirmation,
+              restartStop == nil else {
             throw ServiceProcessFailure.cleanupUnconfirmed
         }
         guard process == nil else { return }
@@ -284,12 +298,14 @@ public final class ServiceProcess {
         let plan = try await withTaskCancellationHandler(operation: { try await work.value }, onCancel: { work.cancel() })
         guard !Task.isCancelled, preparation?.id == id, preparationStop == nil, stopTask == nil,
               !requiresCleanupConfirmation, process == nil else { throw CancellationError() }
-        let child = try makePreparedChild(options, plan)
+        try restartStart?.reserveLaunch(options)
+        let child = try makePreparedChild(options, plan, restartStart?.origin.identity)
         own(child, options: options)
     }
 
     private func own(_ child: any OwnedServiceChild, options: LaunchOptions) {
         process = child; ownerID = UUID(); killAccepted = false; lastStopReport = nil
+        gracefulOnlyOwner = nil; restartSignalDelivered = false
         launchOptions = options
         readyProfileBinding = nil
     }
@@ -307,13 +323,66 @@ public final class ServiceProcess {
         readyProfileBinding = binding
     }
 
+    func beginRestartStop(_ transition: ServiceRestartTransition) throws {
+        guard restartStop == nil, restartStart == nil, isRunning, !isStopping, !requiresCleanupConfirmation,
+              readyProfileBinding == transition.binding, launchOptions == transition.source,
+              transition.maySignal(ownedIdentity) else { throw ServiceProcessFailure.recoveryContextChanged }
+        restartStop = transition
+        // Even a delayed explicit stop after an unconfirmed restart must not
+        // escalate to SIGKILL against this exact owner.
+        gracefulOnlyOwner = transition.ack.request.predecessor.ownerID
+    }
+
+    func endRestartStop() { restartStop = nil }
+
+    func constrainRestart(_ transition: ServiceRestartTransition) throws {
+        guard ownerID == nil, launchOptions == nil, preparation == nil, !isStopping,
+              restartStart == nil, restartStop == nil else { throw RPCFailure.configuration }
+        try transition.checkFreeLease()
+        restartStart = transition
+    }
+
+    /// Called after authenticated health and before any ordinary startup work.
+    public func confirmRestartIdentity(_ options: LaunchOptions) async throws {
+        guard restartStart != nil else { return }
+        let client = LocalRPCClient(stateDirectory: options.state, timeout: 5)
+        do {
+            try await confirmRestartIdentity(options) { try await client.call($0, params: $1) }
+        } catch {
+            await client.close()
+            throw error
+        }
+        await client.close()
+    }
+
+    func confirmRestartIdentity(_ options: LaunchOptions, request: MaintenanceClient.Request) async throws {
+        guard let transition = restartStart, options == transition.source, let owner = ownedIdentity,
+              readyProfileBinding == transition.binding, isRunning, !isStopping else {
+            throw ServiceProcessFailure.recoveryContextChanged
+        }
+        let value = try await request("gateway.service_restart.identity", [:])
+        try Task.checkCancellation()
+        guard restartStart === transition, owner == ownedIdentity, isRunning, !isStopping else {
+            throw ServiceProcessFailure.cleanupUnconfirmed
+        }
+        try transition.confirm(value, owner: owner)
+    }
+
+    func finishRestart(_ transition: ServiceRestartTransition, status: LocalProfileStatus) throws {
+        guard restartStart === transition, isRunning, !isStopping, !requiresCleanupConfirmation else {
+            throw ServiceProcessFailure.cleanupUnconfirmed
+        }
+        try transition.verify(status, owner: ownedIdentity)
+        restartStart = nil
+    }
+
     /// Admit a new launch only after the kernel observed this owned child exit
     /// and the same physical profile's flock is obtainable. Controlled child
     /// adapters inherit that open file description across the host's crash.
     /// This gate does not replay a run, query a provider, or claim old cleanup.
     @discardableResult
     public func prepareCrashRecovery(_ options: LaunchOptions) throws -> ServiceStopReport {
-        guard stopTask == nil, !requiresCleanupConfirmation,
+        guard stopTask == nil, !requiresCleanupConfirmation, restartStop == nil, restartStart == nil,
               let child = process, let ownerID, child.observedExit != nil else {
             throw ServiceProcessFailure.cleanupUnconfirmed
         }
@@ -323,6 +392,15 @@ public final class ServiceProcess {
         }
         recoveryAttempts.removeAll(where: { now() - $0 >= 60 })
         guard recoveryAttempts.count < 2 else { throw ServiceProcessFailure.recoveryThrottled }
+        try Self.checkProfileLease(options, binding: readyProfileBinding)
+        let report = finish(child, ownerID: ownerID)
+        guard report.exitConfirmed else { throw ServiceProcessFailure.cleanupUnconfirmed }
+        lastCrashRecoveryReport = report
+        recoveryAttempts.append(now())
+        return report
+    }
+
+    static func checkProfileLease(_ options: LaunchOptions, binding: String) throws {
         let path = options.state + "/profile.lock"
         let descriptor = Darwin.open(path, O_RDWR | O_NOFOLLOW | O_NONBLOCK)
         guard descriptor >= 0 else { throw ServiceProcessFailure.recoveryResourcesBusy }
@@ -334,14 +412,9 @@ public final class ServiceProcess {
             throw ServiceProcessFailure.recoveryResourcesBusy
         }
         guard lstat(path, &named) == 0, named.st_dev == info.st_dev, named.st_ino == info.st_ino,
-              try RPCClientIdentity.profileBinding(options.state) == readyProfileBinding else {
+              try RPCClientIdentity.profileBinding(options.state) == binding else {
             throw ServiceProcessFailure.recoveryContextChanged
         }
-        let report = finish(child, ownerID: ownerID)
-        guard report.exitConfirmed else { throw ServiceProcessFailure.cleanupUnconfirmed }
-        lastCrashRecoveryReport = report
-        recoveryAttempts.append(now())
-        return report
     }
 
     /// True means the owned child's exit was observed, not that all descendants
@@ -376,7 +449,15 @@ public final class ServiceProcess {
 
     private func stopOwned(_ child: any OwnedServiceChild, ownerID: UUID) async -> ServiceStopReport {
         if child.observedExit == nil {
-            _ = child.signal(SIGTERM)
+            if let transition = restartStop {
+                guard transition.maySignal(ownedIdentity), child.signal(SIGTERM) else {
+                    return finish(child, ownerID: ownerID)
+                }
+                transition.signalled = true
+                restartSignalDelivered = true
+            } else if !restartSignalDelivered {
+                _ = child.signal(SIGTERM)
+            }
             let deadline = now() + gracePeriod
             while child.observedExit == nil {
                 let remaining = deadline - now()
@@ -384,7 +465,7 @@ public final class ServiceProcess {
                 do { try await sleep(min(0.05, remaining)) }
                 catch { return finish(child, ownerID: ownerID) }
             }
-            if child.observedExit == nil {
+            if child.observedExit == nil, gracefulOnlyOwner != ownerID {
                 // No extra wait beyond the original 35-second budget. A signal
                 // ACK is not exit: retain ownership until a later observation.
                 killAccepted = child.signal(SIGKILL) || killAccepted

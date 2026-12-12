@@ -68,7 +68,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 5 `computer` | A-36 Escritorio, A-37 Superficies | Registro y reproducción de hasta ocho acciones AX verificadas en una ventana. La corrección comprueba el foco antes de cada despacho. [Secuencias](PHASE_A_MAC_AUTOMATION.md#secuencias-de-interacción) | Grabación global y reproducción entre ventanas quedan fuera del contrato. | Codex real acreditó grabación, reproducción, parada por reemplazo y revocación entre pasos. El binario corregido detuvo la secuencia al cambiar el foco y completó una reproducción válida con Jarvis en primer plano. [Evidencia](PHASE_A_MAC_AUTOMATION.md#cualificación-de-secuencias-con-codex-real) |
 | 6 `conversations_turn` | A-50 Conversaciones externas y A2A | Envío aprobado por Telegram y retorno de la respuesta directa al turno exacto desde el acuse. [Intercambios](PHASE_A_TELEGRAM_VOICE_MEDIA.md#intercambios-correlacionados) | Falta el intercambio autenticado entre gateways de la familia amplia, con transporte por elegir. | Codex y un bot real acreditaron en una ruta privada la correlación, el descarte de un mensaje sin cita durante la espera y el de una cita exacta tras el vencimiento. Quedan las variantes de destinos y gateways. [Evidencia](PHASE_A_TELEGRAM_VOICE_MEDIA.md#prueba-con-bot-real) |
 | 7 `dashboard` | A-61 Widgets y dashboards | Crea, ordena y enfoca pestañas y mueve o redimensiona widgets. [Dashboard](PHASE_A_PRODUCT_COORDINATION.md#pestañas-y-distribución-del-panel) | Admite una copia aprobada de widgets JSON desde plugins habilitados. Quedan su recorrido real, los presentadores dinámicos y los paneles remotos. | Codex real completó las cinco mutaciones. Se confirmó la persistencia tras reiniciar y el rechazo de una revisión obsoleta. REA observó el orden, el foco y el tamaño recuperados en la app nativa. [Evidencia](PHASE_A_PRODUCT_COORDINATION.md#cualificación-del-dashboard-con-codex-real) |
-| 8 `gateway` | A-04 Acceso remoto, A-05 Configuración, A-71 Actualización, A-01/A-02/A-06/A-72 relacionadas | Consulta de configuración pública y esquema por ruta, reinicio y limpieza del listener TLS, actualización local revisada con respaldo y [retirada de una copia antigua](PHASE_A_REMOTE_NODES.md#retirada-revisada-de-una-versión-local). [Gateway](PHASE_A_REMOTE_NODES.md#consultas-y-mantenimiento-del-gateway) | Faltan el reinicio del servicio completo desde la herramienta y la actualización iniciada por el modelo o desde una fuente remota firmada. | En loopback pasaron el enlace del nodo nativo, el rechazo de huella incorrecta, la reconexión al mismo endpoint tras reiniciar y el bloqueo tras revocar. En dos equipos físicos siguen pendientes Bonjour y permiso de red local, conexión por IPv4 privada y recuperación tras perder la LAN. Ya se comprobó la actualización y reversión local. Queda el recorrido visual de la retirada. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
+| 8 `gateway` | A-04 Acceso remoto, A-05 Configuración, A-71 Actualización, A-01/A-02/A-06/A-72 relacionadas | Consulta de configuración pública y esquema por ruta, reinicio y limpieza del listener TLS, actualización local revisada con respaldo y [retirada de una copia antigua](PHASE_A_REMOTE_NODES.md#retirada-revisada-de-una-versión-local). [Gateway](PHASE_A_REMOTE_NODES.md#consultas-y-mantenimiento-del-gateway) | El supervisor gestiona el [reinicio completo del servicio local](PHASE_A_REMOTE_NODES.md#reinicio-del-servicio-local-desde-el-chat) solicitado por el chat. Falta la actualización iniciada por el modelo o desde una fuente remota firmada. | En loopback pasaron el enlace del nodo nativo, el rechazo de huella incorrecta, la reconexión al mismo endpoint tras reiniciar y el bloqueo tras revocar. En dos equipos físicos siguen pendientes Bonjour y permiso de red local, conexión por IPv4 privada y recuperación tras perder la LAN. Ya se comprobó la actualización y reversión local. Quedan los recorridos visuales de la retirada y del reinicio con Codex real. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
 
 ### Publicación, canales e integraciones
 
@@ -203,10 +203,27 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
    Comprobar que solo se ofrece la primera. Rechazar, revisar otra vez,
    aceptar y comprobar el recibo, el arranque de la tercera y la reversión a
    la segunda. Usar otra carpeta para simular una retirada interrumpida.
-7. Para el siguiente incremento sin proveedores, revisar con REA el reinicio
-   completo del servicio desde `gateway` (A-01/A-02/A-71). Estudiar primero
-   la entrega del acuse antes de apagar y el arranque bajo la supervisión
-   existente. Mantener separada la operación que reinicia solo el listener.
+7. En A-01/A-02, pedir a Codex un reinicio local en un chat de prueba
+   persistente sin conexiones ni temporales activos. Confirmar que el
+   primer recibo solo programa la solicitud. Descartarla una vez y hacer
+   una solicitud nueva. Dejar un borrador y confirmar en Ajustes → Servicio.
+   Verificar la misma carpeta, el nuevo proceso y el chat sin reenvío.
+8. El próximo incremento sin proveedor adicional es la solicitud de
+   actualización local desde el modelo en A-71. Usar REA para separar la
+   propuesta de la ejecución. El dueño debe elegir el paquete y la copia
+   verificada en Recuperación. No aceptar rutas del texto del modelo ni
+   activar descargas remotas sin una fuente autenticada.
+
+**Undécima tanda.** OC-40W y OC-40X elevan la cobertura a 144 lotes de REA
+y 631 rutas TS/JS únicas. Se añade la solicitud revisada de reinicio del
+servicio local. También se protege la clave de una versión apartada tras
+interrupción y se incluye la reconciliación de Telegram en la declaración
+de mantenimiento que extrae el empaquetador. La selección complementaria de
+98 casos de actualización y retirada pasó con limpieza confirmada.
+También pasaron 88 casos de la selección de reinicio, incluido el relevo
+de dos procesos del núcleo con proveedor simulado. Ambas selecciones se
+solapan. La [CI de la retirada inicial](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/49025966179)
+pasó en macOS y Ubuntu para `af559e49`.
 
 **Décima tanda.** OC-40U y OC-40V completan 142 lotes de REA con 624 rutas
 TS/JS únicas. A-71 incorpora el inventario y la retirada de una copia antigua

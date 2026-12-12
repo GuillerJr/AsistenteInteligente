@@ -16,6 +16,7 @@ import os
 import sqlite3
 import stat
 import threading
+import time
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, replace
@@ -135,7 +136,8 @@ class ProfileLease:
     """One explicitly selected physical profile; a fresh host identity per service."""
 
     def __init__(self, root: Path, *, create: bool = True,
-                 expected_restore: ExpectedRestore | None = None):
+                 expected_restore: ExpectedRestore | None = None,
+                 expected_identity: FileIdentity | None = None):
         self.root = Path(root)
         self._lock = threading.RLock()
         self._directory = None
@@ -144,10 +146,16 @@ class ProfileLease:
         try:
             if expected_restore is not None and type(expected_restore) is not ExpectedRestore:
                 raise HostProfileError("profile_expected_restore_invalid")
+            if expected_identity is not None:
+                if type(expected_identity) is not FileIdentity:
+                    raise HostProfileError("profile_expected_identity_invalid")
+                create = False
             if create and expected_restore is None:
                 ensure_private_directory(self.root)
             self._directory = Directory(self.root)
             self.identity = self._directory.identity
+            if expected_identity is not None and self.identity != expected_identity:
+                raise HostProfileError("profile_expected_identity_mismatch")
             self.expected_restore = expected_restore
             self._admission_state = _bootstrap_files(self._directory)
             self.admission = _bootstrap_admission(self._directory, expected_restore)
@@ -173,8 +181,10 @@ class ProfileLease:
 
     @classmethod
     def acquire(cls, root: Path, *, create: bool = True,
-                expected_restore: ExpectedRestore | None = None):
-        return cls(root, create=create, expected_restore=expected_restore)
+                expected_restore: ExpectedRestore | None = None,
+                expected_identity: FileIdentity | None = None):
+        return cls(root, create=create, expected_restore=expected_restore,
+                   expected_identity=expected_identity)
 
     @property
     def scope(self) -> HostScope:
@@ -301,6 +311,17 @@ class ServiceProfileGate:
         self._released = asyncio.Event()
         self._released.set()
         self._closing = False
+        self._restart_until = 0.0
+
+    @property
+    def draining_for_restart(self) -> bool:
+        return time.monotonic() < self._restart_until
+
+    def reserve_restart(self, scope):
+        # No suspension between the exclusive idle check and closing admission.
+        # Release the cut itself before returning: shutdown waits for that cut.
+        with self.exclusive(expected_scope=scope):
+            self._restart_until = time.monotonic() + 10
 
     def _on_loop(self):
         loop = asyncio.get_running_loop()
@@ -316,6 +337,8 @@ class ServiceProfileGate:
             values.add("profile_handlers_active")
         if self._closing:
             values.add("profile_closing")
+        if self.draining_for_restart:
+            values.add("profile_restart_pending")
         if self._cut is not None:
             values.add("profile_maintenance_active")
         return tuple(sorted(values))
@@ -323,7 +346,7 @@ class ServiceProfileGate:
     def hold(self, label: str, *, mutating: bool = False, closing: bool = False) -> _Admission:
         self._on_loop()
         self.lease.assert_current()
-        if self._cut is not None or (self._closing and not closing):
+        if self._cut is not None or ((self._closing or self.draining_for_restart) and not closing):
             raise HostProfileError("profile_maintenance_busy")
         token = _Admission(self, label, mutating)
         self._admitted[id(token)] = token

@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 142 lotes REA con 624 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 144 lotes REA con 631 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -102,6 +102,14 @@
         {
           "progress_id": "P-DISTRIBUTION-RESIDENT",
           "scope": "Runtime autocontenido y residencia de app cualificados: CI exacta 29b730c y recorrido nativo sintético aprobados en PHASE_A_DISTRIBUTION_RESIDENT_QUALIFICATION.json. No cierra la familia."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Punto 8. Solicitud de reinicio del servicio local en gateway. Solo se ofrece al mismo dueño en el chat originario tras el recibo durable y la limpieza del turno. Control firmado de estado, descarte y reserva única por perfil, proceso y generación."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Coordinación con el propietario nativo del hijo. Reserva breve con perfil libre, comprobación de parada, raíz física y nuevo servicio. No incluye reinicio del Mac ni de procesos externos."
         }
       ],
       "acceptance": {
@@ -116,7 +124,23 @@
         "E007",
         "E008"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_analysis": [
+        {
+          "batch_id": "OC-40W",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_b7f65b41ffa308dd318521f0e8e951da9c9195ddb3ed9560fadbe673b583d183",
+          "summary_evidence_id": "ev_7bbc98e22fc9f8cc28418c11a53925f53f3e04c971a2226edf6346c96834aee8",
+          "scope": "Punto 8. Solicitud de reinicio del servicio local en gateway. Solo se ofrece al mismo dueño en el chat originario tras el recibo durable y la limpieza del turno. Control firmado de estado, descarte y reserva única por perfil, proceso y generación."
+        },
+        {
+          "batch_id": "OC-40X",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_f68709497def49f14cc6c553abea4cc253abe0d8a72f4cecb5ba8b6b9ebe3cd3",
+          "summary_evidence_id": "ev_d6ec7a56584a48812f46ee0b1a35c1ad09b91b95d8310ab827df4a0cd2bf3928",
+          "scope": "Coordinación con el propietario nativo del hijo. Reserva breve con perfil libre, comprobación de parada, raíz física y nuevo servicio. No incluye reinicio del Mac ni de procesos externos."
+        }
+      ]
     },
     {
       "id": "A-02",
@@ -136,6 +160,10 @@
         {
           "progress_id": "P-CORE-SERVICE",
           "scope": "OC-38I. gateway_config conserva la consulta por sección y añade lectura pública y consulta del esquema por ruta. El contrato acotado no cierra la familia API."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Punto 8. Solicitud de reinicio del servicio local en gateway. Solo se ofrece al mismo dueño en el chat originario tras el recibo durable y la limpieza del turno. Control firmado de estado, descarte y reserva única por perfil, proceso y generación."
         }
       ],
       "acceptance": {
@@ -158,6 +186,13 @@
           "parent_evidence_id": "ev_7816c01d4d6f02b144aba8453f72e9c73fcaf5f83d044f2491f82a4ba0e8a74b",
           "summary_evidence_id": "ev_2b1f0283da39bc74d8fa5dcd10c1e8bf46ddcdb58598d07851b44f41e01537f8",
           "scope": "Selección estática de la proyección de configuración y el lookup del esquema, con identidad de la llamada."
+        },
+        {
+          "batch_id": "OC-40W",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_b7f65b41ffa308dd318521f0e8e951da9c9195ddb3ed9560fadbe673b583d183",
+          "summary_evidence_id": "ev_7bbc98e22fc9f8cc28418c11a53925f53f3e04c971a2226edf6346c96834aee8",
+          "scope": "Punto 8. Solicitud de reinicio del servicio local en gateway. Solo se ofrece al mismo dueño en el chat originario tras el recibo durable y la limpieza del turno. Control firmado de estado, descarte y reserva única por perfil, proceso y generación."
         }
       ]
     },
@@ -16865,8 +16900,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 142,
-      "unique_typescript_paths_in_completed_batches": 619,
+      "static_batches": 144,
+      "unique_typescript_paths_in_completed_batches": 626,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -17012,10 +17047,12 @@
         "OC-40S",
         "OC-40T",
         "OC-40U",
-        "OC-40V"
+        "OC-40V",
+        "OC-40W",
+        "OC-40X"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 624,
+      "unique_ts_js_paths_in_completed_batches": 631,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

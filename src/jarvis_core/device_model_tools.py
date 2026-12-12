@@ -101,6 +101,10 @@ _GATEWAY_SCHEMA = {
             "type": ["string", "null"], "pattern": "^[0-9a-f]{32}$",
             "description": "Revisión opaca de la limpieza disponible para este dueño.",
         },
+        "service_restart_generation": {
+            "type": ["string", "null"], "pattern": "^[0-9a-f]{32}$",
+            "description": "Revisión de la solicitud de reinicio del servicio local de este chat.",
+        },
     }),
 }
 _CONTRACTS = {
@@ -155,9 +159,12 @@ _CONTRACTS = {
         "Reinicia el listener TLS de nodos del perfil o cierra sus recursos de red retenidos. "
         "Consulta gateway_config con config.get y path maintenance. Usa restart_generation "
         "para restart o cleanup_generation para cleanup como expected_generation. "
+        "Para el servicio local completo usa restart_service con service_restart_generation. "
+        "Solo programa una solicitud. Termina el turno e indica al dueño que confirme en "
+        "Ajustes → Servicio → Consultar solicitud en cinco minutos. Nunca afirmes que reinició. "
         "Cada efecto requiere una aprobación nueva. Para actualizar un paquete local, "
         "el dueño usa la revisión de actualización en Recuperación con el perfil inactivo.",
-        {"action": {"enum": ["restart", "cleanup"]},
+        {"action": {"enum": ["restart", "cleanup", "restart_service"]},
          "expected_generation": {"type": "string", "pattern": "^[0-9a-f]{32}$"}},
     ),
 }
@@ -241,7 +248,7 @@ def _validate(name, data):
             label(data["title"], 80)
             label(data["body"], 500)
         if name == "gateway":
-            if data["action"] not in ("restart", "cleanup"):
+            if data["action"] not in ("restart", "cleanup", "restart_service"):
                 raise DeviceNodeError("gateway_action_invalid")
             hex_value(data["expected_generation"], 32)
     except DeviceNodeError:
@@ -271,14 +278,15 @@ def _work_receipt(name, row, canvas_ref=None):
                       effect_status="unknown" if uncertain else "known")
 
 
-def _gateway_maintenance_values(device, owner):
+def _gateway_maintenance_values(device, owner, generation):
     return {"restart_generation": device.restart_generation(owner),
-            "cleanup_generation": device.cleanup_generation(owner)}
+            "cleanup_generation": device.cleanup_generation(owner),
+            "service_restart_generation": generation}
 
 
-def _gateway_values(device, owner, section=None):
+def _gateway_values(device, owner, section=None, generation=None):
     if section == "maintenance":
-        return _gateway_maintenance_values(device, owner)
+        return _gateway_maintenance_values(device, owner, generation)
     status = device.gateway.status()
     endpoint = status["endpoint"]
     values = {
@@ -290,18 +298,19 @@ def _gateway_values(device, owner, section=None):
     }
     if section is not None:
         return values[section]
-    values["maintenance"] = _gateway_maintenance_values(device, owner)
+    values["maintenance"] = _gateway_maintenance_values(device, owner, generation)
     return values
 
 
-def _gateway_config(device, owner, data):
+def _gateway_config(device, owner, data, generation=None):
     if "section" in data:
         section = data["section"]
         return {"section": section, "description": _GATEWAY_FIELDS[section],
                 "values": _gateway_values(device, owner, section), "owner_controlled": True}
     path = data.get("path")
     if path is None:
-        return {"value": _gateway_values(device, owner), "owner_controlled": True}
+        return {"value": _gateway_values(device, owner, generation=generation),
+                "owner_controlled": True}
     section, _, field = path.partition(".")
     schema = _GATEWAY_SCHEMA.get(section)
     schema_only = data["action"] == "config.schema.lookup"
@@ -311,7 +320,7 @@ def _gateway_config(device, owner, data):
     if schema_only:
         return {"path": path, "schema": schema["properties"][field] if field else schema,
                 "owner_controlled": True}
-    value = _gateway_values(device, owner, section)
+    value = _gateway_values(device, owner, section, generation)
     return {"path": path, "value": value[field] if field else value, "owner_controlled": True}
 
 
@@ -377,7 +386,14 @@ class DeviceModelTools:
             if name == "gateway_status":
                 result = {"running": device.gateway.status()["running"], "transport": "tls"}
             elif name == "gateway_config":
-                result = _gateway_config(device, owner, data)
+                restart = getattr(service, "service_restart", None)
+                generation = None
+                if (restart and data.get("action") == "config.get"
+                        and data.get("path") in {None, "maintenance",
+                                                "maintenance.service_restart_generation"}
+                        and node_effects_allowed(service, operation.run_id)):
+                    generation = restart.generation(owner, ref)
+                result = _gateway_config(device, owner, data, generation)
             elif name == "nodes_status":
                 rows = device.store.owner_rpc(owner, "nodes.list", {})["nodes"]
                 result = {
@@ -420,10 +436,16 @@ class DeviceModelTools:
             except (*_UNAVAILABLE, ValueError):
                 raise NodeGatewayError("gateway_authority_stale") from None
 
-        action = (device.restart_for_model if data["action"] == "restart"
-                  else device.cleanup_for_model)
         try:
-            result = await action(owner, data["expected_generation"], guard)
+            if data["action"] == "restart_service":
+                restart = getattr(self.service, "service_restart", None)
+                if not restart or not node_effects_allowed(self.service, operation.run_id):
+                    raise NodeGatewayError("gateway_service_restart_unavailable")
+                result = restart.schedule(operation, owner, data["expected_generation"], guard)
+            else:
+                action = (device.restart_for_model if data["action"] == "restart"
+                          else device.cleanup_for_model)
+                result = await action(owner, data["expected_generation"], guard)
         except NodeGatewayError as error:
             return ToolResult(name, False, False, error=error.code,
                               effect_status=error.effect_status)

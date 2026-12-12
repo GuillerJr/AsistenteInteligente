@@ -12732,6 +12732,152 @@
           "node_id": "jag_node_848baaac0ba8e6e6e50408288516533d3c6be9958dc6082842cb1f6c7eac037a"
         }
       ]
+    },
+    {
+      "id": "OC-40W",
+      "topic": "Solicitud de reinicio y control de la instancia del gateway",
+      "partition_sha256": "72f59c4afd9cfd8957930e9838e773d557dc7938ed7b1843117b672dc682b414",
+      "parent_evidence_id": "ev_b7f65b41ffa308dd318521f0e8e951da9c9195ddb3ed9560fadbe673b583d183",
+      "summary_evidence_id": "ev_7bbc98e22fc9f8cc28418c11a53925f53f3e04c971a2226edf6346c96834aee8",
+      "source_paths": [
+        "src/gateway/server-methods/restart.ts",
+        "src/gateway/server-methods/restart-request.ts",
+        "src/gateway/server-methods/restart-owner.test.ts",
+        "src/gateway/server-methods/restart.test.ts",
+        "src/infra/restart-handoff-contract.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
+      "execution_observed": false,
+      "coverage": "5 fuentes TS, 28.967 bytes, 3.433 nodos y 96 hallazgos. Petición, autoridad exacta, respuesta y pruebas del traspaso. Estudio estático parcial, sin ejecución.",
+      "source_files": [
+        {
+          "path": "src/gateway/server-methods/restart.ts",
+          "bytes": 7711,
+          "sha256": "22e59ac8fa593b03638d3442ea9c511d7c4d7f75665183b036c333e1e12ba77d",
+          "git_blob_sha1": "6754249e58caf1676d40b2afcf02b4da63fdac7d"
+        },
+        {
+          "path": "src/gateway/server-methods/restart-request.ts",
+          "bytes": 4160,
+          "sha256": "98625b5ae52229b38222986f555b910fb2081844caaa0b85457866df8d9f35f2",
+          "git_blob_sha1": "e9118a0e7be524b5ade73674d468edf2b1d2c412"
+        },
+        {
+          "path": "src/gateway/server-methods/restart-owner.test.ts",
+          "bytes": 3857,
+          "sha256": "b9ef4db4fd64023765673ff3cffc1e3cb10acc2ad026f5bf13355f88e803ca81",
+          "git_blob_sha1": "c3b374db8b6f506459c0eb848bdebb469e8589f6"
+        },
+        {
+          "path": "src/gateway/server-methods/restart.test.ts",
+          "bytes": 13008,
+          "sha256": "480b133b913e5b41fa2369ed6d0151c78a625169db9696b9878697bdc476befe",
+          "git_blob_sha1": "bb7f27abd2830c12659c9e98007cebc807597363"
+        },
+        {
+          "path": "src/infra/restart-handoff-contract.ts",
+          "bytes": 231,
+          "sha256": "ba0f4fc792662afa0380d9b3da468d9eda9f3fc122d778440bfd8d7bd2825700",
+          "git_blob_sha1": "4a881f97a67707f27b85e441ccee3b352ed0adc0"
+        }
+      ],
+      "semantic_unknowns": 714,
+      "selected_observations": [
+        {
+          "source_path": "src/gateway/server-methods/restart.ts",
+          "evidence_id": "ev_8c8c162543acf0101da33419147d7081c0e95e201d66522bab720c0a39feb031",
+          "node_id": "jag_node_5a3ffd740a87a7931803891054dbe3d3ab935f4d0ae97f67dea52216ce0b197c"
+        },
+        {
+          "source_path": "src/gateway/server-methods/restart-request.ts",
+          "evidence_id": "ev_8c8c162543acf0101da33419147d7081c0e95e201d66522bab720c0a39feb031",
+          "node_id": "jag_node_8a74fd69d09cc510d6a1b50d15eb03cdb3c042094023de555e920d762c28763b"
+        },
+        {
+          "source_path": "src/gateway/server-methods/restart-owner.test.ts",
+          "evidence_id": "ev_8c8c162543acf0101da33419147d7081c0e95e201d66522bab720c0a39feb031",
+          "node_id": "jag_node_6c76a8ac7dcd177245d9931aecf7727b0b7da0b87e2e9be2a2fbd06663e41392"
+        },
+        {
+          "source_path": "src/gateway/server-methods/restart.test.ts",
+          "evidence_id": "ev_8c8c162543acf0101da33419147d7081c0e95e201d66522bab720c0a39feb031",
+          "node_id": "jag_node_58f45319d8b18a65b3b66f2cbd26b36e25d4f5695b3f2cc677a9f30ef193fa93"
+        },
+        {
+          "source_path": "src/infra/restart-handoff-contract.ts",
+          "evidence_id": "ev_8c8c162543acf0101da33419147d7081c0e95e201d66522bab720c0a39feb031",
+          "node_id": "jag_node_ac8acef63092b45292180723b378df13a0f0bac1da6ee9f811b1333fcf17893a"
+        }
+      ]
+    },
+    {
+      "id": "OC-40X",
+      "topic": "Coordinación del reinicio y acuse ante el supervisor",
+      "partition_sha256": "c4c8b34a24bc2a9e4c7addce3d28a5a1de0375a3aecedb7f3156fc251af56f3f",
+      "parent_evidence_id": "ev_f68709497def49f14cc6c553abea4cc253abe0d8a72f4cecb5ba8b6b9ebe3cd3",
+      "summary_evidence_id": "ev_d6ec7a56584a48812f46ee0b1a35c1ad09b91b95d8310ab827df4a0cd2bf3928",
+      "source_paths": [
+        "src/infra/restart-coordinator.ts",
+        "src/infra/restart-handoff.ts",
+        "src/infra/restart-request.ts",
+        "src/infra/restart-coordinator.test.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
+      "execution_observed": false,
+      "coverage": "4 fuentes TS, 27.776 bytes, 3.644 nodos y 94 hallazgos. Ocupación, programación y entrega al supervisor. Contraste estático parcial, sin ejecución.",
+      "source_files": [
+        {
+          "path": "src/infra/restart-coordinator.ts",
+          "bytes": 3007,
+          "sha256": "4939f71334e589679be10fae3024d44370bba8eef6ada0921103258692b10399",
+          "git_blob_sha1": "5def135d27120b4cccfd45c967698b7c0d84b058"
+        },
+        {
+          "path": "src/infra/restart-handoff.ts",
+          "bytes": 14508,
+          "sha256": "b99b41d5ef6a422c432ec38ef9eb91b7e766f3e68ba2cfee214acce8d60fe026",
+          "git_blob_sha1": "3f486f3837d905d97a3c10c761969778916ce1ae"
+        },
+        {
+          "path": "src/infra/restart-request.ts",
+          "bytes": 3738,
+          "sha256": "79f99e6a78245cfb1e1fd0d4e0ca5ffbaf2d23a8c94a1f9c1a80d4c64df24a36",
+          "git_blob_sha1": "30b679bc2f7cbf7a0424f8a6c846084be6a3eded"
+        },
+        {
+          "path": "src/infra/restart-coordinator.test.ts",
+          "bytes": 6523,
+          "sha256": "65eebbe0d70d62dee794eab8986c701c1ab10e7ec78ddadd637354e90fb83809",
+          "git_blob_sha1": "74adcf50ad98602a2c7ce131492256471d62da25"
+        }
+      ],
+      "semantic_unknowns": 657,
+      "selected_observations": [
+        {
+          "source_path": "src/infra/restart-coordinator.ts",
+          "evidence_id": "ev_79cc63fbf4039d433d4cd890e2a59417e13f033933fefbc2c0fc94738cb19bcb",
+          "node_id": "jag_node_329925639c9342990e0bb1275dd6d37f3a5d0318929ce1cd97b6f3926a184c5b"
+        },
+        {
+          "source_path": "src/infra/restart-handoff.ts",
+          "evidence_id": "ev_79cc63fbf4039d433d4cd890e2a59417e13f033933fefbc2c0fc94738cb19bcb",
+          "node_id": "jag_node_523e09e3e8da3f801bbe975c5d58920bb4c1e513cf3aea97fe93755c1c2710c0"
+        },
+        {
+          "source_path": "src/infra/restart-request.ts",
+          "evidence_id": "ev_79cc63fbf4039d433d4cd890e2a59417e13f033933fefbc2c0fc94738cb19bcb",
+          "node_id": "jag_node_b275e0bb78021ce55c28333ecdb8aa5604aa022212cc7dc2b5aa7e1125232690"
+        },
+        {
+          "source_path": "src/infra/restart-coordinator.test.ts",
+          "evidence_id": "ev_79cc63fbf4039d433d4cd890e2a59417e13f033933fefbc2c0fc94738cb19bcb",
+          "node_id": "jag_node_f48f9aa2ba10f7cc465f5b8d4cbb8a03264101761382a67e0a84245c328993a7"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -12789,9 +12935,11 @@
         "OC-40M",
         "OC-40O",
         "OC-40R",
-        "OC-40U"
+        "OC-40U",
+        "OC-40W",
+        "OC-40X"
       ],
-      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos. OC-39K examina la dirección sobre el intento activo y la autoridad del controlador. La comprobación en ejecución sigue abierta. OC-39M examina la identidad del solicitante y la persistencia por perfil con precondiciones. La ejecución de la referencia sigue abierta. OC-40D reviews session ordering and group defaults. Other worktrees remain open. OC-40E reviews portal resource and header isolation in static test contracts. Dynamic apps remain open. OC-40J Contrasta la vinculación de una copia con la identidad de la PR y la rama en el gateway. OC-40M Se revisan redirecciones, origen y cabeceras de portales. La implementación sigue limitada al destino local. OC-40O Preferencias de carpeta y árbol Git de un grupo, con aplicación al iniciar otro chat. OC-40R estudia la vida del WebSocket de un portal. Quedan el uso bidireccional y la exposición remota. OC-40U Contrasta la revisión de copias de actualización por el dueño. Falta la administración remota completa."
+      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos. OC-39K examina la dirección sobre el intento activo y la autoridad del controlador. La comprobación en ejecución sigue abierta. OC-39M examina la identidad del solicitante y la persistencia por perfil con precondiciones. La ejecución de la referencia sigue abierta. OC-40D reviews session ordering and group defaults. Other worktrees remain open. OC-40E reviews portal resource and header isolation in static test contracts. Dynamic apps remain open. OC-40J Contrasta la vinculación de una copia con la identidad de la PR y la rama en el gateway. OC-40M Se revisan redirecciones, origen y cabeceras de portales. La implementación sigue limitada al destino local. OC-40O Preferencias de carpeta y árbol Git de un grupo, con aplicación al iniciar otro chat. OC-40R estudia la vida del WebSocket de un portal. Quedan el uso bidireccional y la exposición remota. OC-40U Contrasta la revisión de copias de actualización por el dueño. Falta la administración remota completa. OC-40W Estudia solicitud y comprobación de la instancia de reinicio en el gateway. No cubre todos los modos de operación. OC-40X Estudia ocupación y traspaso al supervisor. No acredita el comportamiento de procesos externos a Jarvis."
     },
     {
       "id": "SCOPE-03",
@@ -12943,7 +13091,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 624,
+  "rea_parsed_unique_source_files": 631,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -13376,7 +13524,9 @@
     "src/gateway/server-methods/projects-session-store.ts",
     "src/gateway/server-methods/projects.ts",
     "src/gateway/server-methods/question.ts",
+    "src/gateway/server-methods/restart-owner.test.ts",
     "src/gateway/server-methods/restart-request.ts",
+    "src/gateway/server-methods/restart.test.ts",
     "src/gateway/server-methods/restart.ts",
     "src/gateway/server-methods/secrets.ts",
     "src/gateway/server-methods/session-create-project.ts",
@@ -13446,6 +13596,11 @@
     "src/infra/package-update-activation-immutable.ts",
     "src/infra/package-update-activation-journal.ts",
     "src/infra/package-update-activation-launcher.ts",
+    "src/infra/restart-coordinator.test.ts",
+    "src/infra/restart-coordinator.ts",
+    "src/infra/restart-handoff-contract.ts",
+    "src/infra/restart-handoff.ts",
+    "src/infra/restart-request.ts",
     "src/infra/sqlite-backup.ts",
     "src/infra/sqlite-integrity.ts",
     "src/infra/sqlite-private-directory.ts",

@@ -20,7 +20,9 @@ añade consultas públicas por ruta, reinicio aprobado del listener TLS y
 limpieza aprobada de sus recursos de red retenidos. La actualización local
 usa mantenimiento firmado del dueño. Recuperación permite retirar una versión
 antigua tras una aprobación separada y protege la activa y la de reversión.
-Quedan la comprobación visual de la retirada y las actualizaciones iniciadas
+El [reinicio del servicio](rebuild/PHASE_A_REMOTE_NODES.md#reinicio-del-servicio-local-desde-el-chat)
+se solicita desde un chat y requiere confirmación final del supervisor nativo.
+Quedan las comprobaciones interactivas y las actualizaciones iniciadas
 por el modelo o desde una fuente remota firmada.
 
 El [incremento de publicación GitHub](rebuild/PHASE_A_PRODUCT_COORDINATION.md#publicación-local-y-pr-existentes)

@@ -245,15 +245,62 @@ el manifiesto. El espacio libre real del volumen puede variar.
 Antes de apartar la versión, la cancelación conserva la copia. Después de
 ese límite, un fallo deja un resultado incierto. La operación interrumpida
 puede haber retirado algunos archivos. La carpeta apartada se cuenta en el
-inventario y queda excluida de nuevos intentos. Se conserva el selector de
-arranque y se puede revisar una reversión. La reconciliación de los restos
-es manual. El límite es de 16 carpetas de versión y 1.024 entradas al
-consultar recibos. Quedan fuera la autenticación del editor y la detección de otros
+inventario y reserva su clave aunque se reponga el paquete a mano. Si falta
+la clave del marcador, se bloquean todas las altas y retiradas. Se conserva
+el selector de arranque y se puede revisar una reversión. La reconciliación
+de los restos es manual. El límite es de 16 carpetas de versión y 1.024
+entradas al consultar recibos. Si no hay espacio para establecer una pareja
+compatible, se elige otra carpeta vacía y se conserva la instalación
+original. Quedan fuera la autenticación del editor y la detección de otros
 procesos que estén usando esa instalación.
 
 La cobertura automatizada usa paquetes sintéticos, IPC firmado y decisiones
 de prueba. Queda la comprobación visual en una app de desarrollo aislada.
 [Recuperación y límites](PHASE_A_RECOVERY_COMPLETION.md)
+
+## Reinicio del servicio local desde el chat
+
+OC-40W contrasta cinco fuentes TS de la revisión fijada, entre ellas
+`src/gateway/server-methods/restart.ts` y las pruebas de autoridad. Distingue
+el acuse de programación del resultado de reiniciar el proceso y comprueba
+el propietario de la instancia. OC-40X contrasta otras cuatro, en particular
+`src/infra/restart-coordinator.ts` y `src/infra/restart-handoff.ts`, sobre
+trabajo activo y relevo del supervisor. Las selecciones de REA son estáticas.
+Se conservan 714 y 657 incógnitas semánticas y los hashes e identificadores
+en [REA_COVERAGE.json](REA_COVERAGE.json).
+
+En Jarvis, `gateway.restart` sigue operando sobre el listener TLS. Para
+reiniciar el servicio del perfil, un turno local de un chat privado y
+persistente consulta `gateway_config` con `config.get` y la ruta
+`maintenance.service_restart_generation`. La acción `restart_service` de
+`gateway` exige ese valor y autorización nueva. El primer recibo registra
+la solicitud con `scheduled=true`, `restarted=false` y cinco minutos de
+vigencia. El texto de la respuesta carece de autoridad.
+
+1. El controlador solo ofrece la solicitud tras comprobar que el turno
+   terminó, su limpieza quedó confirmada y su recibo coincide. El permiso
+   queda asociado al cliente, conversación, turno, perfil, generación y
+   proceso. Un cambio de generación, la revocación o la caducidad lo anula.
+2. En el mismo chat, abrir Ajustes → Servicio → Consultar solicitud.
+   Cerrar los chats temporales antes de solicitar el reinicio. Revisar o
+   descartar desde la app. Las conexiones y credenciales en memoria se
+   perderán. Los borradores persistentes siguen en la app sin enviarse.
+3. Al confirmar, el IPC firmado comprueba que el perfil está libre,
+   consume la solicitud una vez y cierra la admisión de trabajo nuevo
+   durante diez segundos. La app tiene ocho segundos desde que empezó
+   la reserva para iniciar el cierre de su propio hijo. Una denegación
+   explícita por ocupación permite otra revisión manual. Si falta el
+   acuse, el supervisor se abstiene de repetir la operación.
+4. El supervisor exige un cierre limpio, el bloqueo de perfil libre y la
+   misma carpeta física. El sucesor exige dispositivo e inodo al abrirla.
+   Solo se confirma el resultado con el PID del nuevo hijo, una identidad
+   de servicio nueva y la misma raíz. La solicitud es volátil y no se
+   reconstruye desde el historial.
+
+La cualificación de procesos usa un perfil de prueba y un proveedor sintético.
+Falta probar las pantallas con Codex real en un bundle aislado, incluida
+la recuperación del borrador y la negativa por trabajo en curso. Este
+circuito cubre únicamente el servicio local administrado por la app.
 
 ## Validación remota
 

@@ -223,13 +223,15 @@ async def test_gateway_config_get_projects_public_root_section_and_leaf(setup):
         "protocol": {"name": PROTOCOL, "transport": "tls", "signed_requests": True,
                      "max_frame_bytes": LIMIT},
         "peer_access": {"methods": sorted(METHODS), "certificate_pin_required": True},
-        "maintenance": {"restart_generation": "a" * 32, "cleanup_generation": None},
+        "maintenance": {"restart_generation": "a" * 32, "cleanup_generation": None,
+                        "service_restart_generation": None},
     }
     for selector, value in (({}, expected), ({"path": "protocol"}, expected["protocol"]),
                             ({"path": "discovery.advertised"}, True),
                             ({"path": "peer_access.methods"}, sorted(METHODS)),
                             ({"path": "maintenance"}, expected["maintenance"]),
-                            ({"path": "maintenance.cleanup_generation"}, None)):
+                            ({"path": "maintenance.cleanup_generation"}, None),
+                            ({"path": "maintenance.service_restart_generation"}, None)):
         outcome = await gateway_query(app, service, {"action": "config.get", **selector})
         [receipt] = outcome.tool_results
         assert receipt.succeeded and receipt.verified
@@ -265,6 +267,10 @@ async def test_gateway_schema_lookup_describes_only_public_contract_without_read
     assert leaf["type"] == "integer" and leaf["minimum"] == 1 and leaf["description"]
     outcome = await gateway_query(app, service, {"action": "config.schema.lookup",
                                                  "path": "maintenance.restart_generation"})
+    leaf = json.loads(outcome.tool_results[0].output)["schema"]
+    assert leaf["type"] == ["string", "null"] and "value" not in leaf
+    outcome = await gateway_query(app, service, {"action": "config.schema.lookup",
+                                                 "path": "maintenance.service_restart_generation"})
     leaf = json.loads(outcome.tool_results[0].output)["schema"]
     assert leaf["type"] == ["string", "null"] and "value" not in leaf
 

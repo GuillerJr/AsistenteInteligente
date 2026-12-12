@@ -17,7 +17,6 @@ from jarvis_core import local_release_update as core
 from jarvis_core.recovery import canonical
 from jarvis_core.recovery_fs import no_replace
 
-_RETIRING = re.compile(r"\.retiring-[a-f0-9]{32}\Z")
 _RECORD = re.compile(r"[a-f0-9]{32}\.json\Z")
 
 
@@ -54,7 +53,7 @@ def _state(root, context, limits):
         core._fail("release_no_current_version")
     releases = root.child("releases")
     names = core._entries(releases, limits.max_releases)
-    interrupted = {key for key in names if _RETIRING.fullmatch(key)}
+    interrupted = {key for key in names if core._RETIRING.fullmatch(key)}
     keys = names - interrupted
     if any(not core._KEY.fullmatch(key) for key in keys) or len(
         {key.casefold() for key in keys}
@@ -65,7 +64,12 @@ def _state(root, context, limits):
     prior = previous["release_key"] if previous else None
     if active not in keys or (previous and (prior not in keys or prior == active)):
         core._fail("release_protected_version_missing")
-    candidates = keys - {active, prior} if previous else set()
+    reserved = core._reserved_versions(names)
+    candidates = {
+        k
+        for k in keys - {active, prior}
+        if previous and reserved is not None and k.casefold() not in reserved
+    }
     return state, releases, candidates, len(interrupted)
 
 
@@ -105,8 +109,14 @@ def _provenance(root, context, profile_identity, candidates):
     }
 
 
-def _in_use(path):
-    return any(Path(p).resolve().is_relative_to(path) for p in (__file__, sys.executable) if p)
+def _in_use(directory):
+    # A second spelling on a case-insensitive volume can name the same package.
+    return any(
+        core._identity(ancestor.stat()) == directory.identity
+        for path in (__file__, sys.executable)
+        if path
+        for ancestor in Path(path).resolve().parents
+    )
 
 
 def inspect_retained(install_root, context, *, limits=None):
@@ -121,7 +131,7 @@ def inspect_retained(install_root, context, *, limits=None):
         rows = []
         for key, digest in sorted(known):
             item = releases.child(key)
-            if _in_use(item.path):
+            if _in_use(item):
                 continue
             raw, _ = core._read(
                 item,
@@ -180,7 +190,7 @@ def _snapshot(root, context, pin, key, digest, limits, verifier):
         ):
             core._fail("release_protected_version_changed")
     target = releases.child(key)
-    if _in_use(target.path) or target.identity == pin.root_identity:
+    if _in_use(target) or target.identity == pin.root_identity:
         core._fail("release_retirement_protected")
     bindings = {}
     raw, manifest, inventory = core._artifact(
@@ -340,7 +350,7 @@ def apply_retirement(review, context, *, limits=None, authenticity_verifier=None
         record = context.operation_id + ".json"
         if record in core._entries(receipts, 1024):
             core._fail("release_receipt_exists")
-        detached = ".retiring-" + context.operation_id
+        detached = ".retiring-" + context.operation_id + "." + review.version_key
         context.checkpoint("release.retire_publish", True)
         _unchanged(root, context, review)
         core._check_lock(root, lock)

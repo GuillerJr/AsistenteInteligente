@@ -30,6 +30,7 @@ INSTALL_FORMAT = "jarvis-local-installation/1"
 _HASH = re.compile(r"[a-f0-9]{64}\Z")
 _KEY = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}\Z")
 _UUID = re.compile(r"[a-f0-9]{32}\Z")
+_RETIRING = re.compile(r"\.retiring-[a-f0-9]{32}(?:\.([A-Za-z0-9][A-Za-z0-9_-]{0,63}))?\Z")
 _ROLES = {"state", "memory", "schedules"}
 _MAINTENANCE_PURPOSES = DURABLE_MAINTENANCE_PURPOSES
 _JOURNAL_SOURCE = "python/jarvis_core/maintenance_journal.py"
@@ -754,6 +755,31 @@ def _wrap(error, owner, receipt=None):
     return ReleaseError(_public_code(error), owner=None if owner.closed else owner, receipt=receipt)
 
 
+def _reserved_versions(names):
+    """Detached packages reserve their keys even after losing the manifest.
+
+    An earlier, unkeyed marker is ambiguous and protects every key. Rollback
+    selects an existing package, so it never needs to allocate a key.
+    """
+    reserved = set()
+    for name in names:
+        if name.startswith(".retiring-"):
+            match = _RETIRING.fullmatch(name)
+            if not match or not match[1]:
+                return None
+            reserved.add(match[1].casefold())
+    return reserved
+
+
+def _check_new_key(releases, key, limits):
+    names = _entries(releases, limits.max_releases)
+    reserved = _reserved_versions(names)
+    if reserved is None or key.casefold() in reserved:
+        _fail("release_retirement_unresolved")
+    if key.casefold() in {name.casefold() for name in names}:
+        _fail("release_version_key_reused")
+
+
 def _review(artifact_root, install_root, context, pin, *, rollback, limits, verifier):
     owner = ReleaseOwner()
     context.begin()
@@ -786,8 +812,7 @@ def _review(artifact_root, install_root, context, pin, *, rollback, limits, veri
                 _fail("release_version_already_current")
             if not rollback:
                 releases = installation.child("releases")
-                if manifest["version_key"] in _entries(releases, limits.max_releases):
-                    _fail("release_version_key_reused")
+                _check_new_key(releases, manifest["version_key"], limits)
         evidence = _evidence(verifier, artifact.path, _sha(raw))
         payload = {
             "kind": "release.rollback" if rollback else "release.update",
@@ -1104,8 +1129,7 @@ def apply_release(
             ):
                 _fail("release_previous_version_changed")
         else:
-            if review.version_key in _entries(releases, limits.max_releases):
-                _fail("release_version_key_reused")
+            _check_new_key(releases, review.version_key, limits)
             stage_name = ".stage-" + context.operation_id
             stage = _mkdir(releases, stage_name, owner)
             _copy_artifact(source, stage, owner, context, review, limits)

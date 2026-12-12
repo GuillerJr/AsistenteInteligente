@@ -134,6 +134,7 @@ from jarvis_core.secure_credentials import (
     SecureCredentialTools,
     github_credential_tool_allowed,
 )
+from jarvis_core.service_restart import ServiceRestart
 from jarvis_core.session_admin_tools import SESSIONS_TOOL, SessionAdminTools, sessions_tool_allowed
 from jarvis_core.session_coordination_types import CoordinationError
 from jarvis_core.session_goal_tools import (
@@ -341,6 +342,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.maintenance_coordinator = None
         self._run_writers = {}
         self._run_clients = {}
+        self.service_restart = ServiceRestart(self)
         self.profile_gate = ServiceProfileGate(
             self.profile_lease, blockers=lambda: service_blockers(self),
             fingerprint=lambda: service_fingerprint(self),
@@ -638,6 +640,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 self._errors[run_id] = "codex_login_required"
 
     def _client_revoked(self, client_id):
+        self.service_restart.revoke(client_id)
         self.summaries.revoke(client_id)
         self.product.revoked(client_id)
         self._media_client_revoked(client_id)
@@ -1165,6 +1168,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         # pre-existing handler. They cannot expose a model tool or touch stores.
         if self.maintenance_coordinator is not None:
             handlers.update(self.maintenance_coordinator.handlers())
+        handlers.update(self.service_restart.handlers())
         return handlers
 
     def _ref(self, params: dict) -> SessionRef:
@@ -2112,11 +2116,15 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                                     force_confirmation=(
                                         self.host_tools.get(record.run_id) is not None))
         self._handles[handle.run_id] = handle
+        self.service_restart.run_started(ref)
         observer = asyncio.create_task(self._settle(ref, handle))
         self._observers.add(observer)
         self._settlers[handle.run_id] = observer
         observer.add_done_callback(self._observers.discard)
         observer.add_done_callback(lambda _task: self._settlers.pop(handle.run_id, None))
+        observer.add_done_callback(
+            lambda task: self.service_restart.settled(handle.run_id, task)
+        )
         return {"run_id": handle.run_id, "status": record.status}
 
     async def _await_run_receipt(self, ref: SessionRef, handle: RunHandle) -> dict | None:
@@ -2529,7 +2537,16 @@ async def _serve_owned(args: argparse.Namespace, stopped: asyncio.Event, loop,
                for value in values[:2]):
             raise HostProfileError("profile_expected_restore_invalid")
         expected = ExpectedRestore(FileIdentity(int(values[0]), int(values[1])), *values[2:])
-    lease = ProfileLease.acquire(args.state, expected_restore=expected)
+    root = [getattr(args, "expected_profile_" + key, None) for key in ("device", "inode")]
+    if any(value is not None for value in root):
+        if any(type(v) is not str or not v.isascii() or not v.isdecimal() or len(v) > 20
+               or int(v) >= 2**64 for v in root):
+            raise HostProfileError("profile_expected_identity_invalid")
+        identity = FileIdentity(int(root[0]), int(root[1]))
+        lease = ProfileLease.acquire(args.state, expected_restore=expected,
+                                     expected_identity=identity)
+    else:
+        lease = ProfileLease.acquire(args.state, expected_restore=expected)
     try:
         if watch is not None and not watch.check():
             lease.close()
@@ -2567,6 +2584,8 @@ def main() -> None:
     parser.add_argument("--parent-watch-stdin", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--bundled-runtime-root", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--bundled-runtime-sha256", help=argparse.SUPPRESS)
+    parser.add_argument("--expected-profile-device", help=argparse.SUPPRESS)
+    parser.add_argument("--expected-profile-inode", help=argparse.SUPPRESS)
     parser.add_argument(
         "--provider-state",
         type=Path,

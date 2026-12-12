@@ -15,7 +15,7 @@ final class ChatStore {
     var selectedID: String? {
         didSet {
             screen.synchronizePrimary(selected?.scope)
-            if oldValue != selectedID { handoffObservation = nil }
+            if oldValue != selectedID { handoffObservation = nil; restartSelectionID = UUID() }
         }
     }
     var messages: [ChatMessage] = []
@@ -54,7 +54,7 @@ final class ChatStore {
     @ObservationIgnored private var providerAccountRevision = UUID()
     var ready = false {
         didSet {
-            if oldValue && !ready { screen.resetForConnection(); handoffObservation = nil }
+            if oldValue && !ready { screen.resetForConnection(); handoffObservation = nil; restartSelectionID = UUID() }
         }
     }
     var busy = false
@@ -111,7 +111,15 @@ final class ChatStore {
     @ObservationIgnored private let request: MaintenanceClient.Request?
     typealias ContextConfirmation = @MainActor (String, String, String, () -> Bool) -> Bool
     @ObservationIgnored private let confirmContext: ContextConfirmation
-    @ObservationIgnored private let service = ServiceProcess()
+    @ObservationIgnored private let service: ServiceProcess
+    private(set) var restartSelectionID = UUID()
+    @ObservationIgnored private var reservingRestart = false
+    @ObservationIgnored private var ownedCalls = 0
+    @ObservationIgnored private var awaitingRestartIdentity = false
+    @ObservationIgnored private(set) lazy var serviceRestartClient = ServiceRestartClient(request: { [weak self] method, params in
+        guard let self else { throw CancellationError() }
+        return try await self.restartRPC(method, params: params)
+    })
     @ObservationIgnored private var monitor: Task<Void, Never>?
     @ObservationIgnored private var monitorReadActive = false
     @ObservationIgnored private var polling: Task<Void, Never>?
@@ -204,7 +212,8 @@ final class ChatStore {
     var isRecoveryOnly: Bool { (options ?? suppliedOptions)?.recoveryOnly == true }
     var serviceOwner: ServiceOwnerIdentity? { service.ownedIdentity }
     var durableDraftSnapshot: SessionDrafts { drafts.durableOnly }
-    var mayHandoff: Bool { !talk.isActive && !lifecycleBlocksInteraction && !isRecoveryOnly && ready && !handoffPreparing && !busy && activeRunID == nil && !runTracker.hasActiveRuns && !hasUnsettledProductRequests && !voice.canStopDictation && !access.isChangingWorkspace && !mcp.blocksContextChanges && !plugins.isChanging && !management.isChanging && !sessionCore.blocksInteraction && !clientIdentities.blocksInteraction && !selectedDelegationBlocks && !hasUnconfirmedQueue && !telegram.isChanging && !maintenance.blocksInteraction && !channelRestoration.blocksInteraction && !memoryRestoration.blocksInteraction && !memoryIntelligence.blocksInteraction && !recovery.blocksInteraction && !restored.isRequesting && !restored.responseUnconfirmed && restored.operation?.workerPending != true && restored.operation?.cleanupOwnerPending != true }
+    var mayHandoff: Bool { !handoffPreparing && handoffIdle }
+    private var handoffIdle: Bool { !talk.isActive && !lifecycleBlocksInteraction && !isRecoveryOnly && ready && !busy && activeRunID == nil && !runTracker.hasActiveRuns && !hasUnsettledProductRequests && !voice.canStopDictation && !access.isChangingWorkspace && !mcp.blocksContextChanges && !plugins.isChanging && !management.isChanging && !sessionCore.blocksInteraction && !clientIdentities.blocksInteraction && !selectedDelegationBlocks && !hasUnconfirmedQueue && !telegram.isChanging && !maintenance.blocksInteraction && !channelRestoration.blocksInteraction && !memoryRestoration.blocksInteraction && !memoryIntelligence.blocksInteraction && !recovery.blocksInteraction && !restored.isRequesting && !restored.responseUnconfirmed && restored.operation?.workerPending != true && restored.operation?.cleanupOwnerPending != true }
     var shutdownWarning: String? { service.lastStopReport?.warning }
     var latestConversationRunID: String? { observedConversationRunID }
     var mcpSelectionKey: String {
@@ -241,10 +250,12 @@ final class ChatStore {
 
     init(voice: LocalVoiceController? = nil, options: LaunchOptions? = nil, target: ProfileOpenTarget? = nil,
          runtime: ProfileRuntimeGuard = ProfileRuntimeGuard(),
+         service: ServiceProcess? = nil,
          confirmContext: @escaping ContextConfirmation = { title, action, detail, current in
              OwnerManagementReview.confirm(title: title, action: action, detail: detail, isCurrent: current)
          }, request: MaintenanceClient.Request? = nil) {
         self.confirmContext = confirmContext
+        self.service = service ?? ServiceProcess()
         self.request = request
         access = AccessStore(request: request)
         self.runtime = runtime; memoryRestoration = RestoredMemoryStore(runtime: runtime); memoryIntelligence = MemoryIntelligenceStore(runtime: runtime); recovery = RecoveryExtensionStore(runtime: runtime); suppliedOptions = options; openTarget = target
@@ -421,11 +432,7 @@ final class ChatStore {
             if let suppliedOptions { options = suppliedOptions }
             else { options = try await LaunchOptions.resolveCurrentApplication(Array(CommandLine.arguments.dropFirst())) }
             guard runtime.isActive, !stopping, !Task.isCancelled else { throw CancellationError() }
-            self.options = options
-            configureConnections(options)
-            try await service.startVerified(options)
-            try await ServiceBootstrap.waitForHealth(stateDirectory: options.state) { service.isRunning }
-            try service.confirmReadyProfile(options)
+            try await launchOwnedService(options)
             if !isRecoveryOnly { await automation.start() }
             if isRecoveryOnly {
                 try await refreshRecoveryStatus()
@@ -456,6 +463,15 @@ final class ChatStore {
             if recordStartupFailure(error) { startMonitor() }
             else { statusText = "Jarvis necesita configuración" }
         }
+    }
+
+    private func launchOwnedService(_ options: LaunchOptions) async throws {
+        self.options = options
+        configureConnections(options)
+        try await service.startVerified(options)
+        try await ServiceBootstrap.waitForHealth(stateDirectory: options.state) { service.isRunning }
+        try service.confirmReadyProfile(options)
+        try await service.confirmRestartIdentity(options)
     }
 
     private func configureConnections(_ options: LaunchOptions) {
@@ -539,7 +555,7 @@ final class ChatStore {
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
                 guard let self else { return }
                 let supervision = ServiceSupervisionPolicy.decision(childRunning: self.service.isRunning,
-                    lifecycleChanging: self.lifecycleBlocksInteraction || self.handoffPreparing,
+                    lifecycleChanging: self.lifecycleBlocksInteraction || self.handoffPreparing || self.reservingRestart,
                     recoveryBlocked: self.crashRecoveryBlocked,
                     readersPaused: self.maintenance.monitorPaused || self.channelRestoration.monitorPaused
                         || self.memoryRestoration.monitorPaused || self.memoryIntelligence.monitorPaused || self.recovery.monitorPaused || self.restored.monitorPaused)
@@ -626,7 +642,13 @@ final class ChatStore {
 
     private func rpc(_ method: String, _ params: [String: RPCValue] = [:]) async throws -> RPCValue {
         guard !stopping, !handoffPreparing || method == "service.local_status" else { throw CancellationError() }
+        return try await callOwnedService(method, params)
+    }
+
+    private func callOwnedService(_ method: String, _ params: [String: RPCValue]) async throws -> RPCValue {
         try runtime.check()
+        ownedCalls += 1
+        defer { ownedCalls -= 1 }
         let result: RPCValue
         if let request {
             result = try await request(method, params)
@@ -1462,6 +1484,7 @@ final class ChatStore {
     }
 
     func reconnect() async {
+        guard !awaitingRestartIdentity, !reservingRestart else { return }
         if runtime.isActive, !stopping, !starting, !automation.lifecycleBusy, !handoffPreparing, !service.isRunning, service.ownedIdentity != nil {
             crashRecoveryBlocked = false; nextCrashAttempt = .now
             _ = await recoverCrashedService(); startMonitor(); return
@@ -2037,5 +2060,131 @@ final class ChatStore {
         awaitingStartupReadiness = false
         if startupErrorMessage != nil, errorMessage == startupErrorMessage { errorMessage = nil }
         startupErrorMessage = nil
+    }
+}
+
+/// An in-memory binding for the native review. Switching A → B → A is a new selection.
+struct ServiceRestartSource: Equatable {
+    let runtime: UUID
+    let selection: UUID
+    let sessionID: String
+    let runID: String?
+    let context: String
+    let profile: MaintenanceScope
+    let root: MaintenanceFileIdentity
+    let owner: ServiceOwnerIdentity
+
+    func accepts(_ ticket: ServiceRestartRequest) -> Bool {
+        ticket.scope == profile && ticket.root == root && ticket.predecessor == owner && ticket.sessionID == sessionID
+            && (runID == nil || runID == ticket.runID)
+    }
+
+    func matches(_ local: LocalProfileStatus, consulting: Bool) -> Bool {
+        local.identity == root && local.scope.profileID == profile.profileID
+            && (local.scope == profile || (consulting && local.scope.generation > profile.generation))
+    }
+}
+
+extension ChatStore {
+    var restartService: ServiceProcess { service }
+    var restartTarget: ProfileOpenTarget? { openTarget }
+    var hasTemporaryRestartState: Bool {
+        sessions.contains(where: \.temporary) || drafts.byteLength != durableDraftSnapshot.byteLength
+    }
+    var serviceRestartIdle: Bool {
+        runtime.isActive && handoffIdle && !hasTemporaryRestartState && !awaitingRestartIdentity
+            && !selectedProductBlocks && !productNavigationReading && pendingProductNavigation == nil
+            && pendingSubmission == nil && parkedSubmissions.isEmpty && !lostTemporaryRun
+            && !delegation.blocksInteraction && access.approvals.isEmpty && access.decidingIDs.isEmpty
+            && !productInteractions.responseUnconfirmed && !productCoordination.responseUnconfirmed
+            && !productProjects.responseUnconfirmed && !telegram.pairingActive
+            && macDevices?.busy != true && macDevices?.pending == nil
+            && !access.isLoadingMemory && !providerModelsLoading && !providerLimitsLoading
+            && !automation.hasPendingWork
+            && !restored.blocksInteraction && !crashRecoveryBlocked
+    }
+
+    var restartSource: ServiceRestartSource? {
+        guard serviceRestartIdle, let selected, !selected.archived, !selected.temporary,
+              let local = localProfileStatus, options != nil, service.isRunning,
+              !service.requiresCleanupConfirmation, let owner = serviceOwner else { return nil }
+        return ServiceRestartSource(runtime: runtime.id, selection: restartSelectionID, sessionID: selected.id, runID: observedConversationRunID,
+            context: mcpSelectionKey, profile: local.scope, root: local.identity, owner: owner)
+    }
+
+    /// Drain the monitor's in-flight reads before reserving the profile for a single signed RPC.
+    /// The coordinator releases handoffPreparing after each attempt, even on a read failure.
+    func reserveRestart(_ source: ServiceRestartSource, consulting: Bool = false) async throws -> LocalProfileStatus {
+        guard mayHandoff, !reservingRestart, restartSource == source else { throw RPCFailure.configuration }
+        reservingRestart = true
+        defer { reservingRestart = false }
+        try await waitForMonitorSettlement()
+        try Task.checkCancellation()
+        guard mayHandoff, restartSource == source, ownedCalls == 0, !mcp.isLoading, !plugins.isLoading,
+              !management.isLoading, !management.automationLoading, !telegram.isLoading else {
+            throw RPCFailure.configuration
+        }
+        handoffPreparing = true
+        let local = try await readLocalStatus()
+        // Settlement can advance the generation after the monitor's last read.
+        // Only an initial consultation may adopt that generation, never a decision.
+        guard restartSource == source, source.matches(local, consulting: consulting) else { throw RPCFailure.invalidResponse }
+        localProfileStatus = local
+        return local
+    }
+
+    private func restartRPC(_ method: String, params: [String: RPCValue]) async throws -> RPCValue {
+        guard handoffPreparing, ownedCalls == 0, let source = restartSource, params["session_id"] == .string(source.sessionID),
+              ["gateway.service_restart.status", "gateway.service_restart.dismiss", "gateway.service_restart.claim"].contains(method)
+        else { throw RPCFailure.configuration }
+        return try await callOwnedService(method, params)
+    }
+
+    func preventAutomaticRestart() { crashRecoveryBlocked = true }
+
+    /// Stop at authenticated local identity. The handoff gate must accept the successor
+    /// before we load any conversations, start native automation or expose drafts.
+    func startRestartSuccessor() async throws -> LocalProfileStatus {
+        guard !started, runtime.isActive, let options = suppliedOptions else { throw RPCFailure.configuration }
+        started = true; starting = true; awaitingRestartIdentity = true; crashRecoveryBlocked = true
+        defer { starting = false }
+        try await launchOwnedService(options)
+        let local = try await readLocalStatus()
+        guard runtime.isActive, !stopping else { throw CancellationError() }
+        localProfileStatus = local
+        return local
+    }
+
+    func finishServiceRestart(origin: ServiceRestartSource, snapshot: SessionDrafts) async throws {
+        guard awaitingRestartIdentity, runtime.isActive, !stopping, let local = localProfileStatus,
+              local.identity == origin.root, local.scope.profileID != origin.profile.profileID,
+              service.isRunning, serviceOwner != origin.owner else { throw RPCFailure.configuration }
+        starting = true
+        defer { starting = false }
+        drafts = snapshot.durableOnly
+        coldRecovery = true
+        connected = false
+        try await management.refresh()
+        try await refreshSessions()
+        guard sessions.contains(where: { $0.id == origin.sessionID && !$0.temporary && !$0.archived }),
+              runtime.isActive, !stopping, !Task.isCancelled else { throw RPCFailure.invalidResponse }
+        await automation.start()
+        guard !stopping, runtime.isActive, service.isRunning else { throw RPCFailure.disconnected }
+        ready = true
+        await selectSession(origin.sessionID, duringStartup: true)
+        guard ready, selected?.id == origin.sessionID, runtime.isActive, !stopping, service.isRunning,
+              !Task.isCancelled else { throw RPCFailure.disconnected }
+        awaitingRestartIdentity = false
+        crashRecoveryBlocked = false
+        statusText = "Servicio reiniciado · conexiones externas cerradas"
+        startMonitor()
+    }
+
+    func markRestartUnconfirmed() {
+        ready = false
+        connected = false
+        awaitingRestartIdentity = true
+        crashRecoveryBlocked = true
+        statusText = "Reinicio sin confirmar. Jarvis conserva la supervisión y no repetirá el arranque."
     }
 }

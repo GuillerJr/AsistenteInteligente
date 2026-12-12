@@ -3,6 +3,40 @@ import DesktopCore
 import Foundation
 import Observation
 
+enum GatewayActionReview: String {
+    case restart, cleanup
+    case restartService = "restart_service"
+
+    init?(_ operation: ApprovalOperation) {
+        guard operation.toolName == "gateway",
+              let arguments = try? JSONDecoder().decode(RPCValue.self, from: Data(operation.argumentsJSON.utf8)),
+              arguments.object?.count == 2, let action = arguments["action"].string,
+              let generation = arguments["expected_generation"].string,
+              ManagementValidation.identifier(generation), let review = Self(rawValue: action) else { return nil }
+        if review == .restartService {
+            guard !operation.scope.temporary, operation.requesterClientID != nil else { return nil }
+        }
+        self = review
+    }
+
+    var title: String {
+        switch self {
+        case .restart: "Reiniciar acceso remoto de este perfil"
+        case .cleanup: "Limpiar acceso remoto de este perfil"
+        case .restartService: "Solicitar el reinicio del servicio local"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .restart: "Interrumpirá las conexiones de nodos y volverá a abrir el mismo destino."
+        case .cleanup: "Intentará cerrar el recurso de red retenido. El acceso seguirá apagado."
+        case .restartService:
+            "Esta aprobación solo crea una solicitud que caduca en cinco minutos. Cuando termine el turno, mantén seleccionado este chat y abre Ajustes → Servicio → Consultar solicitud. Reiniciar requiere otra confirmación y perderás las conexiones y credenciales en memoria."
+        }
+    }
+}
+
 @MainActor @Observable
 final class AccessStore {
     var tools: [ToolDescriptor] = []
@@ -224,6 +258,7 @@ final class AccessStore {
     }
 
     func mayApprove(_ operation: ApprovalOperation) -> Bool {
+        if operation.toolName == "gateway" { return GatewayActionReview(operation) != nil }
         if operation.isTelegramConversation { return operation.telegramDestination != nil }
         if operation.toolName == "nodes" { return operation.nodeDestination != nil }
         if operation.toolName == PDFDownloadReview.toolName { return operation.pdfDownloadReview != nil }
@@ -316,7 +351,7 @@ final class AccessStore {
 
     func decide(_ operation: ApprovalOperation, allow: Bool, remember: String = "operation") async {
         guard context == operation.scope, !decidingIDs.contains(operation.id) else { return }
-        if allow && (operation.isTelegramConversation || operation.toolName == "nodes"
+        if allow && (operation.isTelegramConversation || operation.toolName == "nodes" || operation.toolName == "gateway"
                      || operation.toolName == PDFDownloadReview.toolName
                      || operation.toolName == SessionsToolReview.toolName
                      || operation.toolName == SessionSendReview.toolName

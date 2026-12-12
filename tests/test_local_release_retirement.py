@@ -5,6 +5,7 @@ import hashlib
 import json
 import shutil
 from dataclasses import asdict, replace
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -17,7 +18,9 @@ from test_local_release_update import (
     write_manifest,
 )
 
+from jarvis_core import local_release_retirement as retirement
 from jarvis_core import local_release_update as release
+from jarvis_core import maintenance_journal
 from jarvis_core.local_release_launch import resolve_launch
 from jarvis_core.local_release_retirement import (
     RetirementReview,
@@ -304,7 +307,7 @@ def test_cancel_after_first_unlink_keeps_marker_and_allows_rollback(ring):
 
     def cancel(stage, write):
         if write and stage == "release.retire_entry":
-            isolated = releases / (".retiring-" + ctx.operation_id)
+            isolated = releases / (".retiring-" + ctx.operation_id + ".v1")
             if len(_inventory(isolated)) < len(before):
                 ctx.cancellation.set()
 
@@ -312,7 +315,7 @@ def test_cancel_after_first_unlink_keeps_marker_and_allows_rollback(ring):
     with pytest.raises(release.ReleaseError, match="recovery_cancelled") as caught:
         apply_retirement(review, ctx)
     assert caught.value.receipt.effect_status == "publication_unknown"
-    isolated = releases / (".retiring-" + ctx.operation_id)
+    isolated = releases / (".retiring-" + ctx.operation_id + ".v1")
     assert (isolated / "release.json").read_bytes() == review.manifest_bytes
     assert 0 < len(_inventory(isolated)) < len(before)
     assert inspect_retained(ring, context())["interrupted"] == 1
@@ -356,6 +359,55 @@ def test_successful_retirement_consumes_installation_receipt(ring, tmp_path):
     assert inspect_retained(ring, context())["candidates"] == []
     with pytest.raises(release.ReleaseError, match="release_retirement_provenance_missing"):
         _review(ring)
+
+
+def test_interruption_reserves_key_even_after_manual_replacement(ring, tmp_path):
+    def stop(stage):
+        if stage == "after_retire":
+            raise OSError("simulated interruption")
+
+    with pytest.raises(release.ReleaseError):
+        apply_retirement(_review(ring), context(), fault=stop)
+    with pytest.raises(release.ReleaseError, match="release_retirement_unresolved"):
+        release.review_release(tmp_path / "v1", ring, context(), _pin())
+    alternate = artifact(tmp_path / "case", "V1")
+    with pytest.raises(release.ReleaseError, match="release_retirement_unresolved"):
+        release.review_release(alternate, ring, context(), _pin())
+    shutil.copytree(tmp_path / "v1", ring / "releases/v1")
+    assert not inspect_retained(ring, context())["candidates"]
+    with pytest.raises(release.ReleaseError, match="release_retirement_protected"):
+        _review(ring)
+    # Another version remains independent of the unresolved copy.
+    latest = artifact(tmp_path / "four", "v4")
+    fresh = release.review_release(latest, ring, context(), _pin())
+    assert release.apply_release(fresh, context()).version_key == "v4"
+    assert [c["version_key"] for c in inspect_retained(ring, context())["candidates"]] == ["v2"]
+
+
+def test_unkeyed_interruption_blocks_new_effects_but_not_rollback(ring):
+    (ring / "releases" / (".retiring-" + uuid4().hex)).mkdir(mode=0o700)
+    assert not inspect_retained(ring, context())["candidates"]
+    with pytest.raises(release.ReleaseError):
+        _review(ring)
+    rollback = release.review_rollback(ring, context(), _pin())
+    assert release.apply_release(rollback, context()).version_key == "v2"
+
+
+def test_running_package_is_protected_even_if_it_is_not_current(ring, tmp_path, monkeypatch):
+    plan = _review(ring)
+    alias = tmp_path / "alias"
+    alias.symlink_to(ring / "releases/v1", target_is_directory=True)
+    monkeypatch.setattr(retirement, "__file__", str(alias / "python/jarvis_core/service.py"))
+    assert not inspect_retained(ring, context())["candidates"]
+    with pytest.raises(release.ReleaseError, match="release_retirement_protected"):
+        apply_retirement(plan, context())
+
+
+def test_packaged_reader_declares_all_real_journal_purposes():
+    source = Path(maintenance_journal.__file__).read_bytes()
+    declared = release.source_maintenance_purposes(source)
+    assert declared == tuple(sorted(maintenance_journal.DURABLE_MAINTENANCE_PURPOSES))
+    assert {"telegram.restore.reconcile", _PURPOSE} <= set(declared)
 
 
 def test_new_lease_same_physical_profile_can_retire_but_foreign_profile_cannot(ring):

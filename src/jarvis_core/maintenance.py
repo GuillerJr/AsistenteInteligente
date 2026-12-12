@@ -213,7 +213,15 @@ class MaintenanceCoordinator(RecoveryExtensions, WorkspaceMaintenance, RepairMan
         self.authority.bind_host_scope(scope)
         return scope
 
+    def blocks_restart(self):
+        return self._closing or any(
+            row.cleanup_owner is not None or (row.task is not None and not row.task.done())
+            for row in self._operations.values()
+        )
+
     def _capacity(self, *, allow_cleanup=False):
+        if self.gate.draining_for_restart:
+            raise RpcError(-32037, "profile_maintenance_busy")
         self._current()
         if any(row.task is not None and not row.task.done()
                for row in self._operations.values()):
