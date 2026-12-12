@@ -49,4 +49,25 @@ final class ScreenApprovalTests: XCTestCase {
             {"action":"hide_surface",\(current),"surface":"portal"}
             """)?.surface, .portal)
     }
+
+    func testNamedSplitAndDockRequireOneExactReadOnlySlot() throws {
+        let current = "\"view_id\":\"\(view)\",\"expected_revision\":1"
+        for pane in ["secondary", "tertiary", "quaternary"] {
+            for action in ["split_down", "split_right", "dock_down", "dock_right", "focus", "close_pane"] {
+                let request = try XCTUnwrap(ScreenLayoutRequest(argumentsJSON: """
+                    {"action":"\(action)",\(current),"pane":"\(pane)"}
+                    """))
+                XCTAssertEqual(request.pane?.rawValue, pane)
+            }
+        }
+        for fields in [#""action":"dock_down""#, #""action":"dock_right","pane":"primary""#,
+                       #""action":"split_right","pane":"primary""#, #""action":"focus","pane":"fifth""#,
+                       #""action":"close_pane","pane":"tertiary","surface":"sidebar""#] {
+            XCTAssertNil(ScreenLayoutRequest(argumentsJSON: "{\(current),\(fields)}"))
+        }
+        let legacy = try XCTUnwrap(ScreenLayoutRequest(argumentsJSON: """
+            {"action":"split_right",\(current)}
+            """))
+        XCTAssertEqual(legacy.pane, .secondary)
+    }
 }

@@ -9,7 +9,15 @@ from jarvis_core.client_identity import ClientIdentityError
 from jarvis_core.profiles import agent_identity
 from jarvis_core.protocol import RpcError
 from jarvis_core.session_coordination_types import CoordinationError
-from jarvis_core.skills import _resource, _text, skill_metadata
+from jarvis_core.skills import (
+    WORKSHOP_BASE64_LIMIT,
+    WORKSHOP_BINARY_SUFFIXES,
+    _resource,
+    _text,
+    skill_metadata,
+    workshop_binary,
+    workshop_binary_path,
+)
 from jarvis_core.state import StateError
 from jarvis_core.tools import ToolError
 
@@ -21,6 +29,7 @@ _ACTIONS = {
     "list": set(), "create": {"text"}, "view": _SELECTOR,
     "edit_manifest": _SELECTOR | {"text"}, "archive": _SELECTOR, "restore": _SELECTOR,
     "write_file": _SELECTOR | {"path", "text", "expected_resource_sha256"},
+    "write_binary": _SELECTOR | {"path", "content_base64", "expected_resource_sha256"},
     "remove_file": _SELECTOR | {"path", "expected_resource_sha256"},
 }
 _READS = {"list", "view"}
@@ -38,6 +47,8 @@ WORKSHOP_SCHEMA = {"type": "object", "additionalProperties": False, "properties"
     "text": {"type": "string", "maxLength": 8000},
     "path": {"type": "string", "minLength": 1, "maxLength": 512},
     "expected_resource_sha256": {**_HASH, "type": ["string", "null"]},
+    "content_base64": {"type": "string", "minLength": 4, "maxLength": WORKSHOP_BASE64_LIMIT},
+    "content_sha256": _HASH,
     "query": {"type": "string", "maxLength": 256},
     "offset": {"type": "integer", "minimum": 0, "maximum": 32},
     "limit": {"type": "integer", "minimum": 1, "maximum": 16},
@@ -48,8 +59,12 @@ WORKSHOP_DESCRIPTION = (
     "incluye habilidades deshabilitadas y archivadas. create recibe el SKILL.md completo y "
     "crea la habilidad deshabilitada. Para las demás acciones copia skill_id, expected_name, "
     "expected_revision y expected_sha256 de list. view lee el manifiesto o un path declarado. "
-    "edit_manifest reemplaza el texto sin cambiar los recursos declarados. write_file y "
-    "remove_file cambian un solo recurso UTF-8 y exigen su expected_resource_sha256 de view. "
+    "edit_manifest reemplaza el texto sin cambiar los recursos declarados. write_file guarda "
+    "texto UTF-8. write_binary guarda de 1 a 8192 bytes inertes en content_base64 canónico "
+    f"para recursos declarados ({', '.join(WORKSHOP_BINARY_SUFFIXES)}). Si conoces la huella "
+    "nueva aporta content_sha256. view omite los bytes binarios. remove_file retira un recurso. "
+    "Cambiar un binario deshabilita la habilidad. Para ambas escrituras y la retirada "
+    "usa expected_resource_sha256 de view y path. "
     "Usa null sólo para escribir un recurso declarado que aún no tiene contenido. archive "
     "conserva versiones y recursos, y restore deja la habilidad deshabilitada. Los recursos "
     "son datos y no se ejecutan. Los cambios de contexto se aplican a partir del próximo turno."
@@ -75,8 +90,8 @@ def validate_workshop(values):
         skill_metadata(values["text"])
     elif type(action) is str and action in _ACTIONS:
         required = _COMMON | _ACTIONS[action]
-        optional = {"query", "offset", "limit"} if action == "list" else (
-            {"path"} if action == "view" else set())
+        optional = {"list": {"query", "offset", "limit"}, "view": {"path"},
+                    "write_binary": {"content_sha256"}}.get(action, set())
         if not required <= values.keys() <= required | optional:
             raise ToolError("skill_workshop_arguments_invalid")
         agent_identity(values["agent_id"])
@@ -89,10 +104,16 @@ def validate_workshop(values):
             _resource(values["path"])
             if values["path"].casefold() == "skill.md":
                 raise ToolError("skill_workshop_resource_required")
+            if action == "write_file" and workshop_binary_path(values["path"]):
+                raise ToolError("skill_workshop_resource_binary")
         if "expected_resource_sha256" in values:
             digest = values["expected_resource_sha256"]
-            if digest is not None or action != "write_file":
+            if digest is not None or action not in {"write_file", "write_binary"}:
                 _match(digest, r"[a-f0-9]{64}")
+        if action == "write_binary":
+            if "content_sha256" in values:
+                _match(values["content_sha256"], r"[a-f0-9]{64}")
+            workshop_binary(values["path"], values["content_base64"], values.get("content_sha256"))
         if action == "list":
             _text(values.get("query", ""), 256, empty=True)
             _integer(values.get("offset", 0), 0, 32)
@@ -197,6 +218,18 @@ class SkillWorkshop:
                         agent_id, **selector, **resource, text=values["text"],
                         assert_current=current,
                     )
+                elif action == "write_binary":
+                    content = values["content_base64"]
+                    raw = workshop_binary(resource["path"], content, values.get("content_sha256"))
+                    digest = hashlib.sha256(raw).hexdigest()
+                    record = store.write_workshop_binary(
+                        agent_id, **selector, **resource, content_base64=content,
+                        content_sha256=digest, assert_current=current,
+                    )
+                    return {"action": action, "resource_sha256": digest,
+                            "resource_bytes": len(raw), "executed_code": False,
+                            "skill": _summary(record), "path": resource["path"],
+                            "applies": "next_run"}
                 else:
                     record = store.remove_workshop_resource(agent_id, **selector, **resource,
                                                             assert_current=current)

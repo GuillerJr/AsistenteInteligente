@@ -80,8 +80,8 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 12 `openclaw` | A-69 Asistente y Doctor, A-71/A-72 relacionadas | `jarvis_setup` orienta al dueño. El asistente revisa la carpeta predeterminada y Doctor remite a Recuperación. | El recorrido de Jarvis está implementado. Quedan otras reparaciones y asistentes de plataformas o proveedores por elegir. | En un bundle autocontenido y un perfil limpio pasaron el acceso oficial, el primer turno de Codex, la cancelación sin escritura y un nuevo turno. Se comprobó la revisión de carpeta en el bundle corregido y la restauración desarmada de una copia reparada. El informe de Doctor identificó la memoria dañada en un ensayo nativo adicional. [Evidencia](PHASE_A_SYSTEM_ASSISTANT.md#prueba-en-un-perfil-limpio-con-codex-real) |
 | 13 `pdf` | A-56 Documentos, A-58 Acceso a medios | Descarga HTTPS directa con URL y huella, y aprobación separada para inspeccionar. El caso Y ya acreditó PDF raster local y vídeo con Codex real. [PDF público](PHASE_A_PUBLIC_PDF.md) | El envío nativo a otros proveedores requiere elegirlos. | Con Codex real, la descarga de W3C conservó URL, bytes y SHA-256 y quedó aislada del otro chat. Otra aprobación autorizó la inspección de ese adjunto y la respuesta citó `page:1`. [Evidencia](PHASE_A_PUBLIC_PDF.md#verificación-con-un-pdf-público-y-codex-real) |
 | 14 `plugins` | A-42 Ciclo de vida, A-43 Catálogo e instalación | Catálogo HTTPS y paquetes declarativos con huellas. Instalación, actualización, configuración, reversión y retirada revisadas. [Catálogo](PHASE_A_PLUGIN_CATALOG.md) | ClawHub, npm y extensiones ejecutables requieren un contrato de admisión y una fuente elegida. | Pasaron en macOS las cinco operaciones con catálogo HTTPS público de QA y transporte de producción. Se confirmaron las huellas, la configuración conservada y la retirada de acceso al historial y al recurso. [Evidencia](PHASE_A_PLUGIN_CATALOG.md#verificación-con-https-público-y-transporte-de-producción) |
-| 15 `portal` | A-62 Portales y vistas | WebKit y un servicio HTTP de prueba acreditaron el GET exacto, el aislamiento por IPC firmado, el cierre y la caducidad a los 15 s. El cierre en curso corta los sockets sin detener el origen ni el portal del otro chat. [Portales](PHASE_A_PORTAL.md#cualificación-del-portal-local-con-navegador) | Faltan subrecursos, redirecciones y WebSocket para aplicaciones completas. LAN, ingress y nodos remotos requieren definir el alcance. | El recorrido local pedido está comprobado con navegador real y recursos de QA. La equivalencia amplia de A-62 conserva sus otros recorridos. |
-| 16 `screen` | A-60 Sesiones y paneles, A-37 Superficies relacionada | La ventana nativa de QA acreditó dos paneles apilados, foco, navegación entre chats, cierre y acuse de la ventana exacta mediante IPC firmado. El secundario conserva sólo lectura. [Pantallas](PHASE_A_SCREEN.md#cualificación-de-la-ventana-nativa) | Falta la disposición de más de dos paneles y sus variantes de acoplamiento. | El recorrido pedido pasó en macOS con chats sintéticos, sin credenciales ni TCC nuevo. Queda la cualificación productiva amplia de A-60. |
+| 15 `portal` | A-62 Portales y vistas | WebKit y un servicio HTTP de prueba acreditaron el GET exacto, el aislamiento por IPC firmado, el cierre y la caducidad a los 15 s. El cierre en curso corta los sockets sin detener el origen ni el portal del otro chat. [Portales](PHASE_A_PORTAL.md#cualificación-del-portal-local-con-navegador) | Admite hasta ocho rutas estáticas previamente aprobadas del mismo origen. Faltan redirecciones y WebSocket para aplicaciones completas. LAN, ingress y nodos remotos requieren definir el alcance. | El recorrido local pedido está comprobado con navegador real y recursos de QA. Falta probar con navegador la combinación de CSS e imágenes. |
+| 16 `screen` | A-60 Sesiones y paneles, A-37 Superficies relacionada | La ventana nativa de QA acreditó dos paneles apilados, foco, navegación entre chats, cierre y acuse de la ventana exacta mediante IPC firmado. El secundario conserva sólo lectura. [Pantallas](PHASE_A_SCREEN.md#cualificación-de-la-ventana-nativa) | Se amplía a cuatro paneles, con acoplamiento a la derecha o abajo. Queda el inspector completo. | El recorrido pedido pasó en macOS con chats sintéticos, sin credenciales ni TCC nuevo. Pendiente el uso ampliado con Codex real. |
 | 17 `secrets` | A-38 Secretos | La prueba nativa acreditó el campo de desbloqueo protegido y el reinicio bloqueado. La integración de Tavily comprobó la revocación antes del siguiente despacho y los recibos sin valores secretos. [Bóveda](PHASE_A_SECRETS.md#cualificación-de-la-bóveda-local) · [Tavily](PHASE_A_WEB_SEARCH.md) | Quedan el Llavero de macOS, los orígenes `env`, `file` y `exec`, y la salida genérica. | Quedan por comprobar el alta, la rotación en la app y el uso de referencias con cuentas reales. El dueño escribe la frase de paso y las credenciales de esas cuentas. La revocación en el emisor es independiente. |
 
 ### Sesiones, herramientas del perfil y resultados
@@ -91,9 +91,9 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 18 `sessions` | A-14 Catálogo de sesiones, A-17 Propiedad y colaboración | Codex real fijó y agrupó dos chats y asignó un responsable sin concederle acceso al historial. El grupo, la asignación y los recibos persistieron al reabrir. El lote y la asignación sobre una revisión obsoleta se rechazaron sin cambios parciales. [Prueba por IPC firmado](PHASE_A_SESSIONS.md#cualificación-con-codex-real-por-ipc-firmado) | Orden y fijación por grupo implementados. Quedan la carpeta y el árbol de trabajo Git por grupo. | Falta Codex real para order, group_order, group_defaults y group_join. |
 | 19 `sessions_send` | A-20 Coordinación, A-09/A-50 relacionadas | Inicio, guía de turno activo y continuación de un envío entre dos chats privados con recibos ligados a las ejecuciones. La integración sintética también acreditó la recuperación tras reabrir el perfil. [Envío entre sesiones](PHASE_A_SESSIONS_SEND.md#cualificación-entre-dos-chats-de-prueba) | Falta pausar el mismo turno del proveedor, condicionado a su soporte oficial. Los destinos externos tienen alcance propio. | Codex real inició un turno en B, lo reanudó una vez y rechazó la repetición. Los recibos de A y B confirmaron la aceptación de la guía para el turno activo exacto. Ese turno terminó con limpieza confirmada y devolvió el marcador indicado. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 20 `sessions_yield` | A-20 Coordinación, A-08/A-12 relacionadas | La integración acreditó cierre confirmado, contexto de A, autorización de B, rechazo desde C y reanudación única tras reabrir el perfil. [Cesión](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats) | Falta despertar automáticamente al padre al terminar una tarea hija. Retomar el mismo turno remoto depende de soporte oficial. | Codex real confirmó el cierre de A y la continuación única desde B. El sucesor recuperó el marcador de A y el punto de continuación. Se rechazaron el intento de C y la repetición de B. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
-| 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | Codex real creó, editó, archivó y restauró una habilidad por IPC firmado. La reversión recuperó los bytes de la primera versión. Sólo una solicitud separada del dueño habilitó el manifiesto para un chat nuevo. Swift verificó la confirmación de biblioteca. [Prueba](PHASE_A_SKILL_WORKSHOP.md#cualificación-con-codex-real-por-ipc-firmado) | Quedan otros catálogos o carpetas, recursos binarios y variantes de versionado fuera del contrato. | El recorrido solicitado pasó en un Mac con el acceso oficial del dueño. |
+| 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | Codex real creó, editó, archivó y restauró una habilidad por IPC firmado. La reversión recuperó los bytes de la primera versión. Sólo una solicitud separada del dueño habilitó el manifiesto para un chat nuevo. Swift verificó la confirmación de biblioteca. [Prueba](PHASE_A_SKILL_WORKSHOP.md#cualificación-con-codex-real-por-ipc-firmado) | Binarios inertes versionados hasta 8 KiB con SHA-256. Quedan otros catálogos, carpetas y variantes de versionado. | Pendiente comprobar la ampliación binaria con Codex real. |
 | 22 `subagents` | A-20 Subagentes y objetivos, A-67 Workers remotos opcional | La integración firmada comprobó las dos generaciones locales, las aprobaciones desde el chat raíz, los recibos correlacionados tras reabrir y la cancelación en cascada. [Subagentes](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local) | Workers externos y swarm distribuido requieren elegir otro alcance. | Codex real delegó hasta el nieto con aprobaciones desde la raíz. Se verificaron los bytes y la huella del archivo aprobado. `list` y `wait` consultaron el hijo exacto y `stop` canceló al hijo y al nieto. El archivo del efecto cancelado quedó ausente. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
-| 23 `theme` | A-61 Temas y dashboards | Codex real importó las dos paletas. Una ventana de Jarvis recuperó el modo oscuro, mostró ambas revisiones, aplicó claro y oscuro y conservó la configuración tras rechazar otra importación. [Temas](PHASE_A_THEME.md#cualificación-con-codex-real-y-ventana-nativa) | Faltan importación desde archivos, URL o plugins y otros formatos del ámbito amplio. | Recorrido solicitado verificado en un Mac con el acceso oficial del dueño. |
+| 23 `theme` | A-61 Temas y dashboards | Codex real importó las dos paletas. Una ventana de Jarvis recuperó el modo oscuro, mostró ambas revisiones, aplicó claro y oscuro y conservó la configuración tras rechazar otra importación. [Temas](PHASE_A_THEME.md#cualificación-con-codex-real-y-ventana-nativa) | Importación de JSON local y HTTPS público con revisión de huella y paletas. Faltan plugins y otros formatos. | Pendientes selector y URL real en Ajustes. |
 | 24 `tts` | A-55 TTS y voz, A-58 Reproducción relacionada | Codex real generó el WAV en el chat. Jarvis abrió la vista previa y guardó una copia idéntica. El dueño confirmó que escuchó la frase completa. [Síntesis](PHASE_A_TTS.md#cualificación-del-wav-con-codex-real) | Entrega revisada del WAV como documento por Telegram. Otros canales y motores remotos requieren elección. | Recorrido local verificado. Falta el envío mediante el bot real. |
 | 25 `web_search` | A-33 Búsqueda y referencias | Codex real obtuvo tres fuentes con Parallel Search sin clave. Jarvis conservó el recibo completo y su enlace abrió en Chrome la URL exacta de IANA. [Prueba nativa](PHASE_A_WEB_SEARCH.md#cualificación-nativa-con-codex-real) | Proveedor único, consulta aprobada y resultados externos sujetos a la cuota de acceso sin clave. | El recorrido solicitado quedó verificado en un Mac. |
 
@@ -155,7 +155,7 @@ cierre de cada familia siguen en la [matriz general](OPENCLAW_BASELINE_PARITY.js
   en dos perfiles de un Mac. La verificación por LAN queda pendiente hasta que
   haya dos equipos físicos de prueba. El dueño concede los TCC aplicables.
   El punto 5 necesita Accesibilidad y, si se prueba el fotograma, permiso de
-  observación de pantalla. El punto 24 necesita confirmar que el WAV se escucha.
+  observación de pantalla. En el punto 24 el dueño ya confirmó la escucha. Falta la entrega al bot.
 - **Revisiones reales**. El dueño aprueba los efectos concretos cuando se
   prueben con cuentas o recursos reales. Los recorridos de portal y paneles
   pueden prepararse con servicios y chats de QA sin otra credencial.
@@ -169,9 +169,21 @@ cierre de cada familia siguen en la [matriz general](OPENCLAW_BASELINE_PARITY.js
 
 ## Punto de reanudación
 
-**Siguiente tanda de desarrollo en un Mac**. Referencia OpenClaw
-`1e3ff306`, con fuentes y huellas del contrato de cada herramienta en REA.
-Comprobar también cancelación, revisión obsoleta y rechazo sin cambios.
+**Siguiente tanda aplicable en un Mac**. Referencia OpenClaw `1e3ff306`.
+Reutilizar las decisiones del dueño y verificar las versiones y huellas
+justo antes del efecto. Probar también denegación y rechazo sin cambios.
+
+- A-29. Ampliar los parches de la carpeta de trabajo a bytes y cambios de
+  modo Git explícitos. Verificar huellas, límites, permisos y contenido final.
+- 9, A-63/A-64. Vincular una copia local elegible a la PR del repositorio
+  conectado tras revisar la rama y la revisión. Evitar adoptar otro destino.
+- 7 y 23, A-61. Admitir recursos declarativos de extensiones locales
+  habilitadas como fuente de widgets y temas. Comprobar permiso, identidad,
+  huella y rechazo si la extensión cambia o se deshabilita.
+
+**Segunda tanda implementada**. Pasaron 65 casos focales de Python
+con cuota, incluidos TLS de prueba, IPC firmado, revocación, rechazo
+y revisiones obsoletas. La CI del commit cubre las pruebas nativas.
 
 - 15, A-62. Servir subrecursos locales elegidos del mismo origen, con
   autorización, límites compartidos, caducidad y aislamiento entre chats.
@@ -179,17 +191,16 @@ Comprobar también cancelación, revisión obsoleta y rechazo sin cambios.
   navegación, cierre y acuse de la ventana exacta.
 - 21, A-45. Admitir recursos binarios inertes en una habilidad, con huella,
   límites, versión y reversión exacta, sin habilitarla.
-- 23, A-61. Importar temas desde archivos elegidos por el dueño y validar
-  ambas paletas antes de aplicar con revisión explícita.
+- 23, A-61. Importar temas desde archivos elegidos por el dueño o JSON HTTPS
+  público, con revisión previa de la descarga. Validar ambas paletas antes
+  de aplicar con revisión explícita y huella del contenido exacto.
 
 **Primera tanda implementada**. Pasaron 55 casos Python focales en volumen
 con cuota para tareas, sesiones, recuperación y entrega de voz. La CI del
 commit cubre las suites completas, el relay y el bundle. Pendientes las
 pruebas con las cuentas y aplicaciones reales de estas ampliaciones.
-Sobre OpenClaw `1e3ff306`, partir
-de los contratos fijados para cada herramienta y contrastar por partes con
-REA. Verificar permisos, identidad, rechazo, persistencia y aislamiento.
-Alcance del incremento en un Mac
+Se contrastaron los contratos con fuentes de OpenClaw `1e3ff306` mediante
+REA. Siguen abiertas las pruebas externas que requieren al dueño.
 
 - 2, A-46/A-47. Desde `automations`, consultar y controlar tareas del chat
   por identidad y revisión, con aprobación y sin duplicar ejecuciones.

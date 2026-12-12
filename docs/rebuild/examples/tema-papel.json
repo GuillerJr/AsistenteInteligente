@@ -1,0 +1,28 @@
+{
+  "id": "papel",
+  "definition": {
+    "name": "Noche y papel",
+    "description": "Paleta sintética de dos apariencias",
+    "light": {
+      "background": "#FFFFFF",
+      "foreground": "#171717",
+      "surface": "#F0F0F0",
+      "surface_foreground": "#202020",
+      "secondary_foreground": "#454545",
+      "accent": "#17395C",
+      "accent_foreground": "#FFFFFF",
+      "border": "#777777"
+    },
+    "dark": {
+      "background": "#101010",
+      "foreground": "#F5F5F5",
+      "surface": "#242424",
+      "surface_foreground": "#FFFFFF",
+      "secondary_foreground": "#C0C0C0",
+      "accent": "#BCD9FA",
+      "accent_foreground": "#19212B",
+      "border": "#999999"
+    },
+    "font": "rounded"
+  }
+}

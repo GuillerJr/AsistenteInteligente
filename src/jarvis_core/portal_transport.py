@@ -10,11 +10,20 @@ from contextlib import suppress
 from contextvars import Context
 from dataclasses import dataclass
 
+from jarvis_core.portal_assets import (
+    HTML_LIMIT,
+    PORTAL_ASSET_PATH_LIMIT,
+    PORTAL_MAX_ASSETS,
+    PortalPreview,
+    asset_type,
+)
 from jarvis_core.web import WebError, _body, _field, _headers
 
 _LOOPBACK = "127.0.0.1"
 _REQUEST_LIMIT = 8192
 _BODY_LIMIT = 4 * 1024 * 1024
+_LINK_REQUEST_LIMIT = 64
+_LINK_BODY_LIMIT = 16 * 1024 * 1024
 _CONNECTIONS = 4
 _REQUEST_TIMEOUT = 8
 _CLOSE_TIMEOUT = 2
@@ -52,6 +61,19 @@ def validate_portal_target(target_port, path):
     return target_port, path
 
 
+def validate_subresources(port, path, items):
+    if type(items) not in (tuple, list) or len(items) > PORTAL_MAX_ASSETS:
+        raise PortalTransportError("portal_resources_invalid")
+    chosen = []
+    for resource in items:
+        validate_portal_target(port, resource)
+        if (resource == path or resource in chosen or len(resource) > PORTAL_ASSET_PATH_LIMIT
+                or not asset_type(resource)):
+            raise PortalTransportError("portal_resources_invalid")
+        chosen.append(resource)
+    return tuple(chosen)
+
+
 @dataclass
 class _Connection:
     client: asyncio.StreamWriter
@@ -64,8 +86,12 @@ class _Connection:
 
 
 class PortalListener:
-    def __init__(self, target_port, path, token, guard):
+    def __init__(self, target_port, path, token, guard, subresources=()):
         self._target_port, self._path = validate_portal_target(target_port, path)
+        self._subresources = validate_subresources(target_port, path, subresources)
+        self._preview_lock = asyncio.Lock()
+        self._remaining_reads = _LINK_REQUEST_LIMIT
+        self._remaining_bytes = _LINK_BODY_LIMIT
         if type(token) is not str or _TOKEN.fullmatch(token) is None or not callable(guard):
             raise PortalTransportError("portal_listener_configuration_invalid")
         self._route = "/p/" + token
@@ -80,8 +106,8 @@ class PortalListener:
         return f"http://{_LOOPBACK}:{self.port}{self._route}"
 
     @classmethod
-    async def start(cls, *, target_port, path, token, guard):
-        listener = cls(target_port, path, token, guard)
+    async def start(cls, *, target_port, path, token, guard, subresources=()):
+        listener = cls(target_port, path, token, guard, subresources)
         guard()
         sock = None
         try:
@@ -153,15 +179,16 @@ class PortalListener:
         except Exception:
             raise PortalTransportError("portal_revoked") from None
 
-    async def _fetch(self, connection):
+    async def _fetch(self, connection, path, media=None, limit=_BODY_LIMIT):
         self._check_current()
         reader, writer = await asyncio.open_connection(
             _LOOPBACK, self._target_port, family=socket.AF_INET, flags=socket.AI_NUMERICHOST)
         connection.upstream = writer
         try:
+            accept = media or "text/html, text/plain, application/json"
             request = (
-                f"GET {self._path} HTTP/1.1\r\nHost: {_LOOPBACK}:{self._target_port}\r\n"
-                "User-Agent: Jarvis/0.1\r\nAccept: text/html, text/plain, application/json\r\n"
+                f"GET {path} HTTP/1.1\r\nHost: {_LOOPBACK}:{self._target_port}\r\n"
+                f"User-Agent: Jarvis/0.1\r\nAccept: {accept}\r\n"
                 "Accept-Encoding: identity\r\nConnection: close\r\n\r\n"
             ).encode("ascii")
             self._check_current()
@@ -169,21 +196,55 @@ class PortalListener:
             await writer.drain()
             status, fields = await _headers(reader)
             media_type = fields.get("content-type", "").partition(";")[0].strip().lower()
-            if (status != 200 or "content-range" in fields or media_type not in _MEDIA_TYPES
+            if (status != 200 or "content-range" in fields
+                    or media_type not in ({media} if media else _MEDIA_TYPES)
                     or fields.get("content-encoding", "identity").lower() != "identity"):
                 raise WebError("portal_response_unsupported")
-            body = await _body(reader, fields, _BODY_LIMIT)
-            body.decode("utf-8")
+            body = await _body(reader, fields, limit)
+            if not media:
+                body.decode("utf-8")
             return media_type, body
         finally:
             writer.transport.abort()
+            connection.upstream = None
+
+    async def _preview(self, connection):
+        # The caller holds the per-link lock across the entire rendering,
+        # including I/O. Concurrent reloads cannot reserve the same budget.
+        remaining = _BODY_LIMIT
+
+        async def fetch(path, media):
+            nonlocal remaining
+            limit = min(remaining, self._remaining_bytes,
+                        HTML_LIMIT if media == "text/html" else
+                        65_536 if media == "text/css" else 1024 * 1024)
+            if self._remaining_reads <= 0 or limit <= 0:
+                raise WebError("portal_resource_limit")
+            self._remaining_reads -= 1
+            self._remaining_bytes -= limit
+            _, body = await self._fetch(connection, path, media, limit)
+            self._check_current()
+            self._remaining_bytes += limit - len(body)
+            remaining -= len(body)
+            return body
+
+        document = await fetch(self._path, "text/html")
+        preview = PortalPreview(self._path, self._subresources)
+        rendered = await preview.render(document, fetch, _BODY_LIMIT)
+        return rendered, preview.nonce
 
     @staticmethod
-    async def _reply(writer, status, media_type, body):
+    async def _reply(writer, status, media_type, body, nonce=None):
+        headers = _SECURITY_HEADERS
+        if nonce:
+            headers = headers.replace(
+                b"base-uri",
+                f"img-src data:; style-src 'nonce-{nonce}'; base-uri".encode("ascii"),
+            )
         writer.write(
             f"HTTP/1.1 {status}\r\nContent-Type: {media_type}; charset=utf-8\r\n"
             f"Content-Length: {len(body)}\r\n".encode("ascii")
-            + _SECURITY_HEADERS + b"\r\n")
+            + headers + b"\r\n")
         writer.write(body)
         await writer.drain()
 
@@ -195,13 +256,19 @@ class PortalListener:
                     await self._reply(writer, "404 Not Found", "text/plain", _NO_ROUTE)
                     return
                 try:
-                    media_type, body = await self._fetch(connection)
+                    nonce = None
+                    if self._subresources:
+                        async with self._preview_lock:
+                            body, nonce = await self._preview(connection)
+                        media_type = "text/html"
+                    else:
+                        media_type, body = await self._fetch(connection, self._path)
                 except (WebError, OSError, UnicodeError):
                     self._check_current()
                     await self._reply(writer, "502 Bad Gateway", "text/plain", _NO_SERVICE)
                     return
                 self._check_current()
-                await self._reply(writer, "200 OK", media_type, body)
+                await self._reply(writer, "200 OK", media_type, body, nonce)
         except (PortalTransportError, WebError, OSError, TimeoutError,
                 asyncio.LimitOverrunError, asyncio.IncompleteReadError):
             pass

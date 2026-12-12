@@ -167,6 +167,88 @@ final class SkillWorkshopApprovalTests: XCTestCase {
         XCTAssertNil(WorkshopFixture.review(WorkshopFixture.args("create", ["text": .string("")])))
     }
 
+    @MainActor func testBinaryReviewBindsOpaqueBytesAndRequiresASeparateDecision() async throws {
+        let raw = Data([0, 255, 32, 10])
+        let encoded = raw.base64EncodedString()
+        let fields = WorkshopFixture.selection.merging([
+            "path": RPCValue.string("recursos/muestra.bin"),
+            "expected_resource_sha256": .string(WorkshopFixture.resourceHash),
+            "content_base64": .string(encoded)
+        ]) { _, updated in updated }
+        let args = WorkshopFixture.args("write_binary", fields)
+        let review = try XCTUnwrap(WorkshopFixture.review(args))
+        XCTAssertEqual(review.action, .writeBinary)
+        XCTAssertEqual(review.resourceHash, WorkshopFixture.resourceHash)
+        XCTAssertEqual(review.binary?.bytes, raw.count)
+        XCTAssertEqual(review.binary?.contentBase64, encoded)
+        XCTAssertEqual(review.binary?.hash, MacDeviceFile.digest(raw))
+        XCTAssertTrue(review.effect.contains("sin abrirlos ni ejecutarlos"))
+        XCTAssertTrue(review.effect.contains("deshabilitará"))
+        XCTAssertNil(review.displayText)
+        let (store, wire, operation) = try await fixture(WorkshopFixture.operation(args))
+        XCTAssertTrue(store.mayApprove(operation))
+        XCTAssertTrue(store.requiresFreshApproval(operation))
+        await store.decide(operation, allow: true, remember: "session")
+        let remembered = await wire.decisions
+        XCTAssertTrue(remembered.isEmpty)
+        await store.decide(operation, allow: true)
+        let decisions = await wire.decisions
+        XCTAssertEqual(decisions, [operation.decision(allow: true)])
+        let sent = try XCTUnwrap(decisions.first)
+        XCTAssertFalse(ManagementValidation.json(.object(sent)).contains(encoded))
+    }
+
+    func testBinaryReviewRejectsUnboundMalformedOrOversizedInput() throws {
+        let payload = Data(repeating: 0, count: 8192)
+        let fields = WorkshopFixture.selection.merging([
+            "path": RPCValue.string("assets/imagen.PNG"), "expected_resource_sha256": .null,
+            "content_base64": .string(payload.base64EncodedString()),
+            "content_sha256": .string(MacDeviceFile.digest(payload))
+        ]) { _, updated in updated }
+        let args = WorkshopFixture.args("write_binary", fields)
+        let newFile = try XCTUnwrap(WorkshopFixture.review(args))
+        XCTAssertEqual(newFile.binary?.bytes, 8192)
+        XCTAssertNil(newFile.resourceHash)
+        var textVersion = fields
+        textVersion.removeValue(forKey: "content_base64")
+        textVersion.removeValue(forKey: "content_sha256")
+        textVersion["text"] = .string("no sobrescribir como texto")
+        XCTAssertNil(WorkshopFixture.review(WorkshopFixture.args("write_file", textVersion)))
+        let changes: [(String, RPCValue)] = [
+            ("path", .string("scripts/iniciar.sh")), ("path", .string("../muestra.bin")),
+            ("path", .string("assets/bin")), ("expected_resource_sha256", .string("incorrecta")),
+            ("text", .string("texto")), ("enabled", .bool(true)), ("content_sha256", .null),
+            ("content_sha256", .string(WorkshopFixture.hash))
+        ]
+        for (field, value) in changes {
+            var invalid = args
+            invalid[field] = value
+            XCTAssertNil(WorkshopFixture.review(invalid), field)
+        }
+        for invalidValue in ["", "YR==", "YQ==\n", "123", "!!!!",
+                             Data(repeating: 0, count: 8193).base64EncodedString()] {
+            var invalid = args
+            invalid.removeValue(forKey: "content_sha256")
+            invalid["content_base64"] = .string(invalidValue)
+            XCTAssertNil(WorkshopFixture.review(invalid))
+        }
+    }
+
+    func testDeclaredBinaryIsNeverPresentedAsTextEvenWhenUTF8IsValid() throws {
+        let path = "assets/muestra.bin"
+        var result: [String: RPCValue] = [
+            "path": .string(path), "bytes": .number(3), "sha256": .string(ManagementValidation.digest("abc")),
+            "content_base64": .string("YWJj"), "binary": .bool(true)
+        ]
+        let binary = try ExtensionResource(.object(result), expectedPath: path)
+        XCTAssertEqual(binary.data, Data("abc".utf8))
+        XCTAssertNil(binary.text)
+        result.removeValue(forKey: "binary")
+        XCTAssertEqual(try ExtensionResource(.object(result), expectedPath: path).text, "abc")
+        result["binary"] = .string("sí")
+        XCTAssertThrowsError(try ExtensionResource(.object(result), expectedPath: path))
+    }
+
     @MainActor func testWorkshopRequiresSignedDurableOneUseApprovalIncludingLegacyEdits() async throws {
         var legacy = WorkshopFixture.selection.filter { $0.key != "expected_name" }
         legacy["text"] = .string(WorkshopFixture.manifest)

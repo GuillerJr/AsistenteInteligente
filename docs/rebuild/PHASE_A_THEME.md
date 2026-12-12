@@ -89,8 +89,8 @@ saneada de recuperación. Una configuración que ya guarda temas
 requiere un binario que reconozca ese campo.
 
 Este incremento cubre datos declarativos de apariencia en macOS.
-La importación desde archivos, URLs o plugins, los recursos CSS y
-las fuentes externas quedan abiertos.
+El recorrido de importación del chat usa definiciones declarativas.
+Las fuentes de Ajustes se describen al final.
 
 ## Cualificación de temas en macOS
 
@@ -155,5 +155,38 @@ cierre normal de la ventana y sus procesos, la liberación del bloqueo
 del perfil, la ausencia del socket y la retirada del volumen aislado.
 [Evidencia y huellas](qa/theme-codex-native-20261116.json)
 
-Las variantes de tema importado desde archivos, URL y plugins y las
-otras capacidades de A-61 permanecen abiertas.
+## Importar desde Ajustes
+
+El 12 de diciembre de 2026 se revisaron con REA el propietario de la
+solicitud de importación, su carga y dos fuentes de pruebas de OpenClaw
+`1e3ff306`. [OC-40H](REA_COVERAGE.json) registró cuatro módulos, 28.078
+bytes, 4.029 nodos AST y 986 incógnitas semánticas. En
+`custom-theme-import-owner.ts` la selección reciente y el perfil determinan
+si cabe entregar el resultado. Las pruebas de la referencia contemplan una
+respuesta tardía y el cierre de la vista. La referencia sigue sin ejecutar.
+
+En Ajustes → General → Apariencia del perfil → Importar tema se puede
+seleccionar [este ejemplo JSON de Jarvis](examples/tema-papel.json).
+El archivo tiene únicamente `id` y `definition`. Se puede guardar sin
+aplicar o elegir sistema, claro u oscuro. El selector abre un archivo
+regular del dueño, sin seguir enlaces. Sólo se envían sus bytes al servicio
+local y se comprueba su huella antes de mostrar el tema.
+
+También se admite una dirección HTTPS pública canónica sin credenciales,
+consulta ni fragmento. La primera revisión sólo permite leer un JSON de
+hasta 16 KiB, con un plazo de 12 s, TLS y dirección pública fijada, sin
+cookies ni redirecciones. La siguiente revisión presenta la definición
+validada, ambas paletas, tipografía, tamaño, destino y SHA-256. El guardado
+usa los datos revisados y nunca vuelve a descargar el documento.
+
+Cada decisión está ligada a la identidad principal del perfil, su revisión
+y un identificador y digest de un uso durante 120 segundos. Se descartan
+las respuestas de una selección sustituida. La configuración se publica
+atómicamente. Esta operación de Ajustes no envía el tema a Codex.
+
+`test_theme_imports.py` usa IPC firmado y un servidor TLS de prueba.
+`ProfileThemeTests` comprueba solicitud, rechazo, revisión renderizada,
+guardado y protección frente a cambios en origen, modo y huella. Siguen
+pendientes el selector manual y la descarga desde un origen público real.
+Los temas de plugins, CSS arbitrario y fuentes externas quedan fuera de
+este formato.

@@ -451,8 +451,10 @@ private extension ScreenLayoutRequest {
         case .status: "Consultar disposición de Jarvis"
         case .splitRight: "Dividir hacia la derecha"
         case .splitDown: "Dividir hacia abajo"
+        case .dockRight: "Acoplar a la derecha"
+        case .dockDown: "Acoplar abajo"
         case .focus: "Enfocar panel"
-        case .closePane: "Cerrar panel secundario"
+        case .closePane: "Cerrar panel de lectura"
         case .navigate: "Cambiar de conversación"
         case .showSurface: "Mostrar superficie"
         case .hideSurface: "Ocultar superficie"
@@ -461,7 +463,7 @@ private extension ScreenLayoutRequest {
 
     func detail(source: SessionScope) -> String {
         var lines = ["Origen · \(Self.chat(source))"]
-        if let pane { lines.append(pane == .primary ? "Panel principal" : "Panel secundario") }
+        if let pane { lines.append(pane.label) }
         if let surface {
             let title = switch surface {
             case .sidebar: "Barra lateral"
@@ -475,7 +477,7 @@ private extension ScreenLayoutRequest {
         if let target { lines.append("Destino · \(Self.chat(target))") }
         if action == .splitRight || action == .splitDown {
             if target == nil { lines.append("Destino · chat de origen") }
-            lines.append("El panel secundario muestra los mensajes en modo lectura.")
+            lines.append("Si el panel ya está abierto, se sustituirá su vista de lectura.")
         }
         if action == .status { lines.append("Devuelve sólo la distribución y las identidades de los paneles.") }
         if let viewID, let expectedRevision {
@@ -500,7 +502,7 @@ private extension PortalToolReview {
     var detail: String {
         switch self {
         case .open(let target):
-            return "\(target.label)\nGET http://127.0.0.1:\(target.port)\(target.path)\nDuración de \(target.lifetimeSeconds) segundos. El enlace sólo funciona en este equipo."
+            return target.reviewDetail
         case .close(let id):
             return "Enlace \(id)\nEl servicio local seguirá en marcha."
         }

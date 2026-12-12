@@ -5,28 +5,57 @@ public struct PortalTarget: Equatable, Sendable {
     public let port: Int
     public let path: String
     public let lifetimeSeconds: Int
+    public let subresources: [String]
 
-    public init?(label: String, port: Int, path: String, lifetimeSeconds: Int) {
+    public init?(label: String, port: Int, path: String, lifetimeSeconds: Int,
+                 subresources: [String] = []) {
         guard Self.validEndpoint(label: label, port: port, path: path),
+              Self.validResources(subresources, path: path),
               (15...900).contains(lifetimeSeconds) else { return nil }
         self.label = label
         self.port = port
         self.path = path
         self.lifetimeSeconds = lifetimeSeconds
+        self.subresources = subresources
+    }
+
+    public var reviewDetail: String {
+        let root = "http://127.0.0.1:\(port)"
+        let paths = ([path] + subresources).map { "GET \(root)\($0)" }.joined(separator: "\n")
+        let scope = subresources.isEmpty ? "Sólo se lee la ruta indicada." :
+            "La vista incluirá sólo los recursos indicados que use la página. Límite de 4 MiB por carga."
+        return "\(label)\n\(paths)\nDuración de \(lifetimeSeconds) segundos.\n\(scope) El enlace sólo funciona en este equipo."
     }
 
     fileprivate static func validEndpoint(label: String, port: Int, path: String) -> Bool {
         ManagementValidation.text(label, limit: 120)
-            && !label.unicodeScalars.contains(where: { [.control, .format, .surrogate].contains($0.properties.generalCategory) })
-            && (1024...65535).contains(port) && path.utf8.count <= 1024
+            && !label.unicodeScalars.contains(where: {
+                [.control, .format, .surrogate, .lineSeparator, .paragraphSeparator].contains($0.properties.generalCategory)
+            })
+            && (1024...65535).contains(port) && validPath(path)
+    }
+
+    public static func validResources(_ resources: [String], path: String) -> Bool {
+        resources.count <= 8 && Set(resources).count == resources.count && resources.allSatisfy { resource in
+            resource != path && resource.utf8.count <= 160 && validPath(resource)
+                && [".css", ".png", ".jpg", ".jpeg"].contains(where: { resource.hasSuffix($0) })
+        }
+    }
+
+    private static func validPath(_ path: String) -> Bool {
+        path.utf8.count <= 1024
             && path.range(of: #"^/(?:[A-Za-z0-9._~-]+(?:/[A-Za-z0-9._~-]+)*/?)?\z"#,
                           options: .regularExpression) != nil
             && !path.split(separator: "/").contains(where: { $0 == "." || $0 == ".." })
     }
 
     fileprivate var params: [String: RPCValue] {
-        ["label": .string(label), "target_port": .number(Double(port)), "path": .string(path),
-         "ttl_seconds": .number(Double(lifetimeSeconds))]
+        var fields: [String: RPCValue] = [
+            "label": .string(label), "target_port": .number(Double(port)), "path": .string(path),
+            "ttl_seconds": .number(Double(lifetimeSeconds)),
+        ]
+        if !subresources.isEmpty { fields["subresources"] = .array(subresources.map(RPCValue.string)) }
+        return fields
     }
 }
 
@@ -37,14 +66,17 @@ public struct PortalDescriptor: Identifiable, Equatable, Sendable {
     public let port: Int
     public let path: String
     public let expiresAt: Date
+    public let subresources: [String]
 
     fileprivate init(_ value: RPCValue, scope: SessionScope) throws {
-        guard PortalWire.keys(value, ["portal_id", "session_id", "temporary", "label", "target_port",
-                                      "path", "expires_ns"]),
+        guard let subresources = PortalWire.resources(value, keys: [
+            "portal_id", "session_id", "temporary", "label", "target_port", "path", "expires_ns",
+        ]),
               PortalWire.matches(value, scope),
               let id = value["portal_id"].string, ManagementValidation.identifier(id),
               let label = value["label"].string, let port = value["target_port"].integer,
               let path = value["path"].string, PortalTarget.validEndpoint(label: label, port: port, path: path),
+              PortalTarget.validResources(subresources, path: path),
               let expiry = PortalWire.expiry(value["expires_ns"]) else { throw RPCFailure.invalidResponse }
         self.id = id
         self.scope = scope
@@ -52,10 +84,11 @@ public struct PortalDescriptor: Identifiable, Equatable, Sendable {
         self.port = port
         self.path = path
         self.expiresAt = expiry
+        self.subresources = subresources
     }
 
     fileprivate func matches(_ target: PortalTarget) -> Bool {
-        label == target.label && port == target.port && path == target.path
+        label == target.label && port == target.port && path == target.path && subresources == target.subresources
     }
 }
 
@@ -73,10 +106,11 @@ public enum PortalToolReview: Equatable, Sendable {
         guard let value = try? JSONDecoder().decode(RPCValue.self, from: Data(argumentsJSON.utf8)) else { return nil }
         switch value["action"].string {
         case "open":
-            guard PortalWire.keys(value, ["action", "label", "target_port", "path", "ttl_seconds"]),
+            guard let resources = PortalWire.resources(value, keys: ["action", "label", "target_port", "path", "ttl_seconds"]),
                   let label = value["label"].string, let port = value["target_port"].integer,
                   let path = value["path"].string, let lifetime = value["ttl_seconds"].integer,
-                  let target = PortalTarget(label: label, port: port, path: path, lifetimeSeconds: lifetime) else { return nil }
+                  let target = PortalTarget(label: label, port: port, path: path, lifetimeSeconds: lifetime,
+                                            subresources: resources) else { return nil }
             self = .open(target)
         case "close":
             guard PortalWire.keys(value, ["action", "portal_id"]), let id = value["portal_id"].string,
@@ -199,6 +233,14 @@ public final class PortalClient: Sendable {
 }
 
 private enum PortalWire {
+    static func resources(_ value: RPCValue, keys expected: Set<String>) -> [String]? {
+        if keys(value, expected) { return [] }
+        guard keys(value, expected.union(["subresources"])),
+              let items = value["subresources"].array, (1...8).contains(items.count) else { return nil }
+        let paths = items.compactMap(\.string)
+        return paths.count == items.count ? paths : nil
+    }
+
     static func keys(_ value: RPCValue, _ keys: Set<String>) -> Bool {
         guard let fields = value.object else { return false }
         return Set(fields.keys) == keys

@@ -6,6 +6,7 @@ import asyncio
 import json
 
 from jarvis_core.client_identity import ClientIdentityError
+from jarvis_core.portal_assets import PORTAL_ASSET_PATH_LIMIT, PORTAL_MAX_ASSETS
 from jarvis_core.portal_transport import PortalTransportError
 from jarvis_core.runtime import ToolDefinition, ToolResult
 from jarvis_core.scoped_tools import scoped_tools_allowed
@@ -68,7 +69,9 @@ class PortalTools:
             ToolSpec(PORTAL_TOOL, "Abre o cierra un enlace HTTP local de este chat con una "
                      "aprobación nueva. open requiere label, target_port, path y ttl_seconds; "
                      "close requiere portal_id de portal_list. El destino es 127.0.0.1 y "
-                     "sólo se lee la ruta exacta por GET. La URL es privada y se abre en "
+                     "sólo se leen rutas aprobadas por GET. Para HTML estático puedes incluir "
+                     "subresources con hasta 8 rutas absolutas únicas de CSS, PNG o JPEG "
+                     "del mismo puerto, sin parámetros. La URL es privada y se abre en "
                      "el panel Portales por el dueño. Cerrar no detiene el servicio.",
                      {"type": "object", "additionalProperties": False,
                       "properties": {"action": {"enum": ["open", "close"]},
@@ -76,6 +79,12 @@ class PortalTools:
                                      "target_port": {"type": "integer", "minimum": 1024,
                                                      "maximum": 65535},
                                      "path": {"type": "string", "maxLength": 1024},
+                                     "subresources": {"type": "array", "minItems": 1,
+                                                       "maxItems": PORTAL_MAX_ASSETS,
+                                                       "items": {
+                                                           "type": "string",
+                                                           "maxLength": PORTAL_ASSET_PATH_LIMIT,
+                                                       }},
                                      "ttl_seconds": {"type": "integer", "minimum": PORTAL_MIN_TTL,
                                                      "maximum": PORTAL_MAX_TTL},
                                      "portal_id": {"type": "string",

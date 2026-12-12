@@ -19,6 +19,7 @@ from jarvis_core.portal_transport import (
     PortalListener,
     PortalTransportError,
     validate_portal_target,
+    validate_subresources,
 )
 from jarvis_core.protocol import RpcError, authenticated_client
 from jarvis_core.session_coordination_types import CoordinationError
@@ -49,24 +50,34 @@ class PortalTarget:
     target_port: int
     path: str
     ttl_seconds: int
+    subresources: tuple[str, ...] = ()
 
     def public(self):
-        return dict(vars(self))
+        return {"label": self.label, "target_port": self.target_port, "path": self.path,
+                "ttl_seconds": self.ttl_seconds, **self.resources()}
+
+    def resources(self):
+        return {"subresources": list(self.subresources)} if self.subresources else {}
 
 
 def portal_target(value):
-    if set(value) != PORTAL_TARGET_FIELDS:
+    if set(value) - {"subresources"} != PORTAL_TARGET_FIELDS:
+        raise PortalError("portal_arguments_invalid")
+    # JSON arrays become tuples when the tool catalog freezes an approved operation.
+    resources = value.get("subresources", ())
+    if "subresources" in value and not resources:
         raise PortalError("portal_arguments_invalid")
     label, ttl = value["label"], value["ttl_seconds"]
     if (type(label) is not str or not label.strip() or len(label.encode("utf-8")) > 120
-            or any(unicodedata.category(c) in {"Cc", "Cf", "Cs"} for c in label)
+            or any(unicodedata.category(c) in {"Cc", "Cf", "Cs", "Zl", "Zp"} for c in label)
             or type(ttl) is not int or not PORTAL_MIN_TTL <= ttl <= PORTAL_MAX_TTL):
         raise PortalError("portal_arguments_invalid")
     try:
         port, path = validate_portal_target(value["target_port"], value["path"])
+        selected = validate_subresources(port, path, resources)
     except PortalTransportError:
         raise PortalError("portal_target_invalid") from None
-    return PortalTarget(label, port, path, ttl)
+    return PortalTarget(label, port, path, ttl, selected)
 
 
 def portal_id(value):
@@ -103,7 +114,7 @@ class _Portal:
     def public(self):
         return {**_public_scope(self.ref), "portal_id": self.identity,
                 "label": self.target.label, "target_port": self.target.target_port,
-                "path": self.target.path, "expires_ns": self.expires_ns}
+                "path": self.target.path, "expires_ns": self.expires_ns, **self.target.resources()}
 
 
 @dataclass(frozen=True)
@@ -233,6 +244,7 @@ class SessionPortals:
             try:
                 entry.listener = await PortalListener.start(
                     target_port=target.target_port, path=target.path,
+                    subresources=target.subresources,
                     token=secrets.token_hex(32), guard=before_ready,
                 )
             except PortalTransportError as error:
@@ -345,7 +357,10 @@ class SessionPortals:
         action = value.get("action") if isinstance(value, dict) else None
         if action not in ("open", "close"):
             raise PortalError("portal_arguments_invalid")
-        _params(value, {"action"} | (PORTAL_TARGET_FIELDS if action == "open" else {"portal_id"}))
+        fields = PORTAL_TARGET_FIELDS if action == "open" else {"portal_id"}
+        if action == "open" and "subresources" in value:
+            fields = fields | {"subresources"}
+        _params(value, {"action"} | fields)
         owner, ref = self._rpc_scope(value)
         binding = self._binding(owner, ref)
         self._prune_reviews()
@@ -355,7 +370,7 @@ class SessionPortals:
                     "expires_ns": time.time_ns() + _REVIEW_SECONDS * 1_000_000_000}
         target = closing = None
         if action == "open":
-            target = portal_target({key: value[key] for key in PORTAL_TARGET_FIELDS})
+            target = portal_target({key: value[key] for key in fields})
             metadata["target"] = target.public()
         else:
             closing = self._get(owner, ref, value["portal_id"])

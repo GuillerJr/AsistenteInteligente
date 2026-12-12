@@ -11480,6 +11480,116 @@
           "evidence_id": "ev_1b301546dd39d17de060e1c1229fd1b6508bc5bb8308fbbb17632d7b820bfc06"
         }
       ]
+    },
+    {
+      "id": "OC-40E",
+      "topic": "Contratos de cabeceras, recursos y separación por portal HTTP",
+      "partition_sha256": "32af9fc0da6a251bc719e883d2a81f3882c2ecc7ca45f01fc1d84fb8754bd911",
+      "parent_evidence_id": "ev_621481c460a72e327eb6bca99818303e8b5f41c34c2c669297a4a630a1f321a9",
+      "summary_evidence_id": "ev_040d9eddbd0e8e5071b98b1010d2060ec3ad04094903aca950c04ca4891a63dc",
+      "source_paths": [
+        "src/gateway/portals/portal-http-proxy.test.ts",
+        "src/gateway/portals/portal.test-support.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_PORTAL.md",
+      "execution_observed": false,
+      "coverage": "2 fuentes TS de pruebas inertes, 30521 bytes, cero fallos de análisis, 4639 nodos AST y 63 hallazgos. Revisión de custodia, cabeceras y aislamiento entre destinos. Sin ejecución de la referencia ni sus dependencias.",
+      "source_files": [
+        {
+          "path": "src/gateway/portals/portal-http-proxy.test.ts",
+          "bytes": 27135,
+          "sha256": "b75bcc9921a5882e5b42fc7fbf669acdc919804f8ff59ac4d6343afb5280a273",
+          "git_blob_sha1": "2bc5448170b4abaa8b0e2d07f3310addf55b8775"
+        },
+        {
+          "path": "src/gateway/portals/portal.test-support.ts",
+          "bytes": 3386,
+          "sha256": "c03bdf9fa9c04dbef1311820d794d0147fbf7488832712f9b0f7d090b0c0fa8e",
+          "git_blob_sha1": "03c142e994f2552efe3c8927beffd7817b246582"
+        }
+      ],
+      "semantic_unknowns": 1144,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_c752ef93fc7ffd59bb3f7ac1a3ca863af277aa2e4b9478b29a6d36302497d1de",
+          "node_id": "jag_node_0b6c2162a740491a839c42dcbbd07232a745fc876c46aa0ace70a3461ef16ca6",
+          "source_path": "src/gateway/portals/portal-http-proxy.test.ts"
+        },
+        {
+          "evidence_id": "ev_c752ef93fc7ffd59bb3f7ac1a3ca863af277aa2e4b9478b29a6d36302497d1de",
+          "node_id": "jag_node_084c721a2e4fb5f950ae1912c082e6edae8745ae295a347c4191e9e45462f747",
+          "source_path": "src/gateway/portals/portal.test-support.ts"
+        }
+      ]
+    },
+    {
+      "id": "OC-40H",
+      "topic": "Importación de temas y propiedad de solicitudes en curso",
+      "partition_sha256": "7a1637597d79046dc70105b6c7d7063f87d159cdefa5bc3a3b0b523c65916757",
+      "parent_evidence_id": "ev_b89ead7331a9f0defdac4783657019e2a6f2e651c18584ad6e89682f0c6da314",
+      "summary_evidence_id": "ev_63bbe2c3dd53115955fcecfe9b4c104dd6e2a3de30a3dd3f22f7ed18174279c5",
+      "source_paths": [
+        "ui/src/pages/config/custom-theme-import-owner.ts",
+        "ui/src/pages/config/custom-theme-import.ts",
+        "ui/src/pages/config/config-page.custom-theme.test.ts",
+        "ui/src/app/custom-theme.test.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_THEME.md",
+      "execution_observed": false,
+      "coverage": "4 módulos TS inertes, 28 078 bytes, 4 029 nodos AST y 64 hallazgos. Sin errores de análisis. Reemplazo, cancelación, cambio de perfil y descarte de una descarga antigua. Permanecen dudas semánticas y de ejecución.",
+      "source_files": [
+        {
+          "path": "ui/src/pages/config/custom-theme-import-owner.ts",
+          "bytes": 4747,
+          "sha256": "e6cf86ed4619849e4a2e51156d01eddf935e04934f1506dffe2c36ac1276871e",
+          "git_blob_sha1": "f891697bfcf7054bebe6f8179e696a3e8a844eaf"
+        },
+        {
+          "path": "ui/src/pages/config/custom-theme-import.ts",
+          "bytes": 4775,
+          "sha256": "8a96c61d48ce88b926cf7776377bfdca77194555252f654e154d0a36b127e652",
+          "git_blob_sha1": "228db27fc1571c9f4176050c6fc7b44aa80730dc"
+        },
+        {
+          "path": "ui/src/pages/config/config-page.custom-theme.test.ts",
+          "bytes": 9566,
+          "sha256": "790616917fc217bb6b6a1efe6588aed21d5532bb81c0c72feefbdf3fbe9714a0",
+          "git_blob_sha1": "aa6178b8afde02f4d29a1fbb2dfdbdd6ec9dc18f"
+        },
+        {
+          "path": "ui/src/app/custom-theme.test.ts",
+          "bytes": 8990,
+          "sha256": "bd6ba333718f3fa9d76db7061a047668011d350b9c67534c10d3b91f1f2a9a41",
+          "git_blob_sha1": "4faae92eba06d05b3670dcd464b0462f1029dbda"
+        }
+      ],
+      "semantic_unknowns": 986,
+      "selected_observations": [
+        {
+          "node_id": "jag_node_57ff019721b2af3f0bbb53b2e4e4bcdd0daa7838a3b83d351c47164da53dba1d",
+          "source_path": "ui/src/pages/config/config-page.custom-theme.test.ts",
+          "evidence_id": "ev_d8d0712963919a10f49fe36d6dde81e242c9b6f9079d30a9adc137d8cd737b9e"
+        },
+        {
+          "node_id": "jag_node_71b48377910f57ed00da4644c6f6b8ab3c92a8937eceac2deef43ff139dd7d3c",
+          "source_path": "ui/src/pages/config/custom-theme-import.ts",
+          "evidence_id": "ev_d8d0712963919a10f49fe36d6dde81e242c9b6f9079d30a9adc137d8cd737b9e"
+        },
+        {
+          "node_id": "jag_node_bf52c36735bf3d1d286f0aed0ef1268cfe672839facdada6857cfe23bec6fc22",
+          "source_path": "ui/src/app/custom-theme.test.ts",
+          "evidence_id": "ev_d8d0712963919a10f49fe36d6dde81e242c9b6f9079d30a9adc137d8cd737b9e"
+        },
+        {
+          "node_id": "jag_node_fee4b4856c32e645658cff521ea4d55e08855dd5c8978499f7965f1587e9a0d0",
+          "source_path": "ui/src/pages/config/custom-theme-import-owner.ts",
+          "evidence_id": "ev_d8d0712963919a10f49fe36d6dde81e242c9b6f9079d30a9adc137d8cd737b9e"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -11529,9 +11639,10 @@
         "OC-39J",
         "OC-39K",
         "OC-39M",
-        "OC-40D"
+        "OC-40D",
+        "OC-40E"
       ],
-      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos. OC-39K examina la dirección sobre el intento activo y la autoridad del controlador. La comprobación en ejecución sigue abierta. OC-39M examina la identidad del solicitante y la persistencia por perfil con precondiciones. La ejecución de la referencia sigue abierta. OC-40D reviews session ordering and group defaults. Other worktrees remain open."
+      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos. OC-39K examina la dirección sobre el intento activo y la autoridad del controlador. La comprobación en ejecución sigue abierta. OC-39M examina la identidad del solicitante y la persistencia por perfil con precondiciones. La ejecución de la referencia sigue abierta. OC-40D reviews session ordering and group defaults. Other worktrees remain open. OC-40E reviews portal resource and header isolation in static test contracts. Dynamic apps remain open."
     },
     {
       "id": "SCOPE-03",
@@ -11622,9 +11733,10 @@
         "OC-38X",
         "OC-38Y",
         "OC-38Z",
-        "OC-39N"
+        "OC-39N",
+        "OC-40H"
       ],
-      "remaining_note": "Selected requesting-client presentation and observation identity sources are static evidence. They do not qualify the complete UI, client runtime or platform event/state behavior. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38H añade el contrato seleccionado de operaciones de layout y foco de pestañas; los efectos del cliente y el runtime de la referencia quedan sin ejecutar. OC-38X registra la distinción estática entre un enlace asignado y el alcance desde el navegador solicitante. OC-38Y/Z añaden comandos tipados, aplicación a paneles, navegación y superficies acotadas por sesión. El runtime y las variantes nativas de la referencia quedan abiertos. OC-39N examina el catálogo, las paletas y la importación y aplicación web seleccionadas. Quedan abiertos el renderizado y otras rutas de cliente."
+      "remaining_note": "Selected requesting-client presentation and observation identity sources are static evidence. They do not qualify the complete UI, client runtime or platform event/state behavior. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38H añade el contrato seleccionado de operaciones de layout y foco de pestañas; los efectos del cliente y el runtime de la referencia quedan sin ejecutar. OC-38X registra la distinción estática entre un enlace asignado y el alcance desde el navegador solicitante. OC-38Y/Z añaden comandos tipados, aplicación a paneles, navegación y superficies acotadas por sesión. El runtime y las variantes nativas de la referencia quedan abiertos. OC-39N examina el catálogo, las paletas y la importación y aplicación web seleccionadas. Quedan abiertos el renderizado y otras rutas de cliente. OC-40H reviews delayed theme responses, selection changes and replacement on disconnect. Runtime and other theme formats remain open."
     },
     {
       "id": "SCOPE-09",
@@ -11675,7 +11787,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 567,
+  "rea_parsed_unique_source_files": 572,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -12045,9 +12157,11 @@
     "src/gateway/node-registry.invoke-stream.ts",
     "src/gateway/node-registry.presence.ts",
     "src/gateway/origin-check.ts",
+    "src/gateway/portals/portal-http-proxy.test.ts",
     "src/gateway/portals/portal-http-proxy.ts",
     "src/gateway/portals/portal-service.ts",
     "src/gateway/portals/portal-tls-hostname.ts",
+    "src/gateway/portals/portal.test-support.ts",
     "src/gateway/server-close.ts",
     "src/gateway/server-discovery-runtime.ts",
     "src/gateway/server-methods/agent-runtime-authority.ts",
@@ -12232,6 +12346,7 @@
     "src/web-search/runtime.ts",
     "ui/src/app/app-shell-gateway.ts",
     "ui/src/app/canvas-surface-lease.runtime.ts",
+    "ui/src/app/custom-theme.test.ts",
     "ui/src/app/custom-theme.ts",
     "ui/src/app/gateway-canvas-surface.ts",
     "ui/src/app/theme-catalog.ts",
@@ -12243,6 +12358,8 @@
     "ui/src/pages/chat/chat-pane-session-panel-toggle.ts",
     "ui/src/pages/chat/split-layout-persistence.ts",
     "ui/src/pages/chat/split-layout.ts",
+    "ui/src/pages/config/config-page.custom-theme.test.ts",
+    "ui/src/pages/config/custom-theme-import-owner.ts",
     "ui/src/pages/config/custom-theme-import.ts",
     "ui/src/pages/portals/portal-reachability.ts"
   ],

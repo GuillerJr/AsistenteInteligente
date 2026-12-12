@@ -435,7 +435,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             read_methods=(READ_RPCS - OWNER_READS - SETUP_RPCS - PORTAL_READ_RPCS
                           - SECRET_READ_RPCS) - {
                 "service.status", "provider.models", "provider.limits", "clients.status",
-                "channels.status", THEME_STATUS,
+                "channels.status", THEME_STATUS, "themes.import.review", "themes.import.decide",
             },
             recover_stale=self.profile_lease.assert_current,
             client_control_guard=self._client_control_guard)
@@ -1031,6 +1031,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         methods.update(self.portals.handlers())
         methods.update(self.secrets.handlers())
         methods[THEME_STATUS] = self.theme_tools.status
+        methods["themes.import.review"] = self.theme_tools.imports.review
+        methods["themes.import.decide"] = self.theme_tools.imports.decide
 
         def safe(name, callback, *, closing=False):
             async def invoke(params):

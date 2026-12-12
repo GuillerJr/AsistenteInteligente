@@ -12,6 +12,11 @@ struct ScreenReference: Equatable {
     let truncated: Bool
 }
 
+struct ScreenDock: Equatable {
+    let reference: ScreenReference
+    let split: ScreenSplit
+}
+
 enum ScreenIssue: String, Error {
     case contextChanged = "screen_context_changed"
     case windowUnavailable = "screen_window_unavailable"
@@ -27,13 +32,18 @@ enum ScreenIssue: String, Error {
     }
 }
 
-/// One incarnation of the workspace window. The companion contains a bounded
-/// transcript preview and never becomes a source of input, approvals or runs.
+/// The primary chat is the only source of input, approvals and runs. Read-only
+/// slots keep their identities even when an earlier slot closes or changes dock.
 @MainActor @Observable
 final class ScreenPresentation {
     private(set) var sidebarVisible = true
-    private(set) var split: ScreenSplit?
-    private(set) var secondary: ScreenReference?
+    private(set) var references: [ScreenPane: ScreenDock] = [:]
+    var secondary: ScreenReference? { references[.secondary]?.reference }
+    var split: ScreenSplit? { references[.secondary]?.split }
+    var openPanes: [ScreenPane] { ScreenPane.allCases.filter { references[$0] != nil } }
+    var nextPane: ScreenPane? {
+        ScreenPane.allCases.first { $0 != .primary && references[$0] == nil }
+    }
     private(set) var focusedPane: ScreenPane = .primary
     private(set) var focusRequest = 0
     private(set) var viewID: String?
@@ -85,23 +95,25 @@ final class ScreenPresentation {
     func resetForConnection() {
         viewID = attachment.map { _ in Self.identifier() }
         revision = 1
-        split = nil
-        secondary = nil
+        references.removeAll()
         focusedPane = .primary
     }
 
     func synchronizePrimary(_ scope: SessionScope?) {
         guard viewID != nil, primary != scope else { return }
         primary = scope
-        if focusedPane == .secondary { requestFocus(.primary) }
+        if focusedPane != .primary { requestFocus(.primary) }
         advance()
     }
 
     func retainReference(in sessions: [ChatSession]) {
-        guard let secondary, !sessions.contains(where: { $0.scope == secondary.scope && !$0.archived }) else {
-            return
+        let invalid: [ScreenPane] = references.compactMap { pane, dock in
+            sessions.contains(where: { $0.scope == dock.reference.scope && !$0.archived }) ? nil : pane
         }
-        closeSecondary()
+        guard !invalid.isEmpty else { return }
+        for pane in invalid { references.removeValue(forKey: pane) }
+        if invalid.contains(focusedPane) { requestFocus(.primary) }
+        advance()
     }
 
     func setSidebarVisible(_ visible: Bool) {
@@ -111,30 +123,32 @@ final class ScreenPresentation {
     }
 
     func observeFocus(_ pane: ScreenPane) {
-        guard viewID != nil, focusedPane != pane, pane == .primary || secondary != nil else { return }
+        guard viewID != nil, focusedPane != pane, pane == .primary || references[pane] != nil else { return }
         focusedPane = pane
         advance()
     }
 
     func focus(_ pane: ScreenPane) {
-        guard viewID != nil, pane == .primary || secondary != nil else { return }
+        guard viewID != nil, pane == .primary || references[pane] != nil else { return }
         requestFocus(pane)
         advance()
     }
 
-    func closeSecondary() {
-        guard viewID != nil, secondary != nil else { return }
-        secondary = nil
-        split = nil
-        if focusedPane == .secondary { requestFocus(.primary) }
+    func close(_ pane: ScreenPane) {
+        guard viewID != nil, references.removeValue(forKey: pane) != nil else { return }
+        if focusedPane == pane { requestFocus(.primary) }
         advance()
     }
 
-    func showReference(_ reference: ScreenReference, split: ScreenSplit) {
-        guard viewID != nil else { return }
-        secondary = reference
-        self.split = split
-        requestFocus(.secondary)
+    func dock(_ pane: ScreenPane, split: ScreenSplit) {
+        guard let current = references[pane] else { return }
+        showReference(current.reference, split: split, pane: pane)
+    }
+
+    func showReference(_ reference: ScreenReference, split: ScreenSplit, pane: ScreenPane = .secondary) {
+        guard viewID != nil, pane != .primary else { return }
+        references[pane] = ScreenDock(reference: reference, split: split)
+        requestFocus(pane)
         advance()
     }
 
@@ -164,30 +178,36 @@ final class ScreenPresentation {
         case .status:
             break
         case .splitRight, .splitDown:
+            guard let pane = request.pane else { throw ScreenIssue.invalidOperation }
             let scope = request.target ?? source
             let reference = try await read(scope)
             guard reference.scope == scope else { throw ScreenIssue.targetUnavailable }
             try await check()
-            showReference(reference, split: request.action == .splitRight ? .right : .down)
+            showReference(reference, split: request.action == .splitRight ? .right : .down, pane: pane)
+        case .dockRight, .dockDown:
+            guard let pane = request.pane, references[pane] != nil else { throw ScreenIssue.panelUnavailable }
+            dock(pane, split: request.action == .dockRight ? .right : .down)
         case .focus:
-            guard let pane = request.pane, pane == .primary || secondary != nil else {
+            guard let pane = request.pane, pane == .primary || references[pane] != nil else {
                 throw ScreenIssue.panelUnavailable
             }
             focus(pane)
         case .closePane:
-            guard request.pane == .secondary, secondary != nil else { throw ScreenIssue.panelUnavailable }
-            closeSecondary()
+            guard let pane = request.pane, references[pane] != nil else { throw ScreenIssue.panelUnavailable }
+            close(pane)
         case .navigate:
             guard let scope = request.target else { throw ScreenIssue.invalidOperation }
             if request.pane == .primary {
                 if scope == source { focus(.primary) }
                 else { try await navigate(scope, check) }
             } else {
-                guard request.pane == .secondary, let split else { throw ScreenIssue.panelUnavailable }
+                guard let pane = request.pane, let split = references[pane]?.split else {
+                    throw ScreenIssue.panelUnavailable
+                }
                 let reference = try await read(scope)
                 guard reference.scope == scope else { throw ScreenIssue.targetUnavailable }
                 try await check()
-                showReference(reference, split: split)
+                showReference(reference, split: split, pane: pane)
             }
         case .showSurface, .hideSurface:
             guard let surface = request.surface else { throw ScreenIssue.invalidOperation }
@@ -199,15 +219,22 @@ final class ScreenPresentation {
             // A later native change can obscure a result after the effect.
             throw RPCFailure.invalidResponse
         }
+        var additional: [String: RPCValue] = [:]
+        for (pane, dock) in references where pane != .secondary {
+            additional[pane.rawValue] = .object(["scope": .object(dock.reference.scope.params),
+                                                 "split": .string(dock.split.rawValue)])
+        }
         return .object([
-            "schema": .string("jarvis.screen.v1"), "succeeded": .bool(true),
+            "schema": .string("jarvis.screen.v2"), "succeeded": .bool(true),
             "verified": .bool(true), "effect_status": .string("known"),
             "action": .string(request.action.rawValue),
+            "pane": request.pane.map { .string($0.rawValue) } ?? .null,
             "screen": .object([
                 "view_id": .string(id), "revision": .number(Double(revision)),
                 "primary": .object(primary.params),
                 "secondary": secondary.map { .object($0.scope.params) } ?? .null,
                 "split": split.map { .string($0.rawValue) } ?? .null,
+                "additional_panes": .object(additional),
                 "focused_pane": .string(focusedPane.rawValue),
                 "sidebar_visible": .bool(sidebarVisible),
                 "surface": presentedSurface.map { .string($0.rawValue) } ?? .null,

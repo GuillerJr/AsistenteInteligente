@@ -28,11 +28,25 @@ struct SkillWorkshopApprovalDetails: View {
                     Text("Recurso · \(path)").fontWeight(.semibold)
                     if let hash = review.resourceHash {
                         Text("SHA-256 del recurso actual · \(hash)").monospaced()
-                    } else if review.action == .writeFile {
+                    } else if review.action == .writeFile || review.action == .writeBinary {
                         Text("La revisión exige que el recurso aún no tenga contenido guardado.")
                     }
                 }
                 .font(.caption).textSelection(.enabled).accessibilityElement(children: .combine)
+            }
+            if let binary = review.binary {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Contenido nuevo · \(binary.bytes.formatted()) bytes").fontWeight(.semibold)
+                    Text("SHA-256 · \(binary.hash)").monospaced()
+                        .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                    DisclosureGroup("Ver los datos en Base64") {
+                        ScrollView {
+                            Text(verbatim: binary.contentBase64)
+                                .monospaced().textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }.frame(maxHeight: 130)
+                    }
+                }.font(.caption).accessibilityElement(children: .contain)
             }
             if review.action == .list {
                 if let query = review.displayQuery, !query.isEmpty {

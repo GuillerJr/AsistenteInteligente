@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 126 lotes REA con 567 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 128 lotes REA con 572 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -2035,6 +2035,10 @@
         {
           "progress_id": "P-SKILL-WORKSHOP-QA",
           "scope": "aafcd49d, CI 43636049769. Codex real por IPC firmado creó, editó recursos, archivó y restauró. La reversión firmada cotejó los bytes y huellas. La habilitación separada del dueño incorporó el manifiesto al contexto de un chat nuevo y la CI Swift comprobó la confirmación de biblioteca. Evidencia en PHASE_A_SKILL_WORKSHOP.md."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Edición versionada de recursos binarios inertes con huella, reversión y habilitación separada. Falta verificación con Codex para binarios."
         }
       ],
       "acceptance": {
@@ -2793,6 +2797,10 @@
         {
           "progress_id": "P-SCREEN-NATIVE-QA",
           "scope": "4e01dca2, CI 42918785736. Dos ventanas AppKit, IPC firmado y chats sintéticos comprobaron división vertical y cierre, foco, navegación y acuse con la identidad y revisión exactas. El cambio con otra ventana activa se rechazó. Alcance en PHASE_A_SCREEN.md. La familia amplia sigue abierta."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Hasta cuatro paneles con foco y referencias independientes, disposición derecha o inferior y acuse v2 de la ventana elegida. Pendiente la comprobación con Codex real."
         }
       ],
       "acceptance": {
@@ -2858,6 +2866,10 @@
         {
           "progress_id": "P-THEME-QA",
           "scope": "8b308375, CI 43873403274. Codex real importó las paletas y se cotejó la persistencia. La ventana nativa del bundle ed00cad2 con los archivos centrales de tema idénticos confirmó ambas aplicaciones y el rechazo sin cambiar el perfil. Evidencia en PHASE_A_THEME.md. La familia amplia sigue abierta."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Importación de temas desde archivo o JSON HTTPS público en Ajustes. Comprobación de contraste, revisión por huella y descarte de respuestas antiguas. Pruebas controladas sin cuenta externa."
         }
       ],
       "acceptance": {
@@ -2894,6 +2906,13 @@
           "parent_evidence_id": "ev_36ca73041b59f4962d77275960aa7e83b3d9b23744bf5ded02e850a10f024d04",
           "summary_evidence_id": "ev_a9653713fe8432f937dc1ce7cfb894831d9ec8c8552305604dd3a3fadc3b684d",
           "scope": "Fuentes estáticas de resolución, importación desde la interfaz y aplicación de paletas en el cliente."
+        },
+        {
+          "batch_id": "OC-40H",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_b89ead7331a9f0defdac4783657019e2a6f2e651c18584ad6e89682f0c6da314",
+          "summary_evidence_id": "ev_63bbe2c3dd53115955fcecfe9b4c104dd6e2a3de30a3dd3f22f7ed18174279c5",
+          "scope": "Importación de temas desde archivo o JSON HTTPS público en Ajustes. Comprobación de contraste, revisión por huella y descarte de respuestas antiguas. Pruebas controladas sin cuenta externa."
         }
       ]
     },
@@ -2919,6 +2938,10 @@
         {
           "progress_id": "P-PORTAL-LOCAL-QA",
           "scope": "56dda52e, CI 42897303572. WebKit real, IPC firmado y servicio HTTP de prueba comprobaron destino exacto, rechazo de acceso entre chats, cierre, vigencia real de 15 segundos y continuidad del portal de B. El cierre con lectura en curso se comprobó por IPC y sockets. Alcance en PHASE_A_PORTAL.md. La familia amplia sigue abierta."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Portal local con hasta ocho subrecursos del mismo origen, conjunto revisado, presupuesto compartido y reconstrucción estática. Queda la comprobación ampliada en WebKit y el contrato de aplicaciones dinámicas."
         }
       ],
       "acceptance": {
@@ -2948,6 +2971,13 @@
           "parent_evidence_id": "ev_f81db7a0b5dd8a65e3786e9875f1b258de067c63b17a01ea91b3633d775f0925",
           "summary_evidence_id": "ev_5c485317e6e31f57a4678510624ccb42d9c9c4d4b70616cd0eb1be19dde1d4cf",
           "scope": "Origen, autenticación, proxy HTTP/WS, retirada y alcance del navegador. Runtime sin ejecutar."
+        },
+        {
+          "batch_id": "OC-40E",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_621481c460a72e327eb6bca99818303e8b5f41c34c2c669297a4a630a1f321a9",
+          "summary_evidence_id": "ev_040d9eddbd0e8e5071b98b1010d2060ec3ad04094903aca950c04ca4891a63dc",
+          "scope": "Portal local con hasta ocho subrecursos del mismo origen, conjunto revisado, presupuesto compartido y reconstrucción estática. Queda la comprobación ampliada en WebKit y el contrato de aplicaciones dinámicas."
         }
       ]
     },
@@ -16647,8 +16677,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 126,
-      "unique_typescript_paths_in_completed_batches": 562,
+      "static_batches": 128,
+      "unique_typescript_paths_in_completed_batches": 567,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16778,10 +16808,12 @@
         "OC-40A",
         "OC-40B",
         "OC-40C",
-        "OC-40D"
+        "OC-40D",
+        "OC-40E",
+        "OC-40H"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 567,
+      "unique_ts_js_paths_in_completed_batches": 572,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

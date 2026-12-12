@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 public struct SkillWorkshopReview: Equatable, Sendable {
@@ -5,6 +6,7 @@ public struct SkillWorkshopReview: Equatable, Sendable {
         case list, create, view, archive, restore
         case editManifest = "edit_manifest"
         case writeFile = "write_file"
+        case writeBinary = "write_binary"
         case removeFile = "remove_file"
 
         public var title: String {
@@ -16,6 +18,7 @@ public struct SkillWorkshopReview: Equatable, Sendable {
             case .archive: "Archivar habilidad"
             case .restore: "Restaurar habilidad deshabilitada"
             case .writeFile: "Guardar recurso de una habilidad"
+            case .writeBinary: "Guardar un recurso binario"
             case .removeFile: "Retirar recurso de una habilidad"
             }
         }
@@ -28,8 +31,39 @@ public struct SkillWorkshopReview: Equatable, Sendable {
             case .archive: "Archivar habilidad"
             case .restore: "Restaurar habilidad"
             case .writeFile: "Guardar recurso"
+            case .writeBinary: "Guardar binario"
             case .removeFile: "Retirar recurso"
             }
+        }
+    }
+
+    public struct Binary: Equatable, Sendable {
+        public let bytes: Int
+        public let hash: String
+        public let contentBase64: String
+
+        fileprivate static func acceptsPath(_ path: String) -> Bool {
+            let extensions: Set<String> = [
+                "bin", "dat", "gif", "ico", "jpeg", "jpg", "mp3", "ogg", "otf", "png",
+                "ttf", "wav", "webp", "woff", "woff2"
+            ]
+            guard let leaf = path.split(separator: "/").last, let index = leaf.lastIndex(of: ".")
+            else { return false }
+            return extensions.contains(leaf[leaf.index(after: index)...].lowercased())
+        }
+
+        fileprivate init(_ value: RPCValue, path: String) throws {
+            guard Self.acceptsPath(path),
+                  let encoded = value["content_base64"].string, (4...10_924).contains(encoded.utf8.count),
+                  let data = Data(base64Encoded: encoded), (1...8192).contains(data.count),
+                  data.base64EncodedString() == encoded else { throw RPCFailure.invalidResponse }
+            let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+            if let expected = value.object?["content_sha256"], expected.string != digest {
+                throw RPCFailure.invalidResponse
+            }
+            bytes = data.count
+            hash = digest
+            contentBase64 = encoded
         }
     }
 
@@ -66,6 +100,7 @@ public struct SkillWorkshopReview: Equatable, Sendable {
     public let target: Target?
     public let resourcePath: String?
     public let resourceHash: String?
+    public let binary: Binary?
     public let text: String?
     public let query: String?
     public let offset: Int?
@@ -83,7 +118,7 @@ public struct SkillWorkshopReview: Equatable, Sendable {
             "El modelo recibirá los datos de identificación y estado de esta página de habilidades."
         case .view:
             resourcePath == nil ? "El modelo podrá leer el manifiesto de la revisión indicada."
-                : "El modelo podrá leer el texto del recurso indicado en esta revisión."
+                : "El modelo podrá leer el texto del recurso indicado. Si es binario, sólo recibirá su ruta, tamaño y huella."
         case .create:
             "Jarvis guardará una copia local deshabilitada. Habilitarla requiere otra decisión."
         case .editManifest:
@@ -94,8 +129,10 @@ public struct SkillWorkshopReview: Equatable, Sendable {
             "Jarvis devolverá la habilidad al catálogo deshabilitada y conservará su historial."
         case .writeFile:
             "Jarvis guardará el texto en el recurso indicado y conservará la versión anterior."
+        case .writeBinary:
+            "Jarvis guardará los datos sin abrirlos ni ejecutarlos. Al cambiar el recurso, conservará la versión anterior y deshabilitará la habilidad."
         case .removeFile:
-            "Jarvis retirará el archivo de la revisión actual y lo conservará en la versión anterior."
+            "Jarvis conservará el archivo retirado en la versión anterior. Retirar un recurso binario deshabilita la habilidad."
         }
     }
 
@@ -118,6 +155,7 @@ public struct SkillWorkshopReview: Equatable, Sendable {
             agentRevision = nil
             resourcePath = nil
             resourceHash = nil
+            binary = nil
             query = nil
             offset = nil
             limit = nil
@@ -136,6 +174,7 @@ public struct SkillWorkshopReview: Equatable, Sendable {
         var selected: Target?
         var path: String?
         var hash: String?
+        var binaryResource: Binary?
         var contents: String?
         var filter: String?
         var start: Int?
@@ -162,15 +201,25 @@ public struct SkillWorkshopReview: Equatable, Sendable {
             var required = common.union(revisionFields).union(["expected_name"])
             if action == .view, arguments["path"] != nil { required.insert("path") }
             if action == .editManifest { required.insert("text") }
-            if action == .writeFile || action == .removeFile {
+            if action == .writeFile || action == .writeBinary || action == .removeFile {
                 required.formUnion(["path", "expected_resource_sha256"])
                 if action == .writeFile { required.insert("text") }
+                if action == .writeBinary {
+                    required.insert("content_base64")
+                    if arguments["content_sha256"] != nil { required.insert("content_sha256") }
+                }
             }
             guard keys == required else { throw RPCFailure.invalidResponse }
             selected = try Target(value, legacy: false)
             if let rawPath = arguments["path"] { path = try Self.checkedPath(rawPath) }
+            if action == .writeBinary, let path {
+                binaryResource = try Binary(value, path: path)
+            }
+            if action == .writeFile, let path, Binary.acceptsPath(path) {
+                throw RPCFailure.invalidResponse
+            }
             if let rawHash = arguments["expected_resource_sha256"] {
-                if action != .writeFile || rawHash != .null {
+                if (action != .writeFile && action != .writeBinary) || rawHash != .null {
                     guard let digest = rawHash.string, ManagementValidation.hash(digest)
                     else { throw RPCFailure.invalidResponse }
                     hash = digest
@@ -183,6 +232,7 @@ public struct SkillWorkshopReview: Equatable, Sendable {
         target = selected
         resourcePath = path
         resourceHash = hash
+        binary = binaryResource
         text = contents
         query = filter
         offset = start

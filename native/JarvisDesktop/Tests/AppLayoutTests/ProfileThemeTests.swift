@@ -110,6 +110,65 @@ private actor ThemeReadGate {
 }
 
 final class ProfileThemeTests: XCTestCase {
+    @MainActor func testThemeFileAndHTTPSUseOwnerReviewAndPinTheOriginalBytes() async throws {
+        _ = NSApplication.shared
+        let service = try ThemeIntegrationService()
+        addTeardownBlock { try await service.close() }
+        try await service.start()
+        let scope = try await service.scope()
+        let access = connectedAccess(service, scope: scope)
+        await access.refreshProfileTheme(force: true)
+        let original = try XCTUnwrap(access.profileTheme)
+        let url = "https://fixture.example.org/tema.json"
+        let remote = try await access.prepareThemeImport(url: url, mode: .dark)
+        XCTAssertEqual(remote.url, url)
+        XCTAssertNil(remote.preview)
+        _ = try await access.decideThemeImport(remote, allow: false)
+        let raw = try JSONEncoder().encode(ThemeFixture.entry("papel"))
+        let denied = try await access.prepareThemeImport(file: raw, mode: nil)
+        XCTAssertFalse(try XCTUnwrap(denied.preview).apply)
+        _ = try await access.decideThemeImport(denied, allow: false)
+        XCTAssertEqual(access.profileTheme, original)
+        let approval = try await access.prepareThemeImport(file: raw, mode: .dark)
+        XCTAssertEqual(approval.hash, MacDeviceFile.digest(raw))
+        XCTAssertEqual(approval.bytes, raw.count)
+        let preview = try XCTUnwrap(approval.preview)
+        let colors = try renderedColors(ProfileThemeApprovalDetails(preview: preview).frame(width: 430))
+        let theme = try XCTUnwrap(preview.definition)
+        assertRendered(colors, theme.light)
+        assertRendered(colors, theme.dark)
+        _ = try await access.decideThemeImport(approval, allow: true)
+        XCTAssertEqual(access.profileTheme?.selectedID, "papel")
+        XCTAssertEqual(access.profileTheme?.mode, .dark)
+        do {
+            _ = try await access.decideThemeImport(approval, allow: true)
+            XCTFail("Una revisión consumida se volvió a usar.")
+        } catch {}
+        await access.close()
+    }
+
+    func testImportRejectsChangedBytesOriginStageOrMode() throws {
+        let status = try ProfileThemeStatus(ThemeFixture.status())
+        let hash = String(repeating: "f", count: 64)
+        let url = "https://fixture.example.org/tema.json"
+        let fields: [String: RPCValue] = [
+            "review_id": .string(String(repeating: "b", count: 32)), "digest": .string(hash),
+            "stage": .string("install"), "expected_revision": .number(1),
+            "url": .null, "mode": .null, "expires_at": .number(Date().timeIntervalSince1970 + 60),
+            "id": .string("nuevo"), "definition": ThemeFixture.definition(),
+            "sha256": .string(hash), "bytes": .number(1400)]
+        XCTAssertThrowsError(try ProfileThemeImport(.object(fields), status: status, url: nil,
+                                                    mode: nil, fileHash: String(repeating: "0", count: 64)))
+        XCTAssertThrowsError(try ProfileThemeImport(.object(fields), status: status, url: nil,
+                                                    mode: .dark, fileHash: hash))
+        let remote = RPCValue.object(fields.merging(["url": .string(url)]) { _, new in new })
+        XCTAssertThrowsError(try ProfileThemeImport(remote, status: status, url: url, mode: nil))
+        XCTAssertThrowsError(try ProfileThemeImport(remote, status: status, url: url + "x",
+                                                    mode: nil, afterDownload: true))
+        let accepted = try ProfileThemeImport(remote, status: status, url: url, mode: nil, afterDownload: true)
+        XCTAssertEqual(accepted.preview?.id, "nuevo")
+    }
+
     func testThemeResolvesSystemAndExplicitModes() throws {
         let status = try ProfileThemeStatus(ThemeFixture.status())
         let theme = try XCTUnwrap(status.active)

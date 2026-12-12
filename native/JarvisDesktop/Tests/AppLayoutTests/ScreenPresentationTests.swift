@@ -1,5 +1,6 @@
 import DesktopCore
 import Foundation
+import SwiftUI
 import XCTest
 @testable import JarvisApp
 
@@ -87,6 +88,97 @@ final class ScreenPresentationTests: XCTestCase {
         XCTAssertNil(screen.secondary)
         XCTAssertEqual(inspector.selection, "memory")
         XCTAssertTrue(inspector.isPresented)
+    }
+
+    func testFourPanesRetainStableSlotsAfterMiddleCloseAndRetireUnavailableSessions() async throws {
+        let (store, inspector) = try navigationFixture()
+        defer { withExtendedLifetime(inspector) {} }
+        let screen = store.screen
+        let another: [String: RPCValue] = [
+            "target_session_id": .string(second.sessionID), "target_temporary": .bool(true),
+            "pane": .string("tertiary")
+        ]
+        _ = try await invoke("split_down", screen: screen)
+        _ = try await invoke("split_right", screen: screen, fields: another)
+        let opened = try await invoke("split_right", screen: screen, fields: ["pane": .string("quaternary")])
+        XCTAssertEqual(opened["schema"].string, "jarvis.screen.v2")
+        XCTAssertEqual(opened["pane"].string, "quaternary")
+        XCTAssertEqual(opened["screen"]["additional_panes"]["tertiary"]["scope"], .object(second.params))
+        XCTAssertEqual(opened["screen"]["additional_panes"]["quaternary"]["scope"], .object(first.params))
+        XCTAssertEqual(screen.openPanes, [.secondary, .tertiary, .quaternary])
+        XCTAssertNil(screen.nextPane)
+        XCTAssertEqual(screen.focusedPane, .quaternary)
+        let moved = try await invoke("dock_down", screen: screen, fields: ["pane": .string("tertiary")])
+        XCTAssertEqual(moved["screen"]["additional_panes"]["tertiary"]["split"].string, "down")
+        XCTAssertEqual(moved["screen"]["additional_panes"]["tertiary"]["scope"], .object(second.params))
+        XCTAssertEqual(screen.focusedPane, .tertiary)
+        let before = screen.revision
+        let closed = try await invoke("close_pane", screen: screen, fields: ["pane": .string("secondary")])
+        XCTAssertEqual(closed["screen"]["secondary"], .null)
+        XCTAssertEqual(closed["screen"]["split"], .null)
+        XCTAssertEqual(screen.nextPane, .secondary)
+        XCTAssertEqual(screen.openPanes, [.tertiary, .quaternary])
+        XCTAssertEqual(screen.focusedPane, .tertiary)
+        XCTAssertEqual(screen.revision, before + 1)
+        do {
+            _ = try await invoke("focus", screen: screen, fields: ["pane": .string("secondary")])
+            XCTFail("Un panel cerrado no puede tomar el foco.")
+        } catch let issue as ScreenIssue { XCTAssertEqual(issue, .panelUnavailable) }
+        XCTAssertEqual(screen.revision, before + 1)
+        await store.navigateScreenReference(second, pane: .quaternary)
+        XCTAssertEqual(screen.references[.quaternary]?.reference.messages.map(\.text), ["Transcript de B"])
+        XCTAssertEqual(screen.focusedPane, .quaternary)
+        XCTAssertEqual(store.draft, "Borrador A")
+        XCTAssertEqual(store.selected?.scope, first)
+        screen.showReference(reference(first), split: .down)
+        screen.focus(.tertiary)
+        let revision = screen.revision
+        store.sessions = store.sessions.filter { $0.scope != second }
+        XCTAssertEqual(screen.openPanes, [.secondary])
+        XCTAssertEqual(screen.focusedPane, .primary)
+        XCTAssertEqual(screen.revision, revision + 1)
+    }
+
+    func testReadOfClosedAndReopenedSlotCannotReplaceNewerTranscript() async throws {
+        let screen = ScreenPresentation(), inspector = InspectorPresentation()
+        _ = screen.attach(inspector: inspector, primary: first)
+        screen.showReference(reference(first), split: .right, pane: .quaternary)
+        let operation = try request("navigate", screen, [
+            "pane": .string("quaternary"), "target_session_id": .string(second.sessionID),
+            "target_temporary": .bool(true)
+        ])
+        do {
+            _ = try await screen.execute(operation, source: first, authorize: {}, read: { scope in
+                screen.close(.quaternary)
+                screen.showReference(self.reference(self.first), split: .down, pane: .quaternary)
+                return self.reference(scope)
+            }, navigate: { _, _ in XCTFail("Navegación principal inesperada.") })
+            XCTFail("Se perdió la revisión de este panel.")
+        } catch let issue as ScreenIssue { XCTAssertEqual(issue, .contextChanged) }
+        XCTAssertEqual(screen.references[.quaternary]?.reference.scope, first)
+        XCTAssertEqual(screen.references[.quaternary]?.split, .down)
+        XCTAssertEqual(screen.revision, 4)
+        XCTAssertFalse(inspector.isPresented)
+    }
+
+    func testFourPanelLayoutKeepsReadingSpaceOnNarrowAndWideWindows() {
+        let right = ScreenDock(reference: reference(first), split: .right)
+        let lower = ScreenDock(reference: reference(second), split: .down)
+        let slots: [ScreenPane: ScreenDock] = [.secondary: lower, .tertiary: right, .quaternary: right]
+        let wide = ScreenWorkspaceLayout(available: CGSize(width: 1024, height: 720), docks: slots)
+        XCTAssertTrue(wide.overflow.isEmpty)
+        XCTAssertEqual(wide.right, [.tertiary, .quaternary])
+        XCTAssertEqual(wide.bottom, [.secondary])
+        XCTAssertGreaterThanOrEqual(wide.size.height - wide.bottomHeight, 348)
+        let compact = ScreenWorkspaceLayout(available: CGSize(width: 420, height: 380), docks: slots)
+        XCTAssertTrue(compact.overflow.contains(.horizontal))
+        XCTAssertTrue(compact.overflow.contains(.vertical))
+        XCTAssertGreaterThanOrEqual(compact.size.width - compact.rightWidth - 1, 480)
+        XCTAssertGreaterThanOrEqual(compact.bottomHeight, 176)
+        let row = ScreenWorkspaceLayout(available: CGSize(width: 430, height: 650),
+            docks: [.quaternary: lower, .secondary: lower, .tertiary: lower])
+        XCTAssertEqual(row.bottom, [.secondary, .tertiary, .quaternary])
+        XCTAssertGreaterThanOrEqual(row.size.width / 3, 248)
     }
 
     func testDetachAndReattachNeverAcceptAnOldWindowRequest() async throws {

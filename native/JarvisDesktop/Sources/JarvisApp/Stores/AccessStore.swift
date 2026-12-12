@@ -107,6 +107,50 @@ final class AccessStore {
         return operation.profileThemeReview?.preview(in: profileTheme)
     }
 
+    func prepareThemeImport(file: Data? = nil, url: String? = nil,
+                            mode: ProfileThemeMode?) async throws -> ProfileThemeImport {
+        guard let status = profileTheme, (file == nil) != (url == nil) else { throw RPCFailure.unavailable }
+        let generation = themeConnectionGeneration
+        var params: [String: RPCValue] = ["expected_revision": .number(Double(status.revision)),
+            "mode": mode.map { .string($0.rawValue) } ?? .null]
+        if let file {
+            guard (1...ProfileThemeImport.limit).contains(file.count) else { throw RPCFailure.oversized }
+            params["file_base64"] = .string(file.base64EncodedString())
+        }
+        if let url { params["url"] = .string(url) }
+        let response = try await rpc("themes.import.review", params)
+        guard generation == themeConnectionGeneration, status == profileTheme, !Task.isCancelled
+        else { throw CancellationError() }
+        return try ProfileThemeImport(response["review"], status: status, url: url, mode: mode,
+                                      fileHash: file.map(MacDeviceFile.digest))
+    }
+
+    func decideThemeImport(_ review: ProfileThemeImport, allow: Bool) async throws -> ProfileThemeImport? {
+        let generation = themeConnectionGeneration
+        guard let status = profileTheme, !Task.isCancelled,
+              !allow || (review.revision == status.revision && review.expires > Date())
+        else { throw RPCFailure.remote(-32011, "Vuelve a revisar el tema antes de continuar.") }
+        let result = try await rpc("themes.import.decide", review.decision(allow: allow))
+        guard generation == themeConnectionGeneration, !Task.isCancelled else { throw CancellationError() }
+        if !allow {
+            guard result["denied"].bool == true else { throw RPCFailure.invalidResponse }
+            return nil
+        }
+        guard let preview = review.preview else {
+            guard status == profileTheme else { throw RPCFailure.invalidResponse }
+            return try ProfileThemeImport(result["review"], status: status, url: review.url,
+                                          mode: review.mode, afterDownload: true)
+        }
+        let current = try await readProfileTheme()
+        guard let id = preview.id, result["saved"].bool == true, result["id"].string == id,
+              result["sha256"].string == review.hash, current.revision == status.revision + 1,
+              result["revision"].integer == current.revision, current.themes[id] == preview.definition,
+              current.selectedID == (preview.apply ? id : status.selectedID),
+              current.mode == (review.mode ?? status.mode)
+        else { throw RPCFailure.remote(-32011, "Comprueba la apariencia actual antes de volver a importar.") }
+        return nil
+    }
+
     func setContext(_ scope: SessionScope?) {
         if scope != context {
             contextGeneration += 1

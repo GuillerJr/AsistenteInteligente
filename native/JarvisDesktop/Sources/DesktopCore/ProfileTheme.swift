@@ -190,8 +190,13 @@ public struct ProfileThemeReview: Equatable, Sendable {
 
     public init?(argumentsJSON: String, source: SessionScope) {
         guard !source.temporary, argumentsJSON.utf8.count <= 8_192,
-              let value = try? JSONDecoder().decode(RPCValue.self, from: Data(argumentsJSON.utf8)),
-              let fields = value.object, let raw = value["action"].string,
+              let value = try? JSONDecoder().decode(RPCValue.self, from: Data(argumentsJSON.utf8))
+        else { return nil }
+        self.init(value)
+    }
+
+    fileprivate init?(_ value: RPCValue) {
+        guard let fields = value.object, let raw = value["action"].string,
               let action = Action(rawValue: raw),
               let revision = ProfileThemeStatus.revision(value["expected_revision"]),
               let rawID = fields["id"] else { return nil }
@@ -250,5 +255,65 @@ public struct ProfileThemeReview: Equatable, Sendable {
                        mode: apply ? (mode ?? status.mode) : nil,
                        previousID: status.selectedID, previousName: status.active?.name,
                        previousMode: status.mode)
+    }
+}
+
+public struct ProfileThemeImport: Sendable {
+    public static let limit = 16 * 1024
+    public let id: String
+    public let digest: String
+    public let expires: Date
+    public let url: String?
+    public let mode: ProfileThemeMode?
+    public let preview: ProfileThemeReview.Preview?
+    public let hash: String?
+    public let bytes: Int?
+    public let revision: Int
+
+    public init(_ value: RPCValue, status: ProfileThemeStatus, url: String?, mode: ProfileThemeMode?,
+                fileHash: String? = nil, afterDownload: Bool = false) throws {
+        let installing = url == nil || afterDownload
+        var keys: Set<String> = ["review_id", "digest", "stage", "expected_revision", "url", "mode", "expires_at"]
+        if installing { keys.formUnion(["id", "definition", "bytes", "sha256"]) }
+        guard let fields = value.object, Set(fields.keys) == keys,
+              let id = value["review_id"].string, ManagementValidation.identifier(id),
+              let digest = value["digest"].string, ManagementValidation.hash(digest),
+              let deadline = ManagementValidation.timestamp(value["expires_at"]),
+              value["stage"].string == (installing ? "install" : "download"),
+              value["expected_revision"].integer == status.revision,
+              value["url"] == (url.map(RPCValue.string) ?? .null),
+              value["mode"] == (mode.map { RPCValue.string($0.rawValue) } ?? .null)
+        else { throw RPCFailure.invalidResponse }
+        self.id = id
+        self.digest = digest
+        self.expires = Date(timeIntervalSince1970: deadline)
+        self.url = url
+        self.mode = mode
+        self.revision = status.revision
+        if installing {
+            guard let hash = value["sha256"].string, ManagementValidation.hash(hash),
+                  url == nil ? hash == fileHash : fileHash == nil,
+                  let bytes = value["bytes"].integer, (1...Self.limit).contains(bytes)
+            else { throw RPCFailure.invalidResponse }
+            var args: [String: RPCValue] = ["action": .string("import"), "id": value["id"],
+                "definition": value["definition"], "expected_revision": value["expected_revision"]]
+            if mode != nil { args["mode"] = value["mode"]; args["apply"] = .bool(true) }
+            guard let preview = ProfileThemeReview(.object(args))?.preview(in: status)
+            else { throw RPCFailure.invalidResponse }
+            self.preview = preview
+            self.hash = hash
+            self.bytes = bytes
+        } else {
+            guard fileHash == nil, let url, url.hasPrefix("https://"), url.utf8.count <= 2048,
+                  url.utf8.allSatisfy({ (33...126).contains($0) }), !url.contains("?"),
+                  !url.contains("#"), !url.contains("@") else { throw RPCFailure.invalidResponse }
+            preview = nil
+            hash = nil
+            bytes = nil
+        }
+    }
+
+    public func decision(allow: Bool) -> [String: RPCValue] {
+        ["review_id": .string(id), "digest": .string(digest), "allow": .bool(allow)]
     }
 }

@@ -55,9 +55,9 @@ la detección de alcance de red se conserva como presentación sin verificar.
    de su resultado. Los identificadores de los paneles y la ventana se
    devuelven al turno autorizado.
 2. El panel principal conserva la conversación y su compositor. La
-   división a la derecha o abajo añade una segunda transcripción de
-   sólo lectura. Se puede enfocar cualquiera de los dos paneles, cambiar
-   de sesión y cerrar el secundario. La navegación del panel principal
+   división a la derecha o abajo admite hasta tres transcripciones de
+   solo lectura. Se puede enfocar cualquier panel, cambiar su conversación
+   y cerrar cada referencia por separado. La navegación del panel principal
    usa la ruta habitual del chat y conserva el ámbito de las ejecuciones
    en segundo plano.
 3. El agente puede mostrar u ocultar la barra de sesiones, Procesos,
@@ -66,6 +66,49 @@ la detección de alcance de red se conserva como presentación sin verificar.
    El controlador comprueba el estado resultante antes de acusar la
    operación. El acuse acredita estado de presentación en Jarvis y la
    comprobación por píxeles queda fuera de este recorrido.
+
+## Cuatro paneles y acoplamiento
+
+El 12 de diciembre de 2026 se amplió la disposición a partir de los
+contratos de OC-38Y y OC-38Z. En el menú **Paneles**, el dueño puede
+añadir una referencia a la derecha o abajo y después enfocarla, moverla
+o cerrarla. El menú de conversaciones de cada referencia cambia solo
+ese panel. La columna derecha reparte la altura entre sus referencias.
+La fila inferior reparte el ancho. Si el espacio es insuficiente, la
+ventana permite desplazarse y lleva a la vista el panel que toma el foco.
+
+| Acción de la herramienta | Alcance de la revisión |
+| --- | --- |
+| `split_right`, `split_down` | Abren o sustituyen la vista indicada por `pane`. Se admite `secondary`, `tertiary` o `quaternary`. Omitir el panel conserva el comportamiento de `secondary`. Si se omite el destino se usa el chat del turno. |
+| `dock_right`, `dock_down` | Reubican una referencia abierta, mantienen la transcripción y le dan el foco. |
+| `focus`, `navigate` | Admiten las tres referencias y `primary`. La navegación exige el identificador y el modo temporal del destino. |
+| `close_pane` | Cierra una referencia concreta. Los demás paneles conservan su identidad. Si se cierra el que tiene el foco, este vuelve al principal. |
+
+El menú asigna la primera posición libre. El agente siempre elige una
+posición revisable. Una referencia al chat A puede coexistir con otra
+al mismo chat. Cada una conserva su propio destino y contiene como
+máximo 50 mensajes. Al dejar de estar disponible un chat se retiran
+todas sus referencias. El cierre de la ventana y la reconexión invalidan
+las revisiones anteriores y vacían las referencias.
+
+El acuse nativo de éxito `jarvis.screen.v2` identifica el panel de la
+operación. El estado incluye `primary`, `secondary`, `split` y
+`additional_panes`, donde cada posición adicional abierta contiene
+solo `scope` y `split`. El núcleo comprueba la ventana, la revisión,
+el panel, la dirección, el foco, el destino y la legibilidad de todos los
+chats devueltos según la operación. Conserva compatibilidad con los
+acuses v1 de las órdenes originales. Las órdenes nuevas exigen v2.
+Una respuesta incongruente deja el efecto sin confirmar e impide
+repetir automáticamente el cambio.
+
+Se añadieron [casos de IPC y acuses inválidos](../../tests/test_screen_tools.py),
+[validación de solicitudes](../../native/JarvisDesktop/Tests/AppLayoutTests/ScreenApprovalTests.swift)
+y [casos de estado y tamaño](../../native/JarvisDesktop/Tests/AppLayoutTests/ScreenPresentationTests.swift).
+El [caso AppKit](../../native/JarvisDesktop/Tests/AppLayoutTests/NativeScreenIntegrationTests.swift)
+se amplió para solicitar cuatro transcripciones, cotejar sus regiones,
+reubicar una referencia y cerrar otra intermedia. La evidencia histórica
+siguiente corresponde al recorrido de dos paneles. La nueva geometría
+y el flujo de cuatro paneles necesitan su propia ejecución en macOS.
 
 ## Cualificación de la ventana nativa
 
@@ -91,7 +134,8 @@ hacia un chat privado de otro dueño.
 [Contratos Python](../../tests/test_screen_tools.py)
 
 Este recorrido acredita la geometría de la división vertical, el foco
-de panel y la navegación interna en AppKit. Quedan abiertas las
-disposiciones de más de dos paneles, las demás variantes de acoplamiento
-y expansión, y la cualificación productiva amplia de A-60.
+de panel y la navegación interna en AppKit. Quedan abiertas la
+cualificación nativa de cuatro paneles, la expansión y el acoplamiento
+independiente de las superficies del inspector y la cualificación
+productiva amplia de A-60.
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)

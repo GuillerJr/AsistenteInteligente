@@ -159,12 +159,20 @@ async def _download(url, *, media_types, limit, guard, timeout, resolver, connec
     return raw
 
 
+async def fetch_declarative_json(url, *, limit, guard, timeout=20, resolver=None, connector=None):
+    """Shared credential-free transport for bounded, inert JSON documents."""
+    if type(limit) is not int or not 1 <= limit <= MAX_CATALOG_BYTES:
+        raise PluginError("plugin_download_configuration_invalid")
+    return await _download(parse_plugin_url(url), media_types=("application/json",),
+                           limit=limit, guard=guard, timeout=timeout,
+                           resolver=resolver, connector=connector)
+
+
 async def fetch_plugin_catalog(url, *, guard, expected_sha256, timeout=20, resolver=None,
                                connector=None):
-    parsed = parse_plugin_url(url)
     digest(expected_sha256)
-    raw = await _download(parsed, media_types=("application/json",), limit=MAX_CATALOG_BYTES,
-                          guard=guard, timeout=timeout, resolver=resolver, connector=connector)
+    raw = await fetch_declarative_json(url, limit=MAX_CATALOG_BYTES, guard=guard,
+                                       timeout=timeout, resolver=resolver, connector=connector)
     if hashlib.sha256(raw).hexdigest() != expected_sha256:
         raise PluginError("plugin_remote_catalog_changed")
     catalog = parse_plugin_catalog(raw, url)

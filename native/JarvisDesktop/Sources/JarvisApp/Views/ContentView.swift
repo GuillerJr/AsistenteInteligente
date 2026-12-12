@@ -55,50 +55,62 @@ import SwiftUI
     }
 
     @ViewBuilder private var splitChat: some View {
-        if ownsScreen, let reference = store.screen.secondary, let direction = store.screen.split {
+        if ownsScreen, !store.screen.references.isEmpty {
             GeometryReader { geometry in
-                if direction == .right {
-                    let width = max(geometry.size.width, 580)
-                    let referenceWidth = min(360, (width - 1) * 0.39)
-                    // A narrow window can pan to the focused panel without changing its orientation.
-                    ScrollViewReader { proxy in
-                        ScrollView(.horizontal) {
-                            HStack(spacing: 0) {
-                                primaryChat
-                                    .frame(width: width - referenceWidth - 1)
-                                    .id(ScreenPane.primary)
-                                Divider()
-                                referencePane(reference)
-                                    .frame(width: referenceWidth)
-                                    .id(ScreenPane.secondary)
-                            }.frame(width: width, height: geometry.size.height)
-                        }
-                        .onChange(of: store.screen.focusRequest, initial: true) {
-                            let pane = store.screen.focusedPane
-                            proxy.scrollTo(pane, anchor: pane == .primary ? .leading : .trailing)
-                        }
-                    }
+                let layout = ScreenWorkspaceLayout(available: geometry.size, docks: store.screen.references)
+                if layout.overflow.isEmpty {
+                    workspace(layout)
                 } else {
-                    VStack(spacing: 0) {
-                        primaryChat.frame(maxHeight: .infinity)
-                        Divider()
-                        referencePane(reference)
-                            .frame(height: min(300, max(140, geometry.size.height * 0.36)))
+                    ScrollViewReader { proxy in
+                        ScrollView(layout.overflow) { workspace(layout) }
+                            .onChange(of: store.screen.focusRequest, initial: true) {
+                                proxy.scrollTo(store.screen.focusedPane)
+                            }
                     }
                 }
             }
         } else { primaryChat }
     }
 
-    private func referencePane(_ reference: ScreenReference) -> some View {
-        ScreenReferencePane(reference: reference, sessions: store.sessions,
-            isFocused: store.screen.focusedPane == .secondary,
-            canNavigate: store.canNavigateSession,
-            navigate: { scope in Task { await store.navigateScreenReference(scope) } },
-            close: { store.screen.closeSecondary() })
-            .focusable()
-            .focused($keyboardPane, equals: .secondary)
-            .accessibilityFocused($accessibilityPane, equals: .secondary)
+    private func workspace(_ layout: ScreenWorkspaceLayout) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                primaryChat.frame(maxWidth: .infinity, maxHeight: .infinity).id(ScreenPane.primary)
+                if !layout.right.isEmpty {
+                    Divider()
+                    VStack(spacing: 0) {
+                        ForEach(layout.right, id: \.self) { pane in
+                            if pane != layout.right.first { Divider() }
+                            referencePane(pane)
+                        }
+                    }.frame(width: layout.rightWidth)
+                }
+            }
+            if !layout.bottom.isEmpty {
+                Divider()
+                HStack(spacing: 0) {
+                    ForEach(layout.bottom, id: \.self) { pane in
+                        if pane != layout.bottom.first { Divider() }
+                        referencePane(pane)
+                    }
+                }.frame(height: layout.bottomHeight)
+            }
+        }.frame(width: layout.size.width, height: layout.size.height)
+    }
+
+    @ViewBuilder private func referencePane(_ pane: ScreenPane) -> some View {
+        if let dock = store.screen.references[pane] {
+            ScreenReferencePane(pane: pane, reference: dock.reference, sessions: store.sessions,
+                isFocused: store.screen.focusedPane == pane,
+                canNavigate: store.canNavigateSession,
+                navigate: { scope in Task { await store.navigateScreenReference(scope, pane: pane) } },
+                close: { store.screen.close(pane) })
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                .focusable()
+                .focused($keyboardPane, equals: pane)
+                .accessibilityFocused($accessibilityPane, equals: pane)
+                .id(pane)
+        }
     }
 
     private var primaryChat: some View {
@@ -234,7 +246,7 @@ import SwiftUI
         .foregroundStyle(palette?.color(.foreground) ?? .primary)
         .background(palette?.color(.background) ?? .clear)
         .overlay(alignment: .top) {
-            if ownsScreen && store.screen.secondary != nil && store.screen.focusedPane == .primary {
+            if ownsScreen && !store.screen.references.isEmpty && store.screen.focusedPane == .primary {
                 Rectangle().fill(palette?.color(.accent) ?? .accentColor).frame(height: 2).allowsHitTesting(false)
             }
         }
@@ -252,15 +264,24 @@ import SwiftUI
                 inspector.selection = "memory"; inspector.isPresented = true
             }.disabled(!store.ready || store.selected == nil)
             Menu("Paneles", systemImage: "rectangle.split.2x1") {
-                Button("Dividir a la derecha") { Task { await store.splitScreen(.right) } }
-                    .disabled(!store.canNavigateSession)
-                Button("Dividir hacia abajo") { Task { await store.splitScreen(.down) } }
-                    .disabled(!store.canNavigateSession)
-                if store.screen.secondary != nil {
+                Button("Añadir panel a la derecha") { Task { await store.splitScreen(.right) } }
+                    .disabled(!store.canNavigateSession || store.screen.nextPane == nil)
+                Button("Añadir panel abajo") { Task { await store.splitScreen(.down) } }
+                    .disabled(!store.canNavigateSession || store.screen.nextPane == nil)
+                if !store.screen.references.isEmpty {
                     Divider()
                     Button("Enfocar panel principal") { store.screen.focus(.primary) }
-                    Button("Enfocar panel secundario") { store.screen.focus(.secondary) }
-                    Button("Cerrar panel secundario") { store.screen.closeSecondary() }
+                    ForEach(store.screen.openPanes, id: \.self) { pane in
+                        if let dock = store.screen.references[pane] {
+                            Menu(pane.label) {
+                                Button("Enfocar") { store.screen.focus(pane) }
+                                Button(dock.split == .right ? "Acoplar abajo" : "Acoplar a la derecha") {
+                                    store.screen.dock(pane, split: dock.split == .right ? .down : .right)
+                                }
+                                Button("Cerrar panel") { store.screen.close(pane) }
+                            }
+                        }
+                    }
                 }
             }.disabled(!ownsScreen || store.selected == nil || !store.ready)
             Menu("Gestionar", systemImage: "slider.horizontal.3") {

@@ -102,6 +102,14 @@ async def test_portal_is_exact_review_then_explicit_private_link(media_service, 
     {"target_port": 80}, {"target_port": True}, {"path": "//localhost/control"},
     {"path": "/vista?privado=1"}, {"ttl_seconds": 14}, {"ttl_seconds": 901},
     {"label": " "}, {"label": "\u200foculto"}, {"label": "á" * 61}, {"host": "example.org"},
+    {"subresources": []}, {"subresources": None}, {"subresources": "/a.css"},
+    {"subresources": [True]}, {"subresources": ["/a.js"]}, {"subresources": ["/a.svg"]},
+    {"subresources": ["/a.css", "/a.css"]}, {"subresources": ["/a.png#x"]},
+    {"subresources": ["/a/../secret.css"]}, {"subresources": ["/b%2Fa.jpg"]},
+    {"subresources": ["http://127.0.0.1:8123/a.css"]}, {"subresources": ["//other/a.png"]},
+    {"subresources": ["/a.png?token=x"]}, {"subresources": ["/" + "a" * 156 + ".jpg"]},
+    {"subresources": [f"/{n}.png" for n in range(9)]},
+    {"path": "/a.png", "subresources": ["/a.png"]},
 ])
 async def test_invalid_target_fails_before_review_or_listener(media_service, changes):
     core, client, _, _ = media_service
@@ -112,19 +120,59 @@ async def test_invalid_target_fails_before_review_or_listener(media_service, cha
     assert not core.portals.blockers and not core.portals._reviews
 
 
-async def test_portal_expires_during_read_without_stopping_other_chat(media_service, monkeypatch):
+async def test_asset_review_rejects_changes_denial_and_other_chat(media_service):
+    core, client, _, _ = media_service
+    ref, other = await session(client), await session(client)
+    document = b'<link rel="stylesheet" href="/qa.css">'
+    css = b"h1 { color: blue }"
+    pages = {"/vista": response(document, media_type="text/html"),
+             "/qa.css": response(css, media_type="text/css")}
+    async with upstream(pages) as (port, requests):
+        args = open_args(port, subresources=["/qa.css"])
+        ticket = await review(client, ref, args)
+        assert ticket["target"]["subresources"] == ["/qa.css"]
+        with pytest.raises(RpcError):
+            await decide(client, ref, ticket, subresources=["/other.css"])
+        # A failed mutation advances the profile generation. Obtain a current
+        # ticket so each boundary is exercised independently.
+        ticket = await review(client, ref, args)
+        with pytest.raises(RpcError):
+            await decide(client, other, ticket)
+        ticket = await review(client, ref, args)
+        assert await decide(client, ref, ticket, False) == {"denied": True}
+        assert not core.portals.blockers and not requests
+        row = await opened(client, ref, port, subresources=["/qa.css"])
+        assert row["subresources"] == ["/qa.css"]
+        assert not (await client.call("portal.list", other))["portals"]
+        with pytest.raises(RpcError):
+            await link(client, other, row)
+        own = await opened(client, other, port, subresources=["/unused.css"])
+        assert css in await read_portal(await link(client, ref, row))
+        assert css not in await read_portal(await link(client, other, own))
+        assert [item.split()[1] for item in requests] == [b"/vista", b"/qa.css", b"/vista"]
+
+
+@pytest.mark.parametrize("asset", [False, True])
+async def test_portal_expires_during_read_without_stopping_other_chat(
+    media_service, monkeypatch, asset,
+):
     core, client, _, _ = media_service
     monkeypatch.setattr(session_portals, "PORTAL_MIN_TTL", 2)
     ref, other = await session(client), await session(client, temporary=True)
     entered, disconnected = asyncio.Event(), asyncio.Event()
 
-    async def blocked(reader, _):
+    async def blocked(reader, writer):
+        if asset and len(requests) == 1:
+            writer.write(response(b'<img src="/pending.png">', media_type="text/html"))
+            await writer.drain()
+            return
         entered.set()
         assert await reader.read() == b""
         disconnected.set()
 
     async with upstream(blocked) as (port, requests), upstream(response()) as (other_port, _):
-        row = await opened(client, ref, port, ttl_seconds=2)
+        resources = {"subresources": ["/pending.png"]} if asset else {}
+        row = await opened(client, ref, port, ttl_seconds=2, **resources)
         address = await link(client, ref, row)
         survivor = await opened(client, other, other_port)
         survivor_address = await link(client, other, survivor)
@@ -133,7 +181,7 @@ async def test_portal_expires_during_read_without_stopping_other_chat(media_serv
             await entered.wait()
             assert await active_read == b""
             await disconnected.wait()
-        assert len(requests) == 1
+        assert len(requests) == (2 if asset else 1)
         assert not (await client.call("portal.list", ref))["portals"]
         with pytest.raises(RpcError):
             await link(client, ref, row)
@@ -330,6 +378,24 @@ async def test_model_needs_fresh_approval_and_never_receives_the_link(media_serv
         assert json.loads(receipt["output"]) == {"closed": True, "portal_id": row["portal_id"]}
         with pytest.raises(OSError):
             await read_portal(address)
+
+
+async def test_model_approval_covers_only_explicit_assets_and_omits_private_url(media_service):
+    _, client, model, _ = media_service
+    ref = await session(client)
+    async with upstream(response(b"<p>QA</p>", media_type="text/html")) as (port, requests):
+        args = open_args(port, subresources=["/app.css", "/banner.jpeg"])
+        run_id, card = await pending(client, model, ref, "portal", args, "Abrir vista estática")
+        assert card["arguments"] == args
+        assert (await client.call("approvals.decide", choice(ref, card)))["accepted"]
+        [receipt] = (await settled(client, ref, run_id))["action_receipts"]
+        assert receipt["succeeded"], receipt.get("error")
+        row = json.loads(receipt["output"])["portal"]
+        assert row["subresources"] == args["subresources"]
+        address = await link(client, ref, row)
+        assert not requests and address[1] not in receipt["output"]
+        assert b"<p>QA</p>" in await read_portal(address)
+        assert len(requests) == 1
 
 
 async def test_cancelled_model_allocation_never_leaves_a_listener(media_service, monkeypatch):

@@ -57,12 +57,12 @@ sustitución exacta del manifiesto admitida antes de este incremento.
 
 | Operación | Efecto revisado |
 | --- | --- |
-| Consultar y ver | Localiza habilidades y sus recursos del agente actual. La lectura de un recurso se limita al texto admitido. |
+| Consultar y ver | Localiza habilidades y sus recursos del agente actual. Los binarios devuelven sólo sus metadatos. |
 | Crear | Guarda el manifiesto como habilidad local nueva y desactivada. |
 | Archivar | Retira la habilidad de uso activo conservando sus bytes y su historial. La biblioteca nativa distingue el estado archivado. |
 | Restaurar | Recupera la habilidad archivada con los mismos recursos y la deja desactivada. El dueño conserva el control de la activación. |
 | Editar manifiesto | Sustituye el texto revisado y conserva las declaraciones de recursos. |
-| Escribir o retirar recurso | Modifica sólo una ruta declarada de texto UTF-8 de hasta 8 KiB. El texto nuevo enviado desde el chat admite hasta 8.000 bytes. Una escritura puede completar un recurso que la revisión fijó como ausente. |
+| Escribir o retirar recurso | Modifica una ruta declarada por revisión. El texto nuevo admite hasta 8.000 bytes UTF-8 y los binarios hasta 8 KiB decodificados. Se puede completar un recurso declarado como ausente. |
 
 Las versiones previas completas conservan la reversión existente
 dentro de su límite de retención. La biblioteca nativa admite archivo
@@ -70,9 +70,52 @@ y restauración por RPC firmado. Los recursos del taller son datos. Su
 edición carece de autoridad para ejecutarlos, acceder a otras rutas o
 usar la red. Quedan abiertas otras bibliotecas y los workers remotos.
 
-La versión actual del almacén lee los registros anteriores. Un binario
-previo a este incremento requiere una copia compatible para abrir un
-registro con habilidades creadas o archivadas desde el taller.
+## Recursos binarios inertes (A-45)
+
+La operación propia de Jarvis aplica la revisión de rutas, el versionado
+y la omisión de contenido binario observados en OC-39I y OC-39J.
+El formato de escritura y sus límites son decisiones de Jarvis.
+
+1. El manifiesto declara la ruta en `resources`. El dueño aprueba la
+   creación de la habilidad deshabilitada o selecciona una existente.
+2. `view` con `path` devuelve tamaño y SHA-256 del recurso. La ausencia
+   se identifica por una huella nula. Para un binario guardado devuelve
+   `binary=true` y `text=null`, incluso si los bytes forman texto UTF-8.
+3. `write_binary` exige el agente, la habilidad, sus revisiones, el nombre,
+   la huella del manifiesto, la ruta y `expected_resource_sha256`. Esta
+   última sólo admite `null` para la primera escritura. `content_base64`
+   debe ser Base64 estándar canónico, sin espacios ni saltos de línea,
+   de 1 a 8.192 bytes decodificados. Si se aporta `content_sha256`, debe
+   coincidir con el SHA-256 calculado sobre esos bytes.
+4. La tarjeta de aprobación muestra la ruta, la huella previa si existe,
+   el tamaño y la huella nueva. Permite desplegar los datos en Base64.
+   La escritura y la retirada por `remove_file` conservan la revisión
+   anterior y deshabilitan la habilidad cuando hay cambios. Repetir una
+   escritura idéntica con la revisión vigente conserva el estado.
+5. `skills.rollback` permite al dueño recuperar la versión completa
+   deshabilitada. Habilitarla sigue siendo una decisión independiente.
+
+Se reservan para datos opacos las terminaciones `bin`, `dat`, `gif`, `ico`,
+`jpeg`, `jpg`, `mp3`, `ogg`, `otf`, `png`, `ttf`, `wav`, `webp`, `woff` y
+`woff2`. Estas rutas usan `write_binary` en lugar de `write_file`. La
+extensión sólo clasifica la ruta. Jarvis conserva los bytes en el registro
+privado, sin crear archivos en las rutas declaradas, abrirlos con una app,
+interpretarlos como medios ni ejecutarlos. Las consultas del taller, los
+recibos y el contexto automático omiten el contenido binario. El cliente
+firmado puede recuperar los bytes exactos mediante `skills.resource`.
+
+Cada entrada binaria nueva guarda su SHA-256 junto a los datos. La
+validación comprueba la huella tanto en la revisión actual como en las
+conservadas. Las bibliotecas anteriores siguen siendo legibles. Para
+volver a una versión antigua de la app hace falta un respaldo compatible
+anterior a estas escrituras. Se conservan los topes de 32 rutas, 128 KiB
+de recursos por versión, tres revisiones previas y 4 MiB de registro.
+
+Las pruebas cubren la [conservación y reversión de bytes](../../tests/test_skill_workshop_store.py),
+la [aprobación mediante IPC firmado](../../tests/test_skill_workshop_service.py)
+y la [revisión nativa](../../native/JarvisDesktop/Tests/AppLayoutTests/SkillWorkshopApprovalTests.swift).
+La prueba con Codex real descrita más abajo usó un archivo de texto.
+El nuevo recorrido binario con Codex real queda por verificar.
 
 ## Cualificación del ciclo y la habilitación
 

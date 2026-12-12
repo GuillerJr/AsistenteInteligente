@@ -1,7 +1,34 @@
 import DesktopCore
 import SwiftUI
 
+/// Right-hand references share a column. Lower references share a row.
+/// Preserve space for the composer and pan only when the window cannot fit.
+struct ScreenWorkspaceLayout {
+    let right: [ScreenPane]
+    let bottom: [ScreenPane]
+    let size: CGSize
+    let rightWidth: CGFloat
+    let bottomHeight: CGFloat
+    let overflow: Axis.Set
+
+    init(available: CGSize, docks: [ScreenPane: ScreenDock]) {
+        right = ScreenPane.allCases.filter { docks[$0]?.split == .right }
+        bottom = ScreenPane.allCases.filter { docks[$0]?.split == .down }
+        let width = max(available.width, right.isEmpty ? 480 : 760, CGFloat(bottom.count) * 248)
+        let topMinimum = max(388, CGFloat(right.count) * 174)
+        let height = max(available.height, topMinimum + (bottom.isEmpty ? 0 : 176))
+        size = CGSize(width: width, height: height)
+        rightWidth = right.isEmpty ? 0 : min(380, width - 481, (width - 1) * 0.39)
+        bottomHeight = bottom.isEmpty ? 0 : min(300, height - topMinimum, max(176, height * 0.36))
+        var axes: Axis.Set = []
+        if width > available.width { axes.insert(.horizontal) }
+        if height > available.height { axes.insert(.vertical) }
+        overflow = axes
+    }
+}
+
 @MainActor struct ScreenReferencePane: View {
+    let pane: ScreenPane
     let reference: ScreenReference
     let sessions: [ChatSession]
     let isFocused: Bool
@@ -19,8 +46,9 @@ import SwiftUI
                     Text(verbatim: reference.title)
                         .font(.callout.weight(.semibold)).lineLimit(1)
                         .accessibilityAddTraits(.isHeader)
-                    Text(isFocused ? "Sólo lectura · Panel activo" : "Sólo lectura")
+                    Text(verbatim: "\(pane.label) · Solo lectura" + (isFocused ? " · Activo" : ""))
                         .font(.caption).foregroundStyle(secondary)
+                        .lineLimit(2)
                 }
                 Spacer(minLength: 4)
                 Menu {
@@ -37,12 +65,12 @@ import SwiftUI
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
-                .help("Cambiar la conversación del panel secundario")
-                .accessibilityLabel("Cambiar la conversación del panel secundario")
+                .help("Cambiar conversación · \(pane.label)")
+                .accessibilityLabel("Cambiar conversación · \(pane.label)")
                 .disabled(!canNavigate)
-                Button("Cerrar panel secundario", systemImage: "xmark", action: close)
+                Button("Cerrar · \(pane.label)", systemImage: "xmark", action: close)
                     .labelStyle(.iconOnly)
-                    .help("Cerrar panel secundario")
+                    .help("Cerrar · \(pane.label)")
             }.padding(12)
             Divider()
             if reference.truncated {
@@ -79,8 +107,8 @@ import SwiftUI
             if isFocused { Rectangle().fill(palette?.color(.accent) ?? .accentColor).frame(height: 2).allowsHitTesting(false) }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Panel secundario")
-        .accessibilityIdentifier("jarvis.screen.secondary")
+        .accessibilityLabel(Text(verbatim: pane.label))
+        .accessibilityIdentifier("jarvis.screen.\(pane.rawValue)")
         .privacySensitive()
     }
 }

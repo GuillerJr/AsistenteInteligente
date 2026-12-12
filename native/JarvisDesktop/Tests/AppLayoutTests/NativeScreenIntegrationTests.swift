@@ -107,6 +107,8 @@ final class NativeScreenIntegrationTests: XCTestCase {
             Self.hasStackedTranscripts(in: hosting)
         }
 
+        try await exerciseFourPanes(client, store: store, hosting: hosting, viewID: viewID,
+                                    source: second.scope, other: first.scope)
         let closed = try await invoke(client, source: second.scope, args: command("close_pane", screen: store.screen,
             fields: ["pane": .string("secondary")]))
         assertLayout(closed, viewID: viewID, revision: store.screen.revision, primary: second.scope,
@@ -114,6 +116,47 @@ final class NativeScreenIntegrationTests: XCTestCase {
         try await waitFor("una sola transcripción después del cierre") {
             Self.transcriptFrames(in: hosting).count == 1
         }
+    }
+
+    private func exerciseFourPanes(_ client: LocalRPCClient, store: ChatStore, hosting: NSView,
+                                   viewID: String, source: SessionScope, other: SessionScope) async throws {
+        @MainActor func apply(_ action: String, _ pane: ScreenPane,
+                              target: SessionScope? = nil) async throws -> RPCValue {
+            var fields: [String: RPCValue] = ["pane": .string(pane.rawValue)]
+            if let target {
+                fields["target_session_id"] = .string(target.sessionID)
+                fields["target_temporary"] = .bool(target.temporary)
+            }
+            let args = try command(action, screen: store.screen, fields: fields)
+            let state = try await invoke(client, source: source, args: args)
+            XCTAssertEqual(state["view_id"].string, viewID)
+            XCTAssertEqual(state["revision"].integer, try XCTUnwrap(args["expected_revision"]?.integer) + 1)
+            XCTAssertEqual(state["primary"], .object(source.params))
+            XCTAssertEqual(state["secondary"], .object(other.params))
+            return state
+        }
+        _ = try await apply("split_right", .tertiary)
+        let opened = try await apply("split_down", .quaternary, target: other)
+        XCTAssertEqual(opened["additional_panes"]["tertiary"]["scope"], .object(source.params))
+        XCTAssertEqual(opened["additional_panes"]["quaternary"]["scope"], .object(other.params))
+        XCTAssertEqual(opened["focused_pane"].string, "quaternary")
+        try await waitFor("cuatro regiones de conversación en la ventana vinculada") {
+            Self.hasFourTranscripts(in: hosting)
+        }
+        let focused = try await apply("focus", .tertiary)
+        XCTAssertEqual(focused["focused_pane"].string, "tertiary")
+        let changed = try await apply("navigate", .quaternary, target: source)
+        XCTAssertEqual(changed["additional_panes"]["quaternary"]["scope"], .object(source.params))
+        XCTAssertEqual(store.screen.references[.quaternary]?.reference.scope, source)
+        let docked = try await apply("dock_right", .quaternary)
+        XCTAssertEqual(docked["additional_panes"]["quaternary"]["split"].string, "right")
+        let middle = try await apply("close_pane", .tertiary)
+        XCTAssertNil(middle["additional_panes"].object?["tertiary"])
+        XCTAssertEqual(middle["additional_panes"]["quaternary"]["scope"], .object(source.params))
+        XCTAssertEqual(middle["focused_pane"].string, "quaternary")
+        let remaining = try await apply("close_pane", .quaternary)
+        XCTAssertEqual(remaining["additional_panes"], .object([:]))
+        XCTAssertEqual(remaining["focused_pane"].string, "primary")
     }
 
     private func command(_ action: String, screen: ScreenPresentation,
@@ -238,7 +281,7 @@ final class NativeScreenIntegrationTests: XCTestCase {
         return window
     }
 
-    private static func transcriptFrames(in root: NSView) -> [NSRect] {
+    private static func transcriptFrames(in root: NSView, minimumWidth: CGFloat? = nil) -> [NSRect] {
         root.layoutSubtreeIfNeeded()
         var pending = [root]
         var result: [NSRect] = []
@@ -247,11 +290,28 @@ final class NativeScreenIntegrationTests: XCTestCase {
             if let scroll = view as? NSScrollView {
                 let frame = root.convert(scroll.bounds, from: scroll)
                 // The sidebar and composer are narrower or shorter than a transcript.
-                if frame.width > root.bounds.width * 0.55 && frame.height > 120 { result.append(frame) }
+                if frame.width > (minimumWidth ?? root.bounds.width * 0.55) && frame.height > 120 {
+                    result.append(frame)
+                }
             }
             pending.append(contentsOf: view.subviews)
         }
         return result
+    }
+
+    private static func hasFourTranscripts(in hosting: NSView) -> Bool {
+        // In a 1040 pt window the sidebar is narrower than a transcript.
+        // Two lower transcripts share a row and the upper two have distinct widths.
+        let frames = transcriptFrames(in: hosting, minimumWidth: 260).filter {
+            $0.width < hosting.bounds.width * 0.7 && $0.height < hosting.bounds.height * 0.9
+        }
+        guard frames.count == 4 else { return false }
+        for (index, frame) in frames.enumerated() {
+            if frames.dropFirst(index + 1).contains(where: { frame.insetBy(dx: 1, dy: 1).intersects($0) }) {
+                return false
+            }
+        }
+        return true
     }
 
     private static func hasStackedTranscripts(in hosting: NSView) -> Bool {

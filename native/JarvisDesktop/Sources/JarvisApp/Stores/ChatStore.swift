@@ -870,7 +870,7 @@ final class ChatStore {
             let source = SessionScope(sessionID: sourceID, temporary: temporary)
             let context = mcpSelectionKey
             guard selected?.scope == source, selected?.archived == false else { throw ScreenIssue.contextChanged }
-            return try await screen.execute(request, source: source, authorize: {
+            let result = try await screen.execute(request, source: source, authorize: {
                 try await authorize()
                 guard self.screenAvailable, self.screen.isCurrentWindow,
                       self.selected?.scope == source, self.selected?.archived == false,
@@ -879,6 +879,10 @@ final class ChatStore {
             }, read: { try await self.readScreenReference($0) }, navigate: { target, check in
                 try await self.navigateScreenPrimary(target, beforePublish: check)
             })
+            // A primary navigation can suspend after publishing the new selection.
+            // Never acknowledge its effect as verified from a different key window.
+            guard screen.isCurrentWindow else { throw RPCFailure.invalidResponse }
+            return result
         } catch let issue as ScreenIssue {
             return issue.receipt
         }
@@ -932,20 +936,16 @@ final class ChatStore {
     }
 
     func splitScreen(_ split: ScreenSplit) async {
-        guard let source = selected?.scope else { return }
-        if let reference = screen.secondary, screenAvailable {
-            screen.showReference(reference, split: split)
-        } else {
-            await updateScreenReference(source, split: split)
-        }
+        guard let source = selected?.scope, let pane = screen.nextPane else { return }
+        await updateScreenReference(source, split: split, pane: pane)
     }
 
-    func navigateScreenReference(_ scope: SessionScope) async {
-        guard let split = screen.split else { return }
-        await updateScreenReference(scope, split: split)
+    func navigateScreenReference(_ scope: SessionScope, pane: ScreenPane) async {
+        guard let split = screen.references[pane]?.split else { return }
+        await updateScreenReference(scope, split: split, pane: pane)
     }
 
-    private func updateScreenReference(_ scope: SessionScope, split: ScreenSplit) async {
+    private func updateScreenReference(_ scope: SessionScope, split: ScreenSplit, pane: ScreenPane) async {
         guard screenAvailable, let view = screen.viewID else { return }
         let revision = screen.revision, context = mcpSelectionKey
         do {
@@ -953,7 +953,7 @@ final class ChatStore {
             guard screenAvailable, screen.viewID == view, screen.revision == revision,
                   mcpSelectionKey == context, !Task.isCancelled else { return }
             _ = try screenSession(scope)
-            screen.showReference(reference, split: split)
+            screen.showReference(reference, split: split, pane: pane)
         } catch {
             guard screen.viewID == view, screen.revision == revision, !Task.isCancelled else { return }
             errorMessage = "No se pudo consultar el chat para el panel de referencia."

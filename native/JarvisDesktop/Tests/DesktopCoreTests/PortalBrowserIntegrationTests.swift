@@ -71,6 +71,20 @@ final class PortalBrowserIntegrationTests: XCTestCase {
             .object(["request": .string("GET \($0) HTTP/1.1"), "exact_host": .bool(true),
                      "credentials_forwarded": .bool(false)])
         }))
+
+        let assets = ["/qa/preview.css", "/qa/pixel.png", "/unused.jpg"]
+        let preview = try await open(portal, scope: chatA, port: port, path: "/qa/view",
+                                     ttl: 120, subresources: assets)
+        let url = try await portal.link(for: preview)
+        let rendered = try await browser.visit(url)
+        XCTAssertEqual(rendered, .document(200, "PORTAL QA ASSETS|rgb(18, 52, 86)|1|1"))
+        let final = try await transport.call("fixture.portal.trace")
+        let extra = try XCTUnwrap(final["requests"].array).dropFirst(5)
+        XCTAssertEqual(Array(extra), ["/qa/view", "/qa/preview.css", "/qa/pixel.png"].map {
+            RPCValue.object(["request": .string("GET \($0) HTTP/1.1"), "exact_host": .bool(true),
+                             "credentials_forwarded": .bool(false)])
+        })
+        try await close(portal, scope: chatA, entry: preview)
     }
 
     private func makeChat(_ title: String, transport: LocalRPCClient) async throws -> SessionScope {
@@ -80,8 +94,9 @@ final class PortalBrowserIntegrationTests: XCTestCase {
     }
 
     private func open(_ portal: PortalClient, scope: SessionScope, port: Int, path: String,
-                      ttl: Int) async throws -> PortalDescriptor {
-        let target = try XCTUnwrap(PortalTarget(label: "Vista QA", port: port, path: path, lifetimeSeconds: ttl))
+                      ttl: Int, subresources: [String] = []) async throws -> PortalDescriptor {
+        let target = try XCTUnwrap(PortalTarget(label: "Vista QA", port: port, path: path, lifetimeSeconds: ttl,
+                                                subresources: subresources))
         let review = try await portal.review(scope: scope, action: .open(target))
         guard case .opened(let entry) = try await portal.decide(review, allow: true) else {
             throw RPCFailure.invalidResponse
@@ -89,6 +104,7 @@ final class PortalBrowserIntegrationTests: XCTestCase {
         XCTAssertEqual(entry.scope, scope)
         XCTAssertEqual(entry.port, port)
         XCTAssertEqual(entry.path, path)
+        XCTAssertEqual(entry.subresources, subresources)
         return entry
     }
 
@@ -132,7 +148,7 @@ final class PortalBrowserIntegrationTests: XCTestCase {
     }
 
     private static let script = #"""
-import asyncio, http.server, pathlib, signal, sys, threading
+import asyncio, base64, http.server, pathlib, signal, sys, threading
 from jarvis_core.service import JarvisService
 
 root = pathlib.Path(sys.argv[1])
@@ -153,12 +169,22 @@ class HTTP(http.server.BaseHTTPRequestHandler):
             ),
         })
         marker = pages.get(self.path)
-        if marker is None:
+        mime = "text/html; charset=utf-8"
+        if self.path == "/qa/view":
+            body = (b'<link rel="stylesheet" href="preview.css"><h1 id="assets">PORTAL QA ASSETS</h1>'
+                    b'<img src="/qa/pixel.png"><img src="/blocked.png">')
+        elif self.path == "/qa/preview.css":
+            mime, body = "text/css", b"#assets { color: #123456 }"
+        elif self.path == "/qa/pixel.png":
+            mime = "image/png"
+            body = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+        elif marker is None:
             self.send_error(404)
             return
-        body = f"<!doctype html><html><body><h1>{marker}</h1></body></html>".encode()
+        else:
+            body = f"<!doctype html><html><body><h1>{marker}</h1></body></html>".encode()
         self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -247,7 +273,16 @@ private final class PortalTestBrowser: NSObject, WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard self.navigation === navigation, let status else { return }
-        webView.evaluateJavaScript("document.body.textContent.trim()", in: nil, in: .defaultClient) { [weak self] value in
+        let inspection = """
+            (() => {
+                const marker = document.body.textContent.trim();
+                const heading = document.getElementById("assets");
+                if (!heading) return marker;
+                return [marker, getComputedStyle(heading).color, document.images.length,
+                        document.images[0]?.naturalWidth].join("|");
+            })()
+            """
+        webView.evaluateJavaScript(inspection, in: nil, in: .defaultClient) { [weak self] value in
             guard let self, self.navigation === navigation else { return }
             guard case .success(let content) = value, let marker = content as? String else {
                 self.result = .failure(.invalidResponse)

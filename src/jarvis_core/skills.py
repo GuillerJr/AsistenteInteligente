@@ -26,6 +26,11 @@ _PRIVATE_NAMES = {"auth.json", "history.json", "history.jsonl", "credentials.jso
 _RESOURCE_BYTES = 65536
 _LIBRARY_BYTES = 131072
 _WORKSHOP_BYTES = 8192
+WORKSHOP_BASE64_LIMIT = 4 * ((_WORKSHOP_BYTES + 2) // 3)
+WORKSHOP_BINARY_SUFFIXES = (
+    "bin", "dat", "gif", "ico", "jpeg", "jpg", "mp3", "ogg", "otf", "png", "ttf",
+    "wav", "webp", "woff", "woff2",
+)
 _WORKSHOP_SOURCE = "jarvis://skills/"
 
 
@@ -271,6 +276,41 @@ def skill_metadata(text):
     return _metadata(header)
 
 
+def workshop_binary_path(path):
+    _, dot, suffix = _resource(path).rsplit("/", 1)[-1].rpartition(".")
+    return bool(dot) and suffix.lower() in WORKSHOP_BINARY_SUFFIXES
+
+
+def workshop_binary(path, content_base64, content_sha256=None):
+    """Only opaque, bounded data. No path resolution, format sniffing or rendering."""
+    if (not workshop_binary_path(path) or type(content_base64) is not str
+            or not 4 <= len(content_base64) <= WORKSHOP_BASE64_LIMIT):
+        raise SkillError("skill_binary_resource_invalid")
+    try:
+        raw = base64.b64decode(content_base64, validate=True)
+    except ValueError:
+        raise SkillError("skill_binary_resource_invalid") from None
+    if not 1 <= len(raw) <= _WORKSHOP_BYTES:
+        raise SkillError("skill_workshop_resource_too_large")
+    if base64.b64encode(raw).decode("ascii") != content_base64:
+        raise SkillError("skill_binary_resource_invalid")
+    if content_sha256 is not None and _digest(content_sha256) != hashlib.sha256(raw).hexdigest():
+        raise SkillError("skill_binary_digest_mismatch")
+    return raw
+
+
+def _file_bytes(path, item):
+    # String entries are previous snapshots and ordinary library imports.
+    if isinstance(item, dict):
+        if set(item) != {"content_base64", "sha256"}:
+            raise SkillError("skill_library_invalid")
+        return workshop_binary(path, item["content_base64"], _digest(item["sha256"]))
+    try:
+        return base64.b64decode(item, validate=True)
+    except (ValueError, TypeError):
+        raise SkillError("skill_library_invalid") from None
+
+
 def _files(value, text):
     if not isinstance(value, dict) or len(value) > 32:
         raise SkillError("skill_library_invalid")
@@ -279,10 +319,7 @@ def _files(value, text):
     for path, encoded in value.items():
         if path not in resources:
             raise SkillError("skill_resource_path_invalid")
-        try:
-            raw = base64.b64decode(encoded, validate=True)
-        except (ValueError, TypeError):
-            raise SkillError("skill_library_invalid") from None
+        raw = _file_bytes(path, encoded)
         total += len(raw)
         if len(raw) > _RESOURCE_BYTES or total > _LIBRARY_BYTES:
             raise SkillError("skill_library_limit")
@@ -904,10 +941,11 @@ class SkillsStore:
         # _revision's legacy validator returns its validated integer.
         if path not in row.get("files", {}):
             raise SkillError("skill_resource_not_imported")
-        encoded = row["files"][path]
-        raw = base64.b64decode(encoded, validate=True)
+        entry = row["files"][path]
+        raw = _file_bytes(path, entry)
         return {"path": path, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
-                "content_base64": encoded}
+                "content_base64": base64.b64encode(raw).decode("ascii"),
+                **({"binary": True} if workshop_binary_path(path) else {})}
 
     @staticmethod
     def _workshop_resource(row, path):
@@ -916,17 +954,19 @@ class SkillsStore:
         encoded = row.get("files", {}).get(path)
         if encoded is None:
             return {"path": path, "bytes": 0, "sha256": None, "text": None}
-        raw = base64.b64decode(encoded, validate=True)
+        raw = _file_bytes(path, encoded)
+        if len(raw) > _WORKSHOP_BYTES:
+            raise SkillError("skill_workshop_resource_too_large")
+        summary = {"path": path, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+        if workshop_binary_path(path):
+            return {**summary, "binary": True, "text": None}
         try:
             text = raw.decode()
         except UnicodeError:
             raise SkillError("skill_workshop_resource_binary") from None
         if "\0" in text:
             raise SkillError("skill_workshop_resource_binary")
-        if len(raw) > _WORKSHOP_BYTES:
-            raise SkillError("skill_workshop_resource_too_large")
-        return {"path": path, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
-                "text": text}
+        return {**summary, "text": text}
 
     def workshop_view(self, agent_id, skill_id, *, expected_revision, expected_sha256, path=None):
         row = self._current(self.document.read(), _agent(agent_id), _identity(skill_id),
@@ -938,7 +978,7 @@ class SkillsStore:
             raise SkillError("skill_workshop_manifest_too_large")
         return {"skill": record, "text": row["text"]}
 
-    def _change_workshop_resource(self, agent_id, skill_id, *, path, text, expected_revision,
+    def _change_workshop_resource(self, agent_id, skill_id, *, path, entry, expected_revision,
                                   expected_sha256, expected_resource_sha256, assert_current):
         _resource(path)
         if expected_resource_sha256 is not None:
@@ -948,13 +988,21 @@ class SkillsStore:
             before = self._workshop_resource(row, path)
             if before["sha256"] != expected_resource_sha256:
                 raise SkillError("skill_resource_revision_conflict")
-            if before["text"] == text:
+            if isinstance(entry, str) and workshop_binary_path(path):
+                raise SkillError("skill_workshop_resource_binary")
+            if row.get("files", {}).get(path) == entry:
                 return
+            # Pin the bytes of an imported binary when it first enters workshop history.
+            if before.get("binary") and before["bytes"] and isinstance(row["files"][path], str):
+                row["files"][path] = {"content_base64": row["files"][path],
+                                      "sha256": before["sha256"]}
             self._remember(row)
-            if text is None:
+            if entry is None:
                 del row["files"][path]
             else:
-                row["files"][path] = base64.b64encode(text.encode()).decode("ascii")
+                row["files"][path] = entry
+            if isinstance(entry, dict) or before.get("binary"):
+                row["enabled"] = False
             row.update(revision=row["revision"] + 1,
                        updated_ns=max(time.time_ns(), row["updated_ns"]),
                        provenance="edited_snapshot")
@@ -966,14 +1014,24 @@ class SkillsStore:
     def write_workshop_resource(self, agent_id, skill_id, *, path, text, expected_revision,
                                 expected_sha256, expected_resource_sha256, assert_current):
         _text(text, _WORKSHOP_BYTES, empty=True)
-        return self._change_workshop_resource(agent_id, skill_id, path=path, text=text,
+        encoded = base64.b64encode(text.encode()).decode("ascii")
+        return self._change_workshop_resource(agent_id, skill_id, path=path, entry=encoded,
+            expected_revision=expected_revision, expected_sha256=expected_sha256,
+            expected_resource_sha256=expected_resource_sha256, assert_current=assert_current)
+
+    def write_workshop_binary(self, agent_id, skill_id, *, path, content_base64, expected_revision,
+                              expected_sha256, expected_resource_sha256, assert_current,
+                              content_sha256=None):
+        raw = workshop_binary(path, content_base64, content_sha256)
+        entry = {"content_base64": content_base64, "sha256": hashlib.sha256(raw).hexdigest()}
+        return self._change_workshop_resource(agent_id, skill_id, path=path, entry=entry,
             expected_revision=expected_revision, expected_sha256=expected_sha256,
             expected_resource_sha256=expected_resource_sha256, assert_current=assert_current)
 
     def remove_workshop_resource(self, agent_id, skill_id, *, path, expected_revision,
                                  expected_sha256, expected_resource_sha256, assert_current):
         _digest(expected_resource_sha256)
-        return self._change_workshop_resource(agent_id, skill_id, path=path, text=None,
+        return self._change_workshop_resource(agent_id, skill_id, path=path, entry=None,
             expected_revision=expected_revision, expected_sha256=expected_sha256,
             expected_resource_sha256=expected_resource_sha256, assert_current=assert_current)
 

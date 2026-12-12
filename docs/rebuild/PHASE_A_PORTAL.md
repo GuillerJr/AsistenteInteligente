@@ -16,6 +16,7 @@ las fuentes seleccionadas. [Registro REA](REA_COVERAGE.json)
 | --- | --- | --- |
 | OC-38W | Siete fuentes de esquema, acciones de herramienta y gateway, vinculación de la sesión y del entorno. Cero fallos de análisis y 612 incógnitas semánticas. | `ev_a82d4bd2796b50b61dab02578e4087b73e6cb8f86735e35dc7eaf8b0109b4a49` |
 | OC-38X | Seis fuentes de proxy HTTP y WebSocket, orígenes, autenticación, custodia, transporte de nodo y alcance del navegador. Cero fallos de análisis y 1.530 incógnitas semánticas. | `ev_f81db7a0b5dd8a65e3786e9875f1b258de067c63b17a01ea91b3633d775f0925` |
+| OC-40E | Dos archivos de pruebas HTTP y utilidades, 30.521 bytes, 4.639 nodos AST y 1.144 incógnitas semánticas. Sin errores de análisis. | `ev_621481c460a72e327eb6bca99818303e8b5f41c34c2c669297a4a630a1f321a9` |
 
 `portal` pertenece a los 67 IDs base. El recorrido global puede seleccionar
 un puerto del host del gateway o un entorno disponible según su autoridad.
@@ -49,7 +50,7 @@ de caducidad de este punto.
 
 ## Recorrido en Jarvis
 
-1. El dueño revisa la sesión, el puerto de `127.0.0.1`, la ruta y la
+1. El dueño revisa la sesión, el puerto de `127.0.0.1`, las rutas y la
    caducidad. El recorrido del modelo exige aprobación nueva para abrir
    o cerrar. La acción iniciada por el dueño en la app usa el control
    firmado y su revisión de la operación.
@@ -59,7 +60,7 @@ de caducidad de este punto.
    la app propone 300 segundos. Los enlaces viven en memoria. El modelo
    y los listados reciben metadatos, y el dueño obtiene la credencial
    con una solicitud nativa separada de esa misma sesión.
-3. Jarvis acota la lectura a 4 MiB y ocho segundos y entrega HTML con
+3. Sin recursos adicionales, Jarvis acota la lectura a 4 MiB y ocho segundos y entrega HTML con
    scripts y subrecursos bloqueados. También admite texto UTF-8 y JSON.
    El destino sólo recibe los datos necesarios del GET. La revisión fija
    el puerto y la ruta. Un servicio que se reinicie en ese puerto durante
@@ -67,6 +68,50 @@ de caducidad de este punto.
    La caducidad, el cierre y la retirada de autoridad cancelan el
    transporte pendiente de ese enlace. El archivado, borrado de la sesión y el
    cierre del servicio retiran sus enlaces.
+
+## Subrecursos locales aprobados
+
+El 12 de diciembre de 2026, OC-40E contrastó las pruebas de
+[cabeceras y separación entre portales](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/gateway/portals/portal-http-proxy.test.ts#L270).
+En la referencia se observan solicitudes posteriores y cookies por destino.
+Para la vista estática de Jarvis, el núcleo obtiene sólo las rutas aprobadas
+y el navegador recibe un único documento. Esta decisión y los límites
+siguientes son propios de Jarvis.
+
+En «Portales del chat», el dueño puede escribir una ruta por línea en
+«Estilos e imágenes opcionales». En `portal` con `action=open`, el campo
+opcional `subresources` acepta de una a ocho rutas diferentes, de hasta
+160 caracteres cada una. Se admiten las extensiones en minúscula `.css`,
+`.png`, `.jpg` y `.jpeg`. La revisión, el recibo, el listado y el cierre
+conservan esa selección. El panel y la tarjeta del chat muestran cada
+GET completo. Una URL, un puerto adicional, un duplicado, una consulta o
+un segmento de recorrido invalidan la solicitud antes de abrir el enlace.
+
+Para una página `/ui/index` con una hoja `main.css` y una imagen `/logo.png`,
+el conjunto sería `["/ui/main.css", "/logo.png"]`. Una ruta declarada y
+ausente de la página no genera una petición. Una referencia no aprobada
+se omite. Cada recurso aceptado se lee una sola vez por carga, al mismo
+puerto de loopback. Se descartan cabeceras y credenciales ambientales.
+El núcleo reconstruye etiquetas de presentación, inserta los estilos
+con un valor aleatorio de CSP por documento y las imágenes como datos.
+Se excluyen scripts, marcos, enlaces activos, redirecciones y formularios.
+La lista de CSS se limita a reglas estáticas sin funciones, importaciones,
+escapes ni comentarios. Se comprueban el tipo de respuesta, cabecera y
+dimensiones declaradas de las imágenes. La decodificación la hace el navegador.
+
+El tiempo conjunto es de ocho segundos. Las lecturas comparten 4 MiB por
+carga y el documento resultante también debe caber en 4 MiB. Cada HTML
+de origen admite 256 KiB, cada CSS 64 KiB y cada imagen 1 MiB, hasta
+4.194.304 píxeles y 4.096 por lado. Las recargas del mismo enlace se
+serializan y comparten 64 GET y 16 MiB de lectura durante su vigencia.
+Los intentos fallidos consumen la reserva de esa petición. Un fallo al
+leer o validar un recurso solicitado impide devolver una vista parcial.
+La caducidad y la revocación se comprueban para cada lectura.
+
+Las pruebas cubren aprobación, sustitución, rechazo, cuotas concurrentes,
+aislamiento y vencimiento durante la lectura de una imagen. El caso de
+WebKit comprueba el color calculado, los píxeles y los GET de origen.
+La evidencia histórica siguiente corresponde al recorrido sin recursos.
 
 ## Cualificación del portal local con navegador
 
@@ -106,6 +151,6 @@ El aislamiento entre chats corresponde a las operaciones firmadas de
 listado, recuperación y cierre. La URL es una credencial temporal
 de portador en loopback. Quien la posee puede usarla mientras esté
 vigente. Esta cualificación cubre una respuesta del destino aprobado.
-Las redirecciones, los subrecursos, WebSocket, LAN, ingress remoto y
+Las redirecciones, recursos dinámicos, WebSocket, LAN, ingress remoto y
 nodos quedan abiertos, junto con la equivalencia amplia de A-62.
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)

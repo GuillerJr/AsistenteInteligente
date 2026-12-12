@@ -19,15 +19,19 @@ from jarvis_core.workspace import WorkspaceError
 SCREEN_TOOL = "screen"
 SCREEN_COMMAND = "screen.layout"
 SCREEN_SCHEMA = "jarvis.screen.v1"
+MULTIPANE_SCHEMA = "jarvis.screen.v2"
 _MAX_REVISION = 2**53 - 1
 _ID = re.compile(r"[a-f0-9]{32}\Z")
-_PANES = frozenset({"primary", "secondary"})
+_EXTRA_PANES = frozenset({"tertiary", "quaternary"})
+_PANES = frozenset({"primary", "secondary"}) | _EXTRA_PANES
 _SURFACES = frozenset({"sidebar", "terminal", "browser", "desktop", "portal"})
 _TARGET = {"target_session_id", "target_temporary"}
 _BINDING = {"view_id", "expected_revision"}
 _SPLIT = {"split_right": "right", "split_down": "down"}
+_DOCK = {"dock_right": "right", "dock_down": "down"}
 _FIELDS = {
     "split_right": set(), "split_down": set(), "focus": {"pane"}, "close_pane": {"pane"},
+    "dock_right": {"pane"}, "dock_down": {"pane"},
     "navigate": {"pane"} | _TARGET, "show_surface": {"surface"}, "hide_surface": {"surface"},
 }
 _NATIVE_FAILURES = frozenset({
@@ -64,11 +68,14 @@ def _validate(args):
     fields = {"action"} | _BINDING | _FIELDS[action]
     if action in _SPLIT and _TARGET <= args.keys():
         fields |= _TARGET
+    if action in _SPLIT and "pane" in args:
+        fields.add("pane")
     if (set(args) != fields or not _identifier(args["view_id"])
             or not _valid_revision(args["expected_revision"])
             or args["expected_revision"] == _MAX_REVISION
             or ("pane" in args and not _matches(args["pane"], _PANES))
-            or (action == "close_pane" and args["pane"] != "secondary")
+            or ((action == "close_pane" or action in _DOCK or action in _SPLIT)
+                and args.get("pane") == "primary")
             or ("surface" in args and not _matches(args["surface"], _SURFACES))):
         raise ToolError("screen_arguments_invalid")
     if _TARGET <= fields:
@@ -98,44 +105,70 @@ def _scope(value):
 
 
 def _verified_layout(result, args, origin, target):
-    if (set(result) != {"schema", "succeeded", "verified", "effect_status", "action", "screen"}
-            or result["schema"] != SCREEN_SCHEMA or result["succeeded"] is not True
+    action = args["action"]
+    pane = args.get("pane", "secondary" if action in _SPLIT else None)
+    extended = result.get("schema") == MULTIPANE_SCHEMA
+    keys = {"schema", "succeeded", "verified", "effect_status", "action", "screen"}
+    layout_keys = {"view_id", "revision", "primary", "secondary", "split", "focused_pane",
+                   "sidebar_visible", "surface"}
+    if extended:
+        keys.add("pane")
+        layout_keys.add("additional_panes")
+        if result.get("pane") != pane:
+            raise ToolError("screen_receipt_invalid")
+    elif (result.get("schema") != SCREEN_SCHEMA or pane in _EXTRA_PANES or action in _DOCK
+          or (action in _SPLIT and "pane" in args)):
+        raise ToolError("screen_receipt_invalid")
+    if (set(result) != keys or result["succeeded"] is not True
             or result["verified"] is not True or result["effect_status"] != "known"
-            or result["action"] != args["action"]):
+            or result["action"] != action):
         raise ToolError("screen_receipt_invalid")
     state = result["screen"]
-    if (type(state) is not dict or set(state) != {
-        "view_id", "revision", "primary", "secondary", "split", "focused_pane",
-        "sidebar_visible", "surface",
-    } or not _identifier(state["view_id"]) or not _valid_revision(state["revision"])
+    if (type(state) is not dict or set(state) != layout_keys
+            or not _identifier(state["view_id"]) or not _valid_revision(state["revision"])
             or not _matches(state["focused_pane"], _PANES)
             or type(state["sidebar_visible"]) is not bool
             or (state["surface"] is not None
                 and not _matches(state["surface"], _SURFACES - {"sidebar"}))):
         raise ToolError("screen_receipt_invalid")
-    primary = _scope(state["primary"])
-    secondary = _scope(state["secondary"]) if state["secondary"] is not None else None
-    if ((secondary is None and (state["split"] is not None or state["focused_pane"] != "primary"))
-            or (secondary is not None and not _matches(state["split"], _SPLIT.values()))):
+    scopes = {"primary": _scope(state["primary"])}
+    docks = {}
+    if state["secondary"] is not None:
+        scopes["secondary"] = _scope(state["secondary"])
+        docks["secondary"] = state["split"]
+    elif state["split"] is not None:
         raise ToolError("screen_receipt_invalid")
-    action = args["action"]
-    primary_expected = target if action == "navigate" and args["pane"] == "primary" else origin
-    if (primary != primary_expected or (action != "status"
+    additional = state.get("additional_panes", {})
+    if type(additional) is not dict or additional.keys() - _EXTRA_PANES:
+        raise ToolError("screen_receipt_invalid")
+    for name, details in additional.items():
+        if type(details) is not dict or set(details) != {"scope", "split"}:
+            raise ToolError("screen_receipt_invalid")
+        scopes[name] = _scope(details["scope"])
+        docks[name] = details["split"]
+    if (state["focused_pane"] not in scopes
+            or any(not _matches(dock, _SPLIT.values()) for dock in docks.values())):
+        raise ToolError("screen_receipt_invalid")
+    primary_expected = target if action == "navigate" and pane == "primary" else origin
+    if (scopes["primary"] != primary_expected or (action != "status"
             and (state["view_id"] != args["view_id"]
                  or state["revision"] != args["expected_revision"] + 1))):
         raise ToolError("screen_receipt_invalid")
-    if action in _SPLIT and (secondary != (target or origin) or state["split"] != _SPLIT[action]):
+    if action in _SPLIT and (scopes.get(pane) != (target or origin)
+                             or docks.get(pane) != _SPLIT[action]):
         raise ToolError("screen_receipt_invalid")
-    if ((action == "close_pane" and secondary is not None)
-            or (action == "focus" and state["focused_pane"] != args["pane"])
-            or (action == "navigate" and args["pane"] == "secondary" and secondary != target)):
+    focus_required = action == "focus" or (extended and pane is not None and action != "close_pane")
+    if ((action == "close_pane" and pane in scopes)
+            or (focus_required and state["focused_pane"] != pane)
+            or (action == "navigate" and scopes.get(pane) != target)
+            or (action in _DOCK and docks.get(pane) != _DOCK[action])):
         raise ToolError("screen_receipt_invalid")
     if action in {"show_surface", "hide_surface"}:
         surface = args["surface"]
         visible = state["sidebar_visible"] if surface == "sidebar" else state["surface"] == surface
         if visible != (action == "show_surface"):
             raise ToolError("screen_receipt_invalid")
-    return state, secondary
+    return state, scopes.values()
 
 
 def _failure(result):
@@ -172,9 +205,12 @@ class ScreenTools:
         return (ToolSpec(
             SCREEN_TOOL, "Consulta y organiza la ventana actual de Jarvis. Cada llamada exige "
             "aprobación nueva. Primero usa status para obtener view_id y revision. Cada cambio "
-            "requiere view_id y expected_revision. split_right o split_down abre un segundo "
-            "panel de lectura, por defecto del mismo chat. focus usa pane; close_pane cierra "
-            "secondary. navigate requiere pane y un destino exacto con target_session_id y "
+            "requiere view_id y expected_revision. split_right o split_down abre o reemplaza "
+            "un panel de lectura del chat de origen o del destino. Elige pane secondary "
+            "(predeterminado), tertiary o quaternary. Consulta additional_panes para los dos "
+            "últimos. dock_right o dock_down reubica el panel indicado y close_pane lo cierra. "
+            "focus y navigate admiten también primary. navigate requiere pane y un destino "
+            "exacto con target_session_id y "
             "target_temporary. show_surface y hide_surface usan surface. La herramienta "
             "devuelve metadatos de la disposición, sin texto de los chats ni píxeles.",
             {"type": "object", "additionalProperties": False, "required": ["action"],
@@ -254,9 +290,9 @@ class ScreenTools:
         try:
             if type(result) is not dict:
                 raise ToolError("screen_receipt_invalid")
-            state, secondary = _verified_layout(result, args, origin, target)
-            if secondary is not None and secondary not in (origin, target):
-                self._binding(owner, secondary)
+            state, scopes = _verified_layout(result, args, origin, target)
+            for ref in set(scopes):
+                self._binding(owner, ref)
         except _CONTEXT_FAILURES:
             return ToolResult(SCREEN_TOOL, False, False, error="screen_operation_unconfirmed",
                               effect_status="unknown")

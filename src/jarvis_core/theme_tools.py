@@ -19,6 +19,7 @@ from jarvis_core.profile_themes import (
 )
 from jarvis_core.protocol import RpcError, authenticated_client
 from jarvis_core.runtime import ToolDefinition, ToolResult
+from jarvis_core.theme_imports import ThemeImports
 from jarvis_core.tools import ToolSpec, check_tool_authority
 
 THEME_TOOL = "theme"
@@ -53,6 +54,7 @@ def _selection(state):
 class ThemeTools:
     def __init__(self, service):
         self.service = service
+        self.imports = ThemeImports(self)
 
     def definition(self):
         return ToolDefinition(THEME_TOOL, validate_theme_request, self.execute,

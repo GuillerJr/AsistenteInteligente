@@ -1,7 +1,16 @@
 import Foundation
 
-public enum ScreenPane: String, Hashable, Sendable {
-    case primary, secondary
+public enum ScreenPane: String, Hashable, CaseIterable, Sendable {
+    case primary, secondary, tertiary, quaternary
+
+    public var label: String {
+        switch self {
+        case .primary: "Panel principal"
+        case .secondary: "Panel secundario"
+        case .tertiary: "Tercer panel"
+        case .quaternary: "Cuarto panel"
+        }
+    }
 }
 
 public enum ScreenSurface: String, Equatable, Sendable {
@@ -14,6 +23,8 @@ public struct ScreenLayoutRequest: Equatable, Sendable {
         case status, focus, navigate
         case splitRight = "split_right"
         case splitDown = "split_down"
+        case dockRight = "dock_right"
+        case dockDown = "dock_down"
         case closePane = "close_pane"
         case showSurface = "show_surface"
         case hideSurface = "hide_surface"
@@ -58,9 +69,12 @@ public struct ScreenLayoutRequest: Equatable, Sendable {
 
         let targetKeys = Set(["target_session_id", "target_temporary"])
         let extra = fields.subtracting(base)
+        let split = action == .splitRight || action == .splitDown
+        let dock = action == .dockRight || action == .dockDown
         let needsPane = action == .focus || action == .closePane || action == .navigate
+            || dock || (split && extra.contains("pane"))
         let needsSurface = action == .showSurface || action == .hideSurface
-        let canTarget = action == .splitRight || action == .splitDown || action == .navigate
+        let canTarget = split || action == .navigate
         var accepted = Set<String>()
         if needsPane { accepted.insert("pane") }
         if needsSurface { accepted.insert("surface") }
@@ -71,9 +85,11 @@ public struct ScreenLayoutRequest: Equatable, Sendable {
 
         if needsPane {
             guard let raw = value["pane"].string, let pane = ScreenPane(rawValue: raw),
-                  action != .closePane || pane == .secondary else { throw RPCFailure.invalidResponse }
+                  pane != .primary || action == .navigate || action == .focus else {
+                throw RPCFailure.invalidResponse
+            }
             self.pane = pane
-        } else { pane = nil }
+        } else { pane = split ? .secondary : nil }
         if needsSurface {
             guard let raw = value["surface"].string, let surface = ScreenSurface(rawValue: raw)
             else { throw RPCFailure.invalidResponse }

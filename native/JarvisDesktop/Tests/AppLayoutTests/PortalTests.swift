@@ -258,4 +258,26 @@ final class PortalTests: XCTestCase {
         XCTAssertNil(PortalToolReview(argumentsJSON: target.replacingOccurrences(of: "300", with: "901")))
         XCTAssertTrue(AccessStore.requiresFreshApproval(PortalToolReview.toolName))
     }
+
+    func testStaticPortalReviewListsEveryExactResourceAndRejectsSubstitution() async throws {
+        let paths = ["/qa/theme.css", "/qa/photo.jpeg"]
+        let target = try XCTUnwrap(PortalTarget(label: "QA", port: 8234, path: "/qa/",
+                                                lifetimeSeconds: 30, subresources: paths))
+        for item in [target.path] + paths {
+            XCTAssertTrue(target.reviewDetail.contains("GET http://127.0.0.1:8234" + item))
+        }
+        let raw = #"{"action":"open","label":"QA","target_port":8234,"path":"/qa/","ttl_seconds":30,"subresources":["/qa/theme.css","/qa/photo.jpeg"]}"#
+        XCTAssertEqual(PortalToolReview(argumentsJSON: raw), .open(target))
+        for invalid in ["//q/a.css", "/qa/photo.jpeg", "../a.css", "/a.css?x", "/a.js", "/a.svg"] {
+            XCTAssertNil(PortalToolReview(argumentsJSON: raw.replacingOccurrences(of: paths[0], with: invalid)))
+        }
+        let wire = PortalTestWire() // The legacy fixture omits the two approved resources.
+        let client = PortalClient { try await wire.request($0, $1) }
+        do {
+            _ = try await client.review(scope: PortalFixture.scope, action: .open(target))
+            XCTFail("The response changed the approved resource set")
+        } catch { XCTAssertEqual(error as? RPCFailure, .invalidResponse) }
+        let calls = await wire.calls
+        XCTAssertEqual(calls.first?.1["subresources"], .array(paths.map(RPCValue.string)))
+    }
 }

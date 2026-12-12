@@ -47,6 +47,10 @@ def receipt(args, state):
             "effect_status": "known", "action": args["action"], "screen": state}
 
 
+def multipane_receipt(args, state):
+    return {**receipt(args, state), "schema": "jarvis.screen.v2", "pane": args["pane"]}
+
+
 async def begin(client, model, ref, args):
     return await pending(client, model, ref, "screen", args, "Operación " + uuid4().hex)
 
@@ -120,11 +124,93 @@ async def test_status_and_mutations_are_exact_one_time_and_session_bound(screen_
     assert not (await client.call("sessions.messages", other))["messages"]
 
 
+async def test_four_panes_retain_named_slots_and_acknowledge_the_exact_dock(screen_service):
+    _, client, model, _ = screen_service
+    ref, b = await session(client), await session(client)
+    c, d = await session(client, temporary=True), await session(client)
+    lower = {"tertiary": {"scope": c, "split": "down"}}
+    both = {**lower, "quaternary": {"scope": d, "split": "right"}}
+    moved = {**lower, "quaternary": {"scope": d, "split": "down"}}
+    changed = {**moved, "tertiary": {"scope": b, "split": "down"}}
+    state = layout(ref, additional_panes={})
+    steps = [
+        (change("split_right", 1, pane="secondary", **target(b)),
+         {"secondary": b, "split": "right"}),
+        (change("split_down", 2, pane="tertiary", **target(c)), {"additional_panes": lower}),
+        (change("split_right", 3, pane="quaternary", **target(d)), {"additional_panes": both}),
+        (change("focus", 4, pane="tertiary"), {}),
+        (change("dock_down", 5, pane="quaternary"), {"additional_panes": moved}),
+        (change("navigate", 6, pane="tertiary", **target(b)), {"additional_panes": changed}),
+        (change("close_pane", 7, pane="secondary"),
+         {"secondary": None, "split": None, "focused_pane": "tertiary"}),
+        (change("close_pane", 8, pane="tertiary"),
+         {"additional_panes": {"quaternary": moved["quaternary"]}, "focused_pane": "primary"}),
+        (change("close_pane", 9, pane="quaternary"),
+         {"additional_panes": {}, "focused_pane": "primary"}),
+    ]
+    for args, changes in steps:
+        run, card = await begin(client, model, ref, args)
+        params = await dispatch(client, ref, card)
+        state = {**state, "revision": state["revision"] + 1, "focused_pane": args["pane"],
+                 **changes}
+        action = await complete(client, ref, run, params, multipane_receipt(args, state))
+        assert action["succeeded"] and action["verified"]
+        output = json.loads(model.replies[-1]["contentItems"][0]["text"])["output"]
+        assert json.loads(output)["screen"] == state
+        assert action["output_sha256"] == hashlib.sha256(output.encode()).hexdigest()
+
+
+@pytest.mark.parametrize("problem", [
+    "fifth", "wrong_slot", "wrong_scope", "wrong_dock", "missing_focus", "private_text",
+    "downgrade", "wrong_window", "archived_reference", "still_open",
+])
+async def test_extra_panel_ack_fails_closed_without_disclosing_contents(screen_service, problem):
+    _, client, model, _ = screen_service
+    ref, other = await session(client), await session(client, temporary=True)
+    args = (change("close_pane", pane="tertiary") if problem == "still_open" else
+            change("split_right", pane="tertiary", **target(other)))
+    run, card = await begin(client, model, ref, args)
+    params = await dispatch(client, ref, card)
+    extra = {"tertiary": {"scope": other, "split": "right"}}
+    state = layout(ref, revision=2, additional_panes=extra, focused_pane="tertiary")
+    result = multipane_receipt(args, state)
+    if problem == "fifth":
+        extra["fifth"] = {"scope": ref, "split": "down"}
+    elif problem == "wrong_slot":
+        result["pane"] = "quaternary"
+    elif problem == "wrong_scope":
+        extra["tertiary"]["scope"] = ref
+    elif problem == "wrong_dock":
+        extra["tertiary"]["split"] = "down"
+    elif problem == "missing_focus":
+        state["focused_pane"] = "quaternary"
+    elif problem == "private_text":
+        extra["tertiary"]["title"] = "PRIVATE PANEL 8940"
+    elif problem == "downgrade":
+        result = receipt(args, layout(ref, revision=2, secondary=other, split="right"))
+    elif problem == "wrong_window":
+        state["view_id"] = uuid4().hex
+    elif problem == "archived_reference":
+        archived = await session(client)
+        await client.call("sessions.update", {**archived, "archived": True})
+        extra["quaternary"] = {"scope": archived, "split": "down"}
+    action = await complete(client, ref, run, params, result)
+    assert not action["succeeded"] and action["effect_status"] == "unknown"
+    assert action["error"] == "screen_operation_unconfirmed"
+    assert "PRIVATE PANEL" not in json.dumps(model.replies)
+    assert not (await client.call("automation.poll", {"host_id": HOST}))["tasks"]
+
+
 @pytest.mark.parametrize("args", [
     {"action": "status", "source_session_id": "a" * 32},
     change("split_right", target_session_id="a" * 32),
     change("split_down", revision=True),
     change("focus", pane=[]),
+    change("focus", pane="fifth"),
+    change("dock_right", pane="primary"),
+    change("dock_down", pane="quaternary", target_session_id="a" * 32),
+    change("split_down", pane="primary"),
+    change("split_right", pane="tertiary", target_temporary=True),
     change("close_pane", pane="primary"),
     change("show_surface", surface="other_application"),
     change("hide_surface", surface="sidebar", url="https://example.org/"),

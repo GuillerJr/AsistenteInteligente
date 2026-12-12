@@ -128,6 +128,13 @@ private struct PortalLinkRow: View {
             Text(verbatim: row.label).font(.subheadline.weight(.semibold))
             Text(verbatim: "127.0.0.1:\(row.port)\(row.path)")
                 .font(.caption.monospaced()).lineLimit(2).truncationMode(.middle)
+            if !row.subresources.isEmpty {
+                DisclosureGroup("Recursos aprobados (\(row.subresources.count))") {
+                    Text(verbatim: row.subresources.joined(separator: "\n"))
+                        .font(.caption.monospaced()).textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
             Text("Caduca a las \(row.expiresAt, format: .dateTime.hour().minute().second())")
                 .font(.caption).foregroundStyle(.secondary)
             HStack {
@@ -149,11 +156,17 @@ private struct PortalCreationView: View {
     @State private var port = ""
     @State private var path = "/"
     @State private var lifetime = "300"
+    @State private var resourceList = ""
+
+    private var resources: [String] {
+        resourceList.components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
 
     private var target: PortalTarget? {
         guard let port = Int(port), let seconds = Int(lifetime) else { return nil }
         return PortalTarget(label: label.trimmingCharacters(in: .whitespaces), port: port,
-                            path: path, lifetimeSeconds: seconds)
+                            path: path, lifetimeSeconds: seconds, subresources: resources)
     }
 
     var body: some View {
@@ -169,6 +182,17 @@ private struct PortalCreationView: View {
             }
             LabeledContent("Ruta") {
                 TextField("/", text: $path).accessibilityLabel("Ruta del servicio")
+            }
+            Text("Estilos e imágenes opcionales").font(.subheadline.weight(.medium))
+            TextField("/estilos.css", text: $resourceList, axis: .vertical)
+                .lineLimit(2...8)
+                .accessibilityLabel("Rutas de estilos e imágenes, una por línea")
+            if PortalTarget.validResources(resources, path: path) {
+                Text("Para páginas HTML, añade hasta 8 rutas del mismo puerto, una por línea. Se admiten CSS, PNG y JPEG.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } else {
+                Label("Revisa las rutas. Usa hasta 8 distintas de la página, sin repetir, de 160 caracteres como máximo. Empieza con / y termina en .css, .png, .jpg o .jpeg.", systemImage: "exclamationmark.circle")
+                    .font(.caption).foregroundStyle(.orange)
             }
             LabeledContent("Duración en segundos") {
                 TextField("15–900", text: $lifetime).accessibilityLabel("Duración de 15 a 900 segundos")

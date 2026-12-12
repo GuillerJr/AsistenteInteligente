@@ -30,7 +30,11 @@ import SwiftUI
                 Text("Cerrar la ventana mantiene Jarvis en la barra de menús. Usa «Salir de Jarvis» para cerrar también el servicio.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            if !store.isRecoveryOnly { ProfileThemeSettingsSection(status: store.access.profileTheme) }
+            if !store.isRecoveryOnly {
+                ProfileThemeSettingsSection(status: store.access.profileTheme, access: store.access)
+                    .disabled(!store.ready || store.coreBlocksHost || store.maintenance.blocksInteraction
+                              || store.recovery.blocksInteraction || profiles.isOpening)
+            }
             Section("Cuenta de ChatGPT") {
                 Text(store.statusText)
                 HStack {

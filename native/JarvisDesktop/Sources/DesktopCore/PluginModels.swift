@@ -91,14 +91,21 @@ public struct ExtensionResource: Equatable, Sendable {
     public let path: String
     public let data: Data
     public let hash: String
+    private let binary: Bool
     public init(_ value: RPCValue, expectedPath: String) throws {
         let file = try ExtensionFileDescriptor(value)
         guard file.path == expectedPath, let raw = value["content_base64"].string, raw.utf8.count <= 1_398_104,
               let data = Data(base64Encoded: raw), data.count == file.bytes,
               SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == file.hash else { throw RPCFailure.invalidResponse }
+        if let flag = value.object?["binary"] {
+            guard let marked = flag.bool else { throw RPCFailure.invalidResponse }
+            binary = marked
+        } else {
+            binary = false
+        }
         path = expectedPath; self.data = data; hash = file.hash
     }
-    public var text: String? { String(data: data, encoding: .utf8) }
+    public var text: String? { binary ? nil : String(data: data, encoding: .utf8) }
 }
 public struct PluginPackagePreview: Equatable, Identifiable, Sendable {
     public let value: RPCValue

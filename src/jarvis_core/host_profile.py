@@ -1136,6 +1136,9 @@ READ_RPCS = frozenset({
     "plugins.remote.review", "plugins.remote.decide",
     "portal.list", "portal.review", "portal.link",
     "secrets.status", "secrets.review",
+    # Theme tickets are ephemeral. Only publishing a reviewed definition
+    # admits a writer, inside ThemeImports.decide.
+    "themes.import.review", "themes.import.decide",
     "skills.metadata", "skills.versions", "skills.resource", "skills.invoke",
     "skills.inspect_library", "mcp.catalog", "mcp.content.result", "mcp.apps.document",
     "mcp.apps.poll", "mcp.oauth.status", "mcp.oauth.discover", "mcp.relay.status",

@@ -190,6 +190,8 @@ private struct ProfilePaletteSample: View {
 
 struct ProfileThemeSettingsSection: View {
     let status: ProfileThemeStatus?
+    var access: AccessStore? = nil
+    @State private var showImport = false
     @Environment(\.profilePalette) private var palette
 
     var body: some View {
@@ -198,7 +200,13 @@ struct ProfileThemeSettingsSection: View {
                 LabeledContent("Tema activo", value: status.active?.name ?? "Predeterminado")
                 LabeledContent("Modo", value: status.mode.title)
                 if let palette { ProfilePaletteSample(title: "Paleta activa", palette: palette) }
-                Text("Pide el cambio en el chat. Jarvis mostrará el tema y sus colores para que los revises antes de aprobarlo.")
+                if let access {
+                    Button("Importar tema…") { showImport = true }
+                        .disabled(status.themes.count >= 16)
+                        .sheet(isPresented: $showImport) { ProfileThemeImportSheet(access: access) }
+                }
+                Text(status.themes.count >= 16 ? "Se alcanzó el límite de 16 temas de perfil." :
+                     "También puedes pedir en el chat que cambie el tema o el modo de apariencia.")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
                 Text("Apariencia del perfil sin confirmar")

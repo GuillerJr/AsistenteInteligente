@@ -22,6 +22,7 @@ from jarvis_core.client_identity import ClientIdentity
 from jarvis_core.private_json import PrivateJsonError
 from jarvis_core.protocol import LocalRpcClient, RpcError
 from jarvis_core.service import JarvisService
+from jarvis_core.skill_workshop import validate_workshop
 
 __all__ = ["product_connection"]
 
@@ -270,3 +271,77 @@ async def test_workshop_preserves_uncertainty_when_publication_ack_is_lost(
     assert not action["succeeded"] and action["effect_status"] == "unknown"
     assert action["error"] == "registry_durability_uncertain"
     assert len(service.skills.list("jarvis")) == 1
+
+
+@pytest.mark.parametrize("change", [
+    {"content_base64": ""}, {"content_base64": "YQ==" + "\n"},
+    {"content_base64": "QQ==more"}, {"content_base64": "YR=="},
+    {"content_base64": "!!!!"}, {"content_base64": "🌿"},
+    {"content_base64": base64.b64encode(b"x" * 8193).decode()},
+    {"content_sha256": "1" * 64}, {"content_sha256": None},
+    {"expected_resource_sha256": "incorrecta"}, {"text": "mezcla"}, {"enabled": True},
+    {"path": "scripts/instalar.sh"}, {"path": "recursos/../fuera.bin"},
+    {"path": "SKILL.md"}, {"path": "notas.txt"}, {"path": "assets/bin"},
+])
+def test_workshop_binary_arguments_are_canonical_bounded_and_inert(change):
+    values = {"action": "write_binary", **AGENT, "expected_name": "Ejemplo",
+              "skill_id": "skill_" + "a" * 32, "expected_revision": 1, "expected_sha256": "b" * 64,
+              "path": "assets/test.bin", "content_base64": "YQ==", "expected_resource_sha256": None}
+    validate_workshop(values)
+    with pytest.raises(ValueError):
+        validate_workshop({**values, **change})
+
+
+async def test_workshop_binary_signed_lifecycle_omits_payload_and_requires_fresh_decisions(
+        product_connection):
+    service, client, peer, *_ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    path = "recursos/prueba.bin"
+    value, _ = await _apply(client, peer, ref, "create", text=MANIFEST.replace(PATH, path))
+    created = model_tool_output(value)["skill"]
+    payload = b"\x00\xffJARVIS_DATOS_BINARIOS_6619"
+    digest = hashlib.sha256(payload).hexdigest()
+    encoded = base64.b64encode(payload).decode()
+    fields = {**_selector(created), "path": path, "content_base64": encoded,
+              "content_sha256": digest, "expected_resource_sha256": None}
+    _, run, card = await _start(client, peer, ref, {"action": "write_binary", **AGENT, **fields})
+    assert card["arguments"]["content_base64"] == encoded
+    decision = {**ref, "approval_id": card["approval_id"], "digest": card["digest"]}
+    with pytest.raises(RpcError, match="aprobación nueva"):
+        await client.call("approvals.decide", {**decision, "allow": True, "remember": "session"})
+    assert (await client.call("approvals.decide", {**decision, "allow": False}))["accepted"]
+    assert (await settle(client, ref, run))["error"] == "approval_denied"
+    assert service.skills.get("jarvis", created["skill_id"]).record.revision == 1
+    write, receipt = await _apply(client, peer, ref, "write_binary", **fields)
+    result = model_tool_output(write)
+    first = result["skill"]
+    assert first["revision"] == 2 and not first["enabled"] and not result["executed_code"]
+    assert result["resource_sha256"] == digest and result["resource_bytes"] == len(payload)
+    assert digest in receipt["action_receipts"][0]["output"]
+    assert encoded not in json.dumps([receipt, write])
+    view, receipt = await _apply(client, peer, ref, "view", **_selector(first), path=path)
+    assert model_tool_output(view)["resource"] == {
+        "path": path, "binary": True, "bytes": len(payload), "sha256": digest, "text": None,
+    }
+    assert encoded not in json.dumps([receipt, view])
+    stale, _ = await _apply(client, peer, ref, "write_binary", **fields)
+    assert not stale["success"]
+    replacement = {**_selector(first), "path": path, "content_base64": "YWJj"}
+    wrong, _ = await _apply(client, peer, ref, "write_binary", **replacement,
+                            expected_resource_sha256="0" * 64)
+    assert not wrong["success"]
+    changed, _ = await _apply(client, peer, ref, "write_binary", **replacement,
+                              expected_resource_sha256=digest)
+    second = model_tool_output(changed)["skill"]
+    assert second["revision"] == 3 and not second["enabled"]
+    view, _ = await _apply(client, peer, ref, "view", **_selector(second), path=path)
+    assert model_tool_output(view)["resource"]["text"] is None
+    rolled = (await client.call("skills.rollback", {
+        **_native_selector(second), "target_revision": first["revision"],
+    }))["skill"]
+    assert rolled["revision"] == 4 and not rolled["enabled"]
+    checked = await client.call("skills.resource", {**_native_selector(rolled), "path": path})
+    assert checked["resource"] == {"path": path, "content_base64": encoded, "sha256": digest,
+                                   "bytes": len(payload), "binary": True}
+    assert service.skills.context("jarvis").records == ()

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 from contextlib import asynccontextmanager, suppress
 from contextvars import ContextVar
 
@@ -38,7 +39,10 @@ async def service(reply):
             if callable(reply):
                 await reply(reader, writer)
             else:
-                writer.write(reply)
+                if isinstance(reply, dict):
+                    writer.write(reply[requests[-1].split(b" ")[1].decode()])
+                else:
+                    writer.write(reply)
                 await writer.drain()
         finally:
             writer.close()
@@ -62,9 +66,9 @@ async def service(reply):
 
 
 @asynccontextmanager
-async def link(target_port, *, path="/status", token=TOKEN, guard=current):
+async def link(target_port, *, path="/status", token=TOKEN, guard=current, subresources=()):
     listener = await PortalListener.start(
-        target_port=target_port, path=path, token=token, guard=guard)
+        target_port=target_port, path=path, token=token, guard=guard, subresources=subresources)
     try:
         yield listener
     finally:
@@ -161,6 +165,93 @@ async def test_wrong_route_method_host_and_framing_never_reach_target():
             assert (await fetch(port, payload)).startswith(b"HTTP/1.1 404 Not Found")
         assert await fetch(port, request(port, headers=("X-Too-Long: " + "a" * 8192,))) == b""
     assert requests == []
+
+
+_PIXEL = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+)
+
+
+async def test_static_render_only_fetches_declared_referenced_files_without_browser_authority():
+    html = (
+        b'<base href="https://outside.invalid/"><meta http-equiv="refresh" content="0">'
+        b'<script>fetch("/private")</script><link href="main.css" rel="stylesheet">'
+        b'<h1 id="qa" onclick="alert()">QA</h1><img src="/pixel.png" srcset="/x">'
+        b'<img src="/pixel.png"><img src="https://outside.invalid/pixel.png">'
+        b'<img src="../pixel.png"><img src="/private.png"><img src="/pixel.png?extra">'
+        b'<a href="https://outside.invalid/">Salir</a><iframe src="/x"></iframe>'
+    )
+    replies = {
+        "/ui/index": response(html, media_type="text/html"),
+        "/ui/main.css": response(b"#qa { color: green }", media_type="text/css",
+                                 headers=("Set-Cookie: a=secret",)),
+        "/pixel.png": response(_PIXEL, media_type="image/png"),
+    }
+    resources = ["/ui/main.css", "/pixel.png", "/unused.jpg"]
+    async with service(replies) as (target, requests), link(
+        target, path="/ui/index", subresources=resources,
+    ) as listener:
+        received = await fetch(listener.port, request(listener.port, headers=(
+            "Cookie: a=secret", "Authorization: Bearer private", "Referer: https://example.org",
+        )))
+        for route in ("/pixel.png", f"/p/{TOKEN}/pixel.png", f"/p/{TOKEN}?asset=0"):
+            missing = await fetch(listener.port, request(listener.port, route=route))
+            assert b"404 Not Found" in missing
+    assert [row.split()[1].decode() for row in requests] == list(replies)
+    for row in requests:
+        assert f"Host: 127.0.0.1:{target}\r\n".encode() in row
+        assert not any(key in row for key in (b"Cookie:", b"Referer:", b"Authorization:",
+                                              TOKEN.encode()))
+    headers, body = received.split(b"\r\n\r\n", 1)
+    assert b"200 OK" in headers and b"default-src 'none'" in headers
+    nonce = headers.split(b"style-src 'nonce-")[1].split(b"'")[0]
+    assert b'<style nonce="' + nonce + b'">#qa { color: green }</style>' in body
+    assert body.count(b"data:image/png;base64," + base64.b64encode(_PIXEL)) == 2
+    assert b'<h1 id="qa">QA</h1>' in body
+    for unexpected in (b"outside", b"private", b"script", b"iframe", b"srcset", b"secret",
+                       b"alert", b"<meta", b"href=", TOKEN.encode()):
+        assert unexpected not in received
+
+
+@pytest.mark.parametrize("name,reply", [
+    ("a.css", response(b'body{background:url("https://outside.invalid/")}', media_type="text/css")),
+    ("a.css", response(b"@import '/other';", media_type="text/css")),
+    ("a.css", response(b"</style><script>", media_type="text/css")),
+    ("a.css", response(b"\xff", media_type="text/css")),
+    ("a.css", response(b" " * 65537, media_type="text/css")),
+    ("a.css", response(status="302 Found", headers=("Location: https://outside.invalid",))),
+    ("a.png", response(b"<svg/>", media_type="image/png")),
+    ("a.png", response(_PIXEL[:16] + b"\xff" * 4 + _PIXEL[20:], media_type="image/png")),
+    ("a.jpg", response(_PIXEL, media_type="image/jpeg")),
+    ("a.jpg", response(_PIXEL, media_type="image/png")),
+])
+async def test_invalid_asset_fails_whole_document_without_retries_or_partial_data(name, reply):
+    tag = f'<link rel="stylesheet" href="/{name}"><img src="/{name}">'
+    pages = {"/status": response(MARKER + tag.encode(), media_type="text/html"), "/" + name: reply}
+    async with service(pages) as (target, requests), link(
+        target, subresources=["/" + name],
+    ) as listener:
+        received = await fetch(listener.port)
+    assert len(requests) == 2 and b"502 Bad Gateway" in received
+    assert MARKER not in received and b"outside" not in received
+
+
+@pytest.mark.parametrize("budget", ["reads", "bytes"])
+async def test_simultaneous_reloads_consume_one_shared_link_budget(monkeypatch, budget):
+    page = b'<link rel="stylesheet" href="/a.css">'
+    css = b"h1 { color: red }"
+    if budget == "reads":
+        monkeypatch.setattr(transport, "_LINK_REQUEST_LIMIT", 2)
+    else:
+        monkeypatch.setattr(transport, "_LINK_BODY_LIMIT", len(page) + len(css))
+    pages = {"/status": response(page, media_type="text/html"),
+             "/a.css": response(css, media_type="text/css")}
+    async with service(pages) as (target, requests), link(
+        target, subresources=["/a.css"],
+    ) as listener:
+        results = await asyncio.gather(fetch(listener.port), fetch(listener.port))
+    assert sorted(result.split()[1] for result in results) == [b"200", b"502"]
+    assert len(requests) == 2
 
 
 @pytest.mark.parametrize("reply", [
