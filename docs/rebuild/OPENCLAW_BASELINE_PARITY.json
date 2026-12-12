@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 128 lotes REA con 572 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 131 lotes REA con 585 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -1442,6 +1442,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Búsqueda acotada de archivos y contenido dentro del workspace de la sesión. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "workspace_read con metadata_only y workspace_patch con inserción o sustitución de bytes y cambio de modo Git independiente. SHA-256, permisos, rango, límite de 32.000 bytes y aprobación nueva. El diff de referencia se limita a texto. Ver PHASE_A_MAC_PATCH_PTY.md."
         }
       ],
       "acceptance": {
@@ -1456,7 +1460,16 @@
         "E041",
         "ev_e6487a9f6786e546c9ba11309b8d8f72bc80eafb6eff7e15a2207da4c4dc654e"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_analysis": [
+        {
+          "batch_id": "OC-40I",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_562e321bce6713d3c70bc66e9315e5d78a9decefaa71d8a48cfa3bd3306c5f9e",
+          "summary_evidence_id": "ev_9dadcb305c032db99b80794195a9a88bb1da26d790cbe9f7f5550595d5f9e392",
+          "scope": "workspace_read con metadata_only y workspace_patch con inserción o sustitución de bytes y cambio de modo Git independiente. SHA-256, permisos, rango, límite de 32.000 bytes y aprobación nueva. El diff de referencia se limita a texto. Ver PHASE_A_MAC_PATCH_PTY.md."
+        }
+      ]
     },
     {
       "id": "A-30",
@@ -2870,6 +2883,14 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Importación de temas desde archivo o JSON HTTPS público en Ajustes. Comprobación de contraste, revisión por huella y descarte de respuestas antiguas. Pruebas controladas sin cuenta externa."
+        },
+        {
+          "progress_id": "P-PRODUCT-COORDINATION",
+          "scope": "dashboard permite importar widgets JSON declarativos con revisión y aprobación de una extensión local habilitada, comprobando versión y huellas. Sin ejecutar HTML ni código del paquete."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Temas desde extensiones en Ajustes. Se revisan ambas paletas, la identidad, revisión y huellas del paquete habilitado y del recurso themes/*.json. Se guarda una copia independiente tras aprobación. Ver PHASE_A_THEME.md y OC-39N."
         }
       ],
       "acceptance": {
@@ -2913,6 +2934,13 @@
           "parent_evidence_id": "ev_b89ead7331a9f0defdac4783657019e2a6f2e651c18584ad6e89682f0c6da314",
           "summary_evidence_id": "ev_63bbe2c3dd53115955fcecfe9b4c104dd6e2a3de30a3dd3f22f7ed18174279c5",
           "scope": "Importación de temas desde archivo o JSON HTTPS público en Ajustes. Comprobación de contraste, revisión por huella y descarte de respuestas antiguas. Pruebas controladas sin cuenta externa."
+        },
+        {
+          "batch_id": "OC-40K",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_8e2738c56a4b7394e38b635e92b91c281848c33669a613fa854cdd5265c6bd02",
+          "summary_evidence_id": "ev_e17f3028030f669a46a985d09e0eaf744778987006ff9c9b51491db484a9c1fb",
+          "scope": "dashboard permite importar widgets JSON declarativos con revisión y aprobación de una extensión local habilitada, comprobando versión y huellas. Sin ejecutar HTML ni código del paquete."
         }
       ]
     },
@@ -2991,6 +3019,10 @@
         {
           "progress_id": "P-PRODUCT-COORDINATION",
           "scope": "Diez planes Git con conservación y oráculos sobre proyecto/worktrees/snapshots propios; se conserva el fallo Darwin anterior. No operaciones arbitrarias ni activación automática de rutas/autoridades al restaurar sidecar."
+        },
+        {
+          "progress_id": "P-PRODUCT-COORDINATION",
+          "scope": "github_publish vincula una copia local registrada a una PR del mismo repositorio mediante revisión del proyecto, rama, commit y destino y aprobación independiente. Sin cambiar el directorio de ejecución ni publicar adjuntos. Pendiente acreditación externa."
         }
       ],
       "acceptance": {
@@ -3038,6 +3070,13 @@
             "E295",
             "E296"
           ]
+        },
+        {
+          "batch_id": "OC-40J",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_e83e009cd095b3705c58ac5d9b9c78360976b93f42a435650b036661126ebe8b",
+          "summary_evidence_id": "ev_e8376c79b9d0414577b294ee7844f7f47e69adfd0c983b810aa052d23c16a1e8",
+          "scope": "github_publish vincula una copia local registrada a una PR del mismo repositorio mediante revisión del proyecto, rama, commit y destino y aprobación independiente. Sin cambiar el directorio de ejecución ni publicar adjuntos. Pendiente acreditación externa."
         }
       ]
     },
@@ -3059,6 +3098,10 @@
         {
           "progress_id": "P-PRODUCT-COORDINATION",
           "scope": "OC-38K/L fundamentan la publicación de archivos seleccionados en ramas explícitas y las acciones revisadas sobre PR existentes del mismo repositorio. La CI de a6e155a usó Git real para la selección y GitHub sintético para las escrituras. La prueba posterior con GitHub y Codex reales acreditó la creación de rama, la publicación de un archivo exacto y la apertura y edición de la PR #1 en el repositorio privado de QA. La lectura independiente confirmó el commit, los bytes, la nueva revisión de PR y la conservación de main."
+        },
+        {
+          "progress_id": "P-PRODUCT-COORDINATION",
+          "scope": "github_publish vincula una copia local registrada a una PR del mismo repositorio mediante revisión del proyecto, rama, commit y destino y aprobación independiente. Sin cambiar el directorio de ejecución ni publicar adjuntos. Pendiente acreditación externa."
         }
       ],
       "acceptance": {
@@ -3088,6 +3131,13 @@
           "parent_evidence_id": "ev_bffa6d85937a47f548ca562c923c3467d043a1ab9c8b5fa40f9ab1108d34eee5",
           "summary_evidence_id": "ev_82a07f7fd6f9f9f34fe91c66d1a6b8fdf7cd10dd1c253239fc241ef331902240",
           "scope": "Contrato estático de preparación y gestión de una PR, revisión del destino y custodia de evidencia."
+        },
+        {
+          "batch_id": "OC-40J",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_e83e009cd095b3705c58ac5d9b9c78360976b93f42a435650b036661126ebe8b",
+          "summary_evidence_id": "ev_e8376c79b9d0414577b294ee7844f7f47e69adfd0c983b810aa052d23c16a1e8",
+          "scope": "github_publish vincula una copia local registrada a una PR del mismo repositorio mediante revisión del proyecto, rama, commit y destino y aprobación independiente. Sin cambiar el directorio de ejecución ni publicar adjuntos. Pendiente acreditación externa."
         }
       ]
     },
@@ -16677,8 +16727,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 128,
-      "unique_typescript_paths_in_completed_batches": 567,
+      "static_batches": 131,
+      "unique_typescript_paths_in_completed_batches": 580,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16810,10 +16860,13 @@
         "OC-40C",
         "OC-40D",
         "OC-40E",
-        "OC-40H"
+        "OC-40H",
+        "OC-40I",
+        "OC-40J",
+        "OC-40K"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 572,
+      "unique_ts_js_paths_in_completed_batches": 585,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

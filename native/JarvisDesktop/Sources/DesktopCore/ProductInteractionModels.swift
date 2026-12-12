@@ -141,6 +141,33 @@ public struct ProductWidgetSource: Equatable, Sendable {
     }
 }
 
+public struct ProductWidgetOrigin: Equatable, Sendable {
+    public let pluginID: String
+    public let revision: Int
+    public let pluginSHA256: String
+    public let path: String
+    public let sha256: String
+
+    init(_ row: RPCValue, widgetID: String) throws {
+        guard let fields = row.object,
+              Set(fields.keys) == ["plugin_id", "revision", "plugin_sha256", "path", "sha256"],
+              let pluginID = row["plugin_id"].string,
+              pluginID.range(of: #"^plugin_[a-f0-9]{32}\z"#, options: .regularExpression) != nil,
+              let path = row["path"].string,
+              path.range(of: #"^widgets/[a-z0-9][a-z0-9_-]{0,31}\.json\z"#, options: .regularExpression) != nil,
+              widgetID == "widget_" + ManagementValidation.digest(pluginID + ":" + path),
+              let pluginSHA256 = row["plugin_sha256"].string, ManagementValidation.hash(pluginSHA256),
+              let sha256 = row["sha256"].string, ManagementValidation.hash(sha256)
+        else { throw RPCFailure.invalidResponse }
+        revision = try ProductInteractionValidation.revision(row["revision"])
+        guard revision > 0 else { throw RPCFailure.invalidResponse }
+        self.pluginID = pluginID
+        self.path = path
+        self.pluginSHA256 = pluginSHA256
+        self.sha256 = sha256
+    }
+}
+
 public struct ProductCanvasWidget: Identifiable, Equatable, Sendable {
     public static let types = ["text", "stat", "list", "checklist", "progress", "notice"]
     public static let symbols = ["text.alignleft", "list.bullet", "checkmark.circle", "chart.bar",
@@ -158,6 +185,7 @@ public struct ProductCanvasWidget: Identifiable, Equatable, Sendable {
     public var items: [ProductWidgetItem]
     public var sourceID: String?
     public var source: ProductWidgetSource?
+    public private(set) var pluginOrigin: ProductWidgetOrigin?
     public init(id: String, type: String, title: String, text: String? = nil,
                 value: String? = nil, progress: Double? = nil, items: [ProductWidgetItem] = []) {
         self.id = id; self.type = type; self.title = title; self.text = text; self.value = value
@@ -166,7 +194,8 @@ public struct ProductCanvasWidget: Identifiable, Equatable, Sendable {
     }
     init(_ row: RPCValue) throws {
         guard let object = row.object, Set(object.keys).isSubset(of: ["id", "type", "title", "symbol",
-            "color", "text", "value", "items", "source_id", "source"]) else { throw RPCFailure.invalidResponse }
+            "color", "text", "value", "items", "source_id", "source", "plugin_origin"])
+        else { throw RPCFailure.invalidResponse }
         id = try ProductInteractionValidation.identity(row["id"])
         type = try ProductInteractionValidation.text(row["type"], limit: 16)
         title = try ProductInteractionValidation.text(row["title"], limit: 256)
@@ -201,6 +230,10 @@ public struct ProductCanvasWidget: Identifiable, Equatable, Sendable {
         if row["source"] != .null {
             source = try ProductWidgetSource(row["source"])
             guard source?.id == sourceID else { throw RPCFailure.invalidResponse }
+        }
+        if let origin = object["plugin_origin"] {
+            guard sourceID == nil, source == nil, type != "checklist" else { throw RPCFailure.invalidResponse }
+            pluginOrigin = try ProductWidgetOrigin(origin, widgetID: id)
         }
     }
     public var submission: RPCValue {

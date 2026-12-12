@@ -1,4 +1,4 @@
-"""Strict unified text patches against exact workspace snapshots.
+"""Exact workspace snapshots for text diffs, binary splices or mode-only changes.
 
 Headers and hunk coordinates are data, never shell commands. Publication is atomic
 per ordinary file, not as a multi-file transaction. A partial operation is retained
@@ -10,6 +10,7 @@ import asyncio
 import hashlib
 import os
 import re
+import stat
 from collections.abc import Mapping
 from contextlib import ExitStack
 from dataclasses import dataclass
@@ -18,6 +19,7 @@ from uuid import uuid4
 from .runtime import ToolResult
 from .tools import ToolError, check_tool_authority, revalidate_committed_tool_authority
 from .workspace import WorkspaceError, _fingerprint, _json, _parts
+from .workspace_binary import BinaryPatch, ModeChange, execute_mode, parse_extended
 
 _HEADER = re.compile(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?:[^\r\n]*)\n?\Z")
 _HASH = re.compile(r"[a-f0-9]{64}\Z")
@@ -28,6 +30,7 @@ class FilePatch:
     source: str | None
     destination: str | None
     hunks: tuple[tuple[int, int, int, int, tuple[str, ...]], ...]
+    binary: BinaryPatch | None = None
 
 
 def _path(line: str, prefix: str) -> str | None:
@@ -101,7 +104,13 @@ def parse_patch(text: str) -> tuple[FilePatch, ...]:
     return tuple(result)
 
 
-def validate_patch(arguments: Mapping) -> tuple[FilePatch, ...]:
+def validate_patch(arguments: Mapping) -> tuple[FilePatch, ...] | ModeChange:
+    if isinstance(arguments, Mapping) and ("binary" in arguments or "git_mode" in arguments):
+        change = parse_extended(arguments)
+        if isinstance(change, ModeChange):
+            return change
+        source = change.path if change.permissions is not None else None
+        return (FilePatch(source, change.path, (), change),)
     if not isinstance(arguments, Mapping) or set(arguments) != {"patch", "expected_sha256"}:
         raise WorkspaceError("workspace_patch_arguments_invalid")
     patches = parse_patch(arguments["patch"])
@@ -158,6 +167,8 @@ def execute_patch(workspace, arguments: Mapping, cancellation: asyncio.Event) ->
     cleanup_uncertain = False
     try:
         patches = validate_patch(arguments)
+        if isinstance(patches, ModeChange):
+            return execute_mode(workspace, patches, arguments, cancellation)
         check_tool_authority(name, arguments)
         if cancellation.is_set():
             raise WorkspaceError("workspace_cancelled")
@@ -181,7 +192,8 @@ def execute_patch(workspace, arguments: Mapping, cancellation: asyncio.Event) ->
                 workspace._target(parent, parts[-1],
                                   arguments["expected_sha256"][patch.destination])
                 destination = parts, parent
-            result = apply_hunks(original, patch, workspace.max_file_bytes)
+            result = (patch.binary.apply(original, before, workspace.max_file_bytes)
+                      if patch.binary else apply_hunks(original, patch, workspace.max_file_bytes))
             stage = identity = None
             if destination:
                 stage = ".jarvis-tmp-" + uuid4().hex
@@ -203,7 +215,7 @@ def execute_patch(workspace, arguments: Mapping, cancellation: asyncio.Event) ->
             plans.append((patch, source, destination, original, before, result, stage, identity))
         # Reject every stale snapshot before the first external publication.
         def verify(plan):
-            patch, source, destination, original, before, *_ = plan
+            patch, source, destination, original, before, result, stage, identity = plan
             for path, endpoint in ((patch.source, source), (patch.destination, destination)):
                 if endpoint:
                     parts, parent = endpoint
@@ -211,9 +223,18 @@ def execute_patch(workspace, arguments: Mapping, cancellation: asyncio.Event) ->
                     workspace._target(parent, parts[-1], arguments["expected_sha256"][path])
             if source:
                 actual, current = workspace._read(source[1], source[0][-1])
-                if actual != original or _fingerprint(current) != _fingerprint(before):
+                if (actual != original or _fingerprint(current) != _fingerprint(before)
+                        or current.st_mode != before.st_mode):
                     raise WorkspaceError("workspace_version_conflict")
+            if destination and patch.binary:
+                prepared, info = workspace._read(destination[1], stage,
+                                                 expected=_fingerprint(identity))
+                if (prepared != result or stat.S_IMODE(info.st_mode) !=
+                        (patch.binary.permissions or 0o600)):
+                    raise WorkspaceError("workspace_patch_verification_failed")
         for plan in plans:
+            if cancellation.is_set():
+                raise WorkspaceError("workspace_cancelled")
             check_tool_authority(name, arguments)
             verify(plan)
         for plan in plans:
@@ -243,9 +264,8 @@ def execute_patch(workspace, arguments: Mapping, cancellation: asyncio.Event) ->
                 staged.remove((parent, stage))
                 os.fsync(parent)
                 actual, info = workspace._read(parent, leaf)
-                if actual != result or (info.st_dev, info.st_ino) != (
-                    identity.st_dev, identity.st_ino
-                ):
+                if (actual != result or (info.st_dev, info.st_ino) !=
+                        (identity.st_dev, identity.st_ino) or info.st_mode != identity.st_mode):
                     raise WorkspaceError("workspace_patch_verification_failed")
                 current_file["phase"] = "destination_verified"
             if source and patch.source != patch.destination:
@@ -270,6 +290,8 @@ def execute_patch(workspace, arguments: Mapping, cancellation: asyncio.Event) ->
                 "source": patch.source, "destination": patch.destination,
                 "bytes": len(result) if destination else 0,
                 "sha256": hashlib.sha256(result).hexdigest() if destination else None,
+                **({"permissions": f"{stat.S_IMODE(identity.st_mode):04o}", "kind": "binary"}
+                   if patch.binary else {}),
             })
             current_file = None
         outcome = ToolResult(name, True, True, output=_json({
@@ -278,10 +300,13 @@ def execute_patch(workspace, arguments: Mapping, cancellation: asyncio.Event) ->
     except (WorkspaceError, ToolError, OSError, UnicodeError) as error:
         code = (str(error) if isinstance(error, (WorkspaceError, ToolError))
                 else "workspace_unavailable")
+        # Cancellation after dispatch requires a conservative receipt, even if
+        # staging stopped before publication. Preserve the actual operation error.
+        uncertain = changed or cleanup_uncertain or cancellation.is_set()
         outcome = ToolResult(name, False, False, output=_json({
             "completed_files": completed, "publication": "per_file", "permits_replay": False,
             "uncertain_file": current_file,
-        }), error=code, effect_status="unknown" if changed or cleanup_uncertain else "known")
+        }), error=code, effect_status="unknown" if uncertain else "known")
     finally:
         # Cleanup owns every stage and descriptor until their outcome is known.
         for parent, stage in staged:

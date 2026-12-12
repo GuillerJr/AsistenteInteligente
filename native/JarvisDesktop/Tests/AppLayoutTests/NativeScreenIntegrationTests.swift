@@ -140,8 +140,15 @@ final class NativeScreenIntegrationTests: XCTestCase {
         XCTAssertEqual(opened["additional_panes"]["tertiary"]["scope"], .object(source.params))
         XCTAssertEqual(opened["additional_panes"]["quaternary"]["scope"], .object(other.params))
         XCTAssertEqual(opened["focused_pane"].string, "quaternary")
-        try await waitFor("cuatro regiones de conversación en la ventana vinculada") {
-            Self.hasFourTranscripts(in: hosting)
+        XCTAssertEqual(store.screen.references[.tertiary]?.reference.messages.first?.text, "Transcripción de B")
+        XCTAssertEqual(store.screen.references[.quaternary]?.reference.messages.first?.text, "Transcripción de A")
+        do {
+            try await waitFor("cuatro regiones de conversación en la ventana vinculada") {
+                Self.hasFourTranscripts(in: hosting)
+            }
+        } catch {
+            print("Regiones de prueba", Self.regions(in: hosting), "ventana", hosting.bounds)
+            throw error
         }
         let focused = try await apply("focus", .tertiary)
         XCTAssertEqual(focused["focused_pane"].string, "tertiary")
@@ -268,8 +275,11 @@ final class NativeScreenIntegrationTests: XCTestCase {
             if let current = try await value() { return current }
             try await Task.sleep(for: .milliseconds(25))
         }
-        XCTFail("No se observó \(description).")
-        throw RPCFailure.unavailable
+        throw ScreenObservationTimeout(description: "No se observó \(description).")
+    }
+
+    private struct ScreenObservationTimeout: Error, CustomStringConvertible {
+        let description: String
     }
 
     private static func makeWindow(title: String, content: NSView) -> NSWindow {
@@ -281,7 +291,7 @@ final class NativeScreenIntegrationTests: XCTestCase {
         return window
     }
 
-    private static func transcriptFrames(in root: NSView, minimumWidth: CGFloat? = nil) -> [NSRect] {
+    private static func transcriptFrames(in root: NSView) -> [NSRect] {
         root.layoutSubtreeIfNeeded()
         var pending = [root]
         var result: [NSRect] = []
@@ -290,7 +300,7 @@ final class NativeScreenIntegrationTests: XCTestCase {
             if let scroll = view as? NSScrollView {
                 let frame = root.convert(scroll.bounds, from: scroll)
                 // The sidebar and composer are narrower or shorter than a transcript.
-                if frame.width > (minimumWidth ?? root.bounds.width * 0.55) && frame.height > 120 {
+                if frame.width > root.bounds.width * 0.55 && frame.height > 120 {
                     result.append(frame)
                 }
             }
@@ -299,19 +309,38 @@ final class NativeScreenIntegrationTests: XCTestCase {
         return result
     }
 
+    private static func regions(in hosting: NSView) -> [ScreenPane: [NSRect]] {
+        hosting.layoutSubtreeIfNeeded()
+        var pending = [hosting]
+        var result: [ScreenPane: [NSRect]] = [:]
+        while let view = pending.popLast() {
+            guard !view.isHidden, view.alphaValue > 0 else { continue }
+            pending.append(contentsOf: view.subviews)
+            guard let region = view as? ScreenTranscriptRegion.RegionView,
+                  region.window === hosting.window,
+                  let pane = ScreenPane.allCases.first(where: {
+                      region.identifier?.rawValue == "jarvis.transcript." + $0.rawValue
+                  }) else { continue }
+            let rect = hosting.convert(region.visibleRect, from: region).intersection(hosting.bounds)
+            if !rect.isEmpty { result[pane, default: []].append(rect) }
+        }
+        return result
+    }
+
     private static func hasFourTranscripts(in hosting: NSView) -> Bool {
-        // In a 1040 pt window the sidebar is narrower than a transcript.
-        // Two lower transcripts share a row and the upper two have distinct widths.
-        let frames = transcriptFrames(in: hosting, minimumWidth: 260).filter {
-            $0.width < hosting.bounds.width * 0.7 && $0.height < hosting.bounds.height * 0.9
+        // Measure the displayed transcripts themselves. A scroll view may also
+        // belong to the sidebar, composer, receipts or the whole workspace.
+        let frames = regions(in: hosting)
+        guard let window = hosting.window, window.isKeyWindow,
+              frames.values.allSatisfy({ $0.count == 1 }),
+              let primary = frames[.primary]?.first, let right = frames[.tertiary]?.first,
+              let leftBottom = frames[.secondary]?.first,
+              let rightBottom = frames[.quaternary]?.first else { return false }
+        func above(_ upper: NSRect, _ lower: NSRect) -> Bool {
+            hosting.isFlipped ? upper.maxY <= lower.minY + 1 : upper.minY >= lower.maxY - 1
         }
-        guard frames.count == 4 else { return false }
-        for (index, frame) in frames.enumerated() {
-            if frames.dropFirst(index + 1).contains(where: { frame.insetBy(dx: 1, dy: 1).intersects($0) }) {
-                return false
-            }
-        }
-        return true
+        return primary.maxX <= right.minX + 1 && leftBottom.maxX <= rightBottom.minX + 1
+            && [primary, right].allSatisfy { above($0, leftBottom) && above($0, rightBottom) }
     }
 
     private static func hasStackedTranscripts(in hosting: NSView) -> Bool {

@@ -5,6 +5,7 @@ import SwiftUI
 @MainActor struct PluginsView: View {
     @Bindable var store: ChatStore
     @State private var preview: PluginPackageSelection?
+    @State private var themeSource: PluginThemeSource?
     var body: some View {
         @Bindable var plugins = store.plugins
         ScrollView {
@@ -40,6 +41,7 @@ import SwiftUI
                 ForEach(plugins.plugins) { plugin in
                     PluginDetailsView(plugin: plugin, store: plugins, canManage: store.canChangeSession,
                         scope: store.selected?.scope, selectedAgent: store.selected?.agentID,
+                        onTheme: { themeSource = $0 },
                         onUpdate: { choosePackage(plugin) }, onDraft: { addition in
                             if store.draft.utf8.count + addition.utf8.count + 2 <= 32000 { store.draft += "\n\n" + addition }
                             else { plugins.errorMessage = "El contenido completo supera el límite del borrador; no se añadió ni truncó." }
@@ -63,6 +65,10 @@ import SwiftUI
         .sheet(item: $preview) { selection in
             PluginPackageReviewView(selection: selection, store: store.plugins,
                 canManage: store.canChangeSession, onClose: { preview = nil })
+        }
+        .sheet(item: $themeSource) { source in
+            ProfileThemeImportSheet(access: store.access, plugin: source)
+                .task { await store.access.refreshProfileTheme(force: true) }
         }
     }
     private func choosePackage(_ plugin: PluginDescriptor?) {
@@ -212,6 +218,7 @@ private struct PluginPackageSelection: Identifiable {
     let canManage: Bool
     let scope: SessionScope?
     let selectedAgent: String?
+    let onTheme: (PluginThemeSource) -> Void
     let onUpdate: () -> Void
     let onDraft: (String) -> Void
     @State private var resourcePath = ""
@@ -255,6 +262,10 @@ private struct PluginPackageSelection: Identifiable {
                     ForEach((catalog["files"].array ?? []).compactMap { try? ExtensionFileDescriptor($0) }) { file in
                         Button("Leer \(file.path) · \(file.bytes) bytes") { Task { await store.readResource(plugin, path: file.path) } }
                             .disabled(store.isChanging)
+                        if let source = PluginThemeSource(plugin: plugin, file: file) {
+                            Button("Importar como tema del perfil…") { onTheme(source) }
+                                .disabled(!canManage || store.isChanging)
+                        }
                     }
                     ForEach((catalog["mcp"].array ?? []).compactMap { $0["server_id"].string }, id: \.self) { serverID in
                         Button("Revisar configuración MCP «\(serverID)»…") { Task { await store.configureMCP(plugin, serverID: serverID) } }

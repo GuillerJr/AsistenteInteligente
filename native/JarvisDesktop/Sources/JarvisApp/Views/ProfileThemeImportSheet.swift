@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 struct ProfileThemeImportSheet: View {
     let access: AccessStore
+    var plugin: PluginThemeSource? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var address = ""
     @State private var mode: ProfileThemeMode?
@@ -17,6 +18,16 @@ struct ProfileThemeImportSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Text(review?.preview?.approvalTitle ?? (review == nil ? "Importar un tema" : "Revisar descarga"))
                 .font(.title2.bold())
+            if let plugin {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: "\(plugin.plugin.packageID) · \(plugin.plugin.version)")
+                        .font(.headline)
+                    Text(verbatim: "\(plugin.plugin.agentID) · \(plugin.file.path)")
+                        .font(.caption.monospaced()).textSelection(.enabled)
+                    Text("Se guardará una copia en el perfil. El tema se conservará si retiras la extensión.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
             if let review {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
@@ -84,22 +95,30 @@ struct ProfileThemeImportSheet: View {
 
     private var sources: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Elige un JSON de Jarvis de hasta 16 KiB con identificador y paletas clara y oscura. Podrás revisar los colores antes de guardarlo.")
-                .fixedSize(horizontal: false, vertical: true)
+            if plugin == nil {
+                Text("Elige un JSON de Jarvis de hasta 16 KiB con identificador y paletas clara y oscura. Podrás revisar los colores antes de guardarlo.")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Picker("Al importar", selection: $mode) {
                 Text("Guardar sin aplicar").tag(nil as ProfileThemeMode?)
                 ForEach([ProfileThemeMode.system, .light, .dark], id: \.rawValue) {
                     Text("Aplicar · \($0.title)").tag(Optional($0))
                 }
             }
-            Button("Elegir archivo JSON…", systemImage: "doc") { chooseFile = true }
-            Divider()
-            Text("Desde una dirección pública").font(.headline)
-            TextField("https://ejemplo.org/tema.json", text: $address)
-                .accessibilityLabel("Dirección HTTPS pública del tema")
-            Button("Revisar dirección…") {
-                perform { try await access.prepareThemeImport(url: address, mode: mode) }
-            }.disabled(address.isEmpty || address.utf8.count > 2048)
+            if let plugin {
+                Button("Revisar tema del plugin…") {
+                    perform { try await access.prepareThemeImport(plugin: plugin, mode: mode) }
+                }
+            } else {
+                Button("Elegir archivo JSON…", systemImage: "doc") { chooseFile = true }
+                Divider()
+                Text("Desde una dirección pública").font(.headline)
+                TextField("https://ejemplo.org/tema.json", text: $address)
+                    .accessibilityLabel("Dirección HTTPS pública del tema")
+                Button("Revisar dirección…") {
+                    perform { try await access.prepareThemeImport(url: address, mode: mode) }
+                }.disabled(address.isEmpty || address.utf8.count > 2048)
+            }
         }
     }
 

@@ -88,6 +88,20 @@ private struct ProductWidgetView: View {
                 Text(verbatim: source.label).font(.caption.weight(.medium))
                 Text(verbatim: source.text).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
             }
+            if let origin = widget.pluginOrigin {
+                DisclosureGroup("Copia de una extensión · sin verificar") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(verbatim: "\(origin.pluginID) · revisión \(origin.revision)")
+                        Text(verbatim: origin.path)
+                        Text(verbatim: "SHA-256 del archivo\n\(origin.sha256)")
+                        Text(verbatim: "SHA-256 del paquete\n\(origin.pluginSHA256)")
+                    }
+                    .font(.caption.monospaced())
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.caption)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .contain)

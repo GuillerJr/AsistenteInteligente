@@ -457,7 +457,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
 
     @staticmethod
     def _fresh_approval_required(name):
-        return (name in {"telegram_send_attachment", AUTOMATIONS_TOOL, DASHBOARD_TOOL, PDF_TOOL,
+        return (name in {"workspace_patch", "telegram_send_attachment", AUTOMATIONS_TOOL,
+                         DASHBOARD_TOOL, PDF_TOOL,
                          GITHUB_PUBLISH_TOOL, PORTAL_TOOL, SCREEN_TOOL, SESSIONS_TOOL,
                          SESSIONS_SEND_TOOL, SESSIONS_YIELD_TOOL, THEME_TOOL, TTS_TOOL,
                          WEB_SEARCH_TOOL}
@@ -1508,6 +1509,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if (item is not None and item.tool_name == SCREEN_TOOL
                 and authenticated_client.get() != self._run_clients.get(item.run_id)):
             raise RpcError(-32003, "La revisión de pantalla pertenece a quien inició este turno.")
+        if (item is not None and item.tool_name == "workspace_patch" and params["allow"]
+                and authenticated_client.get() != self._run_clients.get(item.run_id)):
+            raise RpcError(-32003, "El parche requiere la aprobación de quien inició este turno.")
         if (item is not None and item.tool_name in {SESSIONS_TOOL, SESSIONS_SEND_TOOL,
                                                     SESSIONS_YIELD_TOOL}
                 and authenticated_client.get() != self._run_clients.get(item.run_id)):

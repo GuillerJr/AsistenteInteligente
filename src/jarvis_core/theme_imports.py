@@ -55,7 +55,23 @@ class ThemeImports:
         if self.service._maintenance:
             raise _retired()
 
-    def _offer(self, owner, scope, revision, mode, url, raw=None):
+    def _plugin_data(self, selection):
+        fields = {"agent_id", "plugin_id", "path", "expected_revision", "expected_sha256"}
+        if not isinstance(selection, dict) or selection.keys() != fields | {"resource_sha256"}:
+            raise _invalid()
+        try:
+            guard = self.service._extension_guard(selection["agent_id"])
+            resource = self.service.plugins.declarative_resource(
+                **{key: selection[key] for key in fields}, kind="themes")
+            if resource["sha256"] != selection["resource_sha256"]:
+                raise _retired()
+            raw = base64.b64decode(resource["content_base64"], validate=True)
+            guard()
+            return raw
+        except PluginError:
+            raise _retired() from None
+
+    def _offer(self, owner, scope, revision, mode, url, raw=None, plugin=None):
         self._guard(owner, scope)
         state = self.service.config.theme_state()
         if state["revision"] != revision:
@@ -64,6 +80,8 @@ class ThemeImports:
                   "url": url, "stage": "download" if raw is None else "install",
                   "expires_at": time.time() + 120}
         change = None
+        if plugin is not None:
+            public["plugin"] = plugin
         if raw is not None:
             entry = _entry(raw)
             public.update(entry, bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
@@ -85,7 +103,8 @@ class ThemeImports:
         self._guard(owner, scope)
         self._generation += 1
         self._ticket = None
-        if set(params) - {"mode", "expected_revision"} not in ({"url"}, {"file_base64"}):
+        sources = set(params) - {"mode", "expected_revision"}
+        if sources not in ({"url"}, {"file_base64"}, {"plugin"}):
             raise _invalid()
         try:
             revision = theme_revision(params["expected_revision"])
@@ -93,6 +112,9 @@ class ThemeImports:
             if "url" in params:
                 url = parse_plugin_url(params["url"])
                 return self._offer(owner, scope, revision, mode, url.canonical)
+            if "plugin" in params:
+                data = self._plugin_data(params["plugin"])
+                return self._offer(owner, scope, revision, mode, None, data, params["plugin"])
             data = params["file_base64"]
             if not isinstance(data, str) or len(data) > 4 * ((MAX_THEME_BYTES + 2) // 3):
                 raise _invalid()
@@ -122,6 +144,10 @@ class ThemeImports:
                 raise _retired()
             if asyncio.current_task().cancelling():
                 raise asyncio.CancelledError
+            if "plugin" in review:
+                raw = self._plugin_data(review["plugin"])
+                if hashlib.sha256(raw).hexdigest() != review["sha256"]:
+                    raise _retired()
 
         guard()
         if self.service.config.theme_state()["revision"] != review["expected_revision"]:

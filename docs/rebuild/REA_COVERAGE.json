@@ -11590,6 +11590,243 @@
           "evidence_id": "ev_d8d0712963919a10f49fe36d6dde81e242c9b6f9079d30a9adc137d8cd737b9e"
         }
       ]
+    },
+    {
+      "id": "OC-40I",
+      "topic": "Parches. Operaciones de archivo, preflight y límites del contrato UTF-8.",
+      "partition_sha256": "db863d7e4047b4992011646b449e7ba740cb6ad1c384954be9425ad97b9f3c21",
+      "parent_evidence_id": "ev_562e321bce6713d3c70bc66e9315e5d78a9decefaa71d8a48cfa3bd3306c5f9e",
+      "summary_evidence_id": "ev_9dadcb305c032db99b80794195a9a88bb1da26d790cbe9f7f5550595d5f9e392",
+      "source_paths": [
+        "src/agents/apply-patch.ts",
+        "src/agents/apply-patch-update.ts",
+        "src/agents/apply-patch-file-ops.ts",
+        "src/agents/utf8-file.ts",
+        "src/agents/apply-patch-parse.ts",
+        "src/agents/apply-patch.preflight.test.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_MAC_PATCH_PTY.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS inertes, 68923 bytes, 0 fallos de análisis, 8890 nodos AST y 127 hallazgos. Validación previa, lectura estricta de texto y publicación. Las fuentes seleccionadas no acreditan un contrato de parches binarios o cambios de modo Git. Persisten dependencias externas e incógnitas de ejecución.",
+      "source_files": [
+        {
+          "path": "src/agents/apply-patch.ts",
+          "bytes": 27978,
+          "sha256": "69a39ffc5038a45a18ef5e429f783bbcbc6773565c7092e9cb33490c3847d7cf",
+          "git_blob_sha1": "3cc4e185debc0c7092c7c26764cbd81acbe6bbe8"
+        },
+        {
+          "path": "src/agents/apply-patch-update.ts",
+          "bytes": 10919,
+          "sha256": "2023ea67c52c555f46bfae922b4e6c85db0792660fcef83d849cb6fb431be279",
+          "git_blob_sha1": "d335a96ee86ffc4a871ae7b1684a5b35a0dd0695"
+        },
+        {
+          "path": "src/agents/apply-patch-file-ops.ts",
+          "bytes": 11626,
+          "sha256": "fdccd4967fad89b0ddd09563a94832986ba59431b110c3dcf00beeb0825253f4",
+          "git_blob_sha1": "f11179af8a6e6853fbd5faf15d4251844a37fe12"
+        },
+        {
+          "path": "src/agents/utf8-file.ts",
+          "bytes": 454,
+          "sha256": "2d1ebf4bb8d2ea869b6304e081103a6935bba47c9c5749e569463b0e4933a884",
+          "git_blob_sha1": "db680f2483fdca21733c90a7d40b36afd711f6dd"
+        },
+        {
+          "path": "src/agents/apply-patch-parse.ts",
+          "bytes": 6290,
+          "sha256": "9ecf0e7ea448cf4f9656e2b05e7e6b9243efe987a3b06fe3733c26f7787c8516",
+          "git_blob_sha1": "233d0b5fba73c668d64613e255448583244d05c5"
+        },
+        {
+          "path": "src/agents/apply-patch.preflight.test.ts",
+          "bytes": 11656,
+          "sha256": "57866f423e7f31c9a6382c4ab0b2fb88cecc78292cf743f28acc893b69f51baa",
+          "git_blob_sha1": "f5bf86072c095281c1f8384466981abd0ca357f0"
+        }
+      ],
+      "semantic_unknowns": 1911,
+      "selected_observations": [
+        {
+          "node_id": "jag_node_0698fe677105555107ca0cd0aff10ca9427ef3e99bd464a2d3e1cb7ece0b183d",
+          "source_path": "src/agents/apply-patch.ts",
+          "evidence_id": "ev_ea340578e2f98c85ca946f3e7652811c933ef99c9bd8c5d171c31b013c4fd3ba"
+        },
+        {
+          "node_id": "jag_node_0bbbf16167861aa0f32f9fe74c438790664a6be4f52f4bdc646051564c16471d",
+          "source_path": "src/agents/utf8-file.ts",
+          "evidence_id": "ev_ea340578e2f98c85ca946f3e7652811c933ef99c9bd8c5d171c31b013c4fd3ba"
+        },
+        {
+          "node_id": "jag_node_2924fdec02ece70e61909fd32c8aa6d59acec48bc6f5a63a34f5af61aef90257",
+          "source_path": "src/agents/apply-patch-update.ts",
+          "evidence_id": "ev_ea340578e2f98c85ca946f3e7652811c933ef99c9bd8c5d171c31b013c4fd3ba"
+        },
+        {
+          "node_id": "jag_node_9d7b000902034475f22c8ed64f55cd8d45111932e7bca575326cfe8a1992d56d",
+          "source_path": "src/agents/apply-patch-file-ops.ts",
+          "evidence_id": "ev_ea340578e2f98c85ca946f3e7652811c933ef99c9bd8c5d171c31b013c4fd3ba"
+        },
+        {
+          "node_id": "jag_node_b1bad556a0a64559008debf940046455774b001d02daa746f93460e66386425f",
+          "source_path": "src/agents/apply-patch.preflight.test.ts",
+          "evidence_id": "ev_ea340578e2f98c85ca946f3e7652811c933ef99c9bd8c5d171c31b013c4fd3ba"
+        },
+        {
+          "node_id": "jag_node_e90df1bb484a55e574e157b82a2ca9e7561d114d2ca89ad48a484f0c073012a7",
+          "source_path": "src/agents/apply-patch-parse.ts",
+          "evidence_id": "ev_ea340578e2f98c85ca946f3e7652811c933ef99c9bd8c5d171c31b013c4fd3ba"
+        }
+      ]
+    },
+    {
+      "id": "OC-40J",
+      "topic": "Adopción por sesión de un workspace de PR, revisión de origen y comprobación antes del vínculo.",
+      "partition_sha256": "e9c079eb5c8cb8a37c486bb992fea2101e4a9ef68d5f3e6adaeecfb89e067c60",
+      "parent_evidence_id": "ev_e83e009cd095b3705c58ac5d9b9c78360976b93f42a435650b036661126ebe8b",
+      "summary_evidence_id": "ev_e8376c79b9d0414577b294ee7844f7f47e69adfd0c983b810aa052d23c16a1e8",
+      "source_paths": [
+        "src/gateway/session-pr-workspace-adoption.ts",
+        "src/gateway/session-pr-workspace-adoption.test.ts",
+        "src/gateway/github-remote.ts",
+        "src/gateway/github-publication-inspect.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_PRODUCT_COORDINATION.md",
+      "execution_observed": false,
+      "coverage": "4 fuentes TS inertes, 58787 bytes, 0 fallos de análisis, 7338 nodos AST y 187 hallazgos sin truncamiento. Revisión de PR y origen, aislamiento entre sesiones y comprobación anterior al vínculo. Persisten dependencias externas e incógnitas de ejecución.",
+      "source_files": [
+        {
+          "path": "src/gateway/session-pr-workspace-adoption.ts",
+          "bytes": 8086,
+          "sha256": "39905f75584435dcd2e18ac35008b41f295b85b1cf63911ad3611d08f4d2d95c",
+          "git_blob_sha1": "3ea07f9246d9423b1bc25325bab19f29464887a2"
+        },
+        {
+          "path": "src/gateway/session-pr-workspace-adoption.test.ts",
+          "bytes": 37817,
+          "sha256": "9a9a7cfaa79c6406938aad18dfc8cb8a97e0f47c7c0739a7759f8f89cc2fc913",
+          "git_blob_sha1": "b4b4b1fb84519c6f6b087037feaf79f900062c2d"
+        },
+        {
+          "path": "src/gateway/github-remote.ts",
+          "bytes": 945,
+          "sha256": "d0a58bc857f9231ca418590dfb795cdf992519700215614a10fe97b29290d704",
+          "git_blob_sha1": "5b78653d9917e6256ce112ebd960d673dce896e8"
+        },
+        {
+          "path": "src/gateway/github-publication-inspect.ts",
+          "bytes": 11939,
+          "sha256": "13093e298b603bec41faea140ce3dbe7acd544283f98bb54ac61c7658eaedeae",
+          "git_blob_sha1": "c16fab2b71493d8c82d7b0743e9b82b0d2c98934"
+        }
+      ],
+      "semantic_unknowns": 1701,
+      "selected_observations": [
+        {
+          "node_id": "jag_node_22b74e80a004a14f8fbea0250fef20f8b908aecb077a38de27be2946bb82395c",
+          "source_path": "src/gateway/github-publication-inspect.ts",
+          "evidence_id": "ev_dc0585f48d3947ca12d0ddc1063e2db005945fc2c8052f95124990d1a08211b1"
+        },
+        {
+          "node_id": "jag_node_460d0ba8e4dcf9b9d84d1c3746533e00c4097394a10bc04ab9d13b51be85ac1a",
+          "source_path": "src/gateway/session-pr-workspace-adoption.ts",
+          "evidence_id": "ev_dc0585f48d3947ca12d0ddc1063e2db005945fc2c8052f95124990d1a08211b1"
+        },
+        {
+          "node_id": "jag_node_470101cd076cd16fd44957171e48ca536e70a5ff42c5903b8ccfe98aba7d2e7a",
+          "source_path": "src/gateway/github-remote.ts",
+          "evidence_id": "ev_dc0585f48d3947ca12d0ddc1063e2db005945fc2c8052f95124990d1a08211b1"
+        },
+        {
+          "node_id": "jag_node_e89e0f63a7013fae5ce7098ad2cdd385b823f4c2a5b7f1be5091f87a25a57674",
+          "source_path": "src/gateway/session-pr-workspace-adoption.test.ts",
+          "evidence_id": "ev_dc0585f48d3947ca12d0ddc1063e2db005945fc2c8052f95124990d1a08211b1"
+        }
+      ]
+    },
+    {
+      "id": "OC-40K",
+      "topic": "Widgets de plugins en paneles, procedencia y separación de capacidades",
+      "partition_sha256": "7a6f94c562db3bd47413e2b056b5104d0ff6f9749f46884b1a3b28d5107eb384",
+      "parent_evidence_id": "ev_8e2738c56a4b7394e38b635e92b91c281848c33669a613fa854cdd5265c6bd02",
+      "summary_evidence_id": "ev_e17f3028030f669a46a985d09e0eaf744778987006ff9c9b51491db484a9c1fb",
+      "source_paths": [
+        "src/plugins/dashboard-capabilities.ts",
+        "src/plugins/widget-presenters.ts",
+        "src/plugins/registry.widget-presenter.test.ts",
+        "ui/src/components/board/board-widget-cell-plugin.test.ts",
+        "src/plugin-sdk/widget-html.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_PRODUCT_COORDINATION.md",
+      "execution_observed": false,
+      "coverage": "5 fuentes TS inertes, 40383 bytes, cero fallos de análisis, 5157 nodos AST y 81 hallazgos. Propietario, registro de capacidades, conflictos de presentadores, tarjetas y límites HTML. Sin ejecución de la referencia ni sus dependencias.",
+      "source_files": [
+        {
+          "path": "src/plugins/dashboard-capabilities.ts",
+          "bytes": 6918,
+          "sha256": "05189d4c199d0700eb05ebfd255edc53623be9b1018023ec64986586ffec96dc",
+          "git_blob_sha1": "43edbb25f90a84f925647914fa508a4e6f881610"
+        },
+        {
+          "path": "src/plugins/widget-presenters.ts",
+          "bytes": 2871,
+          "sha256": "252dbb2f45ed7ac8a808c0a0cc4d4ec84a1efcb9721ba94ccf76bd68fdac0343",
+          "git_blob_sha1": "62e274047a14ce20a687b05ef50edf62263553f0"
+        },
+        {
+          "path": "src/plugins/registry.widget-presenter.test.ts",
+          "bytes": 4706,
+          "sha256": "ad0390e5243487fe346cf07cb8f2817500ef82f20718d3d79f49a29dc41c3925",
+          "git_blob_sha1": "41eaeb54e68410468b420b0989cb82f4cee50550"
+        },
+        {
+          "path": "ui/src/components/board/board-widget-cell-plugin.test.ts",
+          "bytes": 24466,
+          "sha256": "fea0acd63af1697038e95084dbf2a30101d964d829eabdb8c3113e18de294441",
+          "git_blob_sha1": "9f27f0f35552a712d5b62d0fd461aaa78e9d73df"
+        },
+        {
+          "path": "src/plugin-sdk/widget-html.ts",
+          "bytes": 1422,
+          "sha256": "d721d07e598f48acc29478c6d479801cef360981eca621c21524f05bce894b0f",
+          "git_blob_sha1": "ec59accf95c44e8a15e6cd2eb0a1c17cb747889b"
+        }
+      ],
+      "semantic_unknowns": 1010,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_8e88e7d92cd71f11e14fd496e4220c6340c09758810dc95841a3647b55dd5a35",
+          "node_id": "jag_node_018ff79eb85c167c30da4fe32bafd239b3c17dcd6e0b907ba62f839366c9c26a",
+          "source_path": "src/plugins/dashboard-capabilities.ts"
+        },
+        {
+          "evidence_id": "ev_8e88e7d92cd71f11e14fd496e4220c6340c09758810dc95841a3647b55dd5a35",
+          "node_id": "jag_node_013774bd9e18e371492924c29ca0db16dea496aeaa0c9b89b4b7ecddb7c33cf3",
+          "source_path": "src/plugins/widget-presenters.ts"
+        },
+        {
+          "evidence_id": "ev_8e88e7d92cd71f11e14fd496e4220c6340c09758810dc95841a3647b55dd5a35",
+          "node_id": "jag_node_046e9135a32cc687b7a9c05d587c5cebd70d4fbf50b0193b99b99c22345c0441",
+          "source_path": "src/plugins/registry.widget-presenter.test.ts"
+        },
+        {
+          "evidence_id": "ev_8e88e7d92cd71f11e14fd496e4220c6340c09758810dc95841a3647b55dd5a35",
+          "node_id": "jag_node_04db669f1177b0c778a67684193f1c85ccbd9120097fcc8bc92c7f8977aff9b6",
+          "source_path": "ui/src/components/board/board-widget-cell-plugin.test.ts"
+        },
+        {
+          "evidence_id": "ev_8e88e7d92cd71f11e14fd496e4220c6340c09758810dc95841a3647b55dd5a35",
+          "node_id": "jag_node_3af6a6478f3abbf259a9638895644ee24267b64234b020a72a8451f27c21293e",
+          "source_path": "src/plugin-sdk/widget-html.ts"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -11640,9 +11877,10 @@
         "OC-39K",
         "OC-39M",
         "OC-40D",
-        "OC-40E"
+        "OC-40E",
+        "OC-40J"
       ],
-      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos. OC-39K examina la dirección sobre el intento activo y la autoridad del controlador. La comprobación en ejecución sigue abierta. OC-39M examina la identidad del solicitante y la persistencia por perfil con precondiciones. La ejecución de la referencia sigue abierta. OC-40D reviews session ordering and group defaults. Other worktrees remain open. OC-40E reviews portal resource and header isolation in static test contracts. Dynamic apps remain open."
+      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos. OC-39K examina la dirección sobre el intento activo y la autoridad del controlador. La comprobación en ejecución sigue abierta. OC-39M examina la identidad del solicitante y la persistencia por perfil con precondiciones. La ejecución de la referencia sigue abierta. OC-40D reviews session ordering and group defaults. Other worktrees remain open. OC-40E reviews portal resource and header isolation in static test contracts. Dynamic apps remain open. OC-40J Contrasta la vinculación de una copia con la identidad de la PR y la rama en el gateway."
     },
     {
       "id": "SCOPE-03",
@@ -11674,9 +11912,10 @@
         "OC-39J",
         "OC-39L",
         "OC-39Q",
-        "OC-39R"
+        "OC-39R",
+        "OC-40K"
       ],
-      "remaining_note": "Selected sources inform dedicated admission boundaries and source/target binding only. All execution admission paths, MCP/plugins and dependencies remain open. OC-38U/V añaden selecciones de catálogo remoto, identidad de versión y ciclo gestionado de extensiones. Quedan abiertas las dependencias no seleccionadas, las fuentes adicionales y el runtime de OpenClaw. OC-39I/J examinan el ciclo del taller de habilidades, las revisiones y la edición de recursos. Quedan abiertas las rutas de ejecución y las dependencias no seleccionadas. OC-39L examina las reservas de admisión, la profundidad y el origen del resultado. Las rutas de admisión fuera de la selección siguen abiertas. OC-39Q/R examinan selección de proveedor, titular de la credencial, cancelación y fuentes de búsqueda web. Quedan abiertos otros proveedores, las dependencias no seleccionadas y la ejecución de la referencia."
+      "remaining_note": "Selected sources inform dedicated admission boundaries and source/target binding only. All execution admission paths, MCP/plugins and dependencies remain open. OC-38U/V añaden selecciones de catálogo remoto, identidad de versión y ciclo gestionado de extensiones. Quedan abiertas las dependencias no seleccionadas, las fuentes adicionales y el runtime de OpenClaw. OC-39I/J examinan el ciclo del taller de habilidades, las revisiones y la edición de recursos. Quedan abiertas las rutas de ejecución y las dependencias no seleccionadas. OC-39L examina las reservas de admisión, la profundidad y el origen del resultado. Las rutas de admisión fuera de la selección siguen abiertas. OC-39Q/R examinan selección de proveedor, titular de la credencial, cancelación y fuentes de búsqueda web. Quedan abiertos otros proveedores, las dependencias no seleccionadas y la ejecución de la referencia. OC-40K Contrasta los presentadores de widgets de extensiones. En Jarvis se importa una copia de datos declarativos, sin cargar código."
     },
     {
       "id": "SCOPE-05",
@@ -11704,9 +11943,10 @@
         "OC-38F",
         "OC-39S",
         "OC-39T",
-        "OC-40C"
+        "OC-40C",
+        "OC-40I"
       ],
-      "remaining_note": "Selected patch/PTY, desktop target/reference and browser snapshot/action sources are traced statically. OC-38F adds selected recording wrapper, resource custody and replay tests. Native reference binaries and drivers, other computer and browser variants, permissions and unselected dependencies remain unqualified. OC-39S/T examinan la identidad del diálogo, el destino CDP y el cierre remoto. Siguen abiertas las dependencias no seleccionadas y la ejecución de la referencia. OC-40C reviews document identity and navigation in the linked Chrome tab. Other frames and profiles remain open."
+      "remaining_note": "Selected patch/PTY, desktop target/reference and browser snapshot/action sources are traced statically. OC-38F adds selected recording wrapper, resource custody and replay tests. Native reference binaries and drivers, other computer and browser variants, permissions and unselected dependencies remain unqualified. OC-39S/T examinan la identidad del diálogo, el destino CDP y el cierre remoto. Siguen abiertas las dependencias no seleccionadas y la ejecución de la referencia. OC-40C reviews document identity and navigation in the linked Chrome tab. Other frames and profiles remain open. OC-40I Delimita los parches UTF-8 de la referencia. Jarvis trata los bytes y los permisos como operaciones propias con revisión independiente."
     },
     {
       "id": "SCOPE-07",
@@ -11787,7 +12027,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 572,
+  "rea_parsed_unique_source_files": 585,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -11960,6 +12200,9 @@
     "src/agents/agent-tools.read.ts",
     "src/agents/apply-patch-file-ops.ts",
     "src/agents/apply-patch-parse.ts",
+    "src/agents/apply-patch-update.ts",
+    "src/agents/apply-patch.preflight.test.ts",
+    "src/agents/apply-patch.ts",
     "src/agents/bash-tools.exec-runtime.ts",
     "src/agents/child-admission.ts",
     "src/agents/compaction.ts",
@@ -12106,6 +12349,7 @@
     "src/agents/tools/web-search-provider-credentials.ts",
     "src/agents/tools/web-search.ts",
     "src/agents/tools/web-tool-runtime-context.ts",
+    "src/agents/utf8-file.ts",
     "src/agents/worktrees/checkout-policy.ts",
     "src/agents/worktrees/owner-protection.ts",
     "src/agents/worktrees/registry-publication.ts",
@@ -12149,7 +12393,9 @@
     "src/gateway/github-publication-execution-effects.ts",
     "src/gateway/github-publication-git-index.ts",
     "src/gateway/github-publication-git-transport.ts",
+    "src/gateway/github-publication-inspect.ts",
     "src/gateway/github-publication-pr-preflight.ts",
+    "src/gateway/github-remote.ts",
     "src/gateway/in-process-subagent-resume.ts",
     "src/gateway/node-command-policy.ts",
     "src/gateway/node-pending-work.ts",
@@ -12220,6 +12466,8 @@
     "src/gateway/session-groups.ts",
     "src/gateway/session-identity-projection.ts",
     "src/gateway/session-observer.ts",
+    "src/gateway/session-pr-workspace-adoption.test.ts",
+    "src/gateway/session-pr-workspace-adoption.ts",
     "src/gateway/session-subagent-resume.ts",
     "src/gateway/terminal/session-manager.ts",
     "src/gateway/ui-command-target.ts",
@@ -12273,6 +12521,8 @@
     "src/plugin-sdk/memory-core-host-engine-schema.ts",
     "src/plugin-sdk/memory-core-host-engine-storage.ts",
     "src/plugin-sdk/session-transcript-runtime.ts",
+    "src/plugin-sdk/widget-html.ts",
+    "src/plugins/dashboard-capabilities.ts",
     "src/plugins/hooks.ts",
     "src/plugins/install-artifact-inspection.ts",
     "src/plugins/install-config-mutation.ts",
@@ -12285,7 +12535,9 @@
     "src/plugins/manifest.ts",
     "src/plugins/marketplace.ts",
     "src/plugins/registry-lifecycle.ts",
+    "src/plugins/registry.widget-presenter.test.ts",
     "src/plugins/theme-catalog.ts",
+    "src/plugins/widget-presenters.ts",
     "src/process/supervisor/adapters/env.ts",
     "src/process/supervisor/cancellation-policy.ts",
     "src/process/supervisor/service-child-cleanup-deadline.ts",
@@ -12352,6 +12604,7 @@
     "ui/src/app/theme-catalog.ts",
     "ui/src/app/theme-palette.ts",
     "ui/src/components/board/board-tabs.tsx",
+    "ui/src/components/board/board-widget-cell-plugin.test.ts",
     "ui/src/components/session-panel-toggle-buffer.ts",
     "ui/src/lib/sessions/session-group-catalog.ts",
     "ui/src/pages/chat/chat-page-state.ts",

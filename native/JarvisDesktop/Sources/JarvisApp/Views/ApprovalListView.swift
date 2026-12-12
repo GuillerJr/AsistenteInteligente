@@ -35,6 +35,8 @@ private struct ApprovalCard: View {
             ? PortalToolReview(argumentsJSON: operation.argumentsJSON) : nil
         let screen = operation.toolName == ScreenLayoutRequest.toolName
             ? ScreenLayoutRequest(argumentsJSON: operation.argumentsJSON) : nil
+        let patch = operation.toolName == WorkspacePatchReview.toolName
+            ? WorkspacePatchReview(argumentsJSON: operation.argumentsJSON) : nil
         let send = operation.sessionSendReview
         let handoff = operation.sessionYieldReview
         let workshop = operation.skillWorkshopReview
@@ -44,7 +46,7 @@ private struct ApprovalCard: View {
         let theme = access.themePreview(operation)
         let sessionActionTitle = handoff?.mode.title ?? send?.mode.title
         let isPDFDownload = operation.toolName == PDFDownloadReview.toolName
-        let surfaceTitle = portal?.title ?? screen?.title ?? operation.sessionsReview?.title
+        let surfaceTitle = patch?.title ?? portal?.title ?? screen?.title ?? operation.sessionsReview?.title
         let reviewedTitle = sequence?.title ?? github?.title ?? gatewayReview?.title ?? surfaceTitle
         let reviewTitle = reviewedTitle ?? telegramMessageTitle ?? operation.nodeDestination.map { NodeApprovalDetails.title($0.command) }
             ?? (isPDFDownload ? "Descargar un PDF público" : fallbackTitle)
@@ -93,6 +95,12 @@ private struct ApprovalCard: View {
                     Text(unavailableReview)
                         .font(.caption).foregroundStyle(.red)
                 }
+                if operation.toolName == "dashboard",
+                   let fields = try? JSONDecoder().decode(RPCValue.self, from: Data(operation.argumentsJSON.utf8)),
+                   fields["action"].string == "widget_import" {
+                    Text("El panel conservará una copia de los datos de la extensión aunque la desactives. Revisa el contenido, la pestaña y las huellas antes de autorizar.")
+                        .font(.callout)
+                }
                 if operation.toolName == "browser_upload" {
                     Text("Al seleccionar el archivo, la página recibe sus bytes y puede enviarlos de inmediato.")
                         .font(.callout)
@@ -104,6 +112,10 @@ private struct ApprovalCard: View {
                     Text(verbatim: screen.detail(source: operation.scope))
                         .font(.caption).textSelection(.enabled)
                     DisclosureGroup("Argumentos exactos") { exactArguments }.font(.caption)
+                } else if let patch {
+                    Text(verbatim: patch.detail).font(.caption).textSelection(.enabled)
+                    if patch.isText { exactArguments }
+                    else { DisclosureGroup("Argumentos exactos") { exactArguments }.font(.caption) }
                 } else if let review = operation.sessionsReview {
                     SessionApprovalDetails(review: review, source: operation.scope)
                     DisclosureGroup("Argumentos exactos") { exactArguments }.font(.caption)
@@ -597,6 +609,17 @@ struct GitHubPublicationReview {
               let owner = fields["owner"].string, let repository = fields["repository"].string,
               !owner.isEmpty, !repository.isEmpty else { return nil }
         let action = fields["action"].string ?? "create_pr"
+        if action == "adopt_workspace" {
+            guard let branch = fields["head"].string, let number = fields["number"].integer,
+                  let head = fields["expected_head_sha"].string, head.count == 40,
+                  let revision = fields["expected_binding_revision"].integer else { return nil }
+            title = revision == 0 ? "Vincular la PR a la carpeta de este chat"
+                : "Sustituir el vínculo de este chat con una PR"
+            target = "\(owner)/\(repository) · \(branch) · PR #\(number) · \(head.prefix(12))\n"
+                + "Se guarda una referencia local. La carpeta y los archivos se conservan. "
+                + "Publicar requiere otra aprobación."
+            return
+        }
         let titles = [
             "create_pr": "Abrir una PR", "create_branch": "Crear una rama remota",
             "publish_branch": "Publicar archivos seleccionados", "update_branch": "Actualizar la rama de la PR",

@@ -237,6 +237,26 @@ class PluginsStore:
     def resource(self, agent_id, plugin_id, path, *, expected_revision, expected_sha256):
         row = self._row(self.document.read(), agent_id, plugin_id)
         self._cas(row, expected_revision, expected_sha256)
+        return self._resource(row, path)
+
+    def declarative_resource(self, agent_id, plugin_id, path, *, expected_revision,
+                             expected_sha256, kind):
+        """Pin enablement, package identity and reviewed data to one snapshot."""
+        if (kind not in ("themes", "widgets") or not isinstance(path, str)
+                or not re.fullmatch(rf"{kind}/[a-z0-9][a-z0-9_-]{{0,31}}\.json", path)):
+            raise PluginError("plugin_declarative_path_invalid")
+        row = self._row(self.document.read(), agent_id, plugin_id)
+        self._cas(row, expected_revision, expected_sha256)
+        if not row["enabled"]:
+            raise PluginError("plugin_disabled")
+        resource = self._resource(row, path)
+        if (resource["media_type"] != "application/json"
+                or not 1 <= resource["bytes"] <= 16 * 1024):
+            raise PluginError("plugin_declarative_resource_invalid")
+        return resource
+
+    @staticmethod
+    def _resource(row, path):
         manifest = row["current"]["manifest"]
         match = next((item for item in manifest["files"] if item["path"] == path), None)
         if match is None:

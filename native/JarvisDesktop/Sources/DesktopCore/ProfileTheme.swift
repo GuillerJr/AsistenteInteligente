@@ -258,6 +258,26 @@ public struct ProfileThemeReview: Equatable, Sendable {
     }
 }
 
+public struct PluginThemeSource: Identifiable, Sendable {
+    public let plugin: PluginDescriptor
+    public let file: ExtensionFileDescriptor
+    public var id: String { plugin.id + "/" + String(plugin.revision) + "/" + file.hash + "/" + file.path }
+    public var parameters: RPCValue {
+        var args = plugin.revisionParams
+        args["path"] = .string(file.path)
+        args["resource_sha256"] = .string(file.hash)
+        return .object(args)
+    }
+
+    public init?(plugin: PluginDescriptor, file: ExtensionFileDescriptor) {
+        guard plugin.enabled, (1...ProfileThemeImport.limit).contains(file.bytes),
+              file.path.range(of: #"^themes/[a-z0-9][a-z0-9_-]{0,31}\.json\z"#,
+                              options: .regularExpression) != nil else { return nil }
+        self.plugin = plugin
+        self.file = file
+    }
+}
+
 public struct ProfileThemeImport: Sendable {
     public static let limit = 16 * 1024
     public let id: String
@@ -271,10 +291,17 @@ public struct ProfileThemeImport: Sendable {
     public let revision: Int
 
     public init(_ value: RPCValue, status: ProfileThemeStatus, url: String?, mode: ProfileThemeMode?,
-                fileHash: String? = nil, afterDownload: Bool = false) throws {
+                fileHash: String? = nil, afterDownload: Bool = false,
+                plugin: PluginThemeSource? = nil) throws {
         let installing = url == nil || afterDownload
         var keys: Set<String> = ["review_id", "digest", "stage", "expected_revision", "url", "mode", "expires_at"]
         if installing { keys.formUnion(["id", "definition", "bytes", "sha256"]) }
+        if let plugin {
+            keys.insert("plugin")
+            guard url == nil, !afterDownload, fileHash == nil,
+                  value["plugin"] == plugin.parameters,
+                  value["bytes"].integer == plugin.file.bytes else { throw RPCFailure.invalidResponse }
+        }
         guard let fields = value.object, Set(fields.keys) == keys,
               let id = value["review_id"].string, ManagementValidation.identifier(id),
               let digest = value["digest"].string, ManagementValidation.hash(digest),
@@ -292,7 +319,7 @@ public struct ProfileThemeImport: Sendable {
         self.revision = status.revision
         if installing {
             guard let hash = value["sha256"].string, ManagementValidation.hash(hash),
-                  url == nil ? hash == fileHash : fileHash == nil,
+                  url == nil ? hash == (plugin?.file.hash ?? fileHash) : fileHash == nil,
                   let bytes = value["bytes"].integer, (1...Self.limit).contains(bytes)
             else { throw RPCFailure.invalidResponse }
             var args: [String: RPCValue] = ["action": .string("import"), "id": value["id"],

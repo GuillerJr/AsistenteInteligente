@@ -8,6 +8,7 @@ single production Service -> Bridge -> Runtime -> Authority path.
 import asyncio
 import hashlib
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -78,8 +79,9 @@ class DynamicPeer:
 
 @pytest.fixture
 async def capabilities():
-    base = "/private/tmp" if sys.platform == "darwin" else tempfile.gettempdir()
-    root = Path(tempfile.mkdtemp(prefix="jarvis-capabilities-", dir=base)).resolve()
+    supervised = os.environ.get("JARVIS_TEST_GUARD_PROFILE") == "local"
+    base = tempfile.gettempdir() if supervised or sys.platform != "darwin" else "/private/tmp"
+    root = Path(tempfile.mkdtemp(prefix="jr-cap-", dir=base)).resolve()
     peer = DynamicPeer()
     service = JarvisService(root / "profile", peer)
     client = LocalRpcClient(root / "profile", max_frame_bytes=1024 * 1024)

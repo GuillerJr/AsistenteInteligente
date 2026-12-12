@@ -222,10 +222,15 @@ def _validate(value):
             _id(row["origin_project_id"])
     for session_id, binding in value["bindings"].items():
         _text(session_id, 128)
-        if (not isinstance(binding, dict) or set(binding) != {"project_id", "revision"}
+        if (not isinstance(binding, dict) or set(binding) - {"pull_request"} != {
+                "project_id", "revision"}
                 or binding["project_id"] not in value["projects"]
                 or type(binding["revision"]) is not int or binding["revision"] < 1):
             raise ProjectError("project_registry_invalid")
+        if "pull_request" in binding:
+            from .product_github_workspace import validate_binding
+
+            validate_binding(binding["pull_request"])
     for operation_id, row in value["operations"].items():
         _id(operation_id)
         if (not isinstance(row, dict) or set(row) != {"digest", "kind", "phase", "receipt"}
@@ -401,36 +406,40 @@ class ProjectsStore:
         self._update(change, temporary)
         return self.get(identity)
 
-    def bind_session(self, session_id, project_id, *, expected_revision=0, temporary=False):
+    def bind_session(self, session_id, project_id, *, expected_revision=0, temporary=False,
+                     pull_request=None):
         _text(session_id, 128)
         row = self.get(project_id)
         if (type(temporary) is not bool or type(expected_revision) is not int
                 or expected_revision < 0 or (row["temporary"] and not temporary)):
             raise ProjectError("project_binding_invalid")
+        result = {"project_id": project_id, "revision": expected_revision + 1}
+        if pull_request is not None:
+            from .product_github_workspace import validate_binding
+
+            validate_binding(pull_request)
+            result["pull_request"] = dict(pull_request)
         if temporary:
             old = self._temporary_bindings.get(session_id)
             if (old["revision"] if old else 0) != expected_revision:
                 raise ProjectError("project_revision_conflict")
             if len(self._temporary_bindings) >= 1024 and old is None:
                 raise ProjectError("project_registry_limit")
-            result = {"project_id": project_id, "revision": expected_revision + 1}
             self._temporary_bindings[session_id] = result
-            return dict(result)
+            return json.loads(_json(result))
 
         def change(value):
             old = value["bindings"].get(session_id)
             if (old["revision"] if old else 0) != expected_revision:
                 raise ProjectError("project_revision_conflict")
-            value["bindings"][session_id] = {
-                "project_id": project_id, "revision": expected_revision + 1}
-        result = self._update(change, temporary)
-        return result["bindings"][session_id]
+            value["bindings"][session_id] = result
+        return self._update(change, temporary)["bindings"][session_id]
 
     def binding(self, session_id, *, temporary=False):
         _text(session_id, 128)
         if temporary:
             result = self._temporary_bindings.get(session_id)
-            return dict(result) if result else None
+            return json.loads(_json(result)) if result else None
         return self._read(temporary)["bindings"].get(session_id)
 
     def operation(self, operation_id, *, temporary=False):

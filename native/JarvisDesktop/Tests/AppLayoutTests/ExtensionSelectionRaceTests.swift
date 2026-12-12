@@ -190,6 +190,29 @@ private actor PluginRemoteWire {
 }
 
 final class ExtensionSelectionRaceTests: XCTestCase {
+    func testThemeSourcePinsEnabledPackageRevisionAndFileHash() throws {
+        let plugin = try PluginDescriptor(ExtensionReadFixture.plugin(1))
+        let digest = ManagementValidation.digest("tema")
+        func file(_ path: String, bytes: Int = 128) throws -> ExtensionFileDescriptor {
+            try ExtensionFileDescriptor(.object(["path": .string(path), "sha256": .string(digest),
+                                                  "bytes": .number(Double(bytes))]))
+        }
+        let valid = try file("themes/papel-1.json")
+        let selection = try XCTUnwrap(PluginThemeSource(plugin: plugin, file: valid))
+        XCTAssertEqual(selection.parameters["expected_revision"].integer, 1)
+        XCTAssertEqual(selection.parameters["expected_sha256"].string, plugin.hash)
+        XCTAssertEqual(selection.parameters["resource_sha256"].string, digest)
+        let newer = try PluginDescriptor(ExtensionReadFixture.plugin(2))
+        XCTAssertNotEqual(selection.id, PluginThemeSource(plugin: newer, file: valid)?.id)
+        var disabled = try XCTUnwrap(ExtensionReadFixture.plugin(1).object)
+        disabled["enabled"] = .bool(false)
+        XCTAssertNil(PluginThemeSource(plugin: try PluginDescriptor(.object(disabled)), file: valid))
+        for other in ["widgets/papel.json", "themes/archivo.html", "themes/sub/tema.json"] {
+            XCTAssertNil(PluginThemeSource(plugin: plugin, file: try file(other)))
+        }
+        XCTAssertNil(PluginThemeSource(plugin: plugin, file: try file(valid.path, bytes: 16385)))
+    }
+
     @MainActor private func withHeldReply<Value: Sendable>(
         _ gate: ExtensionReadGate, pending: Task<Value, Never>,
         change: @MainActor () async throws -> Void

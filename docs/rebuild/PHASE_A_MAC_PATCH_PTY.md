@@ -55,8 +55,60 @@ sólo después de verificar el nuevo archivo. Un fallo/revocación tras un efect
 queda `unknown` con datos de los archivos completados y la fase del archivo incierto, sin repetir el patch ni
 restaurar automáticamente sobre cambios ajenos. Si la limpieza es incierta, el
 resultado también lo conserva. No se atribuye aislamiento contra malware con el
-mismo usuario. Parches binarios y cambios declarativos de modos de Git no forman
-parte de este contrato UTF-8; editar conserva permisos ordinarios del origen.
+mismo usuario. Editar texto conserva los permisos ordinarios del origen.
+
+## A-29 · Parche de bytes y cambio de modo independiente
+
+La selección estática OC-40I del 12 de diciembre de 2026 contrasta seis fuentes
+de la misma revisión de OpenClaw. REA analizó 68.923 bytes, 8.890 nodos AST
+y 127 hallazgos sin fallos de análisis. Quedaron 1.911 incógnitas semánticas.
+El recorrido observado [valida el conjunto antes de publicar](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/apply-patch.ts#L150-L175)
+y [rechaza contenido UTF-8 inválido](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/utf8-file.ts#L1-L15).
+La selección no acredita un formato binario ni una orden de cambio de modo
+en OpenClaw. Las dos operaciones siguientes son propias de Jarvis.
+[Registro de fuentes y huellas](REA_COVERAGE.json)
+
+| Registro OC-40I | Identidad |
+| --- | --- |
+| Partición SHA-256 | `db863d7e4047b4992011646b449e7ba740cb6ad1c384954be9425ad97b9f3c21` |
+| Evidence ID padre | `ev_562e321bce6713d3c70bc66e9315e5d78a9decefaa71d8a48cfa3bd3306c5f9e` |
+| Evidence ID del resumen | `ev_9dadcb305c032db99b80794195a9a88bb1da26d790cbe9f7f5550595d5f9e392` |
+
+`workspace_read` con `metadata_only=true` devuelve ruta, tamaño, huella
+SHA-256, permisos octales y modo Git sin incluir el contenido. El límite
+por archivo sigue en 32.000 bytes. Cada llamada a `workspace_patch` requiere
+una decisión nueva del cliente que inició el turno. Junto al mapa
+`expected_sha256` se admite exactamente una de estas opciones.
+
+| Opción | Revisión y efecto |
+| --- | --- |
+| `patch` | El diff de texto descrito arriba. |
+| `binary` | Una ruta `path`, sus permisos previos `expected_permissions`, posición en bytes desde cero `offset`, cantidad a retirar `remove_bytes`, bytes a insertar en `base64` canónico y huella final `result_sha256`. Se verifica el resultado antes de publicar y se vuelven a comprobar bytes, permisos e identidad después. |
+| `git_mode` | Una ruta `path`, sus permisos previos `expected_permissions` y un cambio explícito de `old_mode` a `new_mode` entre `100644` y `100755`. Se conservan el contenido, el inodo y los bits de lectura y escritura. |
+
+El parche binario admite una creación con permisos y huella anteriores
+nulos, posición y cantidad a retirar cero y permisos finales `0600`.
+Para sustituir bytes existentes se exige un archivo sin ejecución.
+En ambas operaciones nuevas se rechazan permisos especiales, escritura de
+grupo o terceros y cambios de modo o huella posteriores a la revisión.
+Se exigen archivos ordinarios del dueño sin enlaces adicionales.
+
+La concesión de ejecución añade únicamente el bit del dueño. Por ejemplo,
+`0640` pasa a `0740`. Retirar la ejecución borra los tres bits de ejecución
+y conserva los demás permisos ordinarios. El modo se cambia por descriptor
+abierto y se coteja con una segunda lectura. Un fallo posterior al cambio
+deja el efecto sin confirmar. La operación tampoco ejecuta el archivo,
+invoca Git ni toca su índice. Quedan fuera el formato comprimido
+`GIT binary patch`, la modificación de enlaces y los cambios de propietario.
+
+Los [casos sintéticos](../../tests/test_workspace_binary.py) cubren la
+inserción y retirada de bytes, el alta, el rechazo de revisiones obsoletas,
+la verificación de modos, la cancelación, el fallo de sincronización y dos
+decisiones independientes por IPC. El
+[contrato de revisión nativa](../../native/JarvisDesktop/Tests/AppLayoutTests/WorkspacePatchReviewTests.swift)
+comprueba la descripción de permisos y las restricciones de cada solicitud.
+La validación visual de la tarjeta y las operaciones con Codex real siguen
+pendientes.
 
 ## Publicación de descargas revisadas
 

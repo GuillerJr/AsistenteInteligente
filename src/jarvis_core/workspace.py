@@ -280,7 +280,7 @@ class WorkspaceTools:
         if not isinstance(arguments, Mapping):
             raise WorkspaceError("invalid_workspace_arguments")
         allowed = {
-            "workspace_list": {"path", "offset"}, "workspace_read": {"path"},
+            "workspace_list": {"path", "offset"}, "workspace_read": {"path", "metadata_only"},
             "workspace_write": {"path", "text", "expected_sha256"},
             "workspace_edit": {"path", "old_text", "new_text", "expected_sha256"},
             "workspace_mkdir": {"path"},
@@ -294,6 +294,8 @@ class WorkspaceTools:
         if set(arguments) - allowed or required - set(arguments):
             raise WorkspaceError("invalid_workspace_arguments")
         _parts(arguments.get("path", ""), root_allowed=name == "workspace_list")
+        if "metadata_only" in arguments and type(arguments["metadata_only"]) is not bool:
+            raise WorkspaceError("invalid_workspace_arguments")
         if name == "workspace_list":
             offset = arguments.get("offset", 0)
             if type(offset) is not int or not 0 <= offset <= 2048:
@@ -418,9 +420,16 @@ class WorkspaceTools:
             elif name == "workspace_read":
                 parts = _parts(arguments["path"])
                 with self._parent(parts[:-1]) as parent:
-                    data, _ = self._read(parent, parts[-1])
-                    output = _json({"path": arguments["path"], "text": data.decode("utf-8"),
-                                    "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+                    data, info = self._read(parent, parts[-1])
+                    details = {"path": arguments["path"], "bytes": len(data),
+                               "sha256": hashlib.sha256(data).hexdigest()}
+                    if arguments.get("metadata_only"):
+                        from .workspace_binary import git_mode
+                        details.update(permissions=f"{stat.S_IMODE(info.st_mode):04o}",
+                                       git_mode=git_mode(info.st_mode))
+                    else:
+                        details["text"] = data.decode("utf-8")
+                    output = _json(details)
             elif name == "workspace_mkdir":
                 parts = _parts(arguments["path"])
                 check_tool_authority(name, arguments)
@@ -451,14 +460,17 @@ class WorkspaceTools:
         return self._definitions
 
     def specs(self) -> tuple[ToolSpec, ...]:
+        from .workspace_binary import patch_fields
+
         path = {"type": "string", "maxLength": 2048}
         text = {"type": "string", "maxLength": self.max_file_bytes}
         digest = {"type": "string", "minLength": 64, "maxLength": 64}
         values = [
             ("workspace_list", "Lista archivos permitidos dentro del espacio de trabajo elegido.",
              {"path": path, "offset": {"type": "integer", "minimum": 0, "maximum": 2048}}, []),
-            ("workspace_read", "Lee texto UTF-8 y su hash dentro del espacio de trabajo elegido.",
-             {"path": path}, ["path"]),
+            ("workspace_read", "Lee texto UTF-8 y su huella. Con metadata_only=true devuelve "
+             "tamaño, SHA-256, permisos y modo Git sin contenido, también para binarios.",
+             {"path": path, "metadata_only": {"type": "boolean"}}, ["path"]),
             ("workspace_write", "Crea texto; para sobrescribir exige el hash actual y aprobación.",
              {"path": path, "text": text, "expected_sha256": digest}, ["path", "text"]),
             ("workspace_edit", "Reemplaza una coincidencia única tras comprobar hash y aprobación.",
@@ -466,14 +478,18 @@ class WorkspaceTools:
              ["path", "old_text", "new_text", "expected_sha256"]),
             ("workspace_mkdir", "Crea un directorio explícito tras la aprobación del dueño.",
              {"path": path}, ["path"]),
-            ("workspace_patch", "Aplica diff unificado UTF-8 exacto sobre hasta 16 archivos. "
-             "---/+++ y @@ con conteos; admite crear, editar, borrar o mover. "
-             "expected_sha256 debe incluir cada ruta: hash de origen y null para destino nuevo. "
-             "Publicación atómica por archivo; una operación parcial es incierta y no se repite.",
+            ("workspace_patch", "Una operación por aprobación. Elige solo patch (diff unificado "
+             "UTF-8, ---/+++ y @@ exactos, hasta 16 archivos), binary (en offset retira "
+             "remove_bytes e inserta base64, exige SHA-256 final y archivo sin ejecución, "
+             "máximo 32000 bytes), o git_mode (solo cambiar 100644 y 100755, sin escribir "
+             "ni ejecutar). Para binary y git_mode usa permisos octales de workspace_read "
+             "con metadata_only. expected_sha256 incluye cada ruta y su hash actual. Para crear, "
+             "hash y permisos previos son null. Publicación por archivo, sin reintento parcial.",
              {"patch": {"type": "string", "maxLength": 96000},
+              **patch_fields(path, digest),
               "expected_sha256": {"type": "object", "maxProperties": 32,
                                   "additionalProperties": {"type": ["string", "null"]}}},
-             ["patch", "expected_sha256"]),
+             ["expected_sha256"]),
         ]
         workspace_specs = tuple(ToolSpec(name, description, {
             "type": "object", "properties": properties, "required": required,

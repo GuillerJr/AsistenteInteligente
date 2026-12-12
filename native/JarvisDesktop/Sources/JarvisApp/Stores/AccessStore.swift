@@ -108,8 +108,9 @@ final class AccessStore {
     }
 
     func prepareThemeImport(file: Data? = nil, url: String? = nil,
-                            mode: ProfileThemeMode?) async throws -> ProfileThemeImport {
-        guard let status = profileTheme, (file == nil) != (url == nil) else { throw RPCFailure.unavailable }
+                            plugin: PluginThemeSource? = nil, mode: ProfileThemeMode?) async throws -> ProfileThemeImport {
+        guard let status = profileTheme, [file != nil, url != nil, plugin != nil].filter({ $0 }).count == 1
+        else { throw RPCFailure.unavailable }
         let generation = themeConnectionGeneration
         var params: [String: RPCValue] = ["expected_revision": .number(Double(status.revision)),
             "mode": mode.map { .string($0.rawValue) } ?? .null]
@@ -118,11 +119,12 @@ final class AccessStore {
             params["file_base64"] = .string(file.base64EncodedString())
         }
         if let url { params["url"] = .string(url) }
+        if let plugin { params["plugin"] = plugin.parameters }
         let response = try await rpc("themes.import.review", params)
         guard generation == themeConnectionGeneration, status == profileTheme, !Task.isCancelled
         else { throw CancellationError() }
         return try ProfileThemeImport(response["review"], status: status, url: url, mode: mode,
-                                      fileHash: file.map(MacDeviceFile.digest))
+                                      fileHash: file.map(MacDeviceFile.digest), plugin: plugin)
     }
 
     func decideThemeImport(_ review: ProfileThemeImport, allow: Bool) async throws -> ProfileThemeImport? {
@@ -239,6 +241,9 @@ final class AccessStore {
         if operation.toolName == ScreenLayoutRequest.toolName {
             return ScreenLayoutRequest(argumentsJSON: operation.argumentsJSON) != nil
         }
+        if operation.toolName == WorkspacePatchReview.toolName {
+            return WorkspacePatchReview(argumentsJSON: operation.argumentsJSON) != nil
+        }
         if DesktopSequenceReview.supports(operation.toolName) { return DesktopSequenceReview(operation) != nil }
         return !["media_inspect", "telegram_send_attachment"].contains(operation.toolName)
             || mediaApprovalDetails[operation.id] != nil
@@ -289,7 +294,8 @@ final class AccessStore {
     }
 
     static func requiresFreshApproval(_ name: String) -> Bool {
-        if [PDFDownloadReview.toolName, PortalToolReview.toolName, ScreenLayoutRequest.toolName,
+        if [WorkspacePatchReview.toolName, PDFDownloadReview.toolName,
+            PortalToolReview.toolName, ScreenLayoutRequest.toolName,
             SessionsToolReview.toolName, SessionSendReview.toolName,
             SessionYieldReview.toolName, SkillWorkshopReview.toolName,
             SubagentControlReview.toolName, ProfileThemeReview.toolName,
@@ -321,6 +327,7 @@ final class AccessStore {
                      || operation.toolName == WebSearchReview.toolName
                      || operation.toolName == PortalToolReview.toolName
                      || operation.toolName == ScreenLayoutRequest.toolName
+                     || operation.toolName == WorkspacePatchReview.toolName
                      || DesktopSequenceReview.supports(operation.toolName))
             && !mayApprove(operation) { return }
         if allow && ["media_inspect", "telegram_send_attachment"].contains(operation.toolName) {

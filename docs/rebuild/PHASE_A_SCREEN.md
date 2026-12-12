@@ -107,8 +107,15 @@ y [casos de estado y tamaño](../../native/JarvisDesktop/Tests/AppLayoutTests/Sc
 El [caso AppKit](../../native/JarvisDesktop/Tests/AppLayoutTests/NativeScreenIntegrationTests.swift)
 se amplió para solicitar cuatro transcripciones, cotejar sus regiones,
 reubicar una referencia y cerrar otra intermedia. La evidencia histórica
-siguiente corresponde al recorrido de dos paneles. La nueva geometría
-y el flujo de cuatro paneles necesitan su propia ejecución en macOS.
+siguiente corresponde al recorrido de dos paneles. En la
+[ejecución de ca9e87e3](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/48995406349)
+pasaron los acuses de apertura y foco, pero venció la detección visual de
+cuatro vistas. El recuento de áreas de desplazamiento usaba umbrales
+que podían excluir paneles válidos o incluir otros controles. Esa versión
+no registró las dimensiones de cada vista. La comprobación posterior
+identifica cada transcripción por panel en la ventana activa, verifica el
+contenido sintético esperado y mide la disposición de las cuatro áreas
+visibles sin solapes. Consultar la CI del cambio antes de acreditar el caso.
 
 ## Cualificación de la ventana nativa
 

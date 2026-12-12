@@ -67,14 +67,14 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 4 `canvas` | A-52 Superficies del nodo, A-62 Portales y vistas, A-61 relacionada | Mostrar, navegar y ocultar HTTPS público en WebKit aislado, con doble revisión. [Canvas remoto](PHASE_A_REMOTE_NODES.md#canvas-remoto) | El recorrido elegido está completo en código. Queda abierta la variante de canvas interactivo con contenido propio y otros destinos. | El nodo nativo abrió dos páginas, mantuvo la identidad de la ventana al navegar y la cerró por orden y al revocar. En dos equipos físicos queda repetirlo por LAN y confirmar la ventana y el cierre en el Mac de destino. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
 | 5 `computer` | A-36 Escritorio, A-37 Superficies | Registro y reproducción de hasta ocho acciones AX verificadas en una ventana. La corrección comprueba el foco antes de cada despacho. [Secuencias](PHASE_A_MAC_AUTOMATION.md#secuencias-de-interacción) | Grabación global y reproducción entre ventanas quedan fuera del contrato. | Codex real acreditó grabación, reproducción, parada por reemplazo y revocación entre pasos. El binario corregido detuvo la secuencia al cambiar el foco y completó una reproducción válida con Jarvis en primer plano. [Evidencia](PHASE_A_MAC_AUTOMATION.md#cualificación-de-secuencias-con-codex-real) |
 | 6 `conversations_turn` | A-50 Conversaciones externas y A2A | Envío aprobado por Telegram y retorno de la respuesta directa al turno exacto desde el acuse. [Intercambios](PHASE_A_TELEGRAM_VOICE_MEDIA.md#intercambios-correlacionados) | Falta el intercambio autenticado entre gateways de la familia amplia, con transporte por elegir. | Codex y un bot real acreditaron en una ruta privada la correlación, el descarte de un mensaje sin cita durante la espera y el de una cita exacta tras el vencimiento. Quedan las variantes de destinos y gateways. [Evidencia](PHASE_A_TELEGRAM_VOICE_MEDIA.md#prueba-con-bot-real) |
-| 7 `dashboard` | A-61 Widgets y dashboards | Crea, ordena y enfoca pestañas y mueve o redimensiona widgets. [Dashboard](PHASE_A_PRODUCT_COORDINATION.md#pestañas-y-distribución-del-panel) | Quedan las variantes de widgets aportados por plugins y dashboards remotos. | Codex real completó las cinco mutaciones. Se confirmó la persistencia tras reiniciar y el rechazo de una revisión obsoleta. REA observó el orden, el foco y el tamaño recuperados en la app nativa. [Evidencia](PHASE_A_PRODUCT_COORDINATION.md#cualificación-del-dashboard-con-codex-real) |
+| 7 `dashboard` | A-61 Widgets y dashboards | Crea, ordena y enfoca pestañas y mueve o redimensiona widgets. [Dashboard](PHASE_A_PRODUCT_COORDINATION.md#pestañas-y-distribución-del-panel) | Admite una copia aprobada de widgets JSON desde plugins habilitados. Quedan su recorrido real, los presentadores dinámicos y los paneles remotos. | Codex real completó las cinco mutaciones. Se confirmó la persistencia tras reiniciar y el rechazo de una revisión obsoleta. REA observó el orden, el foco y el tamaño recuperados en la app nativa. [Evidencia](PHASE_A_PRODUCT_COORDINATION.md#cualificación-del-dashboard-con-codex-real) |
 | 8 `gateway` | A-04 Acceso remoto, A-05 Configuración, A-71 Actualización, A-01/A-02/A-06/A-72 relacionadas | Consulta de configuración pública y esquema por ruta, reinicio y limpieza del listener TLS, actualización local revisada con respaldo. [Gateway](PHASE_A_REMOTE_NODES.md#consultas-y-mantenimiento-del-gateway) | Faltan el reinicio del servicio completo desde la herramienta, la actualización iniciada por el modelo o desde una fuente remota firmada y la retirada revisada de copias de rollback. | En loopback pasaron el enlace del nodo nativo, el rechazo de huella incorrecta, la reconexión al mismo endpoint tras reiniciar y el bloqueo tras revocar. En dos equipos físicos siguen pendientes Bonjour y permiso de red local, conexión por IPv4 privada y recuperación tras perder la LAN. El update/rollback local ya se comprobó por otro recorrido. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
 
 ### Publicación, canales e integraciones
 
 | # y herramienta | Familias de la matriz | Implementado | Código o variantes abiertas | Prueba real pendiente y participación del dueño |
 | --- | --- | --- | --- | --- |
-| 9 `github_publish` | A-64 Publicación GitHub, A-63 Proyectos relacionada | Crea ramas, publica archivos seleccionados y opera sobre PR del mismo repo. [Publicación](PHASE_A_PRODUCT_COORDINATION.md#publicación-local-y-pr-existentes) | Faltan adopción automática de workspaces y adjuntos nativos en PR. La publicación entre forks es una variante. | Codex real creó la rama de QA, publicó un archivo exacto y abrió y editó la PR #1. GitHub confirmó los bytes, la revisión de la PR y la conservación de `main`. Quedan otras transiciones de PR por acreditar en real. [Evidencia](PHASE_A_PRODUCT_COORDINATION.md#verificación-con-github-y-codex-reales) |
+| 9 `github_publish` | A-64 Publicación GitHub, A-63 Proyectos relacionada | Crea ramas, publica archivos seleccionados y opera sobre PR del mismo repo. [Publicación](PHASE_A_PRODUCT_COORDINATION.md#publicación-local-y-pr-existentes) | Vincula una copia local registrada a una PR tras revisión explícita. Faltan probar esta vinculación en GitHub e incorporar adjuntos nativos. La publicación entre forks es una variante. | Codex real creó la rama de QA, publicó un archivo exacto y abrió y editó la PR #1. GitHub confirmó los bytes, la revisión de la PR y la conservación de `main`. Quedan otras transiciones de PR por acreditar en real. [Evidencia](PHASE_A_PRODUCT_COORDINATION.md#verificación-con-github-y-codex-reales) |
 | 10 `message` | A-48 Entrega y rutas, A-49 Telegram, A-50/A-80 relacionadas | Envío, respuesta, adjuntos, encuestas y acciones sobre mensajes admitidos. Los temas adicionales son destinos de sólo salida. La QA previa ya acreditó privado, grupo y adjuntos. [Telegram](PHASE_A_TELEGRAM_VOICE_MEDIA.md) | Las variantes de otros canales requieren elección. Las acciones fuera de destinos admitidos quedan fuera del contrato actual. | Codex y un bot real acreditaron edición, reacción y borrado de la misma burbuja privada de prueba. El historial local volvió a su estado inicial. El grupo de pruebas carece de temas, así que el aislamiento conserva cobertura sintética y queda pendiente en un supergrupo real con dos temas. [Evidencia](PHASE_A_TELEGRAM_VOICE_MEDIA.md#verificación-de-message-en-telegram-real) |
 | 11 `nodes` | A-51 Emparejamiento, A-52 Dispositivos y archivos, A-53 Presencia y pendientes, A-04/A-37 relacionadas | Emparejamiento, presencia, cola, foto, fotograma, ubicación, avisos y transferencia acotada en ambos sentidos. [Nodos Mac](PHASE_A_REMOTE_NODES.md#cámara-pantalla-ubicación-y-archivos-desde-el-chat) | Quedan clips, captura continua, PTZ, directorios e invocación genérica fuera del contrato elegido. Los nodos móviles siguen aplazados. | En un Mac pasaron la foto, la captura de una ventana sintética, el aislamiento de los recibos y las transferencias. Ubicación falló primero por indisponibilidad y después por permiso tras relanzar. Quedan una lectura positiva, el aviso nativo y las pruebas de efectos, cola y revocación tras un corte real de red entre dos Macs. [Evidencia](PHASE_A_REMOTE_NODES.md#sensores-nativos-entre-perfiles) |
 | 12 `openclaw` | A-69 Asistente y Doctor, A-71/A-72 relacionadas | `jarvis_setup` orienta al dueño. El asistente revisa la carpeta predeterminada y Doctor remite a Recuperación. | El recorrido de Jarvis está implementado. Quedan otras reparaciones y asistentes de plataformas o proveedores por elegir. | En un bundle autocontenido y un perfil limpio pasaron el acceso oficial, el primer turno de Codex, la cancelación sin escritura y un nuevo turno. Se comprobó la revisión de carpeta en el bundle corregido y la restauración desarmada de una copia reparada. El informe de Doctor identificó la memoria dañada en un ensayo nativo adicional. [Evidencia](PHASE_A_SYSTEM_ASSISTANT.md#prueba-en-un-perfil-limpio-con-codex-real) |
@@ -93,7 +93,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 20 `sessions_yield` | A-20 Coordinación, A-08/A-12 relacionadas | La integración acreditó cierre confirmado, contexto de A, autorización de B, rechazo desde C y reanudación única tras reabrir el perfil. [Cesión](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats) | Falta despertar automáticamente al padre al terminar una tarea hija. Retomar el mismo turno remoto depende de soporte oficial. | Codex real confirmó el cierre de A y la continuación única desde B. El sucesor recuperó el marcador de A y el punto de continuación. Se rechazaron el intento de C y la repetición de B. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | Codex real creó, editó, archivó y restauró una habilidad por IPC firmado. La reversión recuperó los bytes de la primera versión. Sólo una solicitud separada del dueño habilitó el manifiesto para un chat nuevo. Swift verificó la confirmación de biblioteca. [Prueba](PHASE_A_SKILL_WORKSHOP.md#cualificación-con-codex-real-por-ipc-firmado) | Binarios inertes versionados hasta 8 KiB con SHA-256. Quedan otros catálogos, carpetas y variantes de versionado. | Pendiente comprobar la ampliación binaria con Codex real. |
 | 22 `subagents` | A-20 Subagentes y objetivos, A-67 Workers remotos opcional | La integración firmada comprobó las dos generaciones locales, las aprobaciones desde el chat raíz, los recibos correlacionados tras reabrir y la cancelación en cascada. [Subagentes](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local) | Workers externos y swarm distribuido requieren elegir otro alcance. | Codex real delegó hasta el nieto con aprobaciones desde la raíz. Se verificaron los bytes y la huella del archivo aprobado. `list` y `wait` consultaron el hijo exacto y `stop` canceló al hijo y al nieto. El archivo del efecto cancelado quedó ausente. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
-| 23 `theme` | A-61 Temas y dashboards | Codex real importó las dos paletas. Una ventana de Jarvis recuperó el modo oscuro, mostró ambas revisiones, aplicó claro y oscuro y conservó la configuración tras rechazar otra importación. [Temas](PHASE_A_THEME.md#cualificación-con-codex-real-y-ventana-nativa) | Importación de JSON local y HTTPS público con revisión de huella y paletas. Faltan plugins y otros formatos. | Pendientes selector y URL real en Ajustes. |
+| 23 `theme` | A-61 Temas y dashboards | Codex real importó las dos paletas. Una ventana de Jarvis recuperó el modo oscuro, mostró ambas revisiones, aplicó claro y oscuro y conservó la configuración tras rechazar otra importación. [Temas](PHASE_A_THEME.md#cualificación-con-codex-real-y-ventana-nativa) | Importación desde JSON local, HTTPS público y extensiones habilitadas con revisión de huella y paletas. Quedan otros formatos. | Pendientes selector, URL real y tema de extensión en Ajustes. |
 | 24 `tts` | A-55 TTS y voz, A-58 Reproducción relacionada | Codex real generó el WAV en el chat. Jarvis abrió la vista previa y guardó una copia idéntica. El dueño confirmó que escuchó la frase completa. [Síntesis](PHASE_A_TTS.md#cualificación-del-wav-con-codex-real) | Entrega revisada del WAV como documento por Telegram. Otros canales y motores remotos requieren elección. | Recorrido local verificado. Falta el envío mediante el bot real. |
 | 25 `web_search` | A-33 Búsqueda y referencias | Codex real obtuvo tres fuentes con Parallel Search sin clave. Jarvis conservó el recibo completo y su enlace abrió en Chrome la URL exacta de IANA. [Prueba nativa](PHASE_A_WEB_SEARCH.md#cualificación-nativa-con-codex-real) | Proveedor único, consulta aprobada y resultados externos sujetos a la cuota de acceso sin clave. | El recorrido solicitado quedó verificado en un Mac. |
 
@@ -134,8 +134,8 @@ comparación completa. Adoptarlas requiere ampliar el alcance.
 
 Fuera del catálogo de herramientas, la matriz conserva pendientes concretos
 como compactación de conversaciones por el modelo (A-12), guardado automático
-de memoria desde conversaciones y cifrado integral (A-24 a A-28), parches
-binarios y cambios de modo Git (A-29), ejecución multiproceso (A-30 y A-31),
+de memoria desde conversaciones y cifrado integral (A-24 a A-28), prueba
+nativa de parches binarios y permisos (A-29), ejecución multiproceso (A-30 y A-31),
 variantes de MCP (A-39 a A-41), voz en segundo plano (A-54 y A-55), y
 actualización pública firmada (A-71 y A-72). Los límites y el criterio de
 cierre de cada familia siguen en la [matriz general](OPENCLAW_BASELINE_PARITY.json).
@@ -170,11 +170,26 @@ cierre de cada familia siguen en la [matriz general](OPENCLAW_BASELINE_PARITY.js
 ## Punto de reanudación
 
 **Siguiente tanda aplicable en un Mac**. Referencia OpenClaw `1e3ff306`.
-Reutilizar las decisiones del dueño y verificar las versiones y huellas
-justo antes del efecto. Probar también denegación y rechazo sin cambios.
+Ampliar las herramientas dentro de los límites del perfil local. Contrastar
+las fuentes con REA y mantener la autorización ligada al destino exacto.
 
-- A-29. Ampliar los parches de la carpeta de trabajo a bytes y cambios de
-  modo Git explícitos. Verificar huellas, límites, permisos y contenido final.
+- 2, A-47. Controlar desde `automations` una secuencia de pasos del chat
+  privado. Exigir aprobación y revisión, detenerse en los puntos de pausa y
+  rechazar consultas o cambios desde otro chat.
+- 15, A-62. Permitir redirecciones HTTP locales únicamente por una ruta
+  previamente revisada, en el mismo origen, con límites de saltos, plazo y
+  bytes. Comprobar destino no aprobado, bucle, cierre y caducidad.
+- 20, A-20. Permitir al padre que cede el turno pedir una única reanudación
+  al terminar el hijo identificado. Verificar que no se duplique el turno ni
+  se recupere con permisos revocados o con un destino cambiado.
+
+**Tercera tanda implementada**. Pasaron 141 casos focales de Python en dos
+selecciones supervisadas. El caso de Git real, Swift y la cualificación del
+conjunto corresponden a la CI del commit exacto. Quedan la prueba con Codex
+en chats aislados y una PR de QA con cuenta autorizada.
+
+- A-29. [Parches por rango de bytes](PHASE_A_MAC_PATCH_PTY.md) y cambios de
+  modo Git independientes con huellas, límites y verificación del resultado.
 - 9, A-63/A-64. Vincular una copia local elegible a la PR del repositorio
   conectado tras revisar la rama y la revisión. Evitar adoptar otro destino.
 - 7 y 23, A-61. Admitir recursos declarativos de extensiones locales
@@ -183,7 +198,10 @@ justo antes del efecto. Probar también denegación y rechazo sin cambios.
 
 **Segunda tanda implementada**. Pasaron 65 casos focales de Python
 con cuota, incluidos TLS de prueba, IPC firmado, revocación, rechazo
-y revisiones obsoletas. La CI del commit cubre las pruebas nativas.
+y revisiones obsoletas. La [CI de ca9e87e3](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/48995406349)
+aprobó Ubuntu. En macOS falló la detección por tamaños de las cuatro
+transcripciones. La tercera tanda usa las áreas visibles identificadas
+por panel y vuelve a comprobar el caso con el resto de la suite.
 
 - 15, A-62. Servir subrecursos locales elegidos del mismo origen, con
   autorización, límites compartidos, caducidad y aislamiento entre chats.
@@ -196,8 +214,9 @@ y revisiones obsoletas. La CI del commit cubre las pruebas nativas.
   de aplicar con revisión explícita y huella del contenido exacto.
 
 **Primera tanda implementada**. Pasaron 55 casos Python focales en volumen
-con cuota para tareas, sesiones, recuperación y entrega de voz. La CI del
-commit cubre las suites completas, el relay y el bundle. Pendientes las
+con cuota para tareas, sesiones, recuperación y entrega de voz. La
+[CI de b661058b](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/48993923593)
+aprobó las suites completas, el relay y el bundle. Pendientes las
 pruebas con las cuentas y aplicaciones reales de estas ampliaciones.
 Se contrastaron los contratos con fuentes de OpenClaw `1e3ff306` mediante
 REA. Siguen abiertas las pruebas externas que requieren al dueño.

@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 
 import pytest
+from test_extension_qualification import change, selected
+from test_plugins import package
 from test_product_service import initialize
 from test_product_service import product_connection as product_connection
 from test_profile_themes import DEFINITION, EMPTY, _admit, _approved, _import, _status, new_session
@@ -144,3 +146,46 @@ async def test_sample_import_and_expiry_leave_no_change(product_connection, monk
     with pytest.raises(RpcError):
         await decide(owner, ticket)
     assert await _status(owner) == EMPTY
+
+
+async def test_plugin_theme_requires_current_enabled_package_and_separate_consent(
+        product_connection, tmp_path):
+    service, owner, model, *_ = product_connection
+    await initialize(owner)
+    path = "themes/papel.json"
+    sha = hashlib.sha256(RAW).hexdigest()
+
+    def theme_only(manifest, files):
+        files.clear()
+        files[path] = RAW
+        manifest.update(skills=[], hooks=[], mcp=[], prompts=[], files=[
+            {"path": path, "media_type": "application/json", "sha256": sha, "bytes": len(RAW)}])
+
+    def proposal(row, **fields):
+        return {"expected_revision": 0, "mode": "dark",
+                "plugin": {**selected(row), "path": path, "resource_sha256": sha, **fields}}
+
+    archive = package(tmp_path, mutate=theme_only)
+    row = (await change(owner, "install", path=archive))["plugin"]
+    with pytest.raises(RpcError):
+        await offer(owner, proposal(row))
+    row = (await change(owner, "enable", row=row))["plugin"]
+    for overrides in ({"path": "widgets/papel.json"}, {"path": "themes/../papel.json"},
+                      {"resource_sha256": "a" * 64}, {"expected_revision": row["revision"] - 1}):
+        with pytest.raises(RpcError):
+            await offer(owner, proposal(row, **overrides))
+    first = await offer(owner, proposal(row))
+    assert first["plugin"] == proposal(row)["plugin"] and first["sha256"] == sha
+    row = (await change(owner, "disable", row=row))["plugin"]
+    with pytest.raises(RpcError):
+        await decide(owner, first)
+    assert await _status(owner) == EMPTY
+    row = (await change(owner, "enable", row=row))["plugin"]
+    assert await decide(owner, await offer(owner, proposal(row)), False) == {"denied": True}
+    assert await _status(owner) == EMPTY
+    receipt = await decide(owner, await offer(owner, proposal(row)))
+    assert receipt["saved"] and receipt["sha256"] == sha
+    await change(owner, "disable", row=row)
+    state = await _status(owner)
+    assert state["themes"] == [ENTRY] and state["selection"] == {"id": "papel", "mode": "dark"}
+    assert not model.calls and await service.mcp.list_status() == ()

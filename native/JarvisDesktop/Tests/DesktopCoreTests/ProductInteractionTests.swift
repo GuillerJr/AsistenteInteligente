@@ -183,6 +183,34 @@ final class ProductInteractionTests: XCTestCase {
         XCTAssertThrowsError(try ProductCanvasDefinition(.object(object)))
     }
 
+    func testPluginWidgetRequiresPinnedIdentityAndNeverSubmitsItsOrigin() throws {
+        let plugin = "plugin_" + String(repeating: "a", count: 32)
+        let path = "widgets/nota.json"
+        let widgetID = "widget_" + ManagementValidation.digest(plugin + ":" + path)
+        let origin: [String: RPCValue] = [
+            "plugin_id": .string(plugin), "revision": .number(2), "path": .string(path),
+            "plugin_sha256": .string(String(repeating: "b", count: 64)),
+            "sha256": .string(String(repeating: "c", count: 64))
+        ]
+        var fields: [String: RPCValue] = [
+            "id": .string(widgetID), "type": .string("text"), "title": .string("Nota"),
+            "text": .string("Texto externo"), "plugin_origin": .object(origin)
+        ]
+        let widget = try ProductCanvasWidget(.object(fields))
+        XCTAssertEqual(widget.pluginOrigin?.pluginID, plugin)
+        XCTAssertEqual(widget.pluginOrigin?.path, path)
+        XCTAssertEqual(widget.pluginOrigin?.revision, 2)
+        XCTAssertNil(widget.submission.object?["plugin_origin"])
+        for (key, value) in ["path": RPCValue.string("widgets/otra.json"), "sha256": .string("incorrecto"),
+                             "revision": .number(0), "html": .string("<p>externo</p>")] {
+            fields["plugin_origin"] = .object(origin.merging([key: value]) { _, new in new })
+            XCTAssertThrowsError(try ProductCanvasWidget(.object(fields)))
+        }
+        fields["plugin_origin"] = .object(origin)
+        fields["source_id"] = .string("privado")
+        XCTAssertThrowsError(try ProductCanvasWidget(.object(fields)))
+    }
+
     func testDashboardParserKeepsLegacyPanelsAndRejectsInvalidTabAndWidgetAssignments() throws {
         let legacy = try ProductCanvasDefinition(ProductInteractionFixture.panelPayload())
         XCTAssertNil(legacy.dashboard)

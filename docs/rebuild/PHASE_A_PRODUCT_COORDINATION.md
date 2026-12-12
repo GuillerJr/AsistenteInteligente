@@ -263,8 +263,9 @@ Jarvis conserva la separación entre el contenido declarativo publicado
 por `publish_panel` y la estructura que muestra el cliente nativo.
 `dashboard_read` consulta la estructura y revisión, sin devolver el
 contenido de los widgets ni resolver sus fuentes. `dashboard` admite
-`tab_create`, `tabs_reorder`, `focus_tab`, `widget_move` y
-`widget_resize`. Los controles nativos del dueño usan el mismo contrato
+`tab_create`, `tabs_reorder`, `focus_tab`, `widget_move`,
+`widget_resize` y la importación revisada que se describe más abajo.
+Los controles nativos del dueño usan el mismo contrato
 de distribución por IPC firmado. El modelo necesita aprobación nueva
 para cada mutación, ligada al turno, destino, identidad, revisión y
 argumentos exactos. El destino es el panel del run actual por omisión,
@@ -290,6 +291,42 @@ y el renderizado sintético a 320 y 560 puntos. A-61 sigue parcial. La
 edición arbitraria de widgets de plugins y las variantes amplias de
 dashboards remotos quedan fuera de este recorrido.
 [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42680161456)
+
+### Widgets de extensiones en el panel del chat
+
+REA OC-40K examinó cinco fuentes estáticas de `1e3ff306` que cubren la
+propiedad del registro de capacidades, conflictos entre presentadores,
+pruebas del panel y límites del HTML. Registró 40.383 bytes, 5.157 nodos
+AST, 81 hallazgos y 1.010 incógnitas semánticas. La referencia quedó sin
+ejecutar. Las huellas y los identificadores de evidencia constan en
+[REA_COVERAGE.json](REA_COVERAGE.json).
+
+En el chat local del dueño, `dashboard_read` con `include_plugin_widgets=true`
+añade hasta ocho propuestas externas de extensiones habilitadas para el
+agente actual, con un presupuesto de 10.000 bytes. Cada recurso debe
+figurar en el manifiesto como `application/json` bajo `widgets/<nombre>.json`.
+El archivo admite 16 KiB y su objeto normalizado 2.048 bytes. El objeto
+define título, tipo y un dato. Los tipos `text` y `notice` llevan `text`,
+`stat` lleva `value` de texto, `progress` lleva `value` numérico de 0 a 100
+y `list` lleva `items` con hasta doce textos. Puede incluir `symbol` y
+`color` del repertorio nativo.
+
+La acción `dashboard.widget_import` requiere una aprobación nueva con la
+propuesta literal en `plugin_widget`, la pestaña `tab_id`, el panel y su
+revisión. El servicio comprueba el agente, la extensión, su revisión y las
+huellas SHA-256 del paquete y del archivo antes de escribir y antes de
+confirmar la transacción. Un mismo origen se admite una sola vez por
+panel. La vista muestra la procedencia y conserva una copia estática al
+desactivar la extensión. Una edición posterior del contenido pierde esa
+procedencia. Las fuentes privadas, las acciones, HTML ejecutable y las
+actualizaciones automáticas quedan fuera de este formato.
+
+Las [pruebas del servicio](../../tests/test_dashboard_plugins.py) y del
+[lector nativo](../../native/JarvisDesktop/Tests/DesktopCoreTests/ProductInteractionTests.swift)
+cubren la aprobación, el rechazo, la sustitución, la revocación y la
+identidad. Falta verificar esta importación con Codex real en la ventana
+nativa. La cualificación siguiente corresponde a la distribución de los
+widgets del panel.
 
 ### Cualificación del dashboard con Codex real
 
@@ -532,14 +569,50 @@ nuevas escrituras sobre el mismo destino desde esa conexión.
 [Mutación para marcar una PR lista](https://docs.github.com/en/graphql/reference/pulls)
 
 La evidencia queda enlazada a bytes del repositorio en un commit concreto.
-La adopción automática de workspaces de PR, la preparación de ramas de forks
-y el upload de adjuntos nativos de GitHub quedan fuera de este recorrido.
+La preparación automática de carpetas nuevas, las ramas de otros repositorios
+y los adjuntos nativos de GitHub quedan fuera de este recorrido.
 La prueba real Z5 acreditó la apertura. La prueba posterior de QA
 acreditó también la rama, la publicación de archivos y la edición.
 La CI de `a6e155a929b9a824d81d36577e37c757fa1b9f73` aprobó Ubuntu, macOS,
 Swift y el bundle autocontenido. La prueba con Git real comprobó la
 selección de archivos y la conservación del índice y HEAD.
 [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42710087009)
+
+#### Vincular una PR a la carpeta actual del chat
+
+[OC-40J](REA_COVERAGE.json) amplía OC-38L con cuatro fuentes estáticas
+sobre la adopción por el dueño, la comprobación del origen y la revisión
+que precede al vínculo. Quedan 1.701 incógnitas semánticas y la ejecución
+de OpenClaw sin acreditar. La referencia también prepara carpetas y distingue
+los archivos anteriores al cambio. Jarvis conserva la carpeta y todo el
+historial asociado durante el turno.
+
+1. En un chat privado del dueño, el proyecto Git registrado debe ser la
+   carpeta activa. Con GitHub conectado, `github_pull_request` recibe
+   `number` y `project_id`. La revisión consulta la PR, los checks y el
+   diff. Requiere una PR abierta del repositorio elegido, un único `origin`
+   de GitHub sin credenciales en la URL y la rama local limpia en el mismo
+   commit. Git sólo devuelve nombres de claves al consultar el origen.
+2. El campo `workspace_review` contiene la propuesta para `github_publish`
+   con `action=adopt_workspace`. Exige aprobación aparte y caduca en 120
+   segundos. Jarvis comprueba otra vez cuenta, repositorio, revisión de PR,
+   sesión, propietario, carpeta e identidad de Git antes de guardar. Un
+   cambio concurrente invalida la propuesta. La operación sólo usa lecturas
+   de GitHub y de Git. El único efecto es guardar o sustituir la referencia
+   local del chat.
+3. `project_list` y `github_publication_files` exponen `saved_pr_target`
+   para recuperar la rama, el número y la revisión. El manifiesto también
+   indica si el HEAD actual coincide con el guardado. El vínculo se conserva
+   al reiniciar salvo en chats temporales. Deja de mostrarse si se cambia
+   de carpeta o se revoca el acceso. La referencia refleja la última revisión
+   guardada. Publicar los archivos requiere una nueva aprobación y verificar
+   las condiciones vigentes de la PR.
+
+[Pruebas del vínculo](../../tests/test_product_github_workspace.py) cubre
+el rechazo, la revisión obsoleta, los cambios de rama, origen, carpeta
+o PR, la revocación y la persistencia. Incluye un caso con Git real
+reservado a CI. La prueba con GitHub real y la comprobación visual de
+esta tarjeta en macOS quedan pendientes.
 
 #### Verificación con GitHub y Codex reales
 

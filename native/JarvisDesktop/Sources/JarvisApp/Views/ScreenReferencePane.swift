@@ -1,5 +1,30 @@
+import AppKit
 import DesktopCore
 import SwiftUI
+
+/// Identify a rendered transcript by pane, independently of SwiftUI's scroll
+/// hierarchy. The marker has no chat content and receives neither focus nor clicks.
+@MainActor struct ScreenTranscriptRegion: NSViewRepresentable {
+    let pane: ScreenPane
+
+    final class RegionView: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+
+    func makeNSView(context: Context) -> RegionView {
+        let view = RegionView()
+        view.setAccessibilityElement(false)
+        return view
+    }
+
+    func updateNSView(_ view: RegionView, context: Context) {
+        view.identifier = NSUserInterfaceItemIdentifier("jarvis.transcript." + pane.rawValue)
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: RegionView, context: Context) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions(by: .zero)
+    }
+}
 
 /// Right-hand references share a column. Lower references share a row.
 /// Preserve space for the composer and pan only when the window cannot fit.
@@ -95,7 +120,9 @@ struct ScreenWorkspaceLayout {
                             }
                         }
                     }.padding(14)
-                }.id(reference.scope)
+                }
+                .background(ScreenTranscriptRegion(pane: pane).allowsHitTesting(false))
+                .id(reference.scope)
             }
         }
         .background {

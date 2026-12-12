@@ -317,6 +317,7 @@ class GitHubProjects(GitHubBranchPublication, GitHubPullRequestManagement):
         self.publications = publications or GitHubPublicationsStore()
         self.transport, self.clock = transport or GitHubHTTPS(), clock
         self._reviews, self._lock = {}, mutation_lock or asyncio.Lock()
+        self.workspace_reviews = {}
         self._active_requests = 0
         self._repository_scope = _repository(*repository_scope) if repository_scope else None
 

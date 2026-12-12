@@ -10,7 +10,9 @@ siete sujetos a decisión y uno aplazado. Cada fila indica qué hace Jarvis y qu
 falta para cubrir las variantes de la referencia.
 
 El [incremento de dashboard](rebuild/PHASE_A_PRODUCT_COORDINATION.md#pestañas-y-distribución-del-panel)
-añade pestañas y disposición de widgets a los paneles nativos del chat.
+añade pestañas, disposición de widgets e importación revisada de widgets
+declarativos de extensiones habilitadas. Los [temas](rebuild/PHASE_A_THEME.md)
+se pueden importar desde JSON local, HTTPS público o una extensión.
 La equivalencia productiva de A-61 sigue pendiente.
 
 El [incremento de gateway](rebuild/PHASE_A_REMOTE_NODES.md#consultas-y-mantenimiento-del-gateway)
@@ -22,9 +24,9 @@ siguen pendientes.
 
 El [incremento de publicación GitHub](rebuild/PHASE_A_PRODUCT_COORDINATION.md#publicación-local-y-pr-existentes)
 añade publicación revisada de archivos seleccionados y operaciones sobre PR
-existentes del repositorio conectado. La adopción automática de un workspace,
-el upload de adjuntos nativos y la cualificación real de las operaciones
-nuevas de A-64 siguen abiertos.
+existentes del repositorio conectado. Jarvis puede vincular una copia
+registrada a una PR tras una aprobación. Quedan las pruebas externas de esa
+vinculación, los adjuntos nativos y otras transiciones de PR.
 
 El [incremento de acceso remoto y nodos](rebuild/PHASE_A_REMOTE_NODES.md)
 añade las seis capacidades de base antes ausentes. Queda cualificar los

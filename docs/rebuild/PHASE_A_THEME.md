@@ -188,5 +188,24 @@ atómicamente. Esta operación de Ajustes no envía el tema a Codex.
 `ProfileThemeTests` comprueba solicitud, rechazo, revisión renderizada,
 guardado y protección frente a cambios en origen, modo y huella. Siguen
 pendientes el selector manual y la descarga desde un origen público real.
-Los temas de plugins, CSS arbitrario y fuentes externas quedan fuera de
-este formato.
+El formato excluye CSS arbitrario y fuentes externas.
+
+## Temas incluidos en una extensión
+
+El catálogo de la referencia estudiado en OC-39N también aporta temas
+desde plugins. En Jarvis, la ficha de una extensión habilitada del perfil
+permite revisar sus archivos `themes/<nombre>.json`. El recurso tiene que
+declarar `application/json`, pesar entre 1 byte y 16 KiB y contener las
+dos paletas validadas. La vista indica el paquete, la ruta y la huella del
+recurso. No se ejecuta código ni se consulta una dirección externa.
+
+La aprobación para habilitar el paquete no aplica el tema. Una revisión
+independiente fija el agente, el identificador, la revisión y la huella
+del paquete, la del documento, el modo y la revisión del perfil. Se vuelven
+a comprobar antes de publicar. Deshabilitar, sustituir o retirar el paquete
+invalida la propuesta. Una vez aceptada, la copia del tema queda en el perfil
+incluso si se retira la extensión.
+
+Pruebas de contrato en `test_theme_imports.py` y
+`ExtensionSelectionRaceTests.swift`. Queda comprobar el recorrido manual
+en Ajustes con un paquete de QA.

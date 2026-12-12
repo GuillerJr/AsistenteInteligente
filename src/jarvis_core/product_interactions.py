@@ -150,6 +150,13 @@ def _panel_dashboard(payload):
 def _preserve_dashboard(previous, payload):
     if "dashboard" not in previous:
         return
+    # A client cannot assert provenance. Carry it forward only for intact copies.
+    imported = {widget["id"]: widget for widget in previous["widgets"]
+                if "plugin_origin" in widget}
+    for widget in payload["widgets"]:
+        origin = imported.get(widget["id"])
+        if origin and widget == {k: v for k, v in origin.items() if k != "plugin_origin"}:
+            widget["plugin_origin"] = origin["plugin_origin"]
     dashboard = previous["dashboard"]
     widgets = {widget["id"] for widget in payload["widgets"]}
     placed = set()
@@ -706,6 +713,40 @@ class ProductInteractions(ProductNotifications):
                 _fail("panel_closed")
             return {"id": row["id"], "revision": row["revision"],
                     "dashboard": _panel_dashboard(json.loads(row["payload_json"]))}
+
+    def import_dashboard_widget(self, scope, actor, *, identity, expected_revision,
+                                tab_id, resolve):
+        """Add one inert copy, under both the panel revision and the plugin revision."""
+        _revision(expected_revision)
+        _dashboard_tab_id(tab_id)
+        with self._tx(scope, actor, write=True) as connection:
+            row = self._row(connection, scope, actor, identity, "panel")
+            self._cas(row, expected_revision)
+            if row["status"] != "active":
+                _fail("panel_closed")
+            payload = json.loads(row["payload_json"])
+            dashboard = _panel_dashboard(payload)
+            target = next((tab for tab in dashboard["tabs"] if tab["id"] == tab_id), None)
+            if target is None:
+                _fail("dashboard_tab_invalid")
+            if len(payload["widgets"]) >= 24:
+                _fail("widgets_invalid")
+            reviewed, origin = resolve()
+            widget = self._panel(scope, actor, {
+                "title": payload["title"], "layout": payload["layout"],
+                "theme": payload["theme"], "widgets": [reviewed],
+            })["widgets"][0]
+            if any(item["id"] == widget["id"] for item in payload["widgets"]):
+                _fail("dashboard_widget_exists")
+            widget["plugin_origin"] = origin
+            payload["widgets"].append(widget)
+            target["widgets"].append(widget["id"])
+            payload["dashboard"] = dashboard
+            row = self._change(connection, row, payload=payload)
+            resolve()  # Revocation or cancellation here still rolls back the entire write.
+            return {"id": row["id"], "revision": row["revision"], "dashboard": dashboard,
+                    "widget_id": widget["id"], "plugin_origin": origin, "snapshot": True,
+                    "external_unverified": True}
 
     def update_dashboard(self, scope, actor, *, identity, expected_revision, action,
                          guard=None, **change):

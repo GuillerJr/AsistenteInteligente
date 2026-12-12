@@ -155,6 +155,7 @@ import SwiftUI
             MessageListView(messages: store.messages, temporary: store.selected?.temporary ?? false,
                             streamingText: store.streamingText, canRead: store.canUseVoice && !store.voice.canStopDictation,
                             onRead: store.readMessage)
+                .background(ScreenTranscriptRegion(pane: .primary).allowsHitTesting(false))
             if store.productInteractions.scope == store.selected?.scope {
                 if let request = store.productInteractions.credentialRequest {
                     ProductCredentialRequestView(store: store.productInteractions, request: request)
