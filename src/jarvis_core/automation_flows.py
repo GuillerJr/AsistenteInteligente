@@ -60,6 +60,12 @@ def _id(value):
     return _text(value, 32, pattern=r"[a-f0-9]{32}")
 
 
+def _activation(value):
+    if not isinstance(value, dict) or set(value) != {"run_id", "operation_id"}:
+        _fail("automation_activation_invalid")
+    return {"run_id": _id(value["run_id"]), "operation_id": _id(value["operation_id"])}
+
+
 def _revision(value):
     if type(value) is not int or value < 1:
         _fail("automation_revision_invalid")
@@ -126,6 +132,7 @@ class StepClaim:
     payload: dict
     step_index: int
     source: str = "local"
+    activation: dict | None = None
 
 
 class AutomationFlowStore:
@@ -175,8 +182,15 @@ class AutomationFlowStore:
         if len(json.dumps(data["hooks"], ensure_ascii=True).encode()) > 262144:
             _fail("automation_hook_bytes_limit")
         for row in data["flows"]:
-            if not isinstance(row, dict) or set(row) != _FLOW_KEYS:
+            if (not isinstance(row, dict)
+                    or set(row) not in (_FLOW_KEYS, _FLOW_KEYS | {"activation"})):
                 _fail()
+            # Older chat plans can be inspected and rearmed explicitly. Their
+            # original event_id does not identify the last approving run.
+            if "activation" in row:
+                if row["source"] != "chat":
+                    _fail()
+                _activation(row["activation"])
             _id(row["flow_id"]), _id(row["hook_id"])
             _revision(row["revision"]), _revision(row["hook_revision"])
             _text(row["event_id"], 128, pattern=r"[A-Za-z0-9_.:-]{1,128}")
@@ -317,9 +331,11 @@ class AutomationFlowStore:
     def get_flow(self, flow_id):
         return self._find(self.document.read(), "flows", flow_id)
 
-    def create_chat_flow(self, *, title, agent_id, workspace_id, steps, target, enabled, event_id):
+    def create_chat_flow(self, *, title, agent_id, workspace_id, steps, target, enabled,
+                         activation):
         """One private sequence. Only this method admits the chat source."""
-        _id(event_id)
+        activation = _activation(activation)
+        event_id = activation["operation_id"]
         if type(enabled) is not bool:
             _fail("automation_value_invalid")
         steps = chat_steps(steps)
@@ -327,6 +343,7 @@ class AutomationFlowStore:
         row = {"flow_id": identity, "hook_id": identity, "hook_revision": 1,
                "title": title, "agent_id": agent_id, "workspace_id": workspace_id,
                "steps": steps, "event_id": event_id, "payload": target,
+               "activation": activation,
                "payload_sha256": hashlib.sha256(_encoded(target)).hexdigest(), "source": "chat",
                "status": "queued" if enabled else "paused",
                "outcome": "pending" if enabled else "known", "cursor": 0, "revision": 1,
@@ -437,7 +454,8 @@ class AutomationFlowStore:
                    updated_at=max(row["updated_at"], _time(self.clock())),
                    revision=row["revision"] + 1)
 
-    def _control(self, flow_id, expected_revision, action, *, chat=None, steps=None):
+    def _control(self, flow_id, expected_revision, action, *, chat=None, steps=None,
+                 activation=None):
         def change(data):
             row = self._find(data, "flows", flow_id)
             if row["source"] == "chat":
@@ -467,6 +485,8 @@ class AutomationFlowStore:
                         _fail("automation_hook_changed")
                 elif steps != row["steps"]:
                     _fail("automation_revision_conflict")
+                else:
+                    row["activation"] = _activation(activation)
                 if row["expires_at"] <= _time(self.clock()):
                     _fail("automation_expired")
                 self._stop_flow(row, "queued", "pending", None)
@@ -483,10 +503,12 @@ class AutomationFlowStore:
         self._change(change)
         return self.get_flow(flow_id)
 
-    def control_chat_flow(self, flow_id, expected_revision, action, *, chat, steps=None):
+    def control_chat_flow(self, flow_id, expected_revision, action, *, chat, steps=None,
+                          activation=None):
         if action not in {"update", "pause", "resume", "cancel"} or chat is None:
             _fail("automation_value_invalid")
-        return self._control(flow_id, expected_revision, action, chat=chat, steps=steps)
+        return self._control(flow_id, expected_revision, action, chat=chat, steps=steps,
+                             activation=activation)
 
     def pause(self, flow_id, expected_revision):
         return self._control(flow_id, expected_revision, "pause")
@@ -553,7 +575,7 @@ class AutomationFlowStore:
                     claim = StepClaim(row["flow_id"], identity, row["hook_id"], row["title"],
                                       row["steps"][row["cursor"]]["prompt"], row["agent_id"],
                                       row["workspace_id"], row["payload"], row["cursor"],
-                                      row["source"])
+                                      row["source"], row.get("activation"))
         self._change(change)
         return claim
 

@@ -88,7 +88,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 
 | # y herramienta | Familias de la matriz | Implementado | Código o variantes abiertas | Prueba real pendiente y participación del dueño |
 | --- | --- | --- | --- | --- |
-| 18 `sessions` | A-14 Catálogo de sesiones, A-17 Propiedad y colaboración | Codex real fijó y agrupó dos chats y asignó un responsable sin concederle acceso al historial. El grupo, la asignación y los recibos persistieron al reabrir. El lote y la asignación sobre una revisión obsoleta se rechazaron sin cambios parciales. [Prueba por IPC firmado](PHASE_A_SESSIONS.md#cualificación-con-codex-real-por-ipc-firmado) | Orden y fijación por grupo implementados. Quedan la carpeta y el árbol de trabajo Git por grupo. | Falta Codex real para order, group_order, group_defaults y group_join. |
+| 18 `sessions` | A-14 Catálogo de sesiones, A-17 Propiedad y colaboración | Codex real fijó y agrupó dos chats y asignó un responsable sin concederle acceso al historial. El grupo, la asignación y los recibos persistieron al reabrir. El lote y la asignación sobre una revisión obsoleta se rechazaron sin cambios parciales. [Prueba por IPC firmado](PHASE_A_SESSIONS.md#cualificación-con-codex-real-por-ipc-firmado) | Orden, fijación, carpeta y árbol Git existente por grupo implementados. No crea ramas ni traslada chats. | Falta Codex real para order, group_order, group_defaults, group_join, group_folders, group_workspace y group_start. |
 | 19 `sessions_send` | A-20 Coordinación, A-09/A-50 relacionadas | Inicio, guía de turno activo y continuación de un envío entre dos chats privados con recibos ligados a las ejecuciones. La integración sintética también acreditó la recuperación tras reabrir el perfil. [Envío entre sesiones](PHASE_A_SESSIONS_SEND.md#cualificación-entre-dos-chats-de-prueba) | Falta pausar el mismo turno del proveedor, condicionado a su soporte oficial. Los destinos externos tienen alcance propio. | Codex real inició un turno en B, lo reanudó una vez y rechazó la repetición. Los recibos de A y B confirmaron la aceptación de la guía para el turno activo exacto. Ese turno terminó con limpieza confirmada y devolvió el marcador indicado. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 20 `sessions_yield` | A-20 Coordinación, A-08/A-12 relacionadas | La integración acreditó cierre confirmado, contexto de A, autorización de B, rechazo desde C y reanudación única tras reabrir el perfil. [Cesión](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats) | Se añade la reanudación por un hijo de fondo específico. Falta acreditarla con Codex real. Retomar el mismo turno remoto depende de soporte oficial. | Codex real confirmó el cierre de A y la continuación única desde B. El sucesor recuperó el marcador de A y el punto de continuación. Se rechazaron el intento de C y la repetición de B. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | Codex real creó, editó, archivó y restauró una habilidad por IPC firmado. La reversión recuperó los bytes de la primera versión. Sólo una solicitud separada del dueño habilitó el manifiesto para un chat nuevo. Swift verificó la confirmación de biblioteca. [Prueba](PHASE_A_SKILL_WORKSHOP.md#cualificación-con-codex-real-por-ipc-firmado) | Binarios inertes versionados hasta 8 KiB con SHA-256. Quedan otros catálogos, carpetas y variantes de versionado. | Pendiente comprobar la ampliación binaria con Codex real. |
@@ -184,15 +184,35 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
    paneles, sesiones, temas, habilidades, portal y parches. Verificar las
    descargas del relay en Chrome aislado. Reservar GitHub y la entrega del
    WAV por Telegram para sus cuentas y destinos de prueba autorizados.
-3. Para desarrollo sin cuentas, continuar con 18 (A-14/A-17). Investigar
-   con REA la carpeta de trabajo de un grupo y su vínculo con un árbol Git.
-   Mantener el aislamiento de cada chat y rechazar rutas o revisiones
-   obsoletas sin modificar las carpetas del dueño.
+3. Para desarrollo sin cuentas, seguir con A-12. Contrastar con REA
+   la compactación por modelo, la reserva de contexto y la conservación
+   de los recibos al reanudar. Usar primero el proveedor sintético.
+
+**Quinta tanda implementada.** El registro reúne 135 lotes REA con 602
+rutas TS/JS únicas. Las selecciones supervisadas de Python pasaron
+49 y 25 casos. Verificar el resultado de la CI del SHA exacto antes de
+dar por cualificado el recorrido en macOS.
+
+- 18, A-14 y A-17. OC-40O y [carpeta del grupo](PHASE_A_SESSIONS.md#carpeta-al-iniciar-un-chat).
+  El dueño puede elegir una carpeta admitida con revisión de un árbol
+  Git existente y aprobar por separado la creación de un chat privado
+  vacío. La migración a v4 conserva los metadatos anteriores. Ante una
+  revocación solo se descarta el alta vacía sin vínculo.
+- 2 y 20. Comprobar el recibo del turno que encoló la secuencia, pedir
+  permisos de un uso e invalidar continuaciones de hijos si se retira
+  la autorización antes de reanudar.
+- A-29 y A-60. Mostrar las unidades de los bytes insertados. Medir las
+  cuatro transcripciones desde SwiftUI en la ventana activa. Ajustar el
+  inspector desde su borde visible y mantener accesible el chat al reducir
+  la ventana.
 
 **Cuarta tanda implementada**. Referencia OpenClaw `1e3ff306`. Las tres
-selecciones locales supervisadas pasaron 66, 45 y 81 casos. La cualificación
-completa de Swift, Python y paquete se comprueba en la CI de la revisión
-exacta. Las comprobaciones manuales con Codex siguen abiertas.
+selecciones locales supervisadas pasaron 66, 45 y 81 casos. La
+[CI de 820b801b](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/48998016209)
+aprobó Python en Ubuntu (5.300) y macOS (5.347) y detectó dos fallos
+entre los 919 casos Swift. La quinta tanda corrige las unidades del
+parche y la medición de las regiones de conversación. Las comprobaciones
+manuales con Codex siguen abiertas.
 
 - 2, A-47. Controlar desde `automations` una secuencia de pasos del chat
   privado. Se exige revisión para crear, editar o reanudar entre 2 y 16

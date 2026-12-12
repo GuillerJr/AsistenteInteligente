@@ -48,7 +48,8 @@ from jarvis_core.state import (
 from jarvis_core.workspace import WorkspaceTools
 
 _APPLICATION_ID = 0x4A435244  # JCRD: Jarvis coordination, never a StateStore DB.
-_SCHEMA_VERSION = 3
+_SCHEMA_VERSION = 4
+_SUPPORTED_VERSIONS = frozenset({1, 2, 3, _SCHEMA_VERSION})
 _SCHEMA = """
 CREATE TABLE workspaces (
  workspace_id TEXT PRIMARY KEY, name TEXT NOT NULL, path TEXT NOT NULL,
@@ -129,6 +130,24 @@ CREATE TABLE session_positions (
  position INTEGER NOT NULL
 );
 """
+_GROUP_WORKSPACES_SCHEMA = """
+CREATE TABLE group_workspaces (
+ group_id TEXT PRIMARY KEY NOT NULL REFERENCES session_groups ON DELETE CASCADE,
+ workspace_id TEXT NOT NULL REFERENCES workspaces,
+ workspace_revision INTEGER NOT NULL CHECK(workspace_revision > 0),
+ workspace_name TEXT NOT NULL,
+ worktree INTEGER NOT NULL CHECK(worktree IN(0,1)),
+ checkout_sha256 TEXT,
+ CHECK((worktree=0 AND checkout_sha256 IS NULL) OR
+       (worktree=1 AND typeof(checkout_sha256)='text' AND length(checkout_sha256)=64
+        AND length(CAST(checkout_sha256 AS BLOB))=64 AND checkout_sha256 NOT GLOB '*[^0-9a-f]*'))
+);
+"""
+_ADMINISTRATION_MIGRATIONS = (
+    (2, _ADMINISTRATION_SCHEMA),
+    (3, _ORDER_SCHEMA),
+    (4, _GROUP_WORKSPACES_SCHEMA),
+)
 
 
 class SessionCoordinationStore(
@@ -211,17 +230,15 @@ class SessionCoordinationStore(
 
     @staticmethod
     def _initialize(connection, *, version=_SCHEMA_VERSION):
-        administration = _ADMINISTRATION_SCHEMA if version >= 2 else ""
-        if version >= 3:
-            administration += _ORDER_SCHEMA
+        administration = "".join(sql for v, sql in _ADMINISTRATION_MIGRATIONS if v <= version)
         connection.executescript("BEGIN IMMEDIATE;" + _SCHEMA + administration
                                  + f"PRAGMA application_id={_APPLICATION_ID};"
                                  + f"PRAGMA user_version={version};COMMIT;")
 
     @staticmethod
     def _upgrade_administration(connection, version):
-        missing = _ADMINISTRATION_SCHEMA if version == 1 else ""
-        connection.executescript("BEGIN IMMEDIATE;" + missing + _ORDER_SCHEMA
+        missing = "".join(sql for v, sql in _ADMINISTRATION_MIGRATIONS if v > version)
+        connection.executescript("BEGIN IMMEDIATE;" + missing
                                  + f"PRAGMA user_version={_SCHEMA_VERSION};COMMIT;")
 
     def _connection(self, temporary):
@@ -260,7 +277,7 @@ class SessionCoordinationStore(
             else:
                 version = connection.execute("PRAGMA user_version").fetchone()[0]
                 if (connection.execute("PRAGMA application_id").fetchone()[0] != _APPLICATION_ID
-                        or version not in {1, 2, _SCHEMA_VERSION}
+                        or version not in _SUPPORTED_VERSIONS
                         or connection.execute("PRAGMA quick_check(1)").fetchone()[0] != "ok"
                         or connection.execute("PRAGMA foreign_key_check").fetchone() is not None):
                     raise CoordinationError("coordination_database_invalid")

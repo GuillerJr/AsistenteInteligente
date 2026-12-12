@@ -308,14 +308,15 @@ class AutomationContinuationTools:
         if not ready and (action == "flow_resume" or args.get("enabled")):
             raise AutomationFlowError("automation_runner_not_active")
         check_tool_authority(AUTOMATIONS_TOOL, args, commit=True)
+        activation = {"run_id": operation.run_id, "operation_id": operation.operation_id}
         if action == "flow_create":
             result = store.create_chat_flow(
                 title=args["title"], agent_id=agent, workspace_id=workspace, steps=steps,
-                target=scope[0], enabled=args["enabled"], event_id=operation.operation_id)
+                target=scope[0], enabled=args["enabled"], activation=activation)
         else:
             result = store.control_chat_flow(
                 args["flow_id"], args["expected_revision"], action.removeprefix("flow_"),
-                chat=scope, steps=steps)
+                chat=scope, steps=steps, activation=activation if action == "flow_resume" else None)
         service.automation_runner.wake()
         return _result(flow=summary(result))
 

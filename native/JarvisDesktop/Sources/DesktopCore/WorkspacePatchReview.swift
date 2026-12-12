@@ -54,7 +54,7 @@ public struct WorkspacePatchReview: Sendable {
                   let final = value["result_sha256"].string, ManagementValidation.hash(final)
             else { return nil }
             title = "Aplicar parche binario"
-            lines.append("Desde el byte \(offset), se retirarán \(removed) bytes y se insertarán \(data.count).")
+            lines.append("Desde el byte \(offset) · Quitar \(removed) bytes · Insertar \(data.count) bytes")
             lines.append("SHA-256 final · \(final)")
             lines.append("El archivo quedará sin permiso de ejecución.")
         } else {

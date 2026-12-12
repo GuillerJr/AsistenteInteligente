@@ -118,6 +118,19 @@ class SessionYieldTools:
         self.pending = {}
         self.successor_history = {}
         self.child_waits = {}
+        self._child_reviews = {}
+
+    def _child_generations(self, controller):
+        return (self.service.authority.session_revocation_version(controller["session_id"]),
+                self.service._provider_account_generation)
+
+    def begin_review(self, operation):
+        # ApprovalAuthority pins the parent's version. Pin the other endpoint
+        # and provider account before exposing the card, never after consent.
+        values = json.loads(operation.arguments_json)
+        if values["mode"] == "yield_child":
+            self._child_reviews[operation.run_id] = (
+                operation.digest, self._child_generations(values["controller"]))
 
     def allowed(self, run_id):
         return (getattr(self.service.provider, "supports_turn_handoff", False) is True
@@ -147,6 +160,7 @@ class SessionYieldTools:
             "para esa cesión.", _SCHEMA_YIELD),)
 
     def finish_run(self, run_id):
+        self._child_reviews.pop(run_id, None)
         self.pending.pop(run_id, None)
         self.successor_history.pop(run_id, None)
 
@@ -191,8 +205,8 @@ class SessionYieldTools:
             child = self._match(owner, source, link["controller"])
             last = service.store.latest_session_run(child)
             if (self._origin(owner, source, child) != link["source"]
-                    or service.authority.session_revocation_version(child.session_id)
-                    != link["child_version"] or service._busy(child)
+                    or self._child_generations(link["controller"]) != link["child_generations"]
+                    or service._busy(child)
                     or service.store.get_session(child).parent_session_id != source.session_id
                     or last is None or last.run_id != child_id):
                 raise ToolError("session_yield_child_unavailable")
@@ -275,6 +289,9 @@ class SessionYieldTools:
             if (not self.allowed(run_id) or service.authority.session_revocation_version(
                     ref.session_id) != version):
                 return None
+            if ("child_generations" in pending
+                    and self._child_generations(controller) != pending["child_generations"]):
+                return None
             other = self._match(owner, ref, controller)
             if self._origin(owner, ref, other) != pending["source"]:
                 return None
@@ -318,19 +335,23 @@ class SessionYieldTools:
         guard()
         service._adapter.bridge.assert_can_yield(run_id)
         self._match(owner, origin, values["controller"])
+        review = {}
+        if child:
+            pinned = self._child_reviews.pop(run_id, None)
+            if pinned != (operation.digest, self._child_generations(values["controller"])):
+                raise ToolError("session_yield_context_changed")
+            review["child_generations"] = pinned[1]
         service.store.record_session_yield(origin, run_id, yield_id=yield_id, owner=owner,
             source_binding=source, controller_binding=values["controller"], expires_at_ns=expires,
             checkpoint=values["checkpoint"], history=history, context_revision=context_revision,
             child=child)
-        self.pending[run_id] = {"yield_id": yield_id, "owner": owner, "source": source,
+        self.pending[run_id] = {**review, "yield_id": yield_id, "owner": owner, "source": source,
             "controller": values["controller"],
             "version": service.authority.session_revocation_version(origin.session_id)}
         if child:
             self.child_waits[child["goal_id"]] = {
                 **self.pending[run_id], **child, "source_run_id": run_id,
                 "epoch": service._provider_epochs[run_id],
-                "child_version": service.authority.session_revocation_version(
-                    controller.session_id),
                 "deadline": asyncio.get_running_loop().time() + values["expires_in_seconds"],
                 "expires_at_ns": expires,
             }

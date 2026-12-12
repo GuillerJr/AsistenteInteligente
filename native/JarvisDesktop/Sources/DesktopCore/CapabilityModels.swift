@@ -155,6 +155,7 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
     public let digest: String
     public let expiresAt: Date
     public let requesterClientID: String?
+    public let requiresFreshApproval: Bool
     public let telegramDestination: TelegramApprovalDestination?
     public let nodeDestination: NodeApprovalDestination?
     public let pdfDownloadReview: PDFDownloadReview?
@@ -191,6 +192,13 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
         runID = run
         toolName = name
         argumentsJSON = arguments
+        if let requirement = value.object?["requires_fresh_approval"] {
+            guard let fresh = requirement.bool else { throw RPCFailure.invalidResponse }
+            requiresFreshApproval = fresh
+        } else {
+            // Older services only supply the tool name and review details.
+            requiresFreshApproval = false
+        }
         isBackgroundDelegation = name == "agents_delegate" && decoded["background"] as? Bool == true
         let tokens = (decoded["background_tokens"] as? Int).map { "\($0) tokens" }
         let cost = (decoded["background_cost"] as? String).flatMap {

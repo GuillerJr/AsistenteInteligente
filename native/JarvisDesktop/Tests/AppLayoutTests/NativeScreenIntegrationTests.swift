@@ -321,7 +321,7 @@ final class NativeScreenIntegrationTests: XCTestCase {
                   let pane = ScreenPane.allCases.first(where: {
                       region.identifier?.rawValue == "jarvis.transcript." + $0.rawValue
                   }) else { continue }
-            let rect = hosting.convert(region.visibleRect, from: region).intersection(hosting.bounds)
+            let rect = region.transcriptFrame.intersection(CGRect(origin: .zero, size: hosting.bounds.size))
             if !rect.isEmpty { result[pane, default: []].append(rect) }
         }
         return result
@@ -337,7 +337,8 @@ final class NativeScreenIntegrationTests: XCTestCase {
               let leftBottom = frames[.secondary]?.first,
               let rightBottom = frames[.quaternary]?.first else { return false }
         func above(_ upper: NSRect, _ lower: NSRect) -> Bool {
-            hosting.isFlipped ? upper.maxY <= lower.minY + 1 : upper.minY >= lower.maxY - 1
+            // GeometryReader uses a top-left origin on both flipped and unflipped hosts.
+            upper.maxY <= lower.minY + 1
         }
         return primary.maxX <= right.minX + 1 && leftBottom.maxX <= rightBottom.minX + 1
             && [primary, right].allSatisfy { above($0, leftBottom) && above($0, rightBottom) }

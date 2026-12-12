@@ -28,7 +28,8 @@ from jarvis_core.workspace import WorkspaceError
 SESSIONS_TOOL = "sessions"
 _SCOPE = {"workspace_id", "security_generation"}
 _ACTIONS = ("list", "patch_many", "order", "group_create", "group_rename", "group_delete",
-            "group_order", "group_defaults", "group_join", "assign_owner")
+            "group_order", "group_defaults", "group_join", "assign_owner",
+            "group_folders", "group_workspace", "group_start")
 _MAX_INTEGER = 2**53 - 1
 _ID = {"type": "string", "pattern": r"^[a-f0-9]{32}(?![\s\S])"}
 _REVISION = {"type": "integer", "minimum": 1, "maximum": _MAX_INTEGER}
@@ -65,6 +66,11 @@ _SCHEMA = _object({
                                   "expected_group_revision": _REVISION},
                                  ("name", "group_id", "expected_group_revision"))},
     "default_pinned": {"type": ["boolean", "null"]},
+    "title": {"type": "string", "minLength": 1, "maxLength": 128},
+    "directory": {**_object({"workspace_id": _ID, "name": _GROUP, "revision": _REVISION,
+                             "worktree": {"type": "boolean"}},
+                            ("workspace_id", "name", "revision", "worktree")),
+                  "type": ["object", "null"]},
     "target": _TARGET,
     "assignee": {**_ASSIGNEE, "type": ["object", "null"]},
 }, ("action",))
@@ -73,6 +79,8 @@ _SCHEMA = _object({
 def _validate(arguments):
     if type(arguments) is not dict or type(arguments.get("action")) is not str:
         raise ToolError("session_admin_arguments_invalid")
+    if arguments == {"action": "group_folders"}:
+        return
     if arguments["action"] == "list":
         if arguments.keys() - {"action", "offset", "limit", "group_name"}:
             raise ToolError("session_admin_arguments_invalid")
@@ -111,6 +119,24 @@ def sessions_tool_allowed(service, run_id):
     return _owner_scope(service, run_id) is not None
 
 
+def _discard_unbound_creation(coordination, state, created):
+    # State and coordination commit independently. Rollback is a host operation:
+    # a revoked requester can no longer read a binding, including a missing one.
+    ref = created.ref
+    try:
+        with coordination._transaction(False) as connection, state._mutex:
+            if (connection.execute("SELECT 1 FROM session_links WHERE session_id=?",
+                                   (ref.session_id,)).fetchone() is not None
+                    or state.get_session(ref) != created
+                    or state.latest_session_run(ref) is not None
+                    or state.list_messages(ref, limit=1)):
+                raise CoordinationError("coordination_unavailable")
+            state.delete_session(ref)
+    except (CoordinationError, StateError, OSError):
+        # An uncertain binding or cleanup must never result in an automatic retry.
+        raise CoordinationError("coordination_unavailable") from None
+
+
 class SessionAdminTools:
     def __init__(self, service):
         self.service = service
@@ -133,6 +159,12 @@ class SessionAdminTools:
             "en orden, cada uno con name, group_id y expected_group_revision. group_defaults "
             "guarda para ese grupo default_pinned (true fijar, false desfijar, null conservar). "
             "group_join usa esos mismos cuatro campos y targets para aplicar esa preferencia. "
+            "group_folders lista las carpetas propias admitidas. group_workspace usa name, "
+            "group_id, expected_group_revision y directory (carpeta de group_folders más "
+            "worktree booleano, o null para quitar). true exige un proyecto Git registrado "
+            "en esa carpeta. group_start usa los mismos campos con directory guardada, title "
+            "y default_pinned del grupo para crear un chat vacío, sin enviar mensajes ni "
+            "crear ramas. Si cambia de espacio, la etiqueta pertenece al destino. "
             "assign_owner usa target y assignee (kind client o "
             "agent e id, o null para retirar la responsabilidad) y conserva el acceso. "
             "En todo cambio copia workspace_id y security_generation de list. Usa "
@@ -146,7 +178,7 @@ class SessionAdminTools:
 
     async def execute(self, arguments, cancellation):
         service = self.service
-        mutating = arguments["action"] != "list"
+        mutating = arguments["action"] not in {"list", "group_folders"}
         try:
             operation, _ = service._model_control_scope(SESSIONS_TOOL)
             run_id = operation.run_id
@@ -175,9 +207,32 @@ class SessionAdminTools:
             guard()
             if mutating:
                 origin = {key: values.pop(key) for key in _SCOPE}
-                result = store.admin_apply(owner, ref, values, guard=guard,
-                                           assert_assignee=self._assert_assignee,
-                                           expected_origin=origin)
+                created = None
+
+                def create(title):
+                    nonlocal created
+                    service._title(title)
+                    guard()
+                    created = service.store.create_session(title)
+                    return created.ref
+
+                try:
+                    result = store.admin_apply(owner, ref, values, guard=guard,
+                                               assert_assignee=self._assert_assignee,
+                                               expected_origin=origin,
+                                               projects=service.product.projects, create=create)
+                except BaseException:
+                    if created is not None:
+                        _discard_unbound_creation(store, service.store, created)
+                    raise
+            elif values["action"] == "group_folders":
+                rows = store.list_workspaces(owner)
+                guard()
+                if _owner_scope(service, run_id) != scope:
+                    raise ToolError("session_admin_scope_changed")
+                result = {"action": "group_folders", "directories": [
+                    {key: row[key] for key in ("workspace_id", "name", "revision")}
+                    for row in rows if row["owner_id"] == owner]}
             else:
                 values.pop("action")
                 result = {"action": "list", **store.admin_list(owner, ref, guard=guard, **values)}

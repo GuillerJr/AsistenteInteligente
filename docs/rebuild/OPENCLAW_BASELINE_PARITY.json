@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 134 lotes REA con 598 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 135 lotes REA con 602 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -732,6 +732,10 @@
         {
           "progress_id": "P-PRODUCT-COORDINATION",
           "scope": "Orden del catálogo de chats y grupos, política de fijación y adhesión con revisión propia. SQLite v3. Otros campos y la prueba de estas cuatro acciones con Codex siguen pendientes."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Sesiones con carpeta propia registrada, control de árbol Git existente y alta independiente de un chat privado vacío. SQLite v4 y restauración inerte. Pendiente la comprobación con Codex real."
         }
       ],
       "acceptance": {
@@ -773,6 +777,13 @@
           "parent_evidence_id": "ev_4797e2045367510ae1ed7f1c4743f18d3e2fa27df896fb1b3ce99037a9cd6310",
           "summary_evidence_id": "ev_c06ee339f248a2d42ba87f11de46ba0e3c107e77ac72635cba9eb1d7fb40bc5b",
           "scope": "Orden del catálogo de chats y grupos, política de fijación y adhesión con revisión propia. SQLite v3. Otros campos y la prueba de estas cuatro acciones con Codex siguen pendientes."
+        },
+        {
+          "batch_id": "OC-40O",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_7a2864050993644de414d22b39f292f73425909ea078fbcb2370cf08b20a0b4c",
+          "summary_evidence_id": "ev_00a6c43ca5400885420f28de1f53794e24f8f04b559ba20595802bae6793ed3a",
+          "scope": "Sesiones con carpeta propia registrada, control de árbol Git existente y alta independiente de un chat privado vacío. SQLite v4 y restauración inerte. Pendiente la comprobación con Codex real."
         }
       ]
     },
@@ -864,6 +875,10 @@
         {
           "progress_id": "P-PRODUCT-COORDINATION",
           "scope": "Orden del catálogo de chats y grupos, política de fijación y adhesión con revisión propia. SQLite v3. Otros campos y la prueba de estas cuatro acciones con Codex siguen pendientes."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Sesiones con carpeta propia registrada, control de árbol Git existente y alta independiente de un chat privado vacío. SQLite v4 y restauración inerte. Pendiente la comprobación con Codex real."
         }
       ],
       "acceptance": {
@@ -916,6 +931,13 @@
           "parent_evidence_id": "ev_4797e2045367510ae1ed7f1c4743f18d3e2fa27df896fb1b3ce99037a9cd6310",
           "summary_evidence_id": "ev_c06ee339f248a2d42ba87f11de46ba0e3c107e77ac72635cba9eb1d7fb40bc5b",
           "scope": "Orden del catálogo de chats y grupos, política de fijación y adhesión con revisión propia. SQLite v3. Otros campos y la prueba de estas cuatro acciones con Codex siguen pendientes."
+        },
+        {
+          "batch_id": "OC-40O",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_7a2864050993644de414d22b39f292f73425909ea078fbcb2370cf08b20a0b4c",
+          "summary_evidence_id": "ev_00a6c43ca5400885420f28de1f53794e24f8f04b559ba20595802bae6793ed3a",
+          "scope": "Sesiones con carpeta propia registrada, control de árbol Git existente y alta independiente de un chat privado vacío. SQLite v4 y restauración inerte. Pendiente la comprobación con Codex real."
         }
       ]
     },
@@ -16764,8 +16786,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 134,
-      "unique_typescript_paths_in_completed_batches": 593,
+      "static_batches": 135,
+      "unique_typescript_paths_in_completed_batches": 597,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16903,10 +16925,11 @@
         "OC-40K",
         "OC-40L",
         "OC-40M",
-        "OC-40N"
+        "OC-40N",
+        "OC-40O"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 598,
+      "unique_ts_js_paths_in_completed_batches": 602,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

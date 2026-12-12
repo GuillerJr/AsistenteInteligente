@@ -24,7 +24,7 @@ _CHECKPOINT = "MARCADOR PRIVADO 813"
 _ANSWER = "INFORME HIJO 439"
 
 
-async def _start(connection, monkeypatch, *, wrong_child=False):
+async def _start(connection, monkeypatch, *, wrong_child=False, revoke_child=None):
     service, client, peer, *_ = connection
     await initialize(client)
     ref = await new_session(client)
@@ -77,8 +77,23 @@ async def _start(connection, monkeypatch, *, wrong_child=False):
     with pytest.raises(RpcError, match="aprobación nueva"):
         await client.call("approvals.decide", {**ref, "allow": True, "remember": "session",
             "approval_id": card["approval_id"], "digest": card["digest"]})
+    child_session = data["child"]["session_id"]
+    if revoke_child == "card_open":
+        reply = await client.call("approvals.revoke", {"session_id": child_session})
+        assert reply["revoked"]
+    elif revoke_child == "after_consent":
+        original_decide = service.authority.decide
+
+        def revoke_after_grant(approval_id, allow, **kwargs):
+            accepted = original_decide(approval_id, allow, **kwargs)
+            if accepted and allow and approval_id == card["approval_id"]:
+                # The parent's grant exists, but its waiter has not resumed.
+                service.authority.revoke(child_session)
+            return accepted
+
+        monkeypatch.setattr(service.authority, "decide", revoke_after_grant)
     assert (await decide(client, ref, card))["accepted"]
-    if not wrong_child:
+    if not wrong_child and revoke_child is None:
         await asyncio.wait_for(data["interrupt"].wait(), 5)
         data["yield_id"] = service.session_yields.pending[run]["yield_id"]
     return ref, run, data
@@ -173,3 +188,54 @@ async def test_background_goal_cannot_substitute_an_unrelated_child(
     assert closed["action_receipts"][-1]["error"] == "session_yield_child_unavailable"
     await _settled(service, client, ref, data["goal"])
     assert data["successors"] == [] and not service.session_yields.child_waits
+
+
+@pytest.mark.parametrize("when", ["card_open", "after_consent"])
+async def test_revoking_child_during_parent_review_blocks_the_handoff(
+        product_connection, monkeypatch, when):
+    service, client, peer, *_ = product_connection
+    ref, parent, data = await _start(product_connection, monkeypatch, revoke_child=when)
+    data["release"].set()
+    try:
+        closed = await _settled(service, client, ref, parent)
+        assert closed["action_receipts"][-1]["error"] == "session_yield_context_changed"
+        assert "turn_handoff" not in closed and not data["interrupt"].is_set()
+    finally:
+        peer.hold_release.set()
+    await _settled(service, client, ref, data["goal"])
+    assert not service.session_yields._child_reviews
+    assert not service.session_yields.child_waits and data["successors"] == []
+
+
+async def test_provider_revocation_after_claim_prevents_dispatch_under_a_new_account(
+        product_connection, monkeypatch):
+    service, client, peer, *_ = product_connection
+    ref, parent, data = await _start(product_connection, monkeypatch)
+    source = SessionRef(ref["session_id"])
+    data["release"].set()
+    assert (await _settled(service, client, ref, parent))["status"] == "completed"
+    original_start = service.session_sends.start_linked
+    revoked = []
+
+    def change_account():
+        # The synthetic peer stays connected, as after a fresh ChatGPT login.
+        # Revocation must outlive the gap between releasing and acquiring slots.
+        revoked.append(tuple(service._handles))
+        service._provider_account_revoked()
+
+    async def revoke_before_dispatch(*args, **kwargs):
+        asyncio.get_running_loop().call_soon(change_account)
+        return await original_start(*args, **kwargs)
+
+    monkeypatch.setattr(service.session_sends, "start_linked", revoke_before_dispatch)
+    peer.hold_release.set()
+    assert (await _settled(service, client, ref, data["goal"]))["status"] == "completed"
+    assert revoked == [()]
+    record = service.store.session_yield_record(source, parent, data["yield_id"])
+    assert record["status"] == "claimed"
+    successor = record["claim"]["successor_run_id"]
+    with pytest.raises(StateError, match="run_not_found"):
+        service.store.get_run(source, successor)
+    await service.session_yields.after_settlement(source, data["goal"])
+    assert not service.session_yields.successor_history and not service.session_yields.child_waits
+    assert successor not in service._automation_run_guards and data["successors"] == []

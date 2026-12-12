@@ -83,6 +83,9 @@ de identidad y la continuación automática.
    de la conversación hija para obtener su vínculo exacto.
 2. La revisión `yield_child` fija ese vínculo, `goal_id`, `child_run_id`,
    el punto de continuación y un plazo de 30 a 1.800 segundos.
+   Antes de mostrar la tarjeta, Jarvis registra la versión de los permisos
+   del hijo y la generación de la cuenta del proveedor. Si se revocan
+   mientras el dueño decide o antes de ejecutar lo aprobado, descarta la cesión.
    SQLite contrasta los enlaces de creación en el turno original y el
    coordinador de fondo con la relación de parentesco.
 3. Cualquiera de los dos cierres puede llegar primero. Tras ambos cierres
@@ -92,7 +95,9 @@ de identidad y la continuación automática.
    como dato sin verificar, con hasta 2.048 bytes y la huella de la respuesta.
 4. La operación se consume en SQLite antes del despacho. El sucesor usa
    un hilo nuevo en el chat padre, sin herramientas, con un máximo de
-   30 segundos dentro del plazo restante. Otra conversación no puede
+   30 segundos dentro del plazo restante. Si Codex comunica una revocación
+   entre el consumo y el despacho, volver a conectar la cuenta no recupera
+   la autorización ni inicia el sucesor. Otra conversación no puede
    sustituir la entrega por una llamada manual a `resume`.
 
 Cancelar la delegación, retirar permisos, cambiar el contexto, perder la

@@ -26,9 +26,16 @@ final class InspectorPresentation {
     }
     func panelSize(in available: CGSize) -> (width: CGFloat?, height: CGFloat?) {
         switch placement {
-        case .right: (min(width, max(320, available.width - 420)), nil)
-        case .expanded: (max(320, available.width - 340), nil)
+        case .right: (min(width, max(320, available.width - 580)), nil)
+        case .expanded: (max(320, available.width - 488), nil)
         case .down: (nil, min(height, max(200, available.height - 360)))
+        }
+    }
+    func resize(from visibleExtent: CGFloat, translation: CGSize) {
+        switch placement {
+        case .down: height = visibleExtent - translation.height
+        case .right: width = visibleExtent - translation.width
+        case .expanded: break
         }
     }
     var width: CGFloat {
@@ -43,6 +50,7 @@ final class InspectorPresentation {
 /// A SwiftUI divider, not another NSSplitView/inspector hosting child.
 struct InspectorResizeHandle: View {
     let presentation: InspectorPresentation
+    let visibleExtent: CGFloat
     @State private var initialExtent: CGFloat?
     var body: some View {
         let horizontal = presentation.placement == .down
@@ -56,10 +64,9 @@ struct InspectorResizeHandle: View {
             .help(horizontal ? "Arrastra para cambiar el alto del panel" : "Arrastra para cambiar el ancho del panel")
             .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("jarvis.chat.layout"))
                 .onChanged { value in
-                    let start = initialExtent ?? (horizontal ? presentation.height : presentation.width)
+                    let start = initialExtent ?? visibleExtent
                     initialExtent = start
-                    if horizontal { presentation.height = start - value.translation.height }
-                    else { presentation.width = start - value.translation.width }
+                    presentation.resize(from: start, translation: value.translation)
                 }
                 .onEnded { _ in initialExtent = nil })
             .onChange(of: presentation.placement) { initialExtent = nil }

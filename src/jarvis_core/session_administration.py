@@ -11,6 +11,11 @@ from jarvis_core.session_coordination_types import (
     ref_value,
     text,
 )
+from jarvis_core.session_group_workspace import (
+    change_directory,
+    saved_directory,
+    validate_directory,
+)
 from jarvis_core.state import SessionRef
 from jarvis_core.workspace import WorkspaceError, WorkspaceTools
 
@@ -25,6 +30,9 @@ _ACTIONS = {
     "order": {"targets"},
     "group_order": {"groups"},
     "group_defaults": {"name", "group_id", "expected_group_revision", "default_pinned"},
+    "group_workspace": {"name", "group_id", "expected_group_revision", "directory"},
+    "group_start": {"name", "group_id", "expected_group_revision", "directory", "title",
+                    "default_pinned"},
     "group_join": {"name", "group_id", "expected_group_revision", "default_pinned", "targets"},
     "group_create": {"name"},
     "group_rename": {"name", "group_id", "expected_group_revision", "targets", "new_name"},
@@ -116,9 +124,14 @@ def validate_admin_action(arguments):
     if action == "group_create":
         return
     group_id = arguments["group_id"]
-    if action in {"group_defaults", "group_join"}:
+    if action in {"group_defaults", "group_join", "group_start", "group_workspace"}:
         identity(group_id)
         integer(arguments["expected_group_revision"], minimum=1)
+        if action in {"group_workspace", "group_start"}:
+            validate_directory(arguments["directory"], nullable=action == "group_workspace")
+            if action == "group_workspace":
+                return
+            text(arguments["title"], 128)
         pinned = arguments["default_pinned"]
         if type(pinned) is not bool and pinned is not None:
             raise CoordinationError("coordination_pin_invalid")
@@ -198,6 +211,10 @@ class CoordinationAdministration:
             summary["position"] = group["position"]
         if group and group["default_pinned"] is not None:
             summary["default_pinned"] = bool(group["default_pinned"])
+        if group:
+            directory, _ = saved_directory(connection, group["group_id"])
+            if directory:
+                summary["directory"] = directory
         if not with_targets:
             return summary
         targets = None
@@ -302,7 +319,7 @@ class CoordinationAdministration:
         return group
 
     def admin_apply(self, client_id, ref, arguments, *, guard, expected_origin,
-                    assert_assignee=None):
+                    assert_assignee=None, projects=None, create=None):
         ref_value(ref)
         if ref.temporary:
             raise CoordinationError("session_admin_durable_required")
@@ -327,7 +344,15 @@ class CoordinationAdministration:
             self._admin_scope(connection, client_id, ref, expected_origin)
             rows = self._admin_check_targets(connection, scope, targets)
             self._admin_check_assignee(assignee, assert_assignee)
-            group = self._admin_apply(connection, scope, action, arguments, rows)
+            if action in {"group_workspace", "group_start"}:
+                if projects is None or (action == "group_start" and not callable(create)):
+                    raise CoordinationError("session_admin_directory_unavailable")
+                group, created = change_directory(self, connection, scope, arguments,
+                                                  projects=projects, create=create, guard=guard)
+                if created:
+                    rows = [self._access(connection, client_id, created, write=True, owner=True)]
+            else:
+                group = self._admin_apply(connection, scope, action, arguments, rows)
             result = {"action": action, "sessions": [self._admin_session(connection,
                       connection.execute("SELECT * FROM session_links WHERE session_id=?",
                                          (row["session_id"],)).fetchone()) for row in rows]}

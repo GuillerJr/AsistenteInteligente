@@ -37,6 +37,14 @@ public struct SessionsToolReview: Equatable, Sendable {
         guard let action = value["action"].string, let object = value.object else {
             throw RPCFailure.invalidResponse
         }
+        if action == "group_folders" {
+            guard Self.keys(value, ["action"]) else { throw RPCFailure.invalidResponse }
+            title = "Consultar carpetas disponibles para el grupo"
+            effect = "Codex verá el nombre, identificador y revisión de cada carpeta registrada por ti."
+            fields = ["Las rutas y el contenido de las carpetas se mantienen privados."]
+            targets = []
+            return
+        }
         if action == "list" {
             let offset = object["offset"] ?? .number(0)
             let limit = object["limit"] ?? .number(8)
@@ -46,7 +54,7 @@ public struct SessionsToolReview: Equatable, Sendable {
             title = "Consultar conversaciones y grupos"
             effect = "Codex recibirá metadatos de esta carpeta, incluidos títulos, grupos y responsables."
             var lines = ["Desde la posición \(start + 1) · hasta \(count) conversaciones"]
-            if let group = object["group_name"] { lines.append("Grupo · \(try Self.groupName(group))") }
+            if let group = object["group_name"] { lines.append("Grupo · \(try Self.reviewedLabel(group))") }
             fields = lines
             targets = []
             return
@@ -73,10 +81,45 @@ public struct SessionsToolReview: Equatable, Sendable {
                       let id = group["group_id"].string, ManagementValidation.identifier(id),
                       seen.insert(id).inserted, let revision = group["expected_group_revision"].integer,
                       revision > 0 else { throw RPCFailure.invalidResponse }
-                lines.append("\(index + 1). \(try Self.groupName(group["name"])) · revisión \(revision)\n\(id)")
+                lines.append("\(index + 1). \(try Self.reviewedLabel(group["name"])) · revisión \(revision)\n\(id)")
             }
             title = "Ordenar grupos de la carpeta"
             effect = "Jarvis mostrará los grupos en este orden. Cada conversación conservará su grupo."
+            targets = []
+        case "group_workspace", "group_start":
+            let starting = action == "group_start"
+            var expected = base.union(["name", "group_id", "expected_group_revision", "directory"])
+            if starting { expected.formUnion(["title", "default_pinned"]) }
+            guard Self.keys(value, expected), let revision = value["expected_group_revision"].integer,
+                  revision > 0, value["group_id"].string != nil else { throw RPCFailure.invalidResponse }
+            let group = try Self.reviewedLabel(value["name"])
+            lines = ["Grupo de origen · \(group)",
+                     "\(try Self.groupIdentity(value["group_id"])) · revisión \(revision)",
+                     "Carpeta de origen · \(workspace) · generación \(generation)"]
+            let directory = value["directory"]
+            if directory == .null {
+                guard !starting else { throw RPCFailure.invalidResponse }
+                title = "Quitar la carpeta preferida del grupo"
+                effect = "Jarvis retirará la preferencia. La carpeta y las conversaciones actuales se conservarán."
+            } else {
+                lines.append(contentsOf: try Self.directoryFields(directory))
+                if starting {
+                    title = "Crear una conversación privada en la carpeta del grupo"
+                    effect = "Jarvis creará un chat vacío. No copiará historial, miembros ni credenciales. No ejecutará tareas ni creará ramas."
+                    lines.insert("Título · \(try Self.reviewedLabel(value["title"]))", at: 0)
+                    if directory["workspace_id"].string != workspace {
+                        lines.append("La etiqueta «\(group)» pertenecerá al espacio de destino.")
+                    }
+                    if let pinned = value["default_pinned"].bool {
+                        lines.append(pinned ? "Fijar la conversación nueva" : "Dejar la conversación nueva sin fijar")
+                    } else if value["default_pinned"] == .null {
+                        lines.append("Sin preferencia de fijación")
+                    } else { throw RPCFailure.invalidResponse }
+                } else {
+                    title = "Elegir la carpeta preferida del grupo"
+                    effect = "Se guardará la carpeta para nuevos chats. Crearlos requerirá otra aprobación. Las conversaciones actuales no se moverán."
+                }
+            }
             targets = []
         case "group_defaults", "group_join":
             let joining = action == "group_join"
@@ -84,7 +127,7 @@ public struct SessionsToolReview: Equatable, Sendable {
             if joining { expected.insert("targets") }
             guard Self.keys(value, expected), let revision = value["expected_group_revision"].integer,
                   revision > 0, value["group_id"].string != nil else { throw RPCFailure.invalidResponse }
-            lines.append("Grupo · \(try Self.groupName(value["name"]))")
+            lines.append("Grupo · \(try Self.reviewedLabel(value["name"]))")
             lines.append("\(try Self.groupIdentity(value["group_id"])) · revisión \(revision)")
             if let pinned = value["default_pinned"].bool {
                 lines.append(pinned ? "Fijar conversaciones" : "Desfijar conversaciones")
@@ -115,7 +158,7 @@ public struct SessionsToolReview: Equatable, Sendable {
             if let group {
                 if group == .null { lines.append("Quitar del grupo actual") }
                 else {
-                    lines.append("Mover al grupo · \(try Self.groupName(group))")
+                    lines.append("Mover al grupo · \(try Self.reviewedLabel(group))")
                     lines.append(try Self.groupIdentity(value["group_id"]))
                 }
             }
@@ -124,7 +167,7 @@ public struct SessionsToolReview: Equatable, Sendable {
             targets = try Self.targetRows(value["targets"], minimum: 1)
         case "group_create":
             guard Self.keys(value, base.union(["name"])) else { throw RPCFailure.invalidResponse }
-            lines.append("Grupo · \(try Self.groupName(value["name"]))")
+            lines.append("Grupo · \(try Self.reviewedLabel(value["name"]))")
             title = "Crear grupo"
             effect = "Jarvis añadirá el grupo vacío a esta carpeta."
             targets = []
@@ -135,9 +178,9 @@ public struct SessionsToolReview: Equatable, Sendable {
             let id = value["group_id"]
             guard Self.keys(value, expected), let revision = value["expected_group_revision"].integer,
                   id == .null ? revision == 0 : revision > 0 else { throw RPCFailure.invalidResponse }
-            lines.append("Grupo · \(try Self.groupName(value["name"]))")
+            lines.append("Grupo · \(try Self.reviewedLabel(value["name"]))")
             lines.append("\(try Self.groupIdentity(id)) · revisión \(revision)")
-            if rename { lines.append("Nuevo nombre · \(try Self.groupName(value["new_name"]))") }
+            if rename { lines.append("Nuevo nombre · \(try Self.reviewedLabel(value["new_name"]))") }
             title = rename ? "Renombrar grupo" : "Eliminar grupo"
             effect = rename ? "Las conversaciones indicadas pasarán al grupo con el nuevo nombre."
                 : "Las conversaciones indicadas se conservarán sin grupo."
@@ -171,7 +214,7 @@ public struct SessionsToolReview: Equatable, Sendable {
         value.object.map { Set($0.keys) == expected } == true
     }
 
-    private static func groupName(_ value: RPCValue) throws -> String {
+    private static func reviewedLabel(_ value: RPCValue) throws -> String {
         guard let name = value.string, ManagementValidation.text(name, limit: 128) else {
             throw RPCFailure.invalidResponse
         }
@@ -182,6 +225,16 @@ public struct SessionsToolReview: Equatable, Sendable {
         if value == .null { return "Grupo existente sin identificador" }
         guard let id = value.string, ManagementValidation.identifier(id) else { throw RPCFailure.invalidResponse }
         return "Identificador del grupo \(id)"
+    }
+
+    private static func directoryFields(_ value: RPCValue) throws -> [String] {
+        guard keys(value, ["workspace_id", "revision", "name", "worktree"]),
+              let id = value["workspace_id"].string, ManagementValidation.identifier(id),
+              let revision = value["revision"].integer, revision > 0,
+              let worktree = value["worktree"].bool else { throw RPCFailure.invalidResponse }
+        return ["Carpeta de destino · \(try reviewedLabel(value["name"]))",
+                "\(id) · revisión \(revision)",
+                worktree ? "Se exige el árbol de trabajo Git ya registrado." : "Carpeta sin requisito de árbol Git"]
     }
 
     private static func targetRows(_ value: RPCValue, minimum: Int) throws -> [Target] {

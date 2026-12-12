@@ -1,9 +1,35 @@
 import AppKit
+import DesktopCore
 import SwiftUI
 import XCTest
 @testable import JarvisApp
 
 final class ScheduleActionReviewTests: XCTestCase {
+    @MainActor func testOneTimePermissionForAnOtherwiseRememberableStep() throws {
+        let scope = SessionScope(sessionID: String(repeating: "a", count: 32), temporary: false)
+        let run = String(repeating: "b", count: 32)
+        var fields: [String: RPCValue] = [
+            "approval_id": .string(String(repeating: "c", count: 32)),
+            "session_id": .string(scope.sessionID), "run_id": .string(run),
+            "requester_client_id": .string(String(repeating: "e", count: 64)),
+            "tool_name": .string("workspace_write"), "arguments_json": .string("{}"),
+            "digest": .string(String(repeating: "d", count: 64)),
+            "expires_at": .number(Date().timeIntervalSince1970 + 60)
+        ]
+        func operation() throws -> ApprovalOperation {
+            try ApprovalOperation(.object(fields), expectedScope: scope, expectedRunID: run)
+        }
+        let access = AccessStore()
+        XCTAssertFalse(access.requiresFreshApproval(try operation()))
+        fields["requires_fresh_approval"] = .bool(true)
+        XCTAssertTrue(access.requiresFreshApproval(try operation()))
+        fields["requires_fresh_approval"] = .string("true")
+        XCTAssertThrowsError(try operation())
+        fields["requires_fresh_approval"] = .bool(false)
+        fields["tool_name"] = .string("automations")
+        XCTAssertTrue(access.requiresFreshApproval(try operation()))
+    }
+
     @MainActor func testFlowReviewShowsEachCheckpointAndPendingEffect() throws {
         let review = try XCTUnwrap(ScheduleActionReview(argumentsJSON: """
         {"action":"flow_resume","steps":[{"prompt":"Primero","pause_after":true},

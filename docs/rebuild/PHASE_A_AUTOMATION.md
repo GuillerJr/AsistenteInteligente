@@ -216,6 +216,11 @@ estos datos antes de cada paso y de las acciones que solicite.
   Para editar una secuencia pausada se revisa el plan completo. El prefijo
   ya ejecutado queda fijo y la secuencia sigue en pausa. Para reanudar se
   exigen los pasos exactos y se comienza por el primero pendiente.
+- Antes de despachar un paso se comprueba que el alta o la reanudación
+  tenga un recibo confirmado del chat, turno y operación exactos. Si el
+  ejecutor estaba ocupado y se canceló el turno de origen, la cola no
+  despacha ese paso. La tarjeta nativa muestra cuándo la decisión vale
+  solo para esa acción y oculta la opción de recordarla.
 - Cada paso usa el chat original y espera el cierre de la ejecución
   anterior. No puede administrar la secuencia ni reutilizar permisos
   recordados. Una denegación o efecto incierto impide avanzar. Interrumpir

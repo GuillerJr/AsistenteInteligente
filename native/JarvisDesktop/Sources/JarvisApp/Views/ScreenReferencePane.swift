@@ -4,25 +4,37 @@ import SwiftUI
 
 /// Identify a rendered transcript by pane, independently of SwiftUI's scroll
 /// hierarchy. The marker has no chat content and receives neither focus nor clicks.
-@MainActor struct ScreenTranscriptRegion: NSViewRepresentable {
+@MainActor struct ScreenTranscriptRegion: View {
     let pane: ScreenPane
 
     final class RegionView: NSView {
+        var transcriptFrame: CGRect = .zero
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
     }
 
-    func makeNSView(context: Context) -> RegionView {
-        let view = RegionView()
-        view.setAccessibilityElement(false)
-        return view
+    var body: some View {
+        // AppKit can give all background representables the hosting window's
+        // visibleRect. Measure the SwiftUI transcript before crossing that bridge.
+        GeometryReader { geometry in
+            Marker(pane: pane, measured: geometry.frame(in: .global))
+                .frame(width: 1, height: 1)
+        }
     }
 
-    func updateNSView(_ view: RegionView, context: Context) {
-        view.identifier = NSUserInterfaceItemIdentifier("jarvis.transcript." + pane.rawValue)
-    }
+    private struct Marker: NSViewRepresentable {
+        let pane: ScreenPane
+        let measured: CGRect
 
-    func sizeThatFits(_ proposal: ProposedViewSize, nsView: RegionView, context: Context) -> CGSize? {
-        proposal.replacingUnspecifiedDimensions(by: .zero)
+        func makeNSView(context: Context) -> RegionView {
+            let view = RegionView()
+            view.setAccessibilityElement(false)
+            return view
+        }
+
+        func updateNSView(_ view: RegionView, context: Context) {
+            view.identifier = NSUserInterfaceItemIdentifier("jarvis.transcript." + pane.rawValue)
+            view.transcriptFrame = measured
+        }
     }
 }
 

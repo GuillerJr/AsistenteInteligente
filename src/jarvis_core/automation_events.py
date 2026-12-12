@@ -6,6 +6,7 @@ import asyncio
 import json
 import re
 
+from jarvis_core.automation_continuations import AUTOMATIONS_TOOL
 from jarvis_core.automation_flows import (
     AutomationFlowError,
     AutomationFlowRunner,
@@ -256,6 +257,7 @@ class AutomationEventsAPI:
                 ref = SessionRef(target.session_id)
                 if (target.owner_id != self._automation_runner_owner
                         or self.telegram_uses_session(ref) or row["payload"] != claim.payload
+                        or row.get("activation") != claim.activation
                         or row["agent_id"] != claim.agent_id
                         or row["workspace_id"] != claim.workspace_id
                         or row["cursor"] != claim.step_index
@@ -268,6 +270,23 @@ class AutomationEventsAPI:
             hook = self.automation_flows.get_hook(claim.hook_id)
             if hook["revision"] != row["hook_revision"] or not hook["enabled"]:
                 raise AutomationFlowError("automation_claim_revoked")
+
+    def _assert_chat_flow_origin(self, claim, ref):
+        # A queued plan can outlive the handle that created or resumed it.
+        # Re-read the precise operation in this chat, even after settlement.
+        origin = claim.activation
+        if origin is None:
+            raise AutomationFlowError("automation_chat_unsettled")
+        receipt = self._run_value(ref, origin["run_id"])
+        actions = receipt["action_receipts"]
+        if (receipt["status"] != "completed" or receipt["outcome"] != "known"
+                or not receipt["cleanup_confirmed"] or receipt["error"] is not None
+                or any(item.get("effect_status") != "known" for item in actions)
+                or not any(item.get("operation_id") == origin["operation_id"]
+                           and item.get("tool_name") == AUTOMATIONS_TOOL
+                           and item.get("succeeded") is True and item.get("verified") is True
+                           for item in actions)):
+            raise AutomationFlowError("automation_chat_unsettled")
 
     @profile_background("automation.dispatch")
     async def _dispatch_automation_step(self, claim):
@@ -287,6 +306,7 @@ class AutomationEventsAPI:
                                 or any(item["effect_status"] != "known"
                                        for item in receipt["action_receipts"])):
                             raise AutomationFlowError("automation_chat_unsettled")
+                self._assert_chat_flow_origin(claim, ref)
                 self._assert_automation_claim(claim)
             else:
                 self._assert_workspace_current()

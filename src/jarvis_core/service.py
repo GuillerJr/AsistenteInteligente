@@ -280,6 +280,8 @@ class _ApprovalGate:
         ref = self.service._refs[operation.run_id]
         self.service.store.set_run_status(ref, operation.run_id, "waiting_approval")
         try:
+            if operation.tool_name == SESSIONS_YIELD_TOOL:
+                self.service.session_yields.begin_review(operation)
             return await self.service.authority.request(operation, cancellation,
                 on_pending=lambda view: self.service._decide_remembered(operation, view))
         finally:
@@ -324,6 +326,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self._provider_context = ContextVar("jarvis_provider_epoch", default=None)
         self._provider_steer_guard = ContextVar("jarvis_provider_steer_guard", default=None)
         self._provider_epochs = {}
+        self._provider_account_generation = 0
         self._provider_transition = None
         self._memory_run_id = ContextVar("jarvis_memory_run", default=None)
         self._memory_leases = {}
@@ -616,6 +619,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             handle.cancel()
 
     def _provider_account_revoked(self) -> None:
+        # A reviewed successor may be between settlement and dispatch, when
+        # neither the old handles nor the successor's handle exists yet.
+        self._provider_account_generation += 1
         # Cancel at the authority boundary while an approval or a tool can
         # still be pending. Runtime owns settlement and any uncertain receipt.
         for run_id, handle in tuple(self._handles.items()):
@@ -1444,6 +1450,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                     "run_id": item.run_id,
                     "tool_name": item.tool_name,
                     "requester_client_id": self._run_clients.get(item.run_id),
+                    "requires_fresh_approval": self._operation_requires_fresh_approval(item),
                     "arguments": json.loads(item.arguments_json),
                     "arguments_json": item.arguments_json,
                     "digest": item.digest,

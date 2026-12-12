@@ -55,6 +55,12 @@ _COORD_TABLES = (
 )
 _COORD_ADMIN_TABLES = ("session_groups", "session_assignments")
 _COORD_ORDER_TABLES = ("group_preferences", "session_positions")
+_COORD_SCHEMAS = {
+    1: _COORD_TABLES,
+    2: _COORD_TABLES + _COORD_ADMIN_TABLES,
+    3: _COORD_TABLES + _COORD_ADMIN_TABLES + _COORD_ORDER_TABLES,
+    4: _COORD_TABLES + _COORD_ADMIN_TABLES + _COORD_ORDER_TABLES + ("group_workspaces",),
+}
 _INTERACTION_TABLES = ("product_format", "product_records")
 
 
@@ -150,10 +156,7 @@ def _schema_columns(role, *, coordination_version=session_coordination._SCHEMA_V
         if role == "coordination":
             session_coordination.SessionCoordinationStore._initialize(
                 connection, version=coordination_version)
-            tables = (_COORD_TABLES if coordination_version == 1 else
-                      _COORD_TABLES + _COORD_ADMIN_TABLES)
-            if coordination_version >= 3:
-                tables += _COORD_ORDER_TABLES
+            tables = _COORD_SCHEMAS[coordination_version]
         else:
             state.StateStore._initialize(connection)
             for statement in product_interactions._SCHEMA:
@@ -165,13 +168,34 @@ def _schema_columns(role, *, coordination_version=session_coordination._SCHEMA_V
         connection.close()
 
 
+def _validate_group_workspaces(value):
+    # Preserve the reviewed snapshot even if the workspace has since been renamed.
+    # Never resolve a recorded path or run Git when recovering inert history.
+    groups = {row["group_id"] for row in value["session_groups"]}
+    workspaces = {row["workspace_id"] for row in value["workspaces"]}
+    seen = set()
+    for row in value["group_workspaces"]:
+        group, workspace = row["group_id"], row["workspace_id"]
+        revision, name = row["workspace_revision"], row["workspace_name"]
+        worktree, digest = row["worktree"], row["checkout_sha256"]
+        if (not isinstance(group, str) or group not in groups or group in seen
+                or not isinstance(workspace, str) or workspace not in workspaces
+                or type(revision) is not int or revision <= 0
+                or not isinstance(name, str) or not name
+                or worktree not in (0, 1)
+                or (worktree == 0 and digest is not None)
+                or (worktree == 1 and not (isinstance(digest, str) and _HASH.fullmatch(digest)))):
+            raise ProductRecoveryError("product_recovery_group_workspace_invalid")
+        seen.add(group)
+
+
 def _validate_tables(role, value, limits):
     coordination_version = session_coordination._SCHEMA_VERSION
     if role == "coordination" and isinstance(value, dict):
-        if value.keys() == set(_COORD_TABLES):
-            coordination_version = 1
-        elif value.keys() == set(_COORD_TABLES + _COORD_ADMIN_TABLES):
-            coordination_version = 2
+        for version, tables in _COORD_SCHEMAS.items():
+            if value.keys() == set(tables):
+                coordination_version = version
+                break
     columns = _schema_columns(role, coordination_version=coordination_version)
     if not isinstance(value, dict) or set(value) != set(columns):
         raise ProductRecoveryError("product_recovery_tables_invalid")
@@ -191,6 +215,8 @@ def _validate_tables(role, value, limits):
                     raise ProductRecoveryError("product_recovery_cell_invalid")
                 if isinstance(cell, str) and len(cell.encode()) > limits.max_cell_bytes:
                     raise ProductRecoveryError("product_recovery_cell_limit")
+    if role == "coordination" and "group_workspaces" in value:
+        _validate_group_workspaces(value)
     if role == "interactions":
         if value["product_format"] != [{"version": 1}]:
             raise ProductRecoveryError("product_recovery_format_unsupported")
@@ -361,7 +387,7 @@ def _dump_sqlite(data, role, checkpoint, limits):
         version = session_coordination._SCHEMA_VERSION
         if role == "coordination":
             version = connection.execute("PRAGMA user_version").fetchone()[0]
-            if version not in {1, 2, session_coordination._SCHEMA_VERSION}:
+            if version not in session_coordination._SUPPORTED_VERSIONS:
                 raise ProductRecoveryError("product_recovery_schema_unsupported")
         actual = {row[0]: (row[1], " ".join(row[2].split()) if row[2] else None)
                   for row in connection.execute(

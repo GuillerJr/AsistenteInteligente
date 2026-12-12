@@ -64,6 +64,7 @@ private struct ApprovalCard: View {
         let displayedTitle = schedule?.title ?? theme?.approvalTitle ?? otherTitle
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             let expired = operation.isExpired(at: timeline.date)
+            let oneTime = access.requiresFreshApproval(operation)
             VStack(alignment: .leading, spacing: 10) {
                 Label("Tu aprobación es necesaria", systemImage: "hand.raised")
                     .font(.headline)
@@ -163,6 +164,10 @@ private struct ApprovalCard: View {
                         .font(.caption).foregroundStyle(secondary)
                     exactArguments
                 }
+                if oneTime && !expired {
+                    Text("Tu permiso solo se aplica a esta operación.")
+                        .font(.caption).foregroundStyle(secondary)
+                }
                 HStack {
                     Text(expired ? "Solicitud caducada" : "Válida hasta \(operation.expiresAt.formatted(date: .omitted, time: .standard))")
                         .font(.caption2).foregroundStyle(secondary)
@@ -176,13 +181,14 @@ private struct ApprovalCard: View {
                     }
                         .buttonStyle(.borderedProminent)
                         .disabled(expired || !canApprove || access.decidingIDs.contains(operation.id))
-                    Menu("Recordar permiso…") {
-                        Button("En esta conversación") { Task { await access.decide(operation, allow: true, remember: "session") } }
-                        if !operation.scope.temporary {
-                            Button("Siempre para este destino") { Task { await access.decide(operation, allow: true, remember: "always") } }
-                        }
-                    }.disabled(expired || access.requiresFreshApproval(operation)
-                        || !canApprove || access.decidingIDs.contains(operation.id))
+                    if !oneTime {
+                        Menu("Recordar permiso…") {
+                            Button("En esta conversación") { Task { await access.decide(operation, allow: true, remember: "session") } }
+                            if !operation.scope.temporary {
+                                Button("Siempre para este destino") { Task { await access.decide(operation, allow: true, remember: "always") } }
+                            }
+                        }.disabled(expired || !canApprove || access.decidingIDs.contains(operation.id))
+                    }
                 }
             }
             .padding(14).modifier(ProfileThemePanel(cornerRadius: 12))

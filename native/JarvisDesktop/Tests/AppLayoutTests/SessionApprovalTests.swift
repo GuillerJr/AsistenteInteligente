@@ -10,6 +10,23 @@ private enum SessionApprovalFixture {
     static let workspace = String(repeating: "c", count: 32)
     static let group = String(repeating: "d", count: 32)
     static let client = String(repeating: "e", count: 64)
+    static let destination = String(repeating: "9", count: 32)
+    static let directory: [String: RPCValue] = [
+        "workspace_id": .string(destination), "revision": .number(4),
+        "name": .string("Pruebas\u{202e} Git"), "worktree": .bool(true),
+    ]
+
+    static func workspaceRequest(start: Bool = false) -> [String: RPCValue] {
+        var fields: [String: RPCValue] = [
+            "name": .string("Diseño"), "group_id": .string(group),
+            "expected_group_revision": .number(8), "directory": .object(directory),
+        ]
+        if start {
+            fields["title"] = .string("Chat\nprivado")
+            fields["default_pinned"] = .bool(true)
+        }
+        return mutation(start ? "group_start" : "group_workspace", fields)
+    }
 
     static func target(_ letter: String, title: String = "Conversación de prueba") -> RPCValue {
         .object(["session_id": .string(String(repeating: letter, count: 32)),
@@ -215,6 +232,110 @@ final class SessionApprovalTests: XCTestCase {
         XCTAssertNil(SessionApprovalFixture.review(fields))
         fields.removeValue(forKey: "default_pinned")
         XCTAssertNil(SessionApprovalFixture.review(fields))
+    }
+
+    func testGroupFolderReviewDistinguishesListingSelectionAndRemoval() throws {
+        let lookup: [String: RPCValue] = ["action": .string("group_folders")]
+        let catalog = try XCTUnwrap(SessionApprovalFixture.review(lookup))
+        XCTAssertTrue(catalog.effect.contains("carpeta registrada"))
+        XCTAssertTrue(catalog.fields.contains { $0.contains("rutas") })
+        XCTAssertNil(SessionApprovalFixture.review(SessionApprovalFixture.mutation("group_folders", [:])))
+
+        var fields = SessionApprovalFixture.workspaceRequest()
+        let choice = try XCTUnwrap(SessionApprovalFixture.review(fields))
+        XCTAssertTrue(choice.targets.isEmpty)
+        XCTAssertTrue(choice.effect.contains("otra aprobación"))
+        XCTAssertTrue(choice.fields.contains { $0.contains(SessionApprovalFixture.group) && $0.contains("revisión 8") })
+        XCTAssertTrue(choice.fields.contains { $0.contains(SessionApprovalFixture.workspace) && $0.contains("generación 2") })
+        XCTAssertTrue(choice.fields.contains { $0.contains(SessionApprovalFixture.destination) && $0.contains("revisión 4") })
+        XCTAssertTrue(choice.fields.contains { $0.contains(#"Pruebas\u{202e} Git"#) })
+        XCTAssertTrue(choice.fields.contains { $0.contains("árbol de trabajo Git ya registrado") })
+        fields["directory"] = .null
+        let clear = try XCTUnwrap(SessionApprovalFixture.review(fields))
+        XCTAssertTrue(clear.title.contains("Quitar"))
+        XCTAssertFalse(clear.fields.contains { $0.contains(SessionApprovalFixture.destination) })
+        fields.removeValue(forKey: "directory")
+        XCTAssertNil(SessionApprovalFixture.review(fields))
+    }
+
+    func testGroupStartShowsTheNewChatDestinationAndSavedPinPolicy() throws {
+        var fields = SessionApprovalFixture.workspaceRequest(start: true)
+        let start = try XCTUnwrap(SessionApprovalFixture.review(fields))
+        XCTAssertTrue(start.targets.isEmpty)
+        XCTAssertTrue(start.title.contains("privada"))
+        XCTAssertTrue(start.effect.contains("chat vacío"))
+        XCTAssertTrue(start.effect.contains("historial, miembros ni credenciales"))
+        XCTAssertTrue(start.effect.contains("ni creará ramas"))
+        XCTAssertTrue(start.fields.contains(#"Título · Chat\u{a}privado"#))
+        XCTAssertTrue(start.fields.contains { $0.contains("Diseño") && $0.contains("espacio de destino") })
+        XCTAssertTrue(start.fields.contains("Fijar la conversación nueva"))
+        var directory = SessionApprovalFixture.directory
+        directory["workspace_id"] = .string(SessionApprovalFixture.workspace)
+        directory["worktree"] = .bool(false)
+        fields["directory"] = .object(directory)
+        fields["default_pinned"] = .bool(false)
+        let same = try XCTUnwrap(SessionApprovalFixture.review(fields))
+        XCTAssertFalse(same.fields.contains { $0.contains("espacio de destino") })
+        XCTAssertTrue(same.fields.contains { $0.contains("sin requisito de árbol Git") })
+        XCTAssertTrue(same.fields.contains("Dejar la conversación nueva sin fijar"))
+        fields["default_pinned"] = .null
+        fields["title"] = .string(String(repeating: "á", count: 64))
+        let unpinned = try XCTUnwrap(SessionApprovalFixture.review(fields))
+        XCTAssertTrue(unpinned.fields.contains("Sin preferencia de fijación"))
+    }
+
+    func testGroupWorkspaceAndStartRejectIncompleteOrExpandedDestinations() {
+        let invalidDirectoryFields: [[String: RPCValue]] = [
+            ["workspace_id": .string(String(repeating: "z", count: 32))],
+            ["revision": .number(0)], ["revision": .number(1.5)], ["revision": .bool(true)],
+            ["name": .string(" ")], ["name": .string(String(repeating: "ñ", count: 65))],
+            ["worktree": .number(1)], ["worktree": .null], ["path": .string("/extra")],
+        ]
+        let invalidFields: [[String: RPCValue]] = [
+            ["group_id": .null], ["expected_group_revision": .number(0)], ["targets": .array([])],
+            ["default_pinned": .number(1)], ["title": .string(" ")],
+            ["title": .string(String(repeating: "á", count: 65))],
+        ]
+        for starting in [false, true] {
+            let request = SessionApprovalFixture.workspaceRequest(start: starting)
+            for key in request.keys {
+                XCTAssertNil(SessionApprovalFixture.review(request.filter { $0.key != key }))
+            }
+            var fields = request
+            for replacement in invalidDirectoryFields {
+                fields["directory"] = .object(SessionApprovalFixture.directory.merging(replacement) { _, new in new })
+                XCTAssertNil(SessionApprovalFixture.review(fields))
+            }
+            for key in SessionApprovalFixture.directory.keys {
+                fields["directory"] = .object(SessionApprovalFixture.directory.filter { $0.key != key })
+                XCTAssertNil(SessionApprovalFixture.review(fields))
+            }
+            for amendment in invalidFields {
+                XCTAssertNil(SessionApprovalFixture.review(request.merging(amendment) { _, new in new }))
+            }
+        }
+        var start = SessionApprovalFixture.workspaceRequest(start: true)
+        start["directory"] = .null
+        XCTAssertNil(SessionApprovalFixture.review(start))
+    }
+
+    @MainActor func testGroupFolderOperationsNeedSeparateOneUseApprovals() async throws {
+        let requests: [[String: RPCValue]] = [
+            ["action": .string("group_folders")], SessionApprovalFixture.workspaceRequest(),
+            SessionApprovalFixture.workspaceRequest(start: true),
+        ]
+        for request in requests {
+            let (store, wire, operation) = try await fixture(SessionApprovalFixture.operation(request))
+            XCTAssertTrue(store.requiresFreshApproval(operation))
+            XCTAssertTrue(store.mayApprove(operation))
+            await store.decide(operation, allow: true, remember: "session")
+            await store.decide(operation, allow: true, remember: "always")
+            let remembered = await wire.decisions()
+            XCTAssertTrue(remembered.isEmpty)
+            await store.decide(operation, allow: true)
+            let decisions = await wire.decisions()
+            XCTAssertEqual(decisions, [operation.decision(allow: true)])
+        }
     }
 
     func testGroupOperationsDiscloseNamesAndConversationConsequences() throws {

@@ -309,7 +309,8 @@ final class AccessStore {
     }
 
     func requiresFreshApproval(_ operation: ApprovalOperation) -> Bool {
-        operation.isBackgroundDelegation || Self.requiresFreshApproval(operation.toolName)
+        operation.requiresFreshApproval || operation.isBackgroundDelegation
+            || Self.requiresFreshApproval(operation.toolName)
             || mediaApprovalDetails[operation.id]?.isPublicPDFInspection == true
     }
 

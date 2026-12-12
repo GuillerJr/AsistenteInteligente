@@ -8,7 +8,7 @@ Cada efecto necesita su propia aprobación ligada al alcance que se revisó.
 
 ## Contratos observados con REA
 
-Los lotes OC-39C, OC-39D y OC-40D analizan fuentes inertes de OpenClaw
+Los lotes OC-39C, OC-39D, OC-40D y OC-40O analizan fuentes inertes de OpenClaw
 `1e3ff306abaff29f03e7668d53b01c07f10294ac`. Cada archivo procede del
 objeto Git de esa revisión y se registró con su huella SHA-256. El
 análisis cubre las selecciones y conserva los imports y relaciones fuera
@@ -19,6 +19,7 @@ del alcance como incógnitas. [Registro REA](REA_COVERAGE.json)
 | OC-39C | Siete fuentes TS, 101.658 bytes, cero fallos de análisis y 2.277 incógnitas semánticas. Entrada de agente, esquema, resolución, expectativas y ejecución de lotes. | `ev_59b872991f8a5ba0b9cd06d82696a9fab4eca8732f5be11611728da485b8651f` |
 | OC-39D | Siete fuentes TS, 73.550 bytes, cero fallos de análisis y 1.870 incógnitas semánticas. Catálogo, miembros, identidades asignables y persistencia de la responsabilidad. | `ev_42c8b99a5d14a063016ae2ce63e605be5330138f095a072e1c3af12547232a49` |
 | OC-40D | Cinco fuentes TS, 38.844 bytes, cero fallos de análisis y 1.042 incógnitas semánticas. Orden, preferencias, permisos y transacción del catálogo. | `ev_4797e2045367510ae1ed7f1c4743f18d3e2fa27df896fb1b3ce99037a9cd6310` |
+| OC-40O | Seis fuentes TS y TSX, 97.291 bytes, 12.657 nodos AST y 2.917 incógnitas semánticas. Contrato de la carpeta predeterminada y apertura de otro chat. | `ev_7a2864050993644de414d22b39f292f73425909ea078fbcb2370cf08b20a0b4c` |
 
 La herramienta `sessions` aplica el mismo parche a un máximo de 100
 destinos visibles. Resuelve cada destino y vuelve a asociar los
@@ -68,6 +69,9 @@ trabajo, y las mutaciones requieren que estén inactivos.
 | `group_order` | Ordena el catálogo completo de grupos registrados, hasta 24. Cada entrada exige nombre, identificador y revisión vigente. |
 | `group_defaults` | Guarda la preferencia de fijación para próximas incorporaciones. Conserva el estado de los chats existentes. |
 | `group_join` | Incorpora de uno a ocho chats al grupo y aplica su preferencia con otra aprobación. |
+| `group_folders` | Lista identificadores, nombres y revisiones de carpetas propias registradas sin revelar rutas. |
+| `group_workspace` | Guarda la carpeta y la opción de exigir un árbol de trabajo Git existente. Una selección nula quita la preferencia. |
+| `group_start` | Solicita una segunda decisión para abrir un chat privado y vacío en esa carpeta. |
 | `assign_owner` | Asigna un cliente admitido o un agente configurado como responsable de un chat. Una asignación nula retira el responsable. El permiso de acceso, los miembros y el dueño que autoriza conservan sus roles. |
 
 El ámbito y el tamaño del lote son propios de Jarvis. Usa una
@@ -79,10 +83,10 @@ conservan los nuevos registros como historial inerte.
 La revisión de OpenClaw es estática. Los clientes, las variantes de
 ejecución y los workers externos a las selecciones quedan abiertos.
 
-La coordinación migra de SQLite v1 o v2 a v3 en una transacción al abrir el
-almacén durable. Conserva las etiquetas anteriores y la recuperación
-lee respaldos de los tres formatos como historial inerte. Los ejecutables
-anteriores a v3 requieren una copia de coordinación compatible para
+La coordinación migra de SQLite v1, v2 o v3 a v4 en una transacción al abrir el
+almacén durable. Conserva las etiquetas anteriores sin asignar carpetas por su
+cuenta. La recuperación lee respaldos de los cuatro formatos como historial
+inerte. Los ejecutables anteriores a v4 requieren una copia compatible para
 abrir ese perfil. El recorrido de prueba usa IPC firmado con el proveedor sintético
 y con Codex real en ejecuciones separadas.
 
@@ -114,8 +118,30 @@ para conservar la fijación. Si falta en el resultado de `list`, se usa
 valor, el grupo, su revisión y cada chat antes de incorporar el lote.
 `patch_many` conserva su semántica de cambios explícitos. Cada grupo
 sigue ligado a su espacio original y las acciones conservan los permisos
-de los chats. La selección de otra carpeta o de un árbol de trabajo Git
-como preferencia permanece pendiente.
+de los chats.
+
+## Carpeta al iniciar un chat
+
+OC-40O sigue la [preferencia de grupo](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/gateway/server-methods/sessions-groups.ts#L114-L183)
+hasta la [apertura de una conversación](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/ui/src/e2e/session-management.group-defaults.e2e.test.ts#L291-L304).
+El dueño revisa la carpeta registrada y el uso de Git. Jarvis vincula la
+selección al grupo y al identificador, revisión, nombre, dispositivo e inodo
+del espacio admitido. Para Git exige un proyecto persistente y activo en esa
+raíz. Coteja la revisión, identidad y huella de sus metadatos, incluido HEAD
+directo o una rama local con referencia suelta o empaquetada. La huella no
+acredita el contenido de todos los archivos. No se ejecuta Git ni se crean
+ramas o árboles de trabajo. Las ramas con caracteres fuera del subconjunto
+ASCII admitido y las que aún no apuntan a un commit se rechazan.
+
+Al aceptar `group_start`, se vuelven a comprobar las revisiones y el destino.
+Se utiliza el título revisado, la etiqueta del grupo y la preferencia de
+fijación. Si cambia el espacio, la etiqueta pertenece al espacio de destino.
+El chat nuevo no recibe mensajes, permisos, participantes ni turnos del
+anterior. Si se interrumpe el alta, solo se descarta una sesión nueva vacía
+sin vínculo confirmado. Un resultado incierto bloquea la repetición automática.
+
+[Pruebas del servicio](../../tests/test_session_group_workspace.py) ·
+[Migración y recuperación](../../tests/test_session_group_workspace_recovery.py)
 
 La cobertura añadida incluye [migración, persistencia y cancelación](../../tests/test_session_administration.py),
 [aprobaciones independientes por IPC](../../tests/test_session_admin_service.py)
@@ -167,6 +193,6 @@ y el desmontaje y retirada del volumen.
 [Evidencia de los recibos](qa/sessions-codex-ipc-20261114.json)
 
 La comprobación cubrió el servicio real en macOS mediante IPC firmado.
-Quedan los campos adicionales de configuración y las preferencias de
-carpeta y árbol de trabajo de la referencia.
+Quedan otras opciones de configuración y la verificación con Codex real de
+orden, fijación, selección de carpeta y alta con un árbol Git registrado.
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)

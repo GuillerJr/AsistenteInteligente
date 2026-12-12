@@ -55,9 +55,10 @@ import SwiftUI
     }
 
     @ViewBuilder private var splitChat: some View {
-        if ownsScreen, !store.screen.references.isEmpty {
+        if inspector.isPresented || (ownsScreen && !store.screen.references.isEmpty) {
             GeometryReader { geometry in
-                let layout = ScreenWorkspaceLayout(available: geometry.size, docks: store.screen.references)
+                let layout = ScreenWorkspaceLayout(available: geometry.size,
+                    docks: ownsScreen ? store.screen.references : [:])
                 if layout.overflow.isEmpty {
                     workspace(layout)
                 } else {
@@ -319,7 +320,9 @@ import SwiftUI
                 navigation
                 if inspector.isPresented {
                     if inspector.placement == .expanded { Divider() }
-                    else { InspectorResizeHandle(presentation: inspector) }
+                    else if let extent = size.width ?? size.height {
+                        InspectorResizeHandle(presentation: inspector, visibleExtent: extent)
+                    }
                     inspectorPanel.frame(width: size.width, height: size.height)
                 }
             }

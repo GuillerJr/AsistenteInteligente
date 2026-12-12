@@ -204,6 +204,26 @@ private final class InspectorLayoutFixture {
 }
 
 final class MemoryInspectorLayoutTests: XCTestCase {
+    @MainActor func testDragStartsAtVisibleEdgeWhenTheWindowHasShrunk() throws {
+        let state = InspectorPresentation(isPresented: true)
+        let size = CGSize(width: 1040, height: 720)
+        state.width = 560
+        let visibleWidth = try XCTUnwrap(state.panelSize(in: size).width)
+        XCTAssertLessThan(visibleWidth, state.width)
+        state.resize(from: visibleWidth, translation: CGSize(width: 20, height: 0))
+        XCTAssertEqual(state.panelSize(in: size).width, visibleWidth - 20)
+        state.placement = .down
+        state.height = 680
+        let visibleHeight = try XCTUnwrap(state.panelSize(in: size).height)
+        XCTAssertLessThan(visibleHeight, state.height)
+        state.resize(from: visibleHeight, translation: CGSize(width: 0, height: 20))
+        XCTAssertEqual(state.panelSize(in: size).height, visibleHeight - 20)
+        let chat = ScreenWorkspaceLayout(available: CGSize(width: 210, height: 340), docks: [:])
+        XCTAssertTrue(chat.overflow.contains(.horizontal))
+        XCTAssertTrue(chat.overflow.contains(.vertical))
+        XCTAssertGreaterThanOrEqual(chat.size.width, 480)
+    }
+
     @MainActor func testInspectorChangesDockAndWidthWithoutChangingTheWindowOrChat() async throws {
         let fixture = try InspectorLayoutFixture()
         defer { fixture.closeWindow() }
