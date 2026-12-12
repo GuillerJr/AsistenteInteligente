@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from jarvis_core.media_documents import MediaError
 from jarvis_core.runtime import ToolDefinition, ToolResult
+from jarvis_core.speech_audio import SPEECH_MAX_BYTES, speech_wav
 from jarvis_core.state import StateError
 from jarvis_core.telegram import TELEGRAM_REACTION_EMOJIS, TelegramError, TelegramRoute, _text
 from jarvis_core.telegram_content import MAX_ATTACHMENT_BYTES
@@ -22,6 +23,7 @@ from jarvis_core.tools import (
     check_tool_authority,
     current_tool_review_digest,
 )
+from jarvis_core.tts_tools import TTS_SOURCE
 
 MESSAGE = "message"
 TARGETS = "message_targets"
@@ -37,13 +39,15 @@ _FIELDS = {
     "reply": {"message_ref", "text"},
     "poll": {"question", "options"},
     "send_attachment": {"attachment_id", "sha256"},
+    "send_tts": {"attachment_id", "sha256"},
     "edit": {"message_ref", "text"},
     "delete": {"message_ref"},
     "react": {"message_ref", "emoji"},
     "pin": {"message_ref"},
     "unpin": {"message_ref"},
 }
-_NEW = {"send": "text", "reply": "text", "poll": "poll", "send_attachment": "attachment"}
+_NEW = {"send": "text", "reply": "text", "poll": "poll", "send_attachment": "attachment",
+        "send_tts": "attachment"}
 
 
 def _validate_page(arguments, *, history=False):
@@ -103,7 +107,7 @@ def _validate_action(arguments):
         emoji = arguments["emoji"]
         if not isinstance(emoji, str) or emoji not in TELEGRAM_REACTION_EMOJIS:
             raise ToolError("telegram_message_arguments_invalid")
-    if action == "send_attachment":
+    if action in {"send_attachment", "send_tts"}:
         TelegramReplyTools.validate({key: arguments[key] for key in arguments
                                      if key not in {"action", "destination_ref"}})
 
@@ -174,6 +178,9 @@ class TelegramMessageTools:
                      "message_ref de message_history. react usa emoji o null para retirar. "
                      "poll usa question y options para una encuesta anónima. send_attachment "
                      "usa attachment_id y sha256 del chat local, caption y delivery opcionales. "
+                     "send_tts envía el WAV generado por tts en este chat privado como archivo "
+                     "una sola vez por destino con adjuntos habilitados. Usa exclusivamente "
+                     "action, destination_ref, attachment_id y sha256. Requiere otra aprobación. "
                      "El acuse de Telegram es externo. No repitas un resultado incierto.",
                      {"type": "object", "properties": {
                          "action": {"enum": list(_FIELDS)}, "destination_ref": target,
@@ -253,8 +260,25 @@ class TelegramMessageTools:
             raise TelegramError("telegram_message_not_admitted")
         return entry
 
-    def _manifest(self, ref, target, arguments):
-        if arguments["action"] != "send_attachment":
+    def _review_speech(self, operation, ref, channel, target, row, *, claim=False):
+        if (not self.service.tts_tools.private_chat(operation.run_id)
+                or row.source != TTS_SOURCE or row.source_kind != "audio"
+                or row.kind != "audio" or row.mime != "audio/wav"
+                or row.ingress_run_id is None or row.byte_length > SPEECH_MAX_BYTES
+                or row.name != f"voz-{row.attachment_id[:12]}.wav"):
+            raise TelegramError("tts_delivery_source_unconfirmed")
+        # Route references intentionally expire. A delivery must stay consumed
+        # for the same bot, chat and topic even if the channel reconnects.
+        destination = _digest([channel.client.identity.bot_id, target.route.chat_id,
+                               target.thread_id])
+        self.service.store.review_speech_dispatch(
+            ref, operation.run_id, synthesis_run_id=row.ingress_run_id,
+            attachment_id=row.attachment_id, sha256=row.sha256, byte_length=row.byte_length,
+            destination_hash=destination, claim_operation=operation.operation_id if claim else None,
+        )
+
+    def _manifest(self, operation, ref, channel, target, arguments):
+        if arguments["action"] not in {"send_attachment", "send_tts"}:
             return None
         if not target.route.allow_attachments:
             raise TelegramError("telegram_message_attachments_disabled")
@@ -267,6 +291,8 @@ class TelegramMessageTools:
                 if arguments.get("delivery") == "voice" and (
                         row.kind != "audio" or row.mime != "audio/ogg"):
                     raise TelegramError("telegram_voice_format_invalid")
+                if row.source == TTS_SOURCE or arguments["action"] == "send_tts":
+                    self._review_speech(operation, ref, channel, target, row)
                 return row
         raise TelegramError("telegram_attachment_identity_changed")
 
@@ -282,7 +308,7 @@ class TelegramMessageTools:
             _validate_action(args)
             channel, target = self._resolve(operation.run_id, args["destination_ref"])
             entry = self._message(channel, target, args)
-            manifest = self._manifest(ref, target, args)
+            manifest = self._manifest(operation, ref, channel, target, args)
         except (KeyError, StateError, ValueError):
             return None
         return self._destination(operation, args, channel, target, entry, manifest)
@@ -294,6 +320,8 @@ class TelegramMessageTools:
             "attachment_id": manifest.attachment_id, "sha256": manifest.sha256,
             "name": manifest.name, "bytes": manifest.byte_length, "mime": manifest.mime,
         }
+        if manifest is not None and manifest.source == TTS_SOURCE:
+            attachment.update(source=TTS_SOURCE, tts_run_id=manifest.ingress_run_id)
         value = {
             "destination_ref": target.reference, "action": args["action"],
             "chat_id": route.chat_id, "chat_type": route.chat_type,
@@ -344,7 +372,7 @@ class TelegramMessageTools:
     async def execute(self, arguments, cancellation):
         _validate_action(arguments)
         action, reference = arguments["action"], arguments["destination_ref"]
-        channel, dispatched = None, False
+        channel, dispatched, speech = None, False, {}
 
         def failure(error, unknown):
             if unknown and channel is not None:
@@ -352,6 +380,7 @@ class TelegramMessageTools:
                 channel._stop.set()
                 channel._send_tickets.clear()
             return ToolResult(MESSAGE, False, False, error=error,
+                              output=json.dumps(speech) if dispatched and speech else "",
                               effect_status="unknown" if unknown else "known")
 
         try:
@@ -360,7 +389,7 @@ class TelegramMessageTools:
             ref = self.service._refs[operation.run_id]
             channel, target = self._resolve(operation.run_id, reference)
             entry = self._message(channel, target, arguments)
-            manifest = self._manifest(ref, target, arguments)
+            manifest = self._manifest(operation, ref, channel, target, arguments)
             review_digest = current_tool_review_digest()
 
             def require_review():
@@ -391,6 +420,10 @@ class TelegramMessageTools:
                                     guard=guard, cancellation=cancellation)
                 if source.manifest != manifest:
                     raise TelegramError("telegram_attachment_identity_changed")
+                if manifest.source == TTS_SOURCE:
+                    speech_wav(source.payload)
+                    speech = {"attachment_id": manifest.attachment_id, "sha256": manifest.sha256,
+                              "tts_run_id": manifest.ingress_run_id, "permits_replay": False}
                 parameters.update(payload=source.payload, name=manifest.name, mime=manifest.mime,
                                   caption=arguments.get("caption", ""),
                                   delivery=arguments.get("delivery", "document"))
@@ -404,10 +437,13 @@ class TelegramMessageTools:
                     if current.manifest != manifest or current.payload != source.payload:
                         raise TelegramError("telegram_attachment_identity_changed")
                 check_tool_authority(MESSAGE, arguments, commit=True)
+                if speech:
+                    self._review_speech(operation, ref, channel, target, manifest, claim=True)
                 dispatched = True
 
             result = await channel.perform_message_action(
-                target.route, target.thread_id, action, parameters, before_dispatch=before_dispatch,
+                target.route, target.thread_id, "send_attachment" if speech else action,
+                parameters, before_dispatch=before_dispatch,
             )
             if not dispatched or (action in _NEW and (type(result) is not int
                     or not 1 <= result < 2**31)) or (action not in _NEW and result is not True):
@@ -420,7 +456,8 @@ class TelegramMessageTools:
             return ToolResult(MESSAGE, True, False, output=json.dumps({
                 "action": action, "destination_ref": reference, "delivery": "telegram_api_ack",
                 "independently_verified": False, "message_ref": _message_ref(target, entry),
-            }))
+                **speech,
+            }, separators=(",", ":")))
         except asyncio.CancelledError as error:
             receipt = failure("telegram_message_cancelled",
                               dispatched or getattr(error, "effect_status", "known") == "unknown")
@@ -429,6 +466,8 @@ class TelegramMessageTools:
             return receipt
         except TelegramError as error:
             return failure(error.code, error.effect_status == "unknown")
+        except StateError as error:
+            return failure(error.code, dispatched)
         except (MediaError, ToolError) as error:
             return failure(str(error), dispatched)
         except Exception:

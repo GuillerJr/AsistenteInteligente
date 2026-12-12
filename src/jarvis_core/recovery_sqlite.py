@@ -244,9 +244,16 @@ def _check_schedule_shape(value, version=2):
         raise SnapshotError("snapshot_data_invalid")
     continuation = value.get("continuation")
     if continuation is not None:
-        if (kind != "once" or not isinstance(continuation, dict) or set(continuation) != {
-            "session_id", "owner_id", "workspace_id", "security_generation", "agent_revision",
-        }):
+        fields = {"session_id", "owner_id", "workspace_id", "security_generation", "agent_revision"}
+        if not isinstance(continuation, dict):
+            raise SnapshotError("snapshot_data_invalid")
+        if kind != "once":
+            fields.add("recurring")
+            if (kind not in {"interval", "daily", "cron"} or at is not None
+                    or continuation.get("recurring") is not True
+                    or (kind == "interval" and interval < 60)):
+                raise SnapshotError("snapshot_data_invalid")
+        if set(continuation) != fields:
             raise SnapshotError("snapshot_data_invalid")
         _match(_UUID, continuation["session_id"])
         _match(_HASH, continuation["owner_id"])

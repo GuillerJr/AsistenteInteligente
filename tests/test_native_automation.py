@@ -27,6 +27,8 @@ BROWSER = {"url": "https://example.com/fixture"}
 _BROWSER_TARGET = {"tab_id": "1" * 32, "expected_origin": "https://example.com",
                    "snapshot_id": "2" * 32}
 _RELAY_TARGET = {"target_id": "3" * 32, "expected_origin": "https://example.com"}
+_BROWSER_DESTINATION = {"tab_id": "1" * 32, "expected_origin": "https://example.com",
+                        "url": "https://example.com/next"}
 _UPLOAD_PAYLOAD = b"SYNTHETIC ATTACHMENT 7392\x00\xff"
 _BATCH_ARGS = {**_BROWSER_TARGET, "actions": [
     {"ref": "r1", "action": "fill", "text": "Marcador de prueba"},
@@ -585,10 +587,22 @@ async def test_signed_recording_fresh_approval_and_cancelled_replay_preserve_pre
         await owner.call("automation.detach", {"host_id": HOST, "cleanup_confirmed": True})
 
 
+@pytest.mark.parametrize("name,args", [
+    ("browser_navigate", _BROWSER_DESTINATION),
+    ("browser_download", {**_BROWSER_DESTINATION, "path": "next.txt"}),
+])
+async def test_browser_destinations_require_worker_owner_even_after_approval(native, name, args):
+    with client("different-client"):
+        task, _, work = await begin(native, name, args)
+    assert (await task).error == "native_worker_owner_required"
+    assert work is None and not native.broker.work
+
+
 async def test_download_copies_only_original_reviewed_path_and_verifies_workspace_bytes(native):
     args = {"tab_id": "synthetic-tab", "expected_origin": "https://example.com",
             "url": "https://example.com/fixture.bin", "path": "download.bin"}
-    task, _, work = await begin(native, "browser_download", args)
+    with client():
+        task, _, work = await begin(native, "browser_download", args)
     assert "path" not in work["arguments"]
     await claim(native, work)
     payload = b"OWN DOWNLOAD 7319"
@@ -609,7 +623,8 @@ async def test_download_copies_only_original_reviewed_path_and_verifies_workspac
 async def test_failed_native_download_cannot_claim_a_workspace_write_or_preserve_bytes(native):
     args = {"tab_id": "synthetic-tab", "expected_origin": "https://example.com",
             "url": "https://example.com/fixture.bin", "path": "never.bin"}
-    task, _, work = await begin(native, "browser_download", args)
+    with client():
+        task, _, work = await begin(native, "browser_download", args)
     await claim(native, work)
     payload = b"OWN FAILED DOWNLOAD 7319"
     await finish(native, work, {"succeeded": False, "verified": False, "effect_status": "known",
@@ -631,7 +646,8 @@ async def test_download_publication_failure_preserves_existing_file_without_succ
     path = native.root / "existing.bin"
     path.write_bytes(original)
     path.chmod(0o600)
-    task, _, work = await begin(native, "browser_download", args)
+    with client():
+        task, _, work = await begin(native, "browser_download", args)
     await claim(native, work)
     payload = b"OWN NEW DOWNLOAD 7319"
     await finish(native, work, {"succeeded": True, "verified": False, "effect_status": "known",
@@ -648,7 +664,8 @@ async def test_download_publication_failure_preserves_existing_file_without_succ
 async def test_download_corruption_never_publishes_a_file(native, corruption):
     args = {"tab_id": "synthetic-tab", "expected_origin": "https://example.com",
             "url": "https://example.com/fixture.bin", "path": "never.bin"}
-    task, _, work = await begin(native, "browser_download", args)
+    with client():
+        task, _, work = await begin(native, "browser_download", args)
     await claim(native, work)
     payload = b"OWN DOWNLOAD 7319"
     result = {"succeeded": True, "verified": False, "effect_status": "known",
@@ -987,6 +1004,8 @@ async def test_signed_browser_form_approvals_cannot_be_remembered(product_connec
     ref = await new_session(owner)
     try:
         for name, arguments in (("browser_attach_relay", _RELAY_TARGET),
+                                ("browser_navigate", _BROWSER_DESTINATION),
+                                ("browser_download", {**_BROWSER_DESTINATION, "path": "next.txt"}),
                                 ("browser_upload", _upload_args()),
                                 ("browser_action_batch", _BATCH_ARGS),
                                 ("browser_dialog", _DIALOG_ARGS)):

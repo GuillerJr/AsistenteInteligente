@@ -141,13 +141,28 @@ final class BrowserExtensionRelayTests: XCTestCase {
     }
 
     func testExecutorSharesOnlyWithTheChatThatStartedPairing() async throws {
+        let fixture = try BrowserAutomationFixture()
         let relay = BrowserExtensionRelay()
-        let browser = BrowserAutomationExecutor(testOrigins: [], showWindows: false, canvasOnly: false,
+        let browser = BrowserAutomationExecutor(testOrigins: [fixture.origin], showWindows: false, canvasOnly: false,
                                                 extensionRelay: relay)
+        do {
+            try await exercisePairing(browser, relay: relay, fixture: fixture)
+        } catch {
+            await browser.reset()
+            _ = await fixture.stop()
+            throw error
+        }
+        await browser.reset()
+        let stopped = await fixture.stop()
+        XCTAssertEqual(stopped, .stopped)
+    }
+
+    private func exercisePairing(_ browser: BrowserAutomationExecutor, relay: BrowserExtensionRelay,
+                                 fixture: BrowserAutomationFixture) async throws {
         defer { browser.endExtensionLink() }
         let owner = String(repeating: "1", count: 32)
         let other = String(repeating: "2", count: 32)
-        let origin = "https://example.com"
+        let origin = fixture.origin
         var effectChecks = 0
         browser.beforeEffect = { _ in effectChecks += 1 }
         try await browser.beginExtensionLink(sessionID: owner)
@@ -185,7 +200,7 @@ final class BrowserExtensionRelayTests: XCTestCase {
         XCTAssertEqual(attached["text"].string, "MARCADOR RELAY SINTÉTICO")
         let status = try await browser.execute("browser_status", arguments: [:])
         XCTAssertEqual(status["tabs"].array, [])
-        let completedChecks = effectChecks
+        var completedChecks = effectChecks
         let observation: [String: RPCValue] = ["tab_id": .string(tab), "expected_origin": .string(origin)]
         do {
             _ = try await browser.execute("browser_observe", arguments: arguments(session: other, observation))
@@ -197,8 +212,40 @@ final class BrowserExtensionRelayTests: XCTestCase {
             ]))
             XCTFail("the approved origin cannot be widened")
         } catch { XCTAssertEqual(error as? BrowserAutomationError, .staleSnapshot) }
+        let destination = observation.merging(["url": RPCValue.string(origin + "/next")]) { _, new in new }
+        let outside = observation.merging(["url": RPCValue.string("https://example.org/elsewhere")]) { _, new in new }
+        for command in ["browser_navigate", "browser_download"] {
+            do {
+                _ = try await browser.execute(command, arguments: arguments(session: other, destination))
+                XCTFail("a different chat cannot navigate or download")
+            } catch { XCTAssertEqual(error as? BrowserAutomationError, .unknownTab) }
+            do {
+                _ = try await browser.execute(command, arguments: arguments(session: owner, outside))
+                XCTFail("another origin cannot be selected")
+            } catch {
+                XCTAssertEqual(error as? BrowserAutomationError, command == "browser_navigate" ? .forbiddenURL : .staleSnapshot)
+            }
+        }
         XCTAssertEqual(effectChecks, completedChecks)
 
+        async let navigate: Void = answerAttachment(socket, origin: origin, navigate: true)
+        let moved = try await browser.execute("browser_navigate", arguments: arguments(session: owner, destination))
+        try await navigate
+        XCTAssertEqual(moved["url"], destination["url"])
+        XCTAssertEqual(moved["tab_id"].string, tab)
+        XCTAssertEqual(moved["mode"].string, "extension_relay")
+        XCTAssertNotEqual(moved["snapshot_id"], attached["snapshot_id"])
+        XCTAssertEqual(effectChecks, completedChecks + 2)
+
+        async let inspectTarget: Void = answerAttachment(socket, origin: origin, download: true)
+        let download = try await browser.execute("browser_download", arguments: arguments(session: owner, [
+            "tab_id": .string(tab), "expected_origin": .string(origin), "url": .string(origin + "/download"),
+        ]))
+        try await inspectTarget
+        XCTAssertEqual(download["written_to_workspace"].bool, false)
+        XCTAssertEqual(Data(base64Encoded: download["bytes_base64"].string ?? ""), Data("DESCARGA JARVIS SINTETICA 42".utf8))
+        XCTAssertEqual(fixture.requests(), ["/download"])
+        completedChecks = effectChecks
         browser.endExtensionLink()
         XCTAssertNil(relay.targetID)
         do {
@@ -208,9 +255,12 @@ final class BrowserExtensionRelayTests: XCTestCase {
         XCTAssertEqual(effectChecks, completedChecks)
     }
 
-    private func answerAttachment(_ socket: RelayFixtureSocket, origin: String) async throws {
-        let methods = ["Target.getTargetInfo", "Page.enable", "Target.getTargetInfo",
-                       "Page.getFrameTree", "Page.createIsolatedWorld", "Runtime.evaluate"]
+    private func answerAttachment(_ socket: RelayFixtureSocket, origin: String,
+                                  navigate: Bool = false, download: Bool = false) async throws {
+        var location = origin + (download ? "/next" : "/relay")
+        let methods = download ? Array(repeating: "Target.getTargetInfo", count: 3) :
+            ["Target.getTargetInfo", navigate ? "Jarvis.navigate" : "Page.enable", "Target.getTargetInfo",
+             "Page.getFrameTree", "Page.createIsolatedWorld", "Runtime.evaluate"]
         for method in methods {
             let message = try await socket.receive()
             let request = try JSONDecoder().decode(RPCValue.self, from: message)
@@ -220,8 +270,15 @@ final class BrowserExtensionRelayTests: XCTestCase {
             case "Target.getTargetInfo":
                 XCTAssertEqual(request["params"]["targetId"].string, target)
                 response = .object(["targetInfo": .object([
-                    "targetId": .string(target), "type": .string("page"), "url": .string(origin + "/relay"),
+                    "targetId": .string(target), "type": .string("page"), "url": .string(location),
                 ])])
+            case "Jarvis.navigate":
+                XCTAssertEqual(request["params"], .object([
+                    "targetId": .string(target), "frameId": .string("test-frame"), "contextId": .number(11),
+                    "from": .string(location), "url": .string(origin + "/next"),
+                ]))
+                location = origin + "/next"
+                response = .object(["frameId": .string("test-frame"), "url": .string(location), "committed": .bool(true)])
             case "Page.getFrameTree":
                 response = .object(["frameTree": .object(["frame": .object(["id": .string("test-frame")])])])
             case "Page.createIsolatedWorld":
@@ -232,7 +289,7 @@ final class BrowserExtensionRelayTests: XCTestCase {
                 let data = Data(expression[boundary.upperBound...].dropLast().utf8)
                 let payload = try JSONDecoder().decode(RPCValue.self, from: data)
                 let observation = try JSONEncoder().encode(RPCValue.object([
-                    "snapshot_id": payload["snapshot"], "url": .string(origin + "/relay"),
+                    "snapshot_id": payload["snapshot"], "url": .string(location),
                     "elements": .array([]), "text": .string("MARCADOR RELAY SINTÉTICO"),
                     "external_unverified": .bool(true),
                 ]))

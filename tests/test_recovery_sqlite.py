@@ -311,8 +311,12 @@ def test_snapshot_rejects_malformed_continuation_scope(changes, kind):
         inspect_sqlite_snapshot("schedules", _schedule_image(spec), check_current=lambda: None)
 
 
-def test_restored_continuation_keeps_metadata_and_is_disarmed():
-    spec = {"kind": "once", "at": 60, "continuation": _CONTINUATION}
+@pytest.mark.parametrize("spec", [
+    {"kind": "once", "at": 60, "continuation": _CONTINUATION},
+    {"kind": "interval", "interval_seconds": 60,
+     "continuation": {**_CONTINUATION, "recurring": True}},
+])
+def test_restored_continuation_keeps_metadata_and_is_disarmed(spec):
     original = _schedule_image(spec)
     context = RecoveryContext("e" * 32, "fixture", 0, lambda *_: None,
                               threading.Event(), time.monotonic() + 10)

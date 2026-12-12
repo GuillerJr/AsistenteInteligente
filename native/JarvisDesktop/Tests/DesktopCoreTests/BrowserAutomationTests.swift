@@ -642,7 +642,7 @@ extension Data {
 }
 
 @MainActor
-private final class BrowserAutomationFixture {
+final class BrowserAutomationFixture {
     let origin: String
     let directory: URL
     private let fixture: FixtureProcess

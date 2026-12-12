@@ -176,6 +176,47 @@ final class CapabilityModelsTests: XCTestCase {
         XCTAssertNil(try operation(attachment).telegramDestination)
     }
 
+    func testTelegramSpeechApprovalRequiresTheExactLocalWAVAndOrigin() throws {
+        let target = "tgdest_" + String(repeating: "a", count: 32)
+        let id = String(repeating: "b", count: 32)
+        let hash = String(repeating: "c", count: 64)
+        let digest = String(repeating: "d", count: 64)
+        let file: [String: RPCValue] = [
+            "attachment_id": .string(id), "sha256": .string(hash),
+            "name": .string("voz-\(id.prefix(12)).wav"), "bytes": .number(2048),
+            "mime": .string("audio/wav"), "source": .string("local_tts"), "tts_run_id": .string(runID)
+        ]
+        func operation(_ change: [String: RPCValue] = [:], action: String = "send_tts",
+                       temporary: Bool = false) throws -> ApprovalOperation {
+            var reviewed = telegramDestination(target, digest: digest)
+            reviewed["destination_ref"] = .string(target)
+            reviewed["message_id"] = .null
+            reviewed["action"] = .string(action)
+            reviewed["attachment"] = .object(file.merging(change) { _, updated in updated })
+            let arguments = #"{"action":"\#(action)","destination_ref":"\#(target)","attachment_id":"\#(id)","sha256":"\#(hash)"}"#
+            return try ApprovalOperation(approval([
+                "tool_name": .string("message"), "temporary": .bool(temporary),
+                "arguments_json": .string(arguments), "telegram_destination": .object(reviewed),
+                "requester_client_id": .string(String(repeating: "f", count: 64))
+            ]), expectedScope: SessionScope(sessionID: scope.sessionID, temporary: temporary),
+                expectedRunID: runID)
+        }
+        for action in ["send_tts", "send_attachment"] {
+            let valid = try operation(action: action)
+            XCTAssertEqual(valid.telegramDestination?.speechSHA256, hash)
+            XCTAssertEqual(valid.decision(allow: true)["destination_digest"], .string(digest))
+            XCTAssertNil(valid.decision(allow: false)["destination_digest"])
+        }
+        XCTAssertNil(try operation(temporary: true).telegramDestination)
+        let changes: [String: RPCValue] = [
+            "sha256": .string(digest), "source": .string("upload"), "tts_run_id": .null,
+            "mime": .string("audio/ogg"), "name": .string("otro.wav"), "bytes": .number(3_000_000)
+        ]
+        for (field, value) in changes {
+            XCTAssertNil(try operation([field: value]).telegramDestination, field)
+        }
+    }
+
     func testDraftsAreIsolatedBySessionAndTemporaryMode() {
         var drafts = SessionDrafts()
         let persistent = SessionScope(sessionID: scope.sessionID, temporary: false)

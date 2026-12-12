@@ -101,6 +101,20 @@ final class ManagementModelsTests: XCTestCase {
         }
         let event = object(once, ["kind": .string("event"), "at": .null, "continuation": object(target)])
         XCTAssertThrowsError(try ScheduleDescriptor(object(schedule, ["spec": event])))
+        let marked = object(target, ["recurring": .bool(true)])
+        let interval: [String: RPCValue] = ["kind": .string("interval"), "timezone": .string("UTC"),
+            "interval_seconds": .number(60), "continuation": marked]
+        let recurring = try ScheduleDescriptor(object(schedule, ["spec": object(interval)]))
+        XCTAssertEqual(recurring.continuationSessionID, session)
+        XCTAssertTrue(recurring.ruleDescription.contains("60"))
+        for invalid in [object(once, ["continuation": marked]),
+                        object(interval, ["continuation": object(target)]),
+                        object(interval, ["continuation": object(target, ["recurring": .number(1)])]),
+                        object(interval, ["kind": .string("heartbeat")]),
+                        object(interval, ["interval_seconds": .number(59)]),
+                        object(interval, ["at": .number(60)])] {
+            XCTAssertFalse(ScheduleRuleValidation.valid(invalid))
+        }
     }
 
     func testOccurrenceDoesNotTurnInterruptedOrPendingWorkIntoKnownCompletion() throws {

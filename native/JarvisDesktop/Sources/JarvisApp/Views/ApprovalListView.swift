@@ -27,6 +27,8 @@ private struct ApprovalCard: View {
 
     var body: some View {
         let sequence = DesktopSequenceReview(operation)
+        let schedule = operation.toolName == "automations"
+            ? ScheduleActionReview(argumentsJSON: operation.argumentsJSON) : nil
         let github = operation.toolName == "github_publish"
             ? GitHubPublicationReview(argumentsJSON: operation.argumentsJSON) : nil
         let portal = operation.toolName == PortalToolReview.toolName
@@ -57,7 +59,7 @@ private struct ApprovalCard: View {
         let buttonTitle = search.map { "Buscar en \($0.provider.title)" }
             ?? (speech != nil ? "Generar WAV" : theme?.approvalButtonTitle ?? otherButtonTitle)
         let otherTitle = subagent?.action.title ?? workshop?.action.title ?? sessionActionTitle ?? reviewTitle
-        let displayedTitle = theme?.approvalTitle ?? otherTitle
+        let displayedTitle = schedule?.title ?? theme?.approvalTitle ?? otherTitle
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             let expired = operation.isExpired(at: timeline.date)
             VStack(alignment: .leading, spacing: 10) {
@@ -65,6 +67,7 @@ private struct ApprovalCard: View {
                     .font(.headline)
                 Text(waitsForTelegram ? "Intercambio en Telegram" : displayedTitle)
                     .font(.callout.weight(.semibold))
+                if let schedule { ScheduleActionExplanation(review: schedule) }
                 if let allocation = operation.delegationAllocation {
                     BudgetAllocationLabel(title: "Reserva total para las tareas", amount: allocation)
                         .font(.callout)
@@ -266,7 +269,8 @@ private struct ApprovalCard: View {
     private var telegramMessageTitle: String? {
         switch operation.telegramDestination?.action {
         case "send": "Enviar mensaje"
-        case "send_attachment": "Enviar archivo"
+        case "send_attachment", "send_tts":
+            operation.telegramDestination?.speechSHA256 == nil ? "Enviar archivo" : "Enviar audio WAV a Telegram"
         case "reply": "Responder a un mensaje"
         case "poll": "Publicar encuesta anónima"
         case "edit": "Editar mensaje"
@@ -518,6 +522,12 @@ struct TelegramApprovalDetails: View {
             if let name = destination.attachmentName, let bytes = destination.attachmentBytes {
                 Text("Archivo \(name) · \(bytes.formatted()) bytes")
                     .font(.caption).textSelection(.enabled)
+            }
+            if let hash = destination.speechSHA256 {
+                Text("Se enviará el WAV generado en este chat una sola vez a este destino.")
+                    .font(.caption)
+                Text("SHA-256 \(hash)").font(.caption.monospaced()).textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if let seconds = destination.timeoutSeconds {
                 Text("Espera de hasta \(seconds) segundos tras el envío. Una respuesta directa de un remitente autorizado volverá a este turno.")

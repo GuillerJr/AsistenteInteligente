@@ -54,6 +54,7 @@ _COORD_TABLES = (
     "message_correlations", "budget_limits", "reservations", "run_requests",
 )
 _COORD_ADMIN_TABLES = ("session_groups", "session_assignments")
+_COORD_ORDER_TABLES = ("group_preferences", "session_positions")
 _INTERACTION_TABLES = ("product_format", "product_records")
 
 
@@ -151,6 +152,8 @@ def _schema_columns(role, *, coordination_version=session_coordination._SCHEMA_V
                 connection, version=coordination_version)
             tables = (_COORD_TABLES if coordination_version == 1 else
                       _COORD_TABLES + _COORD_ADMIN_TABLES)
+            if coordination_version >= 3:
+                tables += _COORD_ORDER_TABLES
         else:
             state.StateStore._initialize(connection)
             for statement in product_interactions._SCHEMA:
@@ -163,9 +166,12 @@ def _schema_columns(role, *, coordination_version=session_coordination._SCHEMA_V
 
 
 def _validate_tables(role, value, limits):
-    legacy = (role == "coordination" and isinstance(value, dict)
-              and value.keys() == set(_COORD_TABLES))
-    coordination_version = 1 if legacy else session_coordination._SCHEMA_VERSION
+    coordination_version = session_coordination._SCHEMA_VERSION
+    if role == "coordination" and isinstance(value, dict):
+        if value.keys() == set(_COORD_TABLES):
+            coordination_version = 1
+        elif value.keys() == set(_COORD_TABLES + _COORD_ADMIN_TABLES):
+            coordination_version = 2
     columns = _schema_columns(role, coordination_version=coordination_version)
     if not isinstance(value, dict) or set(value) != set(columns):
         raise ProductRecoveryError("product_recovery_tables_invalid")
@@ -355,7 +361,7 @@ def _dump_sqlite(data, role, checkpoint, limits):
         version = session_coordination._SCHEMA_VERSION
         if role == "coordination":
             version = connection.execute("PRAGMA user_version").fetchone()[0]
-            if version not in {1, session_coordination._SCHEMA_VERSION}:
+            if version not in {1, 2, session_coordination._SCHEMA_VERSION}:
                 raise ProductRecoveryError("product_recovery_schema_unsupported")
         actual = {row[0]: (row[1], " ".join(row[2].split()) if row[2] else None)
                   for row in connection.execute(

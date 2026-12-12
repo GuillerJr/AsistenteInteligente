@@ -53,22 +53,28 @@ class TTSTools:
             TTS_TOOL, "Sintetiza texto con una voz instalada de macOS y adjunta un WAV a "
             "este chat privado. Requiere aprobación nueva del texto y del idioma. "
             "Máximo 1200 bytes de texto, 45 segundos y 2 MiB. locale por defecto es-ES; "
-            "requiere una voz de ese idioma exacto. No reproduce ni envía el archivo.",
+            "requiere una voz de ese idioma exacto. No reproduce ni envía el archivo. "
+            "Si el dueño solicita enviarlo a Telegram, usa message_targets y después "
+            "message con action=send_tts, attachment_id y sha256 de este resultado. "
+            "El envío del WAV requiere otra aprobación.",
             {"type": "object", "properties": {
                 "text": {"type": "string", "minLength": 1, "maxLength": TTS_TEXT_BYTES},
                 "locale": {"type": "string", "maxLength": 64, "pattern": f"^{_LOCALE}$"},
             }, "required": ["text"], "additionalProperties": False},
         )
 
-    def allowed(self, run_id):
+    def private_chat(self, run_id):
         service = self.service
         if (service._closing or service._maintenance or not service._delegation_wait_allowed(run_id)
                 or run_id in service.session_sends.steered_runs):
             return False
         ref = service._refs[run_id]
-        return (service.native_broker.speech_available(service._run_clients[run_id])
-                and not service.store.get_session(ref).archived
+        return (not service.store.get_session(ref).archived
                 and not service.telegram_uses_session(ref))
+
+    def allowed(self, run_id):
+        return (self.private_chat(run_id) and self.service.native_broker.speech_available(
+            self.service._run_clients[run_id]))
 
     async def execute(self, arguments, cancellation):
         service = self.service

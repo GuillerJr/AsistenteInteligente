@@ -41,7 +41,8 @@ _POINT = {
     "items": {"type": "number", "minimum": 0, "maximum": 1},
 }
 BROWSER_REVIEWED_ACTIONS = frozenset({"browser_upload", "browser_dialog", "browser_action_batch"})
-BROWSER_FRESH_APPROVALS = BROWSER_REVIEWED_ACTIONS | {"browser_attach_relay"}
+_BROWSER_EXTENSION_COMMANDS = BROWSER_REVIEWED_ACTIONS | {"browser_attach_relay"}
+BROWSER_FRESH_APPROVALS = _BROWSER_EXTENSION_COMMANDS | {"browser_navigate", "browser_download"}
 DESKTOP_SEQUENCE_TOOLS = frozenset({"desktop_sequence", "desktop_record_action"})
 _RECORD_ID = {"type": "string", "minLength": 32, "maxLength": 32, "pattern": "^[a-f0-9]{32}$"}
 _RECORD_REF = {**_STRING, "maxLength": 64}
@@ -202,6 +203,15 @@ _CONTRACTS = {
 }
 
 _TOOL_DETAILS = {
+    "browser_navigate": (
+        "Solicita aprobación para navegar a una URL exacta. En la extensión de Chrome solo se "
+        "admite otra página del mismo origen sin fragmento en la pestaña activa de este chat. "
+        "Usa la nueva instantánea para las siguientes acciones. "
+    ),
+    "browser_download": (
+        "Descarga con aprobación un archivo del mismo origen de hasta 64 KiB en una ruta nueva "
+        "del espacio de trabajo. No usa cookies ni sigue redirecciones. "
+    ),
     "browser_attach_relay": (
         "Vincula sólo la pestaña que el dueño habilitó en la extensión de Chrome para este chat. "
         "Usa el identificador y origen exactos que indique el dueño. "
@@ -534,7 +544,7 @@ class NativeAutomationTools:
 
             def validate(args, name=name):
                 _schema(args, self.schema(name))
-                if name in BROWSER_FRESH_APPROVALS:
+                if name in _BROWSER_EXTENSION_COMMANDS:
                     _validate_browser_extension(name, args)
                 if name in DESKTOP_SEQUENCE_TOOLS:
                     _validate_desktop_sequence(name, args)

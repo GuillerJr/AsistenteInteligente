@@ -364,8 +364,9 @@ solo chat; no adopta los permisos por grupo ni el acceso general.
    opaca. Pasa al chat esa referencia y el origen de la página para que
    solicite `browser_attach_relay`. El código se queda fuera del chat.
 4. Revisa las operaciones en el chat de origen. Puedes revocar el enlace
-   en Jarvis o desde la extensión. Cerrar o navegar en la pestaña retira
-   el acceso. Hay que preparar un vínculo nuevo para otro documento.
+   en Jarvis o desde la extensión. Si cierras la pestaña, la recargas o
+   navegas por tu cuenta, tendrás que volver a vincularla. Puedes aprobar
+   que Jarvis vaya a otra página del mismo origen con `browser_navigate`.
 
 El servidor WebSocket abre un puerto efímero sólo en `127.0.0.1` y exige
 el origen de la extensión, el subprotocolo y un código aleatorio de un uso.
@@ -376,8 +377,54 @@ El host liga la referencia del relay al chat en sus argumentos firmados.
 La sesión directa de CDP y WebKit siguen disponibles por sus propios
 recorridos. En el relay se admiten observación y acciones de la página
 actual, con los contratos de lote, diálogo principal y carga revisada.
-Navegación, historial, descargas y cambios de pestaña requieren otro
-recorrido. No se admite acceso a cookies, otros marcos ni otros destinos.
+También se puede navegar y descargar bajo las condiciones siguientes.
+El historial, los grupos, otras pestañas, otros perfiles y los diálogos de
+otros marcos quedan fuera de este enlace.
+
+### Navegación y descarga en el relay 0.2.0
+
+El 12 de diciembre de 2026, la partición REA **OC-40C** de
+[`REA_COVERAGE.json`](REA_COVERAGE.json) examinó cinco fuentes inertes de
+OpenClaw `1e3ff306` (38.361 bytes, 5.109 nodos y 1.123 incógnitas semánticas).
+La evidencia `ev_65cced992e7a0220d302a994cdbe63a17d87ff113f898b787e252726f685d23d`
+incluye el alcance de los comandos, eventos, procedencia del documento y
+pruebas de navegación. En `tab-document-provenance.js` se observó la
+correlación de la respuesta y el evento de carga en la transición desde
+`about:blank`. El análisis fue estático y no acredita el comportamiento
+dinámico de la referencia.
+
+Jarvis mantiene el vínculo en una sola pestaña y un chat. La navegación
+y la descarga requieren al cliente anfitrión y una aprobación por operación,
+incluso si quedó una regla anterior para los mismos argumentos.
+
+- **Navegación.** Se revisan la pestaña, el origen y la URL exacta. La
+  extensión exige que la pestaña esté activa, que el marco principal siga
+  en el documento inicial y que la URL nueva pertenezca al mismo origen,
+  sin credenciales ni fragmento. Se invalida el contexto anterior. El
+  permiso no expone `Page.navigate` al modelo. El relay correlaciona una
+  única navegación con el marco y el nuevo `loaderId`, con independencia
+  del orden de llegada de la respuesta y del evento de Chrome. Espera hasta
+  cinco segundos por la carga y comprueba el árbol final. Jarvis vuelve a
+  observar con un contexto aislado y referencias nuevas. Un destino
+  diferente, una descarga en vez de una página, una revocación o una carga
+  sin confirmar cierran el vínculo y no se repite el efecto. Chrome usa
+  su sesión de red habitual. Una redirección puede haber generado tráfico
+  antes del cierre del enlace.
+- **Descarga.** Se aprueban la URL del mismo origen y una ruta nueva del
+  espacio de trabajo. El cliente nativo revalida la pestaña antes y después
+  de recibir hasta 64 KiB por su proxy de red. Usa una sesión efímera sin
+  cookies, credenciales ni redirecciones. Sólo el núcleo publica los bytes,
+  previa comprobación de autoridad, tamaño y SHA-256. No se concede a la
+  extensión el permiso de descargas de Chrome.
+
+Las pruebas de `browser/tests/relay-extension.test.mjs` simulan Chrome y
+ejercitan los dos órdenes de carga, cambios de identidad, destinos
+inválidos y revocación. `BrowserExtensionRelayTests` usa el enlace WebSocket
+local con una extensión simulada y un servidor HTTP sintético.
+`tests/test_native_automation.py` cubre la identidad del cliente, la
+aprobación no reutilizable y la publicación. Queda probar este incremento
+con la extensión 0.2.0, Chrome aislado y Codex reales. La prueba histórica
+siguiente cubre la versión anterior.
 
 ## Cualificación del relay con Codex real
 

@@ -10,7 +10,15 @@ public enum ScheduleRuleValidation {
               let zone = value["timezone"].string, zone.utf8.count <= 128,
               TimeZone(identifier: zone) != nil else { return false }
         let continuation = value["continuation"]
-        guard continuation == .null || (kind == "once" && validContinuation(continuation)) else { return false }
+        if continuation != .null {
+            let recurring = kind != "once"
+            guard validContinuation(continuation, recurring: recurring) else { return false }
+            if recurring {
+                guard ["interval", "daily", "cron"].contains(kind), value["at"] == .null,
+                      kind != "interval" || (value["interval_seconds"].integer ?? 0) >= 60
+                else { return false }
+            }
+        }
         func absent(_ keys: [String]) -> Bool { keys.allSatisfy { value[$0] == .null } }
         let validAt = value["at"] == .null || ManagementValidation.timestamp(value["at"]) != nil
         switch kind {
@@ -34,10 +42,15 @@ public enum ScheduleRuleValidation {
         }
     }
 
-    private static func validContinuation(_ value: RPCValue) -> Bool {
+    private static func validContinuation(_ value: RPCValue, recurring: Bool) -> Bool {
         let maxRevision = 4_503_599_627_370_495
+        var keys: Set<String> = ["session_id", "owner_id", "workspace_id", "security_generation", "agent_revision"]
+        if recurring {
+            guard value["recurring"].bool == true else { return false }
+            keys.insert("recurring")
+        }
         guard let fields = value.object,
-              Set(fields.keys) == ["session_id", "owner_id", "workspace_id", "security_generation", "agent_revision"],
+              Set(fields.keys) == keys,
               let session = value["session_id"].string, ManagementValidation.identifier(session),
               let owner = value["owner_id"].string, ManagementValidation.hash(owner),
               let workspace = value["workspace_id"].string, ManagementValidation.identifier(workspace),

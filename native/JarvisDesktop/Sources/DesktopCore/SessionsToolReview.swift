@@ -59,6 +59,46 @@ public struct SessionsToolReview: Equatable, Sendable {
         }
         var lines = ["Carpeta \(workspace) · generación \(generation)"]
         switch action {
+        case "order":
+            guard Self.keys(value, base.union(["targets"])) else { throw RPCFailure.invalidResponse }
+            title = "Ordenar conversaciones"
+            effect = "Jarvis adelantará estas conversaciones en el orden indicado dentro de su sección. Se respetarán las fijaciones."
+            targets = try Self.targetRows(value["targets"], minimum: 1)
+        case "group_order":
+            guard Self.keys(value, base.union(["groups"])), let groups = value["groups"].array,
+                  (1...24).contains(groups.count) else { throw RPCFailure.invalidResponse }
+            var seen = Set<String>()
+            for (index, group) in groups.enumerated() {
+                guard Self.keys(group, ["name", "group_id", "expected_group_revision"]),
+                      let id = group["group_id"].string, ManagementValidation.identifier(id),
+                      seen.insert(id).inserted, let revision = group["expected_group_revision"].integer,
+                      revision > 0 else { throw RPCFailure.invalidResponse }
+                lines.append("\(index + 1). \(try Self.groupName(group["name"])) · revisión \(revision)\n\(id)")
+            }
+            title = "Ordenar grupos de la carpeta"
+            effect = "Jarvis mostrará los grupos en este orden. Cada conversación conservará su grupo."
+            targets = []
+        case "group_defaults", "group_join":
+            let joining = action == "group_join"
+            var expected = base.union(["name", "group_id", "expected_group_revision", "default_pinned"])
+            if joining { expected.insert("targets") }
+            guard Self.keys(value, expected), let revision = value["expected_group_revision"].integer,
+                  revision > 0, value["group_id"].string != nil else { throw RPCFailure.invalidResponse }
+            lines.append("Grupo · \(try Self.groupName(value["name"]))")
+            lines.append("\(try Self.groupIdentity(value["group_id"])) · revisión \(revision)")
+            if let pinned = value["default_pinned"].bool {
+                lines.append(pinned ? "Fijar conversaciones" : "Desfijar conversaciones")
+            } else if value["default_pinned"] == .null {
+                lines.append("Conservar la fijación de cada conversación")
+            } else { throw RPCFailure.invalidResponse }
+            title = joining ? "Incorporar conversaciones al grupo" : "Cambiar la preferencia del grupo"
+            if joining {
+                effect = "Jarvis moverá las conversaciones indicadas y aplicará la preferencia revisada del grupo."
+                targets = try Self.targetRows(value["targets"], minimum: 1)
+            } else {
+                effect = "Esta preferencia se aplicará al incorporar conversaciones con tu aprobación. Las actuales se conservan."
+                targets = []
+            }
         case "patch_many":
             let changes = value["changes"]
             guard let patch = changes.object, !patch.isEmpty,

@@ -19,6 +19,7 @@ export function installRelay(browser, Socket = WebSocket) {
   function revoke(lease) {
     if (lease !== current || lease.phase === "closing") return;
     lease.phase = "closing";
+    lease.navigation?.finish(false);
     clearTimeout(lease.timer);
     lease.finish({ state: "idle", error: "disconnected" });
     if (lease.socket && lease.socket.readyState < 2) lease.socket.close();
@@ -60,7 +61,72 @@ export function installRelay(browser, Socket = WebSocket) {
     lease.socket.send(frame);
   }
 
+  function frameURL(frame) {
+    return (frame?.url ?? "") + (frame?.urlFragment ?? "");
+  }
+
+  async function navigate(lease, params) {
+    const target = { tabId: lease.tabID };
+    const tree = await browser.debugger.sendCommand(target, "Page.getFrameTree", {});
+    const source = tree?.frameTree?.frame;
+    if (current !== lease || lease.phase !== "ready" || source?.id !== lease.frameID ||
+        source.loaderId !== lease.loaderID || frameURL(source) !== lease.url ||
+        !await sameTab(lease, true)) {
+      revoke(lease);
+      throw new Error();
+    }
+    const transfer = { url: params.url, loader: null, committed: false, acknowledged: false };
+    const confirmed = new Promise((resolve) => { transfer.finish = resolve; });
+    transfer.check = () => {
+      if (transfer.committed && transfer.acknowledged) transfer.finish(true);
+    };
+    // Subscribe before dispatch. Chrome may commit before returning its loader ID.
+    lease.navigation = transfer;
+    lease.contextID = null;
+    const deadline = setTimeout(() => revoke(lease), 5_000);
+    try {
+      const result = await browser.debugger.sendCommand(target, "Page.navigate", params);
+      if (result?.frameId !== lease.frameID || result.errorText || result.isDownload ||
+          !matchLoader(lease, result.loaderId)) throw new Error();
+      transfer.acknowledged = true;
+      transfer.check();
+      if (!await confirmed) throw new Error();
+      // A commit is not proof that the page finished or that the tab still
+      // displays it. Check the exact final loader and URL before unlocking.
+      while (current === lease && lease.phase === "ready") {
+        const tab = await browser.tabs.get(lease.tabID);
+        if (current !== lease || lease.phase !== "ready" || tab.id !== lease.tabID || tab.incognito || !tab.active ||
+            (tab.pendingUrl !== undefined && tab.pendingUrl !== params.url)) throw new Error();
+        if (tab.status === "complete" && tab.pendingUrl === undefined && tab.url === params.url) break;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      if (current !== lease || lease.phase !== "ready") throw new Error();
+      const finalTree = await browser.debugger.sendCommand(target, "Page.getFrameTree", {});
+      const frame = finalTree?.frameTree?.frame;
+      if (current !== lease || lease.phase !== "ready" || frame?.id !== lease.frameID ||
+          frame.unreachableUrl || frame.loaderId !== transfer.loader || frameURL(frame) !== params.url) throw new Error();
+      lease.url = params.url;
+      lease.loaderID = transfer.loader;
+      return { frameId: lease.frameID, url: lease.url, committed: true };
+    } catch {
+      revoke(lease);
+      throw new Error();
+    } finally {
+      clearTimeout(deadline);
+      lease.navigation = null;
+    }
+  }
+
+  function matchLoader(lease, loader) {
+    const move = lease.navigation;
+    if (!move || !limitedText(loader, 128) || !loader || loader === lease.loaderID ||
+        (move.loader !== null && move.loader !== loader)) return false;
+    move.loader = loader;
+    return true;
+  }
+
   async function sendCommand(lease, method, command, tab) {
+    if (method === "Jarvis.navigate") return navigate(lease, command.params);
     if (method === "Target.getTargetInfo") {
       return { targetInfo: { targetId: lease.targetID, type: "page", url: tab.url } };
     }
@@ -82,6 +148,7 @@ export function installRelay(browser, Socket = WebSocket) {
       if (!limitedText(frame?.id, 128) || !frame.id ||
           (frame.url !== lease.url && frame.url + (frame.urlFragment ?? "") !== lease.url)) throw new Error();
       lease.frameID = frame.id;
+      lease.loaderID = limitedText(frame.loaderId, 128) ? frame.loaderId : null;
       // Child-frame URLs are outside the shared main document.
       return { frameTree: { frame: { id: frame.id, url: lease.url } } };
     }
@@ -121,7 +188,7 @@ export function installRelay(browser, Socket = WebSocket) {
         rejected();
         return;
       }
-      const tab = await sameTab(lease);
+      const tab = await sameTab(lease, method === "Jarvis.navigate");
       if (!tab) return;
       const result = await sendCommand(lease, method, command, tab);
       if (command.dialog !== undefined) lease.dialog = null;
@@ -187,6 +254,7 @@ export function installRelay(browser, Socket = WebSocket) {
       tabID: message.tabID, targetID: crypto.randomUUID().replaceAll("-", ""), url: message.url, origin,
       phase: "connecting", socket: null, attached: false, attachTask: null, timer: null,
       frameID: null, contextID: null, binding: null, dialog: null, lastID: 0, inFlight: new Set(),
+      loaderID: null, navigation: null,
     };
     const finished = new Promise((resolve) => { lease.finish = resolve; });
     current = lease;
@@ -224,6 +292,10 @@ export function installRelay(browser, Socket = WebSocket) {
   browser.tabs.onRemoved.addListener(stopTab);
   browser.tabs.onReplaced.addListener((_addedTabID, removedTabID) => stopTab(removedTabID));
   browser.tabs.onUpdated.addListener((tabID, change) => {
+    if (current?.tabID === tabID && current.navigation) {
+      if (change.url !== undefined && change.url !== current.navigation.url) revoke(current);
+      return;
+    }
     if (current?.tabID === tabID &&
         (change.status === "loading" || (change.url !== undefined && change.url !== current.url))) {
       revoke(current);
@@ -233,6 +305,24 @@ export function installRelay(browser, Socket = WebSocket) {
   browser.debugger.onEvent.addListener((source, method, params) => {
     const lease = current;
     if (lease?.phase !== "ready" || source.tabId !== lease.tabID || source.sessionId !== undefined) return;
+    if (lease.navigation) {
+      const move = lease.navigation;
+      if (method === "Page.frameNavigated" && !params.frame?.parentId) {
+        const frame = params.frame;
+        if (move.committed || frame?.id !== lease.frameID || frameURL(frame) !== move.url ||
+            frame.unreachableUrl || !matchLoader(lease, frame.loaderId)) {
+          revoke(lease);
+          return;
+        }
+        move.committed = true;
+        move.check();
+      } else if (method === "Page.frameStartedNavigating" && params.frameId === lease.frameID) {
+        if (move.committed || params.url !== move.url || !matchLoader(lease, params.loaderId)) revoke(lease);
+      } else if (method === "Inspector.detached" || method === "Page.javascriptDialogOpening" ||
+                 (["Page.navigatedWithinDocument", "Page.frameDetached"].includes(method) &&
+                  params.frameId === lease.frameID)) revoke(lease);
+      return;
+    }
     if (method === "Inspector.detached" || method === "Runtime.executionContextsCleared" ||
         (method === "Runtime.executionContextDestroyed" && params.executionContextId === lease.contextID) ||
         (method === "Page.frameNavigated" && !params.frame?.parentId) ||

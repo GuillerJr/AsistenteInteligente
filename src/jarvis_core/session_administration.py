@@ -22,6 +22,10 @@ ADMIN_OFFSET_LIMIT = 20_000
 
 _ACTIONS = {
     "patch_many": {"targets", "changes"},
+    "order": {"targets"},
+    "group_order": {"groups"},
+    "group_defaults": {"name", "group_id", "expected_group_revision", "default_pinned"},
+    "group_join": {"name", "group_id", "expected_group_revision", "default_pinned", "targets"},
     "group_create": {"name"},
     "group_rename": {"name", "group_id", "expected_group_revision", "targets", "new_name"},
     "group_delete": {"name", "group_id", "expected_group_revision", "targets"},
@@ -89,6 +93,21 @@ def validate_admin_action(arguments):
         _targets(arguments["targets"])
         return
     _exact(arguments, required)
+    if action == "order":
+        _targets(arguments["targets"])
+        return
+    if action == "group_order":
+        groups = arguments["groups"]
+        if type(groups) is not list or not 1 <= len(groups) <= ADMIN_GROUP_LIMIT:
+            raise CoordinationError("session_admin_groups_invalid")
+        for entry in groups:
+            _exact(entry, {"name", "group_id", "expected_group_revision"})
+            identity(entry["group_id"])
+            text(entry["name"], ADMIN_GROUP_NAME_BYTES)
+            integer(entry["expected_group_revision"], minimum=1)
+        if len({entry["group_id"] for entry in groups}) != len(groups):
+            raise CoordinationError("session_admin_groups_invalid")
+        return
     if action == "assign_owner":
         _target(arguments["target"])
         _assignee(arguments["assignee"])
@@ -97,6 +116,15 @@ def validate_admin_action(arguments):
     if action == "group_create":
         return
     group_id = arguments["group_id"]
+    if action in {"group_defaults", "group_join"}:
+        identity(group_id)
+        integer(arguments["expected_group_revision"], minimum=1)
+        pinned = arguments["default_pinned"]
+        if type(pinned) is not bool and pinned is not None:
+            raise CoordinationError("coordination_pin_invalid")
+        if action == "group_join":
+            _targets(arguments["targets"])
+        return
     if group_id is not None:
         identity(group_id)
     integer(arguments["expected_group_revision"], minimum=int(group_id is not None))
@@ -110,6 +138,15 @@ def validate_admin_action(arguments):
 
 
 class CoordinationAdministration:
+    # Preserve the legacy creation order until the owner chooses a catalog or chat order.
+    _order_joins = (
+        "LEFT JOIN session_groups g ON g.owner_id=s.owner_id AND g.workspace_id=s.workspace_id "
+        "AND g.name=s.group_name LEFT JOIN group_preferences gp ON gp.group_id=g.group_id "
+        "LEFT JOIN session_positions sp ON sp.session_id=s.session_id "
+    )
+    _session_order = ("gp.position IS NULL,gp.position,coalesce(sp.position,0),"
+                      "s.created_ns,s.session_id")
+
     def _admin_scope(self, connection, client_id, ref, expected_origin=None):
         row = self._access(connection, client_id, ref, write=True, owner=True)
         shared = connection.execute("SELECT 1 FROM members WHERE session_id=?",
@@ -147,8 +184,9 @@ class CoordinationAdministration:
 
     def _admin_group(self, connection, scope, name, *, with_targets=False):
         group = connection.execute(
-            "SELECT group_id,revision FROM session_groups WHERE owner_id=? AND workspace_id=? "
-            "AND name=?", (*scope, name)).fetchone()
+            "SELECT g.group_id,g.revision,p.position,p.default_pinned FROM session_groups g "
+            "LEFT JOIN group_preferences p ON g.group_id=p.group_id "
+            "WHERE g.owner_id=? AND g.workspace_id=? AND g.name=?", (*scope, name)).fetchone()
         count = connection.execute(
             "SELECT count(*) FROM session_links WHERE owner_id=? AND workspace_id=? "
             "AND group_name=?", (*scope, name)).fetchone()[0]
@@ -156,6 +194,10 @@ class CoordinationAdministration:
             return None
         summary = {"name": name, "group_id": group["group_id"] if group else None,
                    "revision": group["revision"] if group else 0, "member_count": count}
+        if group and group["position"] is not None:
+            summary["position"] = group["position"]
+        if group and group["default_pinned"] is not None:
+            summary["default_pinned"] = bool(group["default_pinned"])
         if not with_targets:
             return summary
         targets = None
@@ -184,16 +226,19 @@ class CoordinationAdministration:
                 guard()
             scope = (client_id, origin["workspace_id"])
             rows = connection.execute(
-                "SELECT * FROM session_links WHERE owner_id=? AND workspace_id=? "
-                "AND (? IS NULL OR group_name=?) "
-                "ORDER BY created_ns,session_id LIMIT ? OFFSET ?",
+                "SELECT s.* FROM session_links s " + self._order_joins +
+                "WHERE s.owner_id=? AND s.workspace_id=? AND (? IS NULL OR s.group_name=?) "
+                "ORDER BY " + self._session_order + " LIMIT ? OFFSET ?",
                 (*scope, group_name, group_name, limit + 1, offset)).fetchall()
             if group_name is None:
                 names = connection.execute(
-                    "SELECT name FROM session_groups WHERE owner_id=? AND workspace_id=? "
-                    "UNION SELECT group_name FROM session_links WHERE owner_id=? "
-                    "AND workspace_id=? AND group_name IS NOT NULL ORDER BY 1 LIMIT ? OFFSET ?",
-                    (*scope, *scope, limit + 1, offset)).fetchall()
+                    "SELECT catalog.name FROM (SELECT name FROM session_groups WHERE owner_id=? "
+                    "AND workspace_id=? UNION SELECT group_name FROM session_links "
+                    "WHERE owner_id=? AND workspace_id=? AND group_name IS NOT NULL) catalog "
+                    "LEFT JOIN session_groups g ON g.name=catalog.name AND g.owner_id=? "
+                    "AND g.workspace_id=? LEFT JOIN group_preferences p ON p.group_id=g.group_id "
+                    "ORDER BY p.position IS NULL,p.position,catalog.name LIMIT ? OFFSET ?",
+                    (*scope, *scope, *scope, limit + 1, offset)).fetchall()
                 groups = [self._admin_group(connection, scope, row[0]) for row in names[:limit]]
                 more_groups = len(names) > limit
             else:
@@ -286,7 +331,9 @@ class CoordinationAdministration:
             result = {"action": action, "sessions": [self._admin_session(connection,
                       connection.execute("SELECT * FROM session_links WHERE session_id=?",
                                          (row["session_id"],)).fetchone()) for row in rows]}
-            if action.startswith("group_"):
+            if action == "group_order":
+                result["groups"] = group
+            elif action.startswith("group_"):
                 result["group"] = group
             self._admin_scope(connection, client_id, ref, expected_origin)
             self._admin_check_assignee(assignee, assert_assignee)
@@ -296,7 +343,62 @@ class CoordinationAdministration:
             guard()
             return result
 
+    def _admin_order_groups(self, connection, scope, groups):
+        actual = {row["group_id"]: (row["name"], row["revision"]) for row in connection.execute(
+            "SELECT group_id,name,revision FROM session_groups WHERE owner_id=? AND workspace_id=?",
+            scope)}
+        reviewed = {row["group_id"]: (row["name"], row["expected_group_revision"])
+                    for row in groups}
+        if actual != reviewed:
+            raise CoordinationError("session_admin_group_changed")
+        for index, group in enumerate(groups):
+            connection.execute(
+                "INSERT INTO group_preferences(group_id,position) VALUES(?,?) "
+                "ON CONFLICT(group_id) DO UPDATE SET position=excluded.position",
+                (group["group_id"], index))
+            connection.execute("UPDATE session_groups SET revision=revision+1 WHERE group_id=?",
+                               (group["group_id"],))
+        return [self._admin_group(connection, scope, row["name"]) for row in groups]
+
     def _admin_apply(self, connection, scope, action, arguments, rows):
+        if action == "group_order":
+            return self._admin_order_groups(connection, scope, arguments["groups"])
+        if action == "order":
+            first = connection.execute(
+                "SELECT coalesce(min(p.position),0) FROM session_positions p "
+                "JOIN session_links s ON s.session_id=p.session_id "
+                "WHERE s.owner_id=? AND s.workspace_id=?", scope).fetchone()[0] - len(rows)
+            for index, row in enumerate(rows):
+                connection.execute(
+                    "INSERT INTO session_positions VALUES(?,?) "
+                    "ON CONFLICT(session_id) DO UPDATE SET position=excluded.position",
+                    (row["session_id"], first + index))
+                connection.execute(
+                    "UPDATE session_links SET revision=revision+1 WHERE session_id=?",
+                    (row["session_id"],))
+            return None
+        if action in {"group_defaults", "group_join"}:
+            group = self._admin_group(connection, scope, arguments["name"])
+            if (group is None or group["group_id"] != arguments["group_id"]
+                    or group["revision"] != arguments["expected_group_revision"]):
+                raise CoordinationError("session_admin_group_changed")
+            pinned = arguments["default_pinned"]
+            if action == "group_defaults":
+                connection.execute(
+                    "INSERT INTO group_preferences(group_id,default_pinned) VALUES(?,?) "
+                    "ON CONFLICT(group_id) DO UPDATE SET default_pinned=excluded.default_pinned",
+                    (group["group_id"], pinned))
+                connection.execute("UPDATE session_groups SET revision=revision+1 WHERE group_id=?",
+                                   (group["group_id"],))
+            else:
+                if group.get("default_pinned") != pinned:
+                    raise CoordinationError("session_admin_group_changed")
+                for row in rows:
+                    connection.execute(
+                        "UPDATE session_links SET group_name=?,pinned=coalesce(?,pinned),"
+                        "revision=revision+1 WHERE session_id=?",
+                        (group["name"], pinned, row["session_id"]))
+            return self._admin_group(connection, scope, group["name"])
         if action == "patch_many":
             changes = arguments["changes"]
             name = changes.get("group")

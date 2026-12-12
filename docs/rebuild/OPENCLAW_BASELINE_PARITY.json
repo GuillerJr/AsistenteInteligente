@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 123 lotes REA con 555 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 126 lotes REA con 567 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -728,6 +728,10 @@
         {
           "progress_id": "P-SESSIONS-ADMIN-QA",
           "scope": "68c879d8, CI 43632368340. Codex real por IPC firmado fijó y agrupó dos chats en un lote. El catálogo y los recibos persistieron tras reabrir el mismo perfil. Una revisión obsoleta rechazó el lote sin cambios parciales. Evidencia en PHASE_A_SESSIONS.md."
+        },
+        {
+          "progress_id": "P-PRODUCT-COORDINATION",
+          "scope": "Orden del catálogo de chats y grupos, política de fijación y adhesión con revisión propia. SQLite v3. Otros campos y la prueba de estas cuatro acciones con Codex siguen pendientes."
         }
       ],
       "acceptance": {
@@ -762,6 +766,13 @@
           "parent_evidence_id": "ev_59b872991f8a5ba0b9cd06d82696a9fab4eca8732f5be11611728da485b8651f",
           "summary_evidence_id": "ev_e035fc2ecf9886a2d40b14e499e45d626a51e1ec5c95dbd1b027b8553eadd878",
           "scope": "Fuentes inertes de configuración en lote, expectativas y resultados del gateway. Quedan abiertos los clientes y el runtime."
+        },
+        {
+          "batch_id": "OC-40D",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_4797e2045367510ae1ed7f1c4743f18d3e2fa27df896fb1b3ce99037a9cd6310",
+          "summary_evidence_id": "ev_c06ee339f248a2d42ba87f11de46ba0e3c107e77ac72635cba9eb1d7fb40bc5b",
+          "scope": "Orden del catálogo de chats y grupos, política de fijación y adhesión con revisión propia. SQLite v3. Otros campos y la prueba de estas cuatro acciones con Codex siguen pendientes."
         }
       ]
     },
@@ -849,6 +860,10 @@
         {
           "progress_id": "P-SESSIONS-ADMIN-QA",
           "scope": "68c879d8, CI 43632368340. Codex real por IPC firmado asignó a otro cliente admitido como responsable. Se conservaron el dueño y los miembros, y el responsable quedó sin acceso al historial. La asignación persistió y una revisión obsoleta rechazó asignar B. Evidencia en PHASE_A_SESSIONS.md."
+        },
+        {
+          "progress_id": "P-PRODUCT-COORDINATION",
+          "scope": "Orden del catálogo de chats y grupos, política de fijación y adhesión con revisión propia. SQLite v3. Otros campos y la prueba de estas cuatro acciones con Codex siguen pendientes."
         }
       ],
       "acceptance": {
@@ -894,6 +909,13 @@
           "parent_evidence_id": "ev_42c8b99a5d14a063016ae2ce63e605be5330138f095a072e1c3af12547232a49",
           "summary_evidence_id": "ev_86193fb789f8c287e353091aeaf3fa9299f6fc6d750fbbf0dda4b32a98979e45",
           "scope": "Fuentes inertes del catálogo, pertenencia y persistencia de la responsabilidad. Quedan abiertos otros clientes y el runtime."
+        },
+        {
+          "batch_id": "OC-40D",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_4797e2045367510ae1ed7f1c4743f18d3e2fa27df896fb1b3ce99037a9cd6310",
+          "summary_evidence_id": "ev_c06ee339f248a2d42ba87f11de46ba0e3c107e77ac72635cba9eb1d7fb40bc5b",
+          "scope": "Orden del catálogo de chats y grupos, política de fijación y adhesión con revisión propia. SQLite v3. Otros campos y la prueba de estas cuatro acciones con Codex siguen pendientes."
         }
       ]
     },
@@ -1622,6 +1644,10 @@
         {
           "progress_id": "P-BROWSER-AUTOMATION",
           "scope": "Relay de extensión propio con una pestaña elegida y un chat, invitación efímera, validación del documento y desconexión sin reconectar. Codex real confirmó dos diálogos, carga y lote en Chrome aislado, sin efectos en la pestaña de control. Otra conversación y el chat original después de revocar recibieron un rechazo sin efecto. Referencia REA, recibo y límites en PHASE_A_BROWSER_AUTOMATION.md."
+        },
+        {
+          "progress_id": "P-BROWSER-AUTOMATION",
+          "scope": "Extensión 0.2.0 con navegación al mismo origen y descarga acotada por el proxy nativo. Falta comprobar ambas con Chrome y Codex reales."
         }
       ],
       "acceptance": {
@@ -1651,6 +1677,13 @@
           "parent_evidence_id": "ev_ac8867eaa2e47415c05cf42bde5dabf555fbd0f49a9a07b24c0941b334879fe8",
           "summary_evidence_id": "ev_ba50d84ca8873f21eee5f1678526f76db89f905170c937686d56a04e558cc777",
           "scope": "Selección del destino, custodia y limpieza de la respuesta."
+        },
+        {
+          "batch_id": "OC-40C",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_e9d423233f2ca2d9df17aab0b8510d0fa62bee514b300d28c60bf89e575405a1",
+          "summary_evidence_id": "ev_65cced992e7a0220d302a994cdbe63a17d87ff113f898b787e252726f685d23d",
+          "scope": "Extensión 0.2.0 con navegación al mismo origen y descarga acotada por el proxy nativo. Falta comprobar ambas con Chrome y Codex reales."
         }
       ]
     },
@@ -2060,6 +2093,10 @@
         {
           "progress_id": "P-SCHEDULER",
           "scope": "9f6f622f, CI 43885667299. Codex real por IPC firmado acreditó la continuación, el vencimiento con reloj real y el rearme aprobado. Tras reiniciar, una sola ocurrencia pendiente se ejecutó al reactivar el programador. Se conservaron la tarea y los recibos. Evidencia en PHASE_A_AUTOMATION.md. La familia mantiene su alcance parcial."
+        },
+        {
+          "progress_id": "P-SCHEDULER",
+          "scope": "Gestión de tareas privadas desde automations con revisiones, reglas únicas y periódicas, ejecución anticipada, pausa por incertidumbre y protección de recibos. Falta Codex real en las acciones nuevas."
         }
       ],
       "acceptance": {
@@ -2074,7 +2111,16 @@
         "E073",
         "E074"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_analysis": [
+        {
+          "batch_id": "OC-40B",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_5415c79de6679dc008db7ce6eff0855a56ded0b1471caf1249b9a271b33bf269",
+          "summary_evidence_id": "ev_d0387960f5989dd59b18040000745fe758534a45369fb5cd46e9946a3ab8ecdb",
+          "scope": "Gestión de tareas privadas desde automations con revisiones, reglas únicas y periódicas, ejecución anticipada, pausa por incertidumbre y protección de recibos. Falta Codex real en las acciones nuevas."
+        }
+      ]
     },
     {
       "id": "A-47",
@@ -2086,6 +2132,10 @@
         {
           "progress_id": "P-AUTOMATION-EVENTS",
           "scope": "Incremento elegido cualificado con recorridos nativos, oráculos independientes y CI exacta 1481983 (40877800263). Familia amplia y paridad universal permanecen parciales; ver registro de automatización."
+        },
+        {
+          "progress_id": "P-AUTOMATION-EVENTS",
+          "scope": "Consulta de historial y disparo manual en el mismo chat. La edición de flujos encadenados desde el modelo sigue abierta."
         }
       ],
       "acceptance": {
@@ -2100,7 +2150,16 @@
         "E073",
         "E074"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_equivalencia_productiva",
+      "reference_analysis": [
+        {
+          "batch_id": "OC-40B",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_5415c79de6679dc008db7ce6eff0855a56ded0b1471caf1249b9a271b33bf269",
+          "summary_evidence_id": "ev_d0387960f5989dd59b18040000745fe758534a45369fb5cd46e9946a3ab8ecdb",
+          "scope": "Consulta de historial y disparo manual en el mismo chat. La edición de flujos encadenados desde el modelo sigue abierta."
+        }
+      ]
     },
     {
       "id": "A-48",
@@ -2168,6 +2227,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-38M/N. message_targets y message_history devuelven referencias de rutas admitidas y metadatos locales de mensajes conocidos. message admite texto, respuestas, encuestas anónimas, adjuntos, edición, borrado, reacción, fijación y retirada de fijación, con aprobación nueva. Codex y un bot real acreditaron envío, edición, reacción y borrado del mismo mensaje privado de QA. El dueño observó los efectos en Telegram y el historial local volvió a su estado previo."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "message.send_tts permite entregar el WAV local como archivo con procedencia, hash, ruta y aprobación separada. Sin reintento de entrega incierta. Falta prueba con el bot real."
         }
       ],
       "acceptance": {
@@ -2473,6 +2536,10 @@
         {
           "progress_id": "P-TTS-REAL-QA",
           "scope": "Jarvis nativo 354cf272 y Codex real generaron un WAV es-ES aprobado. Coincidieron adjunto, recibo y copia guardada. El dueño confirmó la escucha de la frase completa en el reproductor nativo. Las pruebas del cliente y del servicio están en 578398e8, CI 43050252667. Alcance en PHASE_A_TTS.md."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "message.send_tts permite entregar el WAV local como archivo con procedencia, hash, ruta y aprobación separada. Sin reintento de entrega incierta. Falta prueba con el bot real."
         }
       ],
       "acceptance": {
@@ -16580,8 +16647,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 123,
-      "unique_typescript_paths_in_completed_batches": 553,
+      "static_batches": 126,
+      "unique_typescript_paths_in_completed_batches": 562,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16708,10 +16775,13 @@
         "OC-39R",
         "OC-39S",
         "OC-39T",
-        "OC-40A"
+        "OC-40A",
+        "OC-40B",
+        "OC-40C",
+        "OC-40D"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 555,
+      "unique_ts_js_paths_in_completed_batches": 567,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

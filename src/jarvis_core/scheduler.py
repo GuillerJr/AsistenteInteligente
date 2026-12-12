@@ -154,6 +154,18 @@ class ContinuationTarget:
 
 
 @dataclass(frozen=True)
+class RecurringChatTarget(ContinuationTarget):
+    """Require an explicit recurring grant. A one-shot target never becomes periodic."""
+
+    recurring: bool = True
+
+    def __post_init__(self):
+        super().__post_init__()
+        if self.recurring is not True:
+            raise SchedulerError("scheduler_continuation_target_invalid")
+
+
+@dataclass(frozen=True)
 class ScheduleSpec:
     kind: str
     timezone: str = "UTC"
@@ -177,16 +189,17 @@ class ScheduleSpec:
             or self.timezone.startswith(("/", "."))
         ):
             raise SchedulerError("scheduler_timezone_invalid")
-        if self.kind != "once" or self.timezone != "UTC":
-            try:
-                ZoneInfo(self.timezone)
-            except (ZoneInfoNotFoundError, ValueError):
-                raise SchedulerError("scheduler_timezone_invalid") from None
+        self._zone()
         if self.at is not None:
             _timestamp(self.at)
-        if self.continuation is not None and (
-                self.kind != "once" or not isinstance(self.continuation, ContinuationTarget)):
-            raise SchedulerError("scheduler_continuation_target_invalid")
+        if self.continuation is not None:
+            if type(self.continuation) is RecurringChatTarget:
+                if (self.kind not in {"daily", "cron", "interval"} or self.at is not None
+                        or (self.kind == "interval" and (
+                            type(self.interval_seconds) is not int or self.interval_seconds < 60))):
+                    raise SchedulerError("scheduler_continuation_target_invalid")
+            elif self.kind != "once" or type(self.continuation) is not ContinuationTarget:
+                raise SchedulerError("scheduler_continuation_target_invalid")
         if self.cron_expression is not None and self.kind != "cron":
             raise SchedulerError("scheduler_rule_invalid")
         if self.active_start is not None or self.active_end is not None:
@@ -245,14 +258,24 @@ class ScheduleSpec:
                 target = value["continuation"]
                 if not isinstance(target, dict):
                     raise SchedulerError("scheduler_continuation_target_invalid")
-                value = {**value, "continuation": ContinuationTarget(**target)}
+                cls_target = RecurringChatTarget if "recurring" in target else ContinuationTarget
+                value = {**value, "continuation": cls_target(**target)}
             return cls(**value)
         except TypeError:
             raise SchedulerError("scheduler_rule_invalid") from None
 
+    def _zone(self):
+        # A restricted process may not have a readable host timezone database.
+        if self.timezone == "UTC":
+            return UTC
+        try:
+            return ZoneInfo(self.timezone)
+        except (OSError, ZoneInfoNotFoundError, ValueError):
+            raise SchedulerError("scheduler_timezone_invalid") from None
+
     def _daily_at(self, day: date) -> float | None:
         hour, minute = map(int, self.local_time.split(":"))
-        local = datetime.combine(day, wall_time(hour, minute), ZoneInfo(self.timezone))
+        local = datetime.combine(day, wall_time(hour, minute), self._zone())
         # roundtrip rejects a gap; fold=0 chooses exactly the first ambiguous instant.
         candidate = local.astimezone(UTC)
         if candidate.astimezone(local.tzinfo).replace(tzinfo=None) != local.replace(tzinfo=None):
@@ -262,7 +285,7 @@ class ScheduleSpec:
     def _active(self, instant: float) -> bool:
         if self.active_start is None:
             return True
-        current = datetime.fromtimestamp(instant, ZoneInfo(self.timezone)).strftime("%H:%M")
+        current = datetime.fromtimestamp(instant, self._zone()).strftime("%H:%M")
         if self.active_start < self.active_end:
             return self.active_start <= current < self.active_end
         return current >= self.active_start or current < self.active_end
@@ -309,13 +332,13 @@ class ScheduleSpec:
         if self.kind == "cron":
             try:
                 return _timestamp(cron_calendar(self.cron_expression).next_after(
-                    after, ZoneInfo(self.timezone)
+                    after, self._zone()
                 ))
             except CronRuleError:
                 raise SchedulerError("scheduler_time_invalid") from None
         if self.kind != "daily":
             raise SchedulerError("scheduler_rule_invalid")
-        local_day = datetime.fromtimestamp(after, ZoneInfo(self.timezone)).date()
+        local_day = datetime.fromtimestamp(after, self._zone()).date()
         try:
             for offset in range(370):
                 candidate = self._daily_at(local_day + timedelta(days=offset))
@@ -345,11 +368,11 @@ class ScheduleSpec:
         if self.kind == "cron":
             try:
                 return cron_calendar(self.cron_expression).latest(
-                    due, now, ZoneInfo(self.timezone)
+                    due, now, self._zone()
                 ), self.after(now)
             except CronRuleError:
                 raise SchedulerError("scheduler_time_invalid") from None
-        local_day = datetime.fromtimestamp(now, ZoneInfo(self.timezone)).date()
+        local_day = datetime.fromtimestamp(now, self._zone()).date()
         for offset in range(370):
             candidate = self._daily_at(local_day - timedelta(days=offset))
             if candidate is not None and due <= candidate <= now:
@@ -742,6 +765,7 @@ class ScheduleStore:
         workspace_id: str | None = None,
         spec: ScheduleSpec | None = None,
         enabled: bool | None = None,
+        reviewed_chat: ContinuationTarget | None = None,
     ) -> ScheduleRecord:
         _uuid(schedule_id), self._revision(expected_revision)
         if title is not None:
@@ -766,7 +790,17 @@ class ScheduleStore:
             old = self._record(row)
             if old.revision != expected_revision:
                 raise SchedulerError("scheduler_revision_conflict")
-            if ((spec is not None and spec.continuation is not None)
+            if reviewed_chat is not None:
+                if (old.spec.continuation != reviewed_chat or spec is None
+                        or spec.continuation != reviewed_chat
+                        or agent_id is not None or workspace_id is not None):
+                    raise SchedulerError("scheduler_continuation_definition_fixed")
+                if db.execute("SELECT 1 FROM occurrences WHERE schedule_id=? "
+                              "AND status IN ('claimed','running')", (schedule_id,)).fetchone():
+                    raise SchedulerError("scheduler_schedule_busy")
+                if spec.first_at(now) <= now:
+                    raise SchedulerError("scheduler_continuation_time_invalid")
+            elif ((spec is not None and spec.continuation is not None)
                     or (old.spec.continuation is not None and any(item is not None for item in (
                         title, prompt, agent_id, workspace_id, spec)))):
                 raise SchedulerError("scheduler_continuation_definition_fixed")
@@ -888,7 +922,7 @@ class ScheduleStore:
 
     def wake(
         self, schedule_id: str, expected_revision: int, *, event_id: str,
-        now: float | None = None,
+        now: float | None = None, reviewed_chat: ContinuationTarget | None = None,
     ) -> JobOccurrence:
         """Durably admit one event, never an implicit model/tool authorization.
 
@@ -908,7 +942,7 @@ class ScheduleStore:
             record = self._record(row)
             if record.revision != expected_revision:
                 raise SchedulerError("scheduler_revision_conflict")
-            if record.spec.continuation is not None:
+            if record.spec.continuation != reviewed_chat:
                 raise SchedulerError("scheduler_continuation_time_fixed")
             existing = db.execute(
                 "SELECT o.*,w.schedule_revision AS event_revision FROM wake_events w"
@@ -925,6 +959,8 @@ class ScheduleStore:
                 ).fetchone())
             if not record.enabled:
                 raise SchedulerError("scheduler_schedule_paused")
+            if reviewed_chat is not None and (record.next_at is None or record.next_at <= instant):
+                raise SchedulerError("scheduler_schedule_busy")
             if record.spec.kind == "heartbeat" and not record.spec._active(instant):
                 raise SchedulerError("scheduler_outside_active_window")
             if db.execute(
@@ -950,9 +986,15 @@ class ScheduleStore:
             identity = uuid4().hex
             db.execute(
                 "INSERT INTO occurrences VALUES(?,?,?,?,?,?,?,?,?,'claimed','pending',NULL,NULL)",
-                (identity, schedule_id, record.revision, record.title, record.prompt,
+                (identity, schedule_id, record.revision,
+                 PRIVATE_CONTINUATION_TITLE if reviewed_chat else record.title,
+                 PRIVATE_CONTINUATION_PROMPT if reviewed_chat else record.prompt,
                  record.agent_id, record.workspace_id, scheduled_at, instant),
             )
+            if reviewed_chat is not None and record.spec.kind == "once":
+                # An early run consumes the original slot in the same transaction.
+                db.execute("UPDATE schedules SET next_at=NULL,enabled=0 WHERE schedule_id=?",
+                           (schedule_id,))
             db.execute("INSERT INTO wake_events VALUES(?,?,?,?)",
                        (schedule_id, event_digest, record.revision, identity))
             return self._occurrence(db.execute(
@@ -1050,6 +1092,11 @@ class ScheduleStore:
                 "UPDATE occurrences SET status=?,outcome=?,error_code=? WHERE occurrence_id=?",
                 (status, outcome, error_code, occurrence_id),
             )
+            if status != "completed":
+                db.execute("UPDATE schedules SET enabled=0,revision=revision+1 "
+                           "WHERE schedule_id=? AND revision=? AND enabled=1 AND "
+                           "json_extract(spec_json,'$.continuation.recurring')=1",
+                           (row["schedule_id"], row["schedule_revision"]))
             if (rearm_after is not None and row["status"] == "running"
                     and row["run_id"] == occurrence_id):
                 self._rearm_continuation(db, row, rearm_after)
@@ -1070,7 +1117,7 @@ class ScheduleStore:
         if row is None:
             return
         schedule = self._record(row)
-        if schedule.spec.continuation is None:
+        if schedule.spec.continuation is None or schedule.spec.kind != "once":
             return
         now = _timestamp(self.clock())
         next_at = max(now, occurrence["scheduled_at"]) + delay
@@ -1133,6 +1180,12 @@ class ScheduleStore:
 
     def _recover(self) -> int:
         with self._transaction() as db:
+            db.execute("UPDATE schedules SET enabled=0,revision=revision+1 WHERE enabled=1 "
+                       "AND json_extract(spec_json,'$.continuation.recurring')=1 "
+                       "AND EXISTS (SELECT 1 FROM occurrences AS o "
+                       "WHERE o.schedule_id=schedules.schedule_id "
+                       "AND o.schedule_revision=schedules.revision "
+                       "AND o.status IN ('claimed','running'))")
             return db.execute(
                 "UPDATE occurrences SET status='interrupted',outcome='unknown',"
                 "error_code='scheduler_recovered_without_replay'"

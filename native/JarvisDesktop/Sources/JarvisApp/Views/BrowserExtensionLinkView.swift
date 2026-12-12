@@ -39,7 +39,7 @@ struct BrowserExtensionLinkView: View {
                 Text("Hay un enlace reservado para otro chat.")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
-                Text("Vincula sólo la pestaña que elijas en la extensión de Jarvis. El acceso termina al navegar, cerrar o revocar.")
+                Text("Sólo se vincula la pestaña que elijas. Jarvis puede navegar dentro del mismo origen con tu aprobación. El acceso termina si navegas por tu cuenta, cierras la pestaña o revocas el enlace.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if relay.port != nil {

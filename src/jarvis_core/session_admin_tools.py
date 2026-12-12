@@ -10,7 +10,11 @@ from jarvis_core.host_profile import HostProfileError
 from jarvis_core.protocol import RpcError
 from jarvis_core.runtime import ToolDefinition, ToolResult
 from jarvis_core.scoped_tools import scoped_tools_allowed
-from jarvis_core.session_administration import ADMIN_OFFSET_LIMIT, validate_admin_action
+from jarvis_core.session_administration import (
+    ADMIN_GROUP_LIMIT,
+    ADMIN_OFFSET_LIMIT,
+    validate_admin_action,
+)
 from jarvis_core.session_coordination_types import CoordinationError, identity, integer, text
 from jarvis_core.state import StateError
 from jarvis_core.tools import (
@@ -23,7 +27,8 @@ from jarvis_core.workspace import WorkspaceError
 
 SESSIONS_TOOL = "sessions"
 _SCOPE = {"workspace_id", "security_generation"}
-_ACTIONS = ("list", "patch_many", "group_create", "group_rename", "group_delete", "assign_owner")
+_ACTIONS = ("list", "patch_many", "order", "group_create", "group_rename", "group_delete",
+            "group_order", "group_defaults", "group_join", "assign_owner")
 _MAX_INTEGER = 2**53 - 1
 _ID = {"type": "string", "pattern": r"^[a-f0-9]{32}(?![\s\S])"}
 _REVISION = {"type": "integer", "minimum": 1, "maximum": _MAX_INTEGER}
@@ -55,6 +60,11 @@ _SCHEMA = _object({
     "new_name": _GROUP,
     "group_id": {**_ID, "type": ["string", "null"]},
     "expected_group_revision": _GENERATION,
+    "groups": {"type": "array", "minItems": 1, "maxItems": ADMIN_GROUP_LIMIT,
+               "items": _object({"name": _GROUP, "group_id": _ID,
+                                  "expected_group_revision": _REVISION},
+                                 ("name", "group_id", "expected_group_revision"))},
+    "default_pinned": {"type": ["boolean", "null"]},
     "target": _TARGET,
     "assignee": {**_ASSIGNEE, "type": ["object", "null"]},
 }, ("action",))
@@ -115,10 +125,15 @@ class SessionAdminTools:
             "Cada consulta y cambio exige aprobación. Empieza con list para obtener el espacio, "
             "generación y revisiones. list con group_name obtiene los miembros exactos del grupo. "
             "patch_many aplica changes (pinned y/o group) a hasta ocho chats inactivos; indica "
-            "group_id al elegir un grupo por nombre. Para cada destino copia session_id, "
+            "group_id al elegir un grupo por nombre. order adelanta targets en el orden dado, "
+            "respetando secciones y fijaciones. Para cada destino copia session_id, "
             "expected_revision y expected_title. group_create usa name. group_rename y "
             "group_delete exigen name, group_id, expected_group_revision y todos los targets. "
-            "Para renombrar añade new_name. assign_owner usa target y assignee (kind client o "
+            "Para renombrar añade new_name. group_order exige groups con todos los grupos con ID "
+            "en orden, cada uno con name, group_id y expected_group_revision. group_defaults "
+            "guarda para ese grupo default_pinned (true fijar, false desfijar, null conservar). "
+            "group_join usa esos mismos cuatro campos y targets para aplicar esa preferencia. "
+            "assign_owner usa target y assignee (kind client o "
             "agent e id, o null para retirar la responsabilidad) y conserva el acceso. "
             "En todo cambio copia workspace_id y security_generation de list. Usa "
             "otro chat privado para cambiar la conversación activa.", _SCHEMA),)

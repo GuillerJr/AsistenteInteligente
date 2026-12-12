@@ -68,10 +68,46 @@ guardado confirmado de una publicación con acuse incierto.
 
 La aplicación presenta el archivo en la conversación para escucharlo o
 guardarlo mediante una elección explícita. La generación sólo produce
-ese adjunto. La reproducción, la captura de micrófono, las voces
-remotas y la entrega a un canal quedan fuera de este contrato. La
-cancelación o revocación previa a la publicación detiene el trabajo.
+ese adjunto. La reproducción y el envío son operaciones separadas.
+La cancelación o revocación previa a la publicación detiene el trabajo.
 Un resultado incierto queda registrado sin repetición automática.
+
+## Enviar el WAV del chat a Telegram (A-55 y A-49)
+
+El recorrido une la procedencia observada en OC-39O y OC-39P con
+[las rutas y acciones del bot de OC-38M y OC-38N](PHASE_A_TELEGRAM_VOICE_MEDIA.md#acciones-y-destinos-de-message).
+En el chat privado y persistente del dueño, una petición como «Genera
+un WAV con esta frase y envíalo al tema de pruebas de Telegram» requiere
+dos decisiones independientes.
+
+1. El dueño aprueba `tts`. El resultado identifica un archivo local
+   verificado con `attachment_id` y `sha256`.
+2. `message_targets` localiza una ruta activa con `attachments=true`.
+   `message` acepta `action=send_tts`, la referencia `destination_ref`
+   y los dos valores exactos del recibo. La segunda tarjeta presenta
+   bot, chat, tema, nombre, tamaño y huella. Rechazarla conserva el WAV
+   local y permite solicitar otro envío. Ningún permiso recordado
+   sustituye esa decisión.
+
+Puede ser el mismo turno o uno posterior del mismo chat. Jarvis exige
+el recibo íntegro de la operación de síntesis y un adjunto vigente con
+origen `local_tts`. Al enviar revalida la autorización, la ruta, el
+manifiesto, el formato PCM y los bytes. El transporte usa `sendDocument`
+para conservar el WAV. Las notas de voz Ogg/Opus tienen otro recorrido.
+
+Antes de escribir al transporte, una transacción SQLite reserva el envío
+una vez por adjunto, bot, chat y tema. La reserva persiste al reactivar el
+canal y también se comprueba si el modelo usa `send_attachment` para el
+mismo WAV. Un fallo tras la reserva puede dejarlo bloqueado aun sin
+confirmación de entrega. Un efecto incierto pausa el canal y requiere
+comprobar el destino. El acuse de Telegram acredita lo que informó su API.
+El recibo conserva la referencia al turno de síntesis y la huella sin
+incluir el audio.
+
+`tests/test_telegram_speech_delivery.py` cubre dos aprobaciones, envío
+multipart con bytes idénticos, rechazo, aislamiento, origen alterado y
+pérdida del acuse con reactivación. `CapabilityModelsTests` revisa la
+tarjeta nativa. La entrega de este recorrido con bot real sigue pendiente.
 
 ## Cualificación del WAV con Codex real
 
@@ -108,5 +144,6 @@ omitida. Pasaron el bundle autocontenido y la instalación aislada
 de wheel y sdist.
 [CI de las pruebas](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/43050252667)
 
-Quedan abiertos los motores remotos, la entrega directa a canales
-y la cualificación de las demás capacidades de A-55 y A-58.
+Esta comprobación real cubrió la generación y la escucha locales.
+Quedan abiertos los motores remotos y la cualificación de las demás
+capacidades de A-55 y A-58.

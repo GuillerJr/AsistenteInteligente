@@ -83,7 +83,7 @@ function fixture() {
   const tabs = new Map([[23, { id: 23, url: page, active: true }], [29, { id: 29, url: origin + "/two" }]]);
   let forward = async (_target, method) => method === "Page.getFrameTree" ? {
     frameTree: {
-      frame: { id: "main-frame", url: page },
+      frame: { id: "main-frame", url: page, loaderId: "initial-loader" },
       childFrames: [{ frame: { id: "child-frame", url: "https://child.example/" } }],
     },
   } : method === "Page.createIsolatedWorld" ? { executionContextId: 18 } : {};
@@ -200,6 +200,95 @@ test("routes only the granted tab and filters tab discovery, commands and child 
   await setImmediate();
   assert.equal(socket.readyState, 3);
   assert.deepEqual(relay.detached, [{ tabId: 23 }]);
+});
+
+async function navigationFixture() {
+  const relay = fixture();
+  const { socket, targetID } = await relay.connect();
+  await request(socket, 1, "Page.getFrameTree", {});
+  await request(socket, 2, "Page.createIsolatedWorld", {
+    frameId: "main-frame", worldName: "JarvisBrowser." + uuid, grantUniveralAccess: false,
+  });
+  const params = { targetId: targetID, frameId: "main-frame", contextId: 18, from: page, url: origin + "/next" };
+  const frame = { id: params.frameId, url: page, loaderId: "initial-loader" };
+  function commit(overrides = {}) {
+    Object.assign(frame, { loaderId: "next-loader", url: params.url }, overrides);
+    relay.callbacks.updated(23, { status: "loading", url: frame.url });
+    relay.callbacks.event({ tabId: 23 }, "Page.frameNavigated", { frame: { ...frame } });
+    Object.assign(relay.tabs.get(23), { url: frame.url, status: "complete" });
+  }
+  function route(reply) {
+    relay.setForward(async (_target, method) => {
+      if (method === "Page.getFrameTree") return { frameTree: { frame: { ...frame } } };
+      if (method === "Page.navigate") return reply();
+      throw new Error("unexpected CDP method");
+    });
+  }
+  return { ...relay, socket, params, commit, route, frame };
+}
+
+test("reviewed navigation binds the exact source, destination and document context", async () => {
+  const { socket, params, commands } = await navigationFixture();
+  let id = 2;
+  for (const change of [
+    { targetId: "other" }, { frameId: "child" }, { contextId: 17 }, { from: origin + "/wrong" },
+    { url: page }, { url: origin + "/next#fragment" }, { url: "https://example.org/next" },
+    { url: "https://user@example.com/next" }, { url: origin + "/../next" }, { referrer: page },
+  ]) {
+    assert.ok((await request(socket, ++id, "Jarvis.navigate", { ...params, ...change })).error);
+  }
+  assert.equal(commands.length, 2);
+  socket.close();
+});
+
+for (const commitFirst of [true, false]) {
+  test("navigation correlates the Chrome loader in either event order, commit first " + commitFirst, async () => {
+    const { socket, params, commands, route, commit } = await navigationFixture();
+    route(() => {
+      if (commitFirst) commit();
+      return { frameId: params.frameId, loaderId: "next-loader" };
+    });
+    socket.receive({ id: 3, method: "Jarvis.navigate", params });
+    await setImmediate();
+    if (!commitFirst) {
+      assert.equal(socket.messages.some((message) => message.id === 3), false);
+      commit();
+      await setImmediate();
+    }
+    assert.deepEqual(socket.messages.at(-1), {
+      id: 3, result: { frameId: params.frameId, url: params.url, committed: true },
+    });
+    assert.deepEqual(commands.filter(([, method]) => method === "Page.navigate"), [
+      [{ tabId: 23 }, "Page.navigate", { frameId: params.frameId, url: params.url }],
+    ]);
+    assert.ok((await request(socket, 4, "Jarvis.navigate", params)).error);
+    assert.ok((await request(socket, 5, "Runtime.evaluate",
+      evaluate("observe", { expected_origin: origin, snapshot }))).error);
+    const result = await request(socket, 6, "Target.getTargetInfo", { targetId: params.targetId });
+    assert.equal(result.result.targetInfo.url, params.url);
+    socket.close();
+  });
+}
+
+test("a changed source, mismatched commit, download, redirect or revocation closes the lease", async () => {
+  for (const kind of ["inactive", "source", "frame", "loader", "final", "download", "redirect", "revocation"]) {
+    const { socket, params, commands, route, commit, frame, detached, callbacks, tabs } = await navigationFixture();
+    if (kind === "source") frame.loaderId = "someone-else";
+    if (kind === "inactive") tabs.get(23).active = false;
+    route(() => {
+      if (kind === "revocation") callbacks.removed(23);
+      else if (kind === "redirect") commit({ url: origin + "/unexpected" });
+      else if (kind === "frame") commit({ id: "wrong-frame" });
+      else if (kind === "loader") commit({ loaderId: "different" });
+      else if (kind === "final") { commit(); frame.loaderId = "unexpected"; }
+      return { frameId: params.frameId, loaderId: "next-loader", isDownload: kind === "download" };
+    });
+    assert.equal(await request(socket, 3, "Jarvis.navigate", params), undefined, kind);
+    assert.equal(socket.readyState, 3, kind);
+    assert.deepEqual(detached, [{ tabId: 23 }], kind);
+    const expectedCalls = kind === "source" || kind === "inactive" ? 0 : 1;
+    assert.equal(commands.filter(([, method]) => method === "Page.navigate").length, expectedCalls);
+  }
 });
 
 test("changing the granted document discards an in-flight response and revokes only that tab", async () => {

@@ -471,7 +471,7 @@ class ManagementAPI:
                 raise SchedulerError("scheduled_revision_revoked")
         except (RpcError, StateError, ValueError, OSError, SchedulerError):
             return DispatchResult(None, "failed", "known", "scheduled_continuation_unavailable")
-        invocation = ContinuationRun(occurrence)
+        invocation = ContinuationRun(occurrence, single_use=schedule.spec.kind == "once")
         self._continuation_runs[occurrence.occurrence_id] = invocation
         try:
             return await self._dispatch_schedule_run(

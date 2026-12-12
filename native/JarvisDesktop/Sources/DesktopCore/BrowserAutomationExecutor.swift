@@ -55,6 +55,7 @@ public final class BrowserAutomationExecutor {
         relayOwnerID = nil
         extensionRelay?.stop()
         for tab in tabs.values.filter({ $0.relayOwnerID != nil }) {
+            if activeTab == tab.id { downloadSession?.invalidateAndCancel() }
             tab.cdp?.close()
             tabs.removeValue(forKey: tab.id)
         }
@@ -304,7 +305,13 @@ public final class BrowserAutomationExecutor {
         case "browser_navigate":
             try check(args, ["tab_id", "url", "expected_origin"], required: ["tab_id", "url", "expected_origin"])
             let tab = try selected(args), url = try policy.validate(string(args, "url"))
-            guard tab.relayOwnerID == nil else { throw BrowserAutomationError.unsupported }
+            if let origin = tab.relayOrigin {
+                guard try admittedOrigin(args) == origin, BrowserAutomationPolicy.origin(url) == origin,
+                      url.fragment == nil, url.absoluteString == args["url"]?.string else {
+                    throw BrowserAutomationError.forbiddenURL
+                }
+                return try await navigateRelay(tab, origin: origin, url: url)
+            }
             try await validatePage(tab, expectedOrigin: admittedOrigin(args))
             tab.snapshotID = nil
             if let page = tab.page { try await checkEffect(); try await page.navigate(url) }
@@ -379,11 +386,13 @@ public final class BrowserAutomationExecutor {
         case "browser_download":
             try check(args, ["tab_id", "url", "expected_origin"], required: ["tab_id", "url", "expected_origin"])
             let tab = try selected(args), origin = try admittedOrigin(args)
-            guard tab.relayOwnerID == nil else { throw BrowserAutomationError.unsupported }
-            try await validatePage(tab, expectedOrigin: origin)
             let url = try policy.validate(string(args, "url"))
             guard BrowserAutomationPolicy.origin(url) == origin else { throw BrowserAutomationError.staleSnapshot }
-            return try await download(url)
+            if tab.relayOrigin != nil, url.fragment != nil || url.absoluteString != args["url"]?.string {
+                throw BrowserAutomationError.forbiddenURL
+            }
+            try await validatePage(tab, expectedOrigin: origin)
+            return try await download(url, tab: tab)
         default: throw BrowserAutomationError.unsupported
         }
     }
@@ -685,6 +694,35 @@ public final class BrowserAutomationExecutor {
         return .object(receipt)
     }
 
+    private func navigateRelay(_ tab: BrowserAutomationTab, origin: String, url: URL) async throws -> RPCValue {
+        try await validatePage(tab, expectedOrigin: origin)
+        guard let cdp = tab.cdp, let source = tab.currentURL?.absoluteString,
+              source == tab.snapshotURL, source != url.absoluteString,
+              let frame = tab.frameID, let context = tab.contextID else {
+            throw BrowserAutomationError.staleSnapshot
+        }
+        try await checkEffect()
+        tab.snapshotID = nil; tab.contextID = nil; tab.frameID = nil; tab.snapshotURL = nil
+        do {
+            // The relay correlates the top-frame commit and the Chrome loader
+            // before allowing another isolated world. Never forward raw CDP.
+            let reply = try await cdp.call("Jarvis.navigate", params: [
+                "targetId": .string(cdp.targetID), "frameId": .string(frame), "contextId": .number(Double(context)),
+                "from": .string(source), "url": .string(url.absoluteString),
+            ])
+            guard reply["committed"].bool == true, reply["frameId"].string == frame,
+                  reply["url"].string == url.absoluteString else { throw BrowserAutomationError.staleSnapshot }
+            let value = try await observe(tab, expectedOrigin: origin)
+            guard !cdp.closed, tab.frameID == frame, tab.currentURL?.absoluteString == url.absoluteString,
+                  value["url"].string == url.absoluteString else { throw BrowserAutomationError.staleSnapshot }
+            return value
+        } catch {
+            cdp.close()
+            tabs.removeValue(forKey: tab.id)
+            throw BrowserAutomationError.uncertainEffect
+        }
+    }
+
     private func admittedOrigin(_ args: [String: RPCValue]) throws -> String {
         let url = try policy.validate(string(args, "expected_origin"))
         guard url.path.isEmpty || url.path == "/", url.query == nil, url.fragment == nil else { throw BrowserAutomationError.invalidArguments }
@@ -820,7 +858,14 @@ public final class BrowserAutomationExecutor {
         throw BrowserAutomationError.unavailable
     }
 
-    private func download(_ url: URL) async throws -> RPCValue {
+    private func validateRelayDownload(_ tab: BrowserAutomationTab) async throws {
+        guard let origin = tab.relayOrigin else { return }
+        try await validatePage(tab, expectedOrigin: origin)
+        guard tab.cdp?.closed == false, let snapshotURL = tab.snapshotURL,
+              snapshotURL == tab.currentURL?.absoluteString else { throw BrowserAutomationError.staleSnapshot }
+    }
+
+    private func download(_ url: URL, tab: BrowserAutomationTab) async throws -> RPCValue {
         let proxy = try await networkConfiguration()
         let config = URLSessionConfiguration.ephemeral
         config.proxyConfigurations = [proxy]
@@ -831,6 +876,7 @@ public final class BrowserAutomationExecutor {
         downloadSession = session
         defer { session.invalidateAndCancel(); downloadSession = nil }
         try await checkEffect()
+        try await validateRelayDownload(tab)
         let (stream, response) = try await session.bytes(from: url)
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
               http.url == url, http.expectedContentLength <= 65_536 else { throw BrowserAutomationError.unavailable }
@@ -842,6 +888,7 @@ public final class BrowserAutomationExecutor {
             }
             data.append(byte)
         }
+        try await validateRelayDownload(tab)
         let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         let suggested = http.suggestedFilename ?? "archivo-descargado"
         let filename = String(suggested.filter { $0.isLetter || $0.isNumber || "._-".contains($0) }.prefix(128))

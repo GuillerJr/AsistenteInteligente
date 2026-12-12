@@ -17,6 +17,7 @@ import pytest
 
 from jarvis_core.scheduler import (
     DispatchResult,
+    RecurringChatTarget,
     Scheduler,
     SchedulerError,
     SchedulerLimits,
@@ -126,6 +127,42 @@ def test_once_claim_survives_restart_and_recovery_does_not_replay(store, clock):
         assert reopened.claim_due() == ()
         with pytest.raises(SchedulerError, match="finished_once"):
             reopened.update(record.schedule_id, 1, enabled=True)
+    finally:
+        reopened.close()
+
+
+def test_utc_calendar_is_self_contained_and_unavailable_zones_fail_closed(monkeypatch):
+    def unavailable(_):
+        raise PermissionError
+    monkeypatch.setattr("jarvis_core.scheduler.ZoneInfo", unavailable)
+    assert ScheduleSpec("daily", local_time="01:00").first_at(120) == 3600
+    assert ScheduleSpec("cron", cron_expression="0 1 * * *").first_at(120) == 3600
+    with pytest.raises(SchedulerError, match="scheduler_timezone_invalid"):
+        ScheduleSpec("daily", timezone="America/Guayaquil", local_time="01:00")
+
+
+def test_unsettled_chat_schedule_pauses_after_restart_and_requires_review(store, clock):
+    target = RecurringChatTarget("a" * 32, "b" * 64, "c" * 32, 0, 1)
+    spec = ScheduleSpec("interval", interval_seconds=60, continuation=target)
+    record = job(store, spec=spec, enabled=True)
+    event = uuid4().hex
+    def manual():
+        return store.wake(record.schedule_id, 1, event_id=event, reviewed_chat=target)
+    first = manual()
+    assert manual() == first and record.prompt != first.prompt
+    assert store.begin_dispatch(first.occurrence_id)
+    with pytest.raises(SchedulerError, match="scheduler_schedule_busy"):
+        store.update(record.schedule_id, 1, spec=spec, reviewed_chat=target)
+    store.close()
+    reopened = ScheduleStore(store.path, clock=clock)
+    try:
+        assert reopened.recover_unfinished() == 1
+        assert reopened.recover_unfinished() == 0
+        clock.value += 120
+        row = reopened.get(record.schedule_id)
+        assert not row.enabled and row.revision == 2 and row.spec == spec
+        assert reopened.claim_due() == ()
+        assert reopened.history()[0].outcome == "unknown"
     finally:
         reopened.close()
 

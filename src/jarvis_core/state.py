@@ -22,6 +22,7 @@ dropping history. This module is conversation state, not personal semantic memor
 from __future__ import annotations
 
 import fcntl
+import hashlib
 import json
 import math
 import os
@@ -784,7 +785,7 @@ class StateStore(SessionContextMixin, SessionSendRecords, SessionYieldRecords):
         if not isinstance(kind, str) or re.fullmatch(r"[a-z][a-z0-9_.]{0,63}", kind) is None:
             raise StateError("invalid_event_kind")
         if (kind in {"run_queued", "run_status", "run_settled", "run_interrupted",
-                     "run_background_delegation"}
+                     "run_background_delegation", "telegram.tts_dispatch"}
                 or kind in _SESSION_GOAL_EVENTS.values()
                 or kind in (SESSION_SEND_EVENTS | SESSION_YIELD_EVENTS)):
             raise StateError("reserved_event_kind")
@@ -793,6 +794,63 @@ class StateStore(SessionContextMixin, SessionSendRecords, SessionYieldRecords):
             if self._run(connection, ref, run_id)["status"] not in _ACTIVE:
                 raise StateError("run_already_settled")
             return self._insert_event(connection, run_id, kind, payload_json)
+
+    def review_speech_dispatch(self, ref: SessionRef, run_id: str, *, synthesis_run_id: str,
+                               attachment_id: str, sha256: str, byte_length: int,
+                               destination_hash: str, claim_operation: str | None = None) -> None:
+        """Require the host's exact TTS receipt and consume one destination before I/O.
+
+        The event identity persists across channel reactivation and restarts. A
+        missing remote acknowledgement never releases a consumed identity.
+        """
+        if (self._ref(ref).temporary or type(byte_length) is not int or byte_length <= 0
+                or not all(isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value)
+                           for value in (destination_hash, sha256))):
+            raise StateError("tts_delivery_invalid")
+        _identity(run_id)
+        _identity(synthesis_run_id)
+        _identity(attachment_id)
+        key = f"jarvis.telegram.tts/1:{ref.session_id}:{attachment_id}:{destination_hash}"
+        claim_id = hashlib.sha256(key.encode()).hexdigest()[:32]
+        with self._transaction(False) as connection:
+            if (self._session(connection, ref)["archived"]
+                    or self._run(connection, ref, run_id)["status"] not in {
+                        "running", "waiting_approval"}):
+                raise StateError("tts_delivery_inactive")
+            self._run(connection, ref, synthesis_run_id)
+            if connection.execute("SELECT 1 FROM events WHERE event_id=?", (claim_id,)).fetchone():
+                raise StateError("tts_delivery_already_dispatched")
+            rows = connection.execute(
+                "SELECT payload_json FROM events WHERE run_id=? AND kind='tool.completed'",
+                (synthesis_run_id,))
+            for row in rows:
+                receipt = json.loads(row[0]).get("receipt")
+                if (isinstance(receipt, dict) and receipt.get("tool_name") == "tts"
+                        and receipt.get("operation_id") == attachment_id
+                        and receipt.get("succeeded") is True and receipt.get("verified") is True
+                        and receipt.get("effect_status") == "known"
+                        and receipt.get("output_truncated") is False
+                        and isinstance(receipt.get("output"), str)):
+                    raw = receipt["output"].encode()
+                    if (receipt.get("output_bytes") != len(raw)
+                            or receipt.get("output_sha256") != hashlib.sha256(raw).hexdigest()):
+                        raise StateError("tts_delivery_source_unconfirmed")
+                    result = json.loads(raw)
+                    if (isinstance(result, dict) and result.get("attachment_id") == attachment_id
+                            and result.get("sha256") == sha256
+                            and result.get("bytes") == byte_length
+                            and result.get("name") == f"voz-{attachment_id[:12]}.wav"
+                            and result.get("mime") == "audio/wav"
+                            and result.get("storage") == "chat_attachment"):
+                        break
+            else:
+                raise StateError("tts_delivery_source_unconfirmed")
+            if claim_operation is not None:
+                self._insert_event(connection, run_id, "telegram.tts_dispatch", self._json({
+                    "operation_id": _identity(claim_operation), "tts_run_id": synthesis_run_id,
+                    "attachment_id": attachment_id, "sha256": sha256,
+                    "destination_hash": destination_hash, "permits_replay": False,
+                }), event_id=claim_id)
 
     def list_events(self, ref: SessionRef, run_id: str, *, after: int = 0,
                     limit: int = 100) -> tuple[EventRecord, ...]:

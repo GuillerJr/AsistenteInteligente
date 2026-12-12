@@ -12,9 +12,8 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from functools import lru_cache
-from zoneinfo import ZoneInfo
 
 
 class CronRuleError(ValueError):
@@ -90,7 +89,7 @@ class CronCalendar:
             return dom and dow
         return dom or dow
 
-    def instants(self, day: date, zone: ZoneInfo, *, reverse: bool = False):
+    def instants(self, day: date, zone: tzinfo, *, reverse: bool = False):
         if not self.matches(day):
             return
         hours = reversed(self.hours) if reverse else self.hours
@@ -102,7 +101,7 @@ class CronCalendar:
                 if utc.astimezone(zone).replace(tzinfo=None) == local.replace(tzinfo=None):
                     yield utc.timestamp()
 
-    def next_after(self, after: float, zone: ZoneInfo) -> float:
+    def next_after(self, after: float, zone: tzinfo) -> float:
         day = datetime.fromtimestamp(after, zone).date()
         try:
             for offset in range(_HORIZON_DAYS):
@@ -113,7 +112,7 @@ class CronCalendar:
             raise CronRuleError("cron_time_invalid") from None
         raise CronRuleError("cron_calendar_exhausted")
 
-    def latest(self, due: float, now: float, zone: ZoneInfo) -> float:
+    def latest(self, due: float, now: float, zone: tzinfo) -> float:
         day = datetime.fromtimestamp(now, zone).date()
         try:
             for offset in range(_HORIZON_DAYS):

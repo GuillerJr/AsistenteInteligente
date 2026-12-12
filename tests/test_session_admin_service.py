@@ -68,6 +68,48 @@ async def _admit(service, owner, clients):
     return identity.client_id, other
 
 
+async def test_signed_catalog_preferences_join_and_order_require_distinct_approvals(
+        product_connection):
+    _, owner, peer, _, _, _ = product_connection
+    await initialize(owner)
+    origin = await new_session(owner, title="Organización")
+    a = await new_session(owner, title="Chat A")
+    b = await new_session(owner, title="Chat B")
+    snapshot = model_tool_output((await _apply(owner, peer, origin, {"action": "list"}))[0])
+    scope = _scope(snapshot)
+    rows = {row["session_id"]: row for row in snapshot["sessions"]}
+    group = model_tool_output((await _apply(owner, peer, origin, {
+        "action": "group_create", "name": "Cola", **scope,
+    }))[0])["group"]
+    entry = {"name": "Cola", "group_id": group["group_id"],
+             "expected_group_revision": group["revision"]}
+    result, _ = await _apply(owner, peer, origin,
+                             {"action": "group_order", "groups": [entry], **scope})
+    ordered, = model_tool_output(result)["groups"]
+    assert ordered["position"] == 0
+    settings = {**scope, **entry, "expected_group_revision": ordered["revision"],
+                "default_pinned": True}
+    result, _ = await _apply(owner, peer, origin, {"action": "group_defaults", **settings})
+    updated = model_tool_output(result)["group"]
+    assert updated["default_pinned"] and updated["position"] == 0
+    join = {"action": "group_join", **settings, "expected_group_revision": updated["revision"],
+            "targets": [_target(rows[ref["session_id"]]) for ref in (a, b)]}
+    _, run, card = await _review(owner, peer, origin, join)
+    await owner.call("approvals.decide", {**origin, "approval_id": card["approval_id"],
+                                          "digest": card["digest"], "allow": False})
+    assert (await settle(owner, origin, run))["error"] == "approval_denied"
+    for ref in (a, b):
+        before = (await owner.call("product.snapshot", ref))["binding"]
+        assert before["group"] is None and not before["pinned"]
+    joined = model_tool_output((await _apply(owner, peer, origin, join))[0])["sessions"]
+    assert all(row["group"] == "Cola" and row["pinned"] for row in joined)
+    order = {"action": "order", **scope, "targets": [_target(row) for row in reversed(joined)]}
+    _, receipt = await _apply(owner, peer, origin, order)
+    assert json.loads(receipt["output"]) == {"action": "order", "session_count": 2}
+    visible = (await owner.call("product.snapshot", origin))["sessions"]
+    assert [row["session_id"] for row in visible] == [ref["session_id"] for ref in (b, a, origin)]
+
+
 async def test_signed_session_admin_groups_batch_and_responsibility_do_not_share_history(
         product_connection):
     service, owner, peer, root, identity, clients = product_connection

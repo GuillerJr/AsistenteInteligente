@@ -173,6 +173,50 @@ final class SessionApprovalTests: XCTestCase {
         XCTAssertTrue(review.fields.contains { $0.contains(SessionApprovalFixture.workspace) })
     }
 
+    func testOrderReviewPreservesChatAndCatalogSequenceAndRejectsDuplicates() throws {
+        let entries: [RPCValue] = [
+            .object(["name": .string("Beta"), "group_id": .string(SessionApprovalFixture.group),
+                     "expected_group_revision": .number(5)]),
+            .object(["name": .string("Alfa"), "group_id": .string(String(repeating: "8", count: 32)),
+                     "expected_group_revision": .number(3)])
+        ]
+        var fields = SessionApprovalFixture.mutation("group_order", ["groups": .array(entries)])
+        let review = try XCTUnwrap(SessionApprovalFixture.review(fields))
+        XCTAssertTrue(review.fields[1].contains("1. Beta · revisión 5"))
+        XCTAssertTrue(review.fields[2].contains("2. Alfa · revisión 3"))
+        fields["groups"] = .array(entries + entries)
+        XCTAssertNil(SessionApprovalFixture.review(fields))
+        let targets = [SessionApprovalFixture.target("2", title: "Segundo"),
+                       SessionApprovalFixture.target("1", title: "Primero")]
+        fields = SessionApprovalFixture.mutation("order", ["targets": .array(targets)])
+        let chatReview = try XCTUnwrap(SessionApprovalFixture.review(fields))
+        XCTAssertEqual(chatReview.targets.map(\.title), ["Segundo", "Primero"])
+        fields["targets"] = .array(targets + targets)
+        XCTAssertNil(SessionApprovalFixture.review(fields))
+    }
+
+    func testDefaultsAndJoinHaveDistinctReviewsWithExplicitPinningPolicy() throws {
+        var fields = SessionApprovalFixture.mutation("group_defaults", [
+            "name": .string("Cola"), "group_id": .string(SessionApprovalFixture.group),
+            "expected_group_revision": .number(6), "default_pinned": .bool(false)
+        ])
+        let settings = try XCTUnwrap(SessionApprovalFixture.review(fields))
+        XCTAssertTrue(settings.fields.contains("Desfijar conversaciones"))
+        XCTAssertTrue(settings.targets.isEmpty)
+        fields["targets"] = .array([SessionApprovalFixture.target("1")])
+        XCTAssertNil(SessionApprovalFixture.review(fields))
+        fields["action"] = .string("group_join")
+        fields["default_pinned"] = .null
+        let join = try XCTUnwrap(SessionApprovalFixture.review(fields))
+        XCTAssertNotEqual(join.title, settings.title)
+        XCTAssertTrue(join.fields.contains("Conservar la fijación de cada conversación"))
+        XCTAssertEqual(join.targets.count, 1)
+        fields["default_pinned"] = .number(1)
+        XCTAssertNil(SessionApprovalFixture.review(fields))
+        fields.removeValue(forKey: "default_pinned")
+        XCTAssertNil(SessionApprovalFixture.review(fields))
+    }
+
     func testGroupOperationsDiscloseNamesAndConversationConsequences() throws {
         let create = SessionApprovalFixture.mutation("group_create", ["name": .string("Diseño")])
         let createReview = try XCTUnwrap(SessionApprovalFixture.review(create))

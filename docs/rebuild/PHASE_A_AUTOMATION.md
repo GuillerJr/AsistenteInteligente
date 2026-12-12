@@ -90,8 +90,7 @@ El panel permite administrar estas continuaciones. Un reinicio mantiene
 pendientes los vencimientos durables hasta reactivar el programador. Una
 restauración conserva el destino y deja la tarea desactivada y sin un
 vencimiento pendiente. El rearme desde el agente cubre la continuación
-única activa. Las reglas periódicas y la edición de otras tareas se
-administran desde el panel.
+única activa. Las tareas generales siguen bajo el control del panel.
 
 ### Cualificación con Codex real por IPC firmado
 
@@ -150,3 +149,40 @@ históricos se paginan para respetar el límite de IPC.
 Este incremento no implementa cuentas nuevas, publicación remota, notificaciones
 push, iPhone o una distribución autocontenida. Esas capacidades siguen en sus
 bloques. La fase B no comienza por terminar este incremento.
+
+## Gestión de tareas privadas desde el chat
+
+El 12 de diciembre de 2026 se contrastaron en REA las seis fuentes del
+lote [OC-40B](REA_COVERAGE.json) en OpenClaw `1e3ff306`. El despacho en
+`cron-tool.ts` separa estado, listado e historial de los cambios. La
+selección de `cron-job-access.ts` restringe la visibilidad y vuelve a
+comprobar la identidad. Se revisaron también escritura, listado propio,
+errores de revisión e historial. La partición produjo 6 763 nodos AST,
+261 hallazgos y 1 265 incógnitas semánticas. La referencia sigue sin
+ejecutar. El registro conserva las huellas y los identificadores de evidencia.
+
+Con el programador activado, un turno manual del dueño puede pedir
+`status`, `list`, `get` y `runs` para las tareas del chat privado.
+La lista omite las instrucciones y el historial conserva los identificadores
+de los recibos. La tarea de otro chat da el mismo error que una inexistente.
+Los cambios requieren siempre una aprobación. Las operaciones sobre una
+tarea existente requieren su identificador, revisión y título exactos.
+
+- `add` y `update` admiten una sola ejecución, intervalo desde 60 segundos,
+  hora local diaria o cron de cinco campos con zona horaria. El permiso de
+  recurrencia queda explícito en la definición. La edición no cambia de un
+  tipo de permiso a otro ni modifica una tarea en ejecución.
+- `pause`, `resume` y `remove` controlan el ciclo. Para reactivar o ejecutar
+  ahora se revisa además el texto exacto. `run` consume la ejecución única
+  o crea una ocurrencia extra de una tarea periódica sin mover su calendario.
+- La tarea periódica no puede rearmarse ni administrar el calendario.
+  Un fallo, una cancelación o un cierre incierto pausa su revisión activa.
+  Recuperar un respaldo conserva la definición y desactiva sus vencimientos.
+  UTC se resuelve incluso cuando el entorno restringe la base de zonas. Las
+  demás zonas tienen que estar disponibles en el sistema.
+
+Pruebas en `test_model_automations.py`, `test_scheduler.py`,
+`test_recovery_sqlite.py`, `ManagementModelsTests` y
+`ScheduleActionReviewTests`. El recorrido anterior con Codex acredita sólo
+la continuación única y su rearme. Quedan la verificación real de las
+acciones nuevas y la edición de flujos encadenados desde el chat.

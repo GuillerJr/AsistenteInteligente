@@ -408,3 +408,152 @@ async def test_automation_tool_excludes_shared_and_temporary_turns(product_conne
         assert _TOOL not in offered[message] and message not in peer.scoped_outputs
         assert not receipt["action_receipts"]
     assert not (await owner.call("schedules.list"))["schedules"]
+
+
+_PERIODIC = {"action": "add", "kind": "interval", "interval_seconds": 60,
+             "title": "Comprobar agenda", "prompt": "Marca de agenda privada", "enabled": True}
+
+
+async def _change(client, peer, ref, args, *, allow=True, expected_error=None):
+    message = f"Comprobar {args['action']} {len(peer.calls)}"
+    run, review = await _propose(client, peer, ref, message, args)
+    assert (await synthetic_decision(client, ref, review, allow=allow))["accepted"]
+    receipt = await settle(client, ref, run)
+    if not allow:
+        assert receipt["error"] == "approval_denied"
+    elif expected_error:
+        assert receipt["action_receipts"][0]["error"] == expected_error, receipt
+    else:
+        assert receipt["status"] == "completed", receipt
+        return model_tool_output(peer.scoped_outputs[message][0])
+
+
+async def _read(client, peer, ref, action, **arguments):
+    message = f"Leer {action} {len(peer.calls)}"
+    peer.scoped_calls[message] = [(_TOOL, {"action": action, **arguments})]
+    run = await client.call("runs.start", {**ref, "message": message})
+    receipt = await settle(client, ref, run["run_id"])
+    assert receipt["status"] == "completed", receipt
+    return peer.scoped_outputs[message][0]
+
+
+def _control(schedule, action):
+    return {"action": action, "expected_revision": schedule["revision"],
+            "schedule_id": schedule["schedule_id"], "expected_title": schedule["title"]}
+
+
+async def test_manage_private_jobs_revision_approval_and_scope(product_connection):
+    service, client, peer, *_ = product_connection
+    await initialize(client)
+    ref, other = await new_session(client), await new_session(client)
+    clock = Clock(service)
+    await start_scheduler(client)
+    await _change(client, peer, ref, _PERIODIC, allow=False)
+    assert model_tool_output(await _read(client, peer, ref, "status"))["total"] == 0
+    job = (await _change(client, peer, ref, _PERIODIC))["schedule"]
+    assert job["next_at"] == clock.now + 60
+    identity = {"schedule_id": job["schedule_id"]}
+    listed = model_tool_output(await _read(client, peer, ref, "list"))
+    assert listed == {"schedules": [job], "next_offset": None}
+    assert _PERIODIC["prompt"] not in json.dumps(listed)
+    assert model_tool_output(await _read(client, peer, ref, "get", **identity))["schedule"] == {
+        **job, "prompt": _PERIODIC["prompt"]}
+    assert model_tool_output(await _read(client, peer, other, "list"))["schedules"] == []
+    for action in ("get", "runs"):
+        answer = await _read(client, peer, other, action, **identity)
+        assert not answer["success"] and job["title"] not in json.dumps(answer)
+    pause = _control(job, "pause")
+    await _change(client, peer, other, pause, expected_error="scheduler_not_found")
+    await _change(client, peer, ref, pause, allow=False)
+    paused = (await _change(client, peer, ref, pause))["schedule"]
+    assert not paused["enabled"] and paused["revision"] == 2
+    await _change(client, peer, ref, pause, expected_error="scheduler_revision_conflict")
+    clock.now += 61
+    assert service.schedule_store.claim_due() == ()
+    updated = (await _change(client, peer, ref, {
+        **_PERIODIC, **_control(paused, "update"), "interval_seconds": 120,
+        "title": "Agenda actualizada", "prompt": "Acción revisada", "enabled": False,
+    }))["schedule"]
+    assert updated["next_at"] == clock.now + 120 and updated["revision"] == 3
+    resume = _control(updated, "resume")
+    await _change(client, peer, ref, {**resume, "expected_prompt": "Otra acción"},
+                  expected_error="scheduler_revision_conflict")
+    current = (await _change(client, peer, ref,
+        {**resume, "expected_prompt": "Acción revisada"}))["schedule"]
+    assert current["enabled"] and current["revision"] == 4
+    run = await _change(client, peer, ref, {**_control(current, "run"),
+                                            "expected_prompt": "Acción revisada"})
+    [first] = await _history(client, job, 1)
+    assert first["occurrence_id"] == run["occurrence_id"]
+    assert first["status"] == "completed" and first["session_id"] == ref["session_id"]
+    assert "Acción revisada" not in json.dumps(first, ensure_ascii=False)
+    clock.now += 121
+    service.scheduler.wake()
+    second, previous = await _history(client, job, 2)
+    assert previous == first and second["status"] == "completed"
+    results = model_tool_output(await _read(client, peer, ref, "runs", **identity))
+    assert [r["run_id"] for r in results["runs"]] == [second["run_id"], first["run_id"]]
+    assert [r["message"] for r in peer.calls].count("Acción revisada") == 2
+    await _change(client, peer, ref, _control(current, "remove"))
+    assert not (await client.call("schedules.list"))["schedules"]
+    assert not (await _read(client, peer, ref, "get", **identity))["success"]
+
+
+async def test_run_early_consumes_original_once_slot(product_connection):
+    service, client, peer, *_ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    clock = Clock(service)
+    await start_scheduler(client)
+    job = await _create(client, peer, ref)
+    run = {**_control(job, "run"), "expected_prompt": _PROMPT}
+    await _change(client, peer, ref, run)
+    [first] = await _history(client, job, 1)
+    assert first["status"] == "completed"
+    clock.advance()
+    assert not service.schedule_store.get(job["schedule_id"]).enabled
+    await _change(client, peer, ref, run, expected_error="scheduler_schedule_paused")
+    assert len(service.schedule_store.history(job["schedule_id"])) == 1
+    assert [r["message"] for r in peer.calls].count(_PROMPT) == 1
+
+
+async def test_stale_approval_cannot_remove_paused_job(product_connection):
+    service, client, peer, *_ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    await start_scheduler(client)
+    job = (await _change(client, peer, ref, _PERIODIC))["schedule"]
+    run, review = await _propose(client, peer, ref, "Eliminar", _control(job, "remove"))
+    await client.call("schedules.update", {"schedule_id": job["schedule_id"],
+        "expected_revision": job["revision"], "enabled": False})
+    assert (await synthetic_decision(client, ref, review))["accepted"]
+    result = await settle(client, ref, run)
+    assert result["action_receipts"][0]["error"] == "scheduler_revision_conflict"
+    assert service.schedule_store.get(job["schedule_id"]).revision == 2
+
+
+async def test_recurring_job_pauses_on_unknown_outcome_and_cannot_rearm_itself(product_connection):
+    service, client, peer, *_ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    clock = Clock(service)
+    await start_scheduler(client)
+    job = (await _change(client, peer, ref, _PERIODIC))["schedule"]
+    original = peer.chat
+    offers = []
+
+    async def fail(message, **options):
+        if message == _PERIODIC["prompt"]:
+            offers.append({s["name"] for s in options["tool_specs"]})
+            raise CodexError("codex_turn_failed")
+        return await original(message, **options)
+
+    peer.chat = fail
+    clock.now += 61
+    service.scheduler.wake()
+    [receipt] = await _history(client, job, 1)
+    assert receipt["status"] == "failed" and _TOOL not in offers[0]
+    row = service.schedule_store.get(job["schedule_id"])
+    assert not row.enabled and row.revision == 2
+    clock.now += 121
+    assert service.schedule_store.claim_due() == ()

@@ -165,6 +165,17 @@ async function validatedEvaluation(params, lease) {
 
 export async function validatedCommand(method, params, lease) {
   switch (method) {
+    case "Jarvis.navigate": {
+      if (!fields(params, ["targetId", "frameId", "contextId", "from", "url"]) ||
+          params.targetId !== lease.targetID || !lease.frameID || params.frameId !== lease.frameID ||
+          !lease.loaderID || !positiveInteger(lease.contextID) || params.contextId !== lease.contextID ||
+          params.from !== lease.url || params.from === params.url || lease.dialog || lease.binding ||
+          !lease.origin || pageOrigin(params.url) !== lease.origin || params.url.includes("#") ||
+          new URL(params.url).href !== params.url) break;
+      // The relay accepts one reviewed destination. It never forwards arbitrary
+      // Page.navigate arguments, history indices, referrers or caller-defined headers.
+      return { params: { url: params.url, frameId: lease.frameID } };
+    }
     case "Target.getTargetInfo":
       if (fields(params, ["targetId"]) && params.targetId === lease.targetID) return { params };
       break;

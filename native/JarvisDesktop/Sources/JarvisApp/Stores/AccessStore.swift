@@ -252,6 +252,7 @@ final class AccessStore {
             LocalSpeechReview.toolName, WebSearchReview.toolName].contains(name) { return true }
         return ["telegram_send_attachment", "conversations_send", "conversations_turn", "message", "node_notify", "sessions_create",
          "personal_instructions", "create_goal", "update_goal", "automations",
+         "browser_attach_relay", "browser_navigate", "browser_download",
          "browser_upload", "browser_dialog", "browser_action_batch", "nodes", "canvas", "dashboard", "gateway", "github_publish",
          "desktop_sequence", "desktop_record_action",
          "terminal_open", "terminal_input", "terminal_resize", "terminal_close"].contains(name)

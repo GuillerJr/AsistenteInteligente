@@ -8,7 +8,7 @@ Cada efecto necesita su propia aprobación ligada al alcance que se revisó.
 
 ## Contratos observados con REA
 
-Los lotes OC-39C y OC-39D analizan fuentes inertes de OpenClaw
+Los lotes OC-39C, OC-39D y OC-40D analizan fuentes inertes de OpenClaw
 `1e3ff306abaff29f03e7668d53b01c07f10294ac`. Cada archivo procede del
 objeto Git de esa revisión y se registró con su huella SHA-256. El
 análisis cubre las selecciones y conserva los imports y relaciones fuera
@@ -18,6 +18,7 @@ del alcance como incógnitas. [Registro REA](REA_COVERAGE.json)
 | --- | --- | --- |
 | OC-39C | Siete fuentes TS, 101.658 bytes, cero fallos de análisis y 2.277 incógnitas semánticas. Entrada de agente, esquema, resolución, expectativas y ejecución de lotes. | `ev_59b872991f8a5ba0b9cd06d82696a9fab4eca8732f5be11611728da485b8651f` |
 | OC-39D | Siete fuentes TS, 73.550 bytes, cero fallos de análisis y 1.870 incógnitas semánticas. Catálogo, miembros, identidades asignables y persistencia de la responsabilidad. | `ev_42c8b99a5d14a063016ae2ce63e605be5330138f095a072e1c3af12547232a49` |
+| OC-40D | Cinco fuentes TS, 38.844 bytes, cero fallos de análisis y 1.042 incógnitas semánticas. Orden, preferencias, permisos y transacción del catálogo. | `ev_4797e2045367510ae1ed7f1c4743f18d3e2fa27df896fb1b3ce99037a9cd6310` |
 
 La herramienta `sessions` aplica el mismo parche a un máximo de 100
 destinos visibles. Resuelve cada destino y vuelve a asociar los
@@ -62,7 +63,11 @@ trabajo, y las mutaciones requieren que estén inactivos.
 | --- | --- |
 | `list` | Devuelve metadatos de sesiones propias y grupos del espacio de trabajo. Puede filtrar por grupo. |
 | `patch_many` | Cambia la fijación o el grupo de uno a ocho chats. La transacción aplica todo el lote si las identidades y revisiones siguen vigentes. |
+| `order` | Adelanta de uno a ocho chats en el orden de la revisión. Conserva los grupos, las fijaciones y el orden relativo de los demás. |
 | `group_create`, `group_rename`, `group_delete` | Gestionan el catálogo por dueño y espacio de trabajo. Los cambios que afectan a miembros revisan el conjunto exacto, con un máximo de ocho. |
+| `group_order` | Ordena el catálogo completo de grupos registrados, hasta 24. Cada entrada exige nombre, identificador y revisión vigente. |
+| `group_defaults` | Guarda la preferencia de fijación para próximas incorporaciones. Conserva el estado de los chats existentes. |
+| `group_join` | Incorpora de uno a ocho chats al grupo y aplica su preferencia con otra aprobación. |
 | `assign_owner` | Asigna un cliente admitido o un agente configurado como responsable de un chat. Una asignación nula retira el responsable. El permiso de acceso, los miembros y el dueño que autoriza conservan sus roles. |
 
 El ámbito y el tamaño del lote son propios de Jarvis. Usa una
@@ -70,19 +75,53 @@ transacción local para los cambios de grupo y el lote de configuración.
 Los grupos previos que nacieron de una etiqueta se pueden consultar,
 renombrar y retirar con la revisión de sus miembros. Las copias portátiles
 conservan los nuevos registros como historial inerte.
-La equivalencia amplia conserva pendientes el orden explícito del
-catálogo, los valores predeterminados de grupo y los demás campos de
-configuración de la referencia.
 
 La revisión de OpenClaw es estática. Los clientes, las variantes de
 ejecución y los workers externos a las selecciones quedan abiertos.
 
-La coordinación migra de SQLite v1 a v2 en una transacción al abrir el
+La coordinación migra de SQLite v1 o v2 a v3 en una transacción al abrir el
 almacén durable. Conserva las etiquetas anteriores y la recuperación
-lee respaldos de ambos formatos como historial inerte. Los ejecutables
-anteriores a v2 requieren una copia de coordinación compatible para
+lee respaldos de los tres formatos como historial inerte. Los ejecutables
+anteriores a v3 requieren una copia de coordinación compatible para
 abrir ese perfil. El recorrido de prueba usa IPC firmado con el proveedor sintético
 y con Codex real en ejecuciones separadas.
+
+## Orden y preferencias del grupo
+
+El 12 de diciembre de 2026 se amplió el contrato con OC-40D. La referencia
+reúne el catálogo en una transacción y revisa por separado la autoridad
+para guardar la carpeta y el uso de un árbol de trabajo Git.
+[Catálogo](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/gateway/session-group-catalog.kernel.ts#L152-L193) ·
+[Preferencias y permisos](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/gateway/server-methods/sessions-groups.ts#L114-L183)
+
+En Jarvis, `list` devuelve los grupos en orden y permite recuperar el
+catálogo completo mediante `next_offset` mientras `has_more` sea verdadero.
+El dueño revisa una sola secuencia para `group_order`. La operación
+contrasta todos los identificadores, nombres y revisiones del espacio.
+Un cambio concurrente invalida el lote completo. Los grupos sin posición
+quedan al final por nombre. Las etiquetas heredadas sin identificador se
+pueden registrar mediante un renombre con revisión de miembros.
+
+El orden de los chats respeta primero los grupos con posición y después
+la secuencia de `order`. La vista de coordinación de `product.snapshot`
+mantiene prioritarios los chats fijados. El traslado a otro espacio borra
+la posición personal del chat. Las preferencias de un grupo sobreviven
+al renombre y se retiran al eliminarlo.
+
+`default_pinned` admite `true` para fijar, `false` para desfijar o `null`
+para conservar la fijación. Si falta en el resultado de `list`, se usa
+`null` en la revisión de `group_join`. El servicio comprueba de nuevo el
+valor, el grupo, su revisión y cada chat antes de incorporar el lote.
+`patch_many` conserva su semántica de cambios explícitos. Cada grupo
+sigue ligado a su espacio original y las acciones conservan los permisos
+de los chats. La selección de otra carpeta o de un árbol de trabajo Git
+como preferencia permanece pendiente.
+
+La cobertura añadida incluye [migración, persistencia y cancelación](../../tests/test_session_administration.py),
+[aprobaciones independientes por IPC](../../tests/test_session_admin_service.py)
+y [revisión nativa](../../native/JarvisDesktop/Tests/AppLayoutTests/SessionApprovalTests.swift).
+La prueba de noviembre con Codex real cubrió las acciones anteriores.
+Queda por comprobar el nuevo recorrido con Codex real.
 
 ## Cualificación del lote y la responsabilidad
 
@@ -128,6 +167,6 @@ y el desmontaje y retirada del volumen.
 [Evidencia de los recibos](qa/sessions-codex-ipc-20261114.json)
 
 La comprobación cubrió el servicio real en macOS mediante IPC firmado.
-Quedan los campos de configuración adicionales, el orden explícito y
-los valores predeterminados del catálogo en las familias amplias.
+Quedan los campos adicionales de configuración y las preferencias de
+carpeta y árbol de trabajo de la referencia.
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)

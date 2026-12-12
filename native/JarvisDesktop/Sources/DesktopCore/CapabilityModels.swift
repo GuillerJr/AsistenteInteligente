@@ -48,10 +48,11 @@ public struct TelegramApprovalDestination: Equatable, Sendable {
     public let messageID: Int?
     public let attachmentName: String?
     public let attachmentBytes: Int?
+    public let speechSHA256: String?
     let digest: String
 
     fileprivate static let tools = ["conversations_send", "conversations_turn", "message"]
-    private static let messageActions = Set(["send", "send_attachment", "reply", "poll",
+    private static let messageActions = Set(["send", "send_attachment", "send_tts", "reply", "poll",
                                              "edit", "delete", "react", "pin", "unpin"])
     private static let existingMessageActions = Set(["reply", "edit", "delete", "react", "pin", "unpin"])
 
@@ -71,6 +72,8 @@ public struct TelegramApprovalDestination: Equatable, Sendable {
             messageID = review.messageID
             attachmentName = review.attachmentName
             attachmentBytes = review.attachmentBytes
+            speechSHA256 = value["attachment"]["source"].string == LocalSpeechReview.attachmentSource
+                ? value["attachment"]["sha256"].string : nil
             text = arguments["text"] as? String ?? ""
         } else {
             guard let reference = arguments["conversation_ref"] as? String,
@@ -82,6 +85,7 @@ public struct TelegramApprovalDestination: Equatable, Sendable {
             messageID = nil
             attachmentName = nil
             attachmentBytes = nil
+            speechSHA256 = nil
             text = argument
         }
         if toolName == "conversations_turn" {
@@ -116,7 +120,7 @@ public struct TelegramApprovalDestination: Equatable, Sendable {
             guard arguments["message_ref"] == nil, value.object?["message_id"] == .null
             else { throw RPCFailure.invalidResponse }
         }
-        guard action == "send_attachment" else {
+        guard action == "send_attachment" || action == "send_tts" else {
             guard value.object?["attachment"] == .null else { throw RPCFailure.invalidResponse }
             return (action, messageID, nil, nil)
         }
@@ -129,6 +133,15 @@ public struct TelegramApprovalDestination: Equatable, Sendable {
               let bytes = attachment["bytes"].integer, (1...5 * 1024 * 1024).contains(bytes),
               let mime = attachment["mime"].string, (1...128).contains(mime.utf8.count)
         else { throw RPCFailure.invalidResponse }
+        if action == "send_tts" || attachment.object?["source"] != nil || attachment.object?["tts_run_id"] != nil {
+            guard attachment["source"].string == LocalSpeechReview.attachmentSource,
+                  let origin = attachment["tts_run_id"].string, ApprovalOperation.hex(origin, count: 32),
+                  name == "voz-\(id.prefix(12)).wav", mime == "audio/wav",
+                  bytes > LocalSpeechWAV.headerBytes, bytes <= LocalSpeechWAV.maximumBytes,
+                  arguments["delivery"] == nil || arguments["delivery"] as? String == "document",
+                  action != "send_tts" || Set(arguments.keys) == ["action", "destination_ref", "attachment_id", "sha256"]
+            else { throw RPCFailure.invalidResponse }
+        }
         return (action, messageID, name, bytes)
     }
 }
@@ -187,10 +200,16 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
         delegationAllocation = isBackgroundDelegation && !allocation.isEmpty ? allocation : nil
         self.digest = digest
         expiresAt = Date(timeIntervalSince1970: expiry)
-        telegramDestination = TelegramApprovalDestination.tools.contains(name)
+        let destination = TelegramApprovalDestination.tools.contains(name)
             ? (try? TelegramApprovalDestination(value["telegram_destination"], arguments: decoded,
                                                 toolName: name))
             : nil
+        if destination?.speechSHA256 != nil &&
+            (expectedScope.temporary || value["requester_client_id"].string == nil) {
+            telegramDestination = nil
+        } else {
+            telegramDestination = destination
+        }
         nodeDestination = name == "nodes"
             ? (try? NodeApprovalDestination(value["node_destination"], arguments: decoded)) : nil
         pdfDownloadReview = name == PDFDownloadReview.toolName

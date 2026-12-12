@@ -48,7 +48,7 @@ from jarvis_core.state import (
 from jarvis_core.workspace import WorkspaceTools
 
 _APPLICATION_ID = 0x4A435244  # JCRD: Jarvis coordination, never a StateStore DB.
-_SCHEMA_VERSION = 2
+_SCHEMA_VERSION = 3
 _SCHEMA = """
 CREATE TABLE workspaces (
  workspace_id TEXT PRIMARY KEY, name TEXT NOT NULL, path TEXT NOT NULL,
@@ -116,6 +116,17 @@ CREATE TABLE session_assignments (
  session_id TEXT PRIMARY KEY REFERENCES session_links ON DELETE CASCADE,
  kind TEXT NOT NULL CHECK(kind IN('client','agent')), assignee_id TEXT NOT NULL,
  assigned_by TEXT NOT NULL
+);
+"""
+_ORDER_SCHEMA = """
+CREATE TABLE group_preferences (
+ group_id TEXT PRIMARY KEY REFERENCES session_groups ON DELETE CASCADE,
+ position INTEGER CHECK(position >= 0),
+ default_pinned INTEGER CHECK(default_pinned IN(0,1))
+);
+CREATE TABLE session_positions (
+ session_id TEXT PRIMARY KEY REFERENCES session_links ON DELETE CASCADE,
+ position INTEGER NOT NULL
 );
 """
 
@@ -200,14 +211,17 @@ class SessionCoordinationStore(
 
     @staticmethod
     def _initialize(connection, *, version=_SCHEMA_VERSION):
-        administration = _ADMINISTRATION_SCHEMA if version == _SCHEMA_VERSION else ""
+        administration = _ADMINISTRATION_SCHEMA if version >= 2 else ""
+        if version >= 3:
+            administration += _ORDER_SCHEMA
         connection.executescript("BEGIN IMMEDIATE;" + _SCHEMA + administration
                                  + f"PRAGMA application_id={_APPLICATION_ID};"
                                  + f"PRAGMA user_version={version};COMMIT;")
 
     @staticmethod
-    def _upgrade_administration(connection):
-        connection.executescript("BEGIN IMMEDIATE;" + _ADMINISTRATION_SCHEMA
+    def _upgrade_administration(connection, version):
+        missing = _ADMINISTRATION_SCHEMA if version == 1 else ""
+        connection.executescript("BEGIN IMMEDIATE;" + missing + _ORDER_SCHEMA
                                  + f"PRAGMA user_version={_SCHEMA_VERSION};COMMIT;")
 
     def _connection(self, temporary):
@@ -246,14 +260,14 @@ class SessionCoordinationStore(
             else:
                 version = connection.execute("PRAGMA user_version").fetchone()[0]
                 if (connection.execute("PRAGMA application_id").fetchone()[0] != _APPLICATION_ID
-                        or version not in {1, _SCHEMA_VERSION}
+                        or version not in {1, 2, _SCHEMA_VERSION}
                         or connection.execute("PRAGMA quick_check(1)").fetchone()[0] != "ok"
                         or connection.execute("PRAGMA foreign_key_check").fetchone() is not None):
                     raise CoordinationError("coordination_database_invalid")
             if connection.execute("PRAGMA journal_mode=DELETE").fetchone()[0] != "delete":
                 raise CoordinationError("coordination_database_invalid")
-            if not created and version == 1:
-                self._upgrade_administration(connection)
+            if not created and version < _SCHEMA_VERSION:
+                self._upgrade_administration(connection, version)
             # No auto retry after restart: dispatched work retains its full
             # reservation until host evidence reconciles cleanup and usage.
             connection.execute(
@@ -471,6 +485,8 @@ class SessionCoordinationStore(
                     connection.execute("DELETE FROM members WHERE session_id=?", (ref.session_id,))
                     connection.execute("DELETE FROM session_assignments WHERE session_id=?",
                                        (ref.session_id,))
+                    connection.execute("DELETE FROM session_positions WHERE session_id=?",
+                                       (ref.session_id,))
                 connection.execute("UPDATE session_links SET workspace_id=?,group_name=?,"
                                    "pinned=?,revision=revision+1,"
                                    "security_generation=security_generation+? WHERE session_id=?",
@@ -494,9 +510,10 @@ class SessionCoordinationStore(
         with self._transaction(temporary) as connection:
             rows = connection.execute(
                 "SELECT DISTINCT s.* FROM session_links s LEFT JOIN members m "
-                "ON s.session_id=m.session_id WHERE (s.owner_id=? OR m.client_id=?) "
+                "ON s.session_id=m.session_id " + self._order_joins +
+                "WHERE (s.owner_id=? OR m.client_id=?) "
                 "AND (? IS NULL OR s.workspace_id=?) AND (? IS NULL OR s.group_name=?) "
-                "ORDER BY s.pinned DESC,s.created_ns,s.session_id",
+                "ORDER BY s.pinned DESC," + self._session_order,
                 (client_id, client_id, workspace_id, workspace_id, group, group)).fetchall()
             result = []
             for row in rows:

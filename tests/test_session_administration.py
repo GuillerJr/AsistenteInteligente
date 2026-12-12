@@ -48,6 +48,97 @@ def group_change(host, origin, action, name, **extra):
             "expected_group_revision": group["revision"], "targets": group["targets"], **extra}
 
 
+def reviewed_group(group):
+    return {"name": group["name"], "group_id": group["group_id"],
+            "expected_group_revision": group["revision"]}
+
+
+def test_reviewed_catalog_order_and_session_order_survive_restart(scope):
+    host, origin = scope
+    first, second, third = host.session(), host.session(), host.session()
+    groups = [apply(host, origin, {"action": "group_create", "name": name})["group"]
+              for name in ("Beta", "Alfa")]
+    entries = [reviewed_group(group) for group in groups]
+    replaced = [entries[0], {**entries[1], "group_id": uuid4().hex}]
+    for invalid, reason in [([entries[0]], "group_changed"), (entries * 2, "groups_invalid"),
+                            (replaced, "group_changed")]:
+        with pytest.raises(CoordinationError, match=reason):
+            apply(host, origin, {"action": "group_order", "groups": invalid})
+    operation = {"action": "group_order", "groups": entries}
+    ordered = apply(host, origin, operation)["groups"]
+    assert [(g["name"], g["revision"], g["position"]) for g in ordered] == [
+        ("Beta", 2, 0), ("Alfa", 2, 1)]
+    with pytest.raises(CoordinationError, match="group_changed"):
+        apply(host, origin, operation)
+    apply(host, origin, {"action": "group_join", **reviewed_group(ordered[0]),
+                         "default_pinned": None, "targets": [target(host, ref)
+                                                           for ref in (first, second, third)]})
+    reorder = {"action": "order", "targets": [target(host, third), target(host, first)]}
+    apply(host, origin, reorder)
+    with pytest.raises(CoordinationError, match="revision_changed"):
+        apply(host, origin, reorder)
+    host.store.close()
+    host.store = host.open_store()
+    assert host.store.admin_list(OWNER, origin, limit=1)["groups"][0]["name"] == "Beta"
+    assert host.store.admin_list(OWNER, origin, offset=1)["groups"][0]["name"] == "Alfa"
+    for rows in (host.store.list_sessions(OWNER, group="Beta"),
+                 host.store.admin_list(OWNER, origin, group_name="Beta")["sessions"]):
+        assert [row["session_id"] for row in rows] == [third.session_id, first.session_id,
+                                                       second.session_id]
+
+
+@pytest.mark.parametrize("default", [False, True, None])
+def test_group_preference_requires_exact_review_and_separate_join(scope, default):
+    host, origin = scope
+    first, second = host.session(), host.session()
+    group = apply(host, origin, {"action": "group_create", "name": "Trabajo"})["group"]
+    host.store.bind_session(OWNER, first, workspace_id=host.workspace_id, expected_revision=1,
+                            group="Trabajo", pinned=not default)
+    host.store.bind_session(OWNER, second, workspace_id=host.workspace_id,
+                            expected_revision=1, pinned=not default)
+    change = {"action": "group_defaults", **reviewed_group(group), "default_pinned": default}
+    with pytest.raises(CoordinationError, match="pin_invalid"):
+        apply(host, origin, {**change, "default_pinned": 1})
+    updated = apply(host, origin, change)["group"]
+    assert updated.get("default_pinned") is default
+    assert host.store.get_session(OWNER, first)["pinned"] is (not default)
+    with pytest.raises(CoordinationError, match="group_changed"):
+        apply(host, origin, change)
+    join = {"action": "group_join", **reviewed_group(updated), "default_pinned": default,
+            "targets": [target(host, second)]}
+    with pytest.raises(CoordinationError, match="group_changed"):
+        apply(host, origin, {**join, "default_pinned": not default})
+    assert host.store.get_session(OWNER, second)["group"] is None
+    host.store.close()
+    host.store = host.open_store()
+    joined = apply(host, origin, join)["sessions"][0]
+    assert joined["group"] == "Trabajo" and joined["pinned"] is (default is not False)
+    renamed = apply(host, origin, group_change(host, origin, "group_rename", "Trabajo",
+                                               new_name="Final"))["group"]
+    assert renamed.get("default_pinned") is default
+    apply(host, origin, group_change(host, origin, "group_delete", "Final"))
+    recreated = apply(host, origin, {"action": "group_create", "name": "Final"})["group"]
+    assert recreated["group_id"] != group["group_id"] and "default_pinned" not in recreated
+
+
+def test_revocation_rolls_back_catalog_positions_and_revisions(scope):
+    host, origin = scope
+    groups = [apply(host, origin, {"action": "group_create", "name": name})["group"]
+              for name in ("Alfa", "Beta")]
+    calls = 0
+
+    def guard():
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise CoordinationError("cancelled")
+
+    with pytest.raises(CoordinationError, match="cancelled"):
+        apply(host, origin, {"action": "group_order",
+                             "groups": [reviewed_group(g) for g in reversed(groups)]}, guard=guard)
+    assert host.store.admin_list(OWNER, origin)["groups"] == groups
+
+
 def test_batch_updates_exact_sessions_and_reports_revisions(scope):
     host, origin = scope
     first, second, outside = host.session(), host.session(), host.session()
@@ -266,14 +357,15 @@ def test_admin_validation_rejects_invalid_shapes_and_utf8(action):
         validate_admin_action(action)
 
 
-def test_migrated_legacy_catalog_and_new_metadata_stay_inert_in_mixed_backups(tmp_path):
+@pytest.mark.parametrize("version", [1, 2])
+def test_migrated_legacy_catalog_and_new_metadata_stay_inert_in_mixed_backups(tmp_path, version):
     host = Harness(tmp_path)
     try:
         host.store.close()
         host.database = host.directory / "session-coordination.sqlite3"
         ref = host.state.create_session(title="Del formato anterior").ref
         with closing(sqlite3.connect(host.database, isolation_level=None)) as connection:
-            SessionCoordinationStore._initialize(connection, version=1)
+            SessionCoordinationStore._initialize(connection, version=version)
             info = host.workspace_path.stat()
             connection.execute("INSERT INTO workspaces VALUES(?,?,?,?,?,1,?,1)",
                                (host.workspace_id, "Legado", str(host.workspace_path),
@@ -283,14 +375,19 @@ def test_migrated_legacy_catalog_and_new_metadata_stay_inert_in_mixed_backups(tm
         host.database.chmod(0o600)
         legacy = decode_product_document(export_product_state(host.directory))
         old_archive, = legacy["archives"]
-        assert "session_groups" not in old_archive["source"]["coordination"]
+        assert ("session_groups" in old_archive["source"]["coordination"]) == (version == 2)
+        assert "group_preferences" not in old_archive["source"]["coordination"]
         import_product_state(legacy, host.directory, authorize=lambda: None)
 
         host.store = host.open_store()
         observed = host.store.admin_list(OWNER, ref, group_name="Legado")
         assert observed["sessions"][0]["revision"] == 4 and observed["sessions"][0]["pinned"]
         assert observed["groups"][0]["group_id"] is None
-        apply(host, ref, group_change(host, ref, "group_rename", "Legado", new_name="Migrado"))
+        group = apply(host, ref, group_change(host, ref, "group_rename", "Legado",
+                                               new_name="Migrado"))["group"]
+        apply(host, ref, {"action": "group_defaults", **reviewed_group(group),
+                          "default_pinned": False})
+        apply(host, ref, {"action": "order", "targets": [target(host, ref)]})
         apply(host, ref, {"action": "assign_owner", "target": target(host, ref),
                           "assignee": {"kind": "client", "id": OTHER}})
         host.store.close()
@@ -301,6 +398,8 @@ def test_migrated_legacy_catalog_and_new_metadata_stay_inert_in_mixed_backups(tm
         current = current_archive["source"]["coordination"]
         assert current["session_groups"][0]["name"] == "Migrado"
         assert current["session_assignments"][0]["assignee_id"] == OTHER
+        assert current["group_preferences"][0]["default_pinned"] == 0
+        assert current["session_positions"][0]["session_id"] == ref.session_id
         restored = tmp_path.resolve() / "restored"
         restored.mkdir(mode=0o700)
         receipt = import_product_state(mixed, restored, authorize=lambda: None)
