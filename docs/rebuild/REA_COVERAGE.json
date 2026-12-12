@@ -11827,6 +11827,255 @@
           "source_path": "src/plugin-sdk/widget-html.ts"
         }
       ]
+    },
+    {
+      "id": "OC-40L",
+      "topic": "Flujos con pausas, reanudación y cancelación, y alcance de las automatizaciones por sesión.",
+      "partition_sha256": "74118087c3b29aac55b5fb416206ccfae93f845c822c0f7d88d46f6c8ed9996b",
+      "parent_evidence_id": "ev_b8fe93ec6aa83645d6fa2d8bffa63d05ccb3b167236cf0fe25b961ca6790acf1",
+      "summary_evidence_id": "ev_9118ceace6023de0e1271fc22a557bc854e2b12ebca4061e4a45e445786348b1",
+      "source_paths": [
+        "extensions/lobster/src/lobster-tool.ts",
+        "extensions/lobster/src/lobster-runner.ts",
+        "extensions/lobster/src/lobster-tool.test.ts",
+        "src/cron/isolated-agent/run.event-trigger-automations-scope.test.ts",
+        "src/gateway/session-automation-index.ts",
+        "src/agents/tools/cron-tool.automation.test.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_AUTOMATION.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS inertes, 35857 bytes, 0 fallos de análisis, 4617 nodos AST y 116 hallazgos sin truncamiento. La extensión Lobster distingue ejecución y reanudación con decisión explícita sobre el punto de control. En el núcleo, los contratos de cron y el índice de sesión acotan la visibilidad. Esta selección no acredita una implementación idéntica en la herramienta automations ni resuelve las dependencias externas o la ejecución.",
+      "source_files": [
+        {
+          "path": "extensions/lobster/src/lobster-tool.ts",
+          "bytes": 3083,
+          "sha256": "e0663a35757463e1510ba8ac4156952a6191fc3ef3c7fe298672bf00487ca7bb",
+          "git_blob_sha1": "55938779980ee9b5c8437a87805300c062261cb8"
+        },
+        {
+          "path": "extensions/lobster/src/lobster-runner.ts",
+          "bytes": 9066,
+          "sha256": "cc91673aea37a583f0576fc106cfe31e299599af0705bd0289a06576e79accfd",
+          "git_blob_sha1": "d65d46aea74154f938f654d3592499c015727eeb"
+        },
+        {
+          "path": "extensions/lobster/src/lobster-tool.test.ts",
+          "bytes": 7406,
+          "sha256": "ca01bf97f504c1792ceded68cc4bc570b56925e3d4415d073e2487f74bf88068",
+          "git_blob_sha1": "3af635fc072a3bd29fae4ea9f7b2d62893792bdb"
+        },
+        {
+          "path": "src/cron/isolated-agent/run.event-trigger-automations-scope.test.ts",
+          "bytes": 5631,
+          "sha256": "058d2b44742b4c22ccd2abdea8bc5ed7e2335dbae17c41a753baacb43e100015",
+          "git_blob_sha1": "f7040d40bf32338e34cc27c3f6555f615273e28e"
+        },
+        {
+          "path": "src/gateway/session-automation-index.ts",
+          "bytes": 4688,
+          "sha256": "588cff7262f5a4781eabd8d8fab95da8ed59b749ee0b8c5253aca18644b251ed",
+          "git_blob_sha1": "b2cc2e6edb6f80f39163dabb9be797137742a53c"
+        },
+        {
+          "path": "src/agents/tools/cron-tool.automation.test.ts",
+          "bytes": 5983,
+          "sha256": "9e8e3c8748762885839bc6ad0c9c1f18ccde61318ee3f08becbbc162ff231af8",
+          "git_blob_sha1": "979ad0c7a4a9daa82b5495b79cfd2ba1b019bc17"
+        }
+      ],
+      "semantic_unknowns": 869,
+      "selected_observations": [
+        {
+          "node_id": "jag_node_0329ac316254160de611b570186f1fc0c2e3804c18efb275864e54ea00dccbf3",
+          "source_path": "extensions/lobster/src/lobster-tool.ts",
+          "evidence_id": "ev_e96cfaab141699d594034783853de09ba369a7c8688d3a06a38904e250b206d9"
+        },
+        {
+          "node_id": "jag_node_2dba5ae1c736d6fcc3fe9b588ee0b3ce31049538d16645ed701a5491d205c3ea",
+          "source_path": "src/gateway/session-automation-index.ts",
+          "evidence_id": "ev_e96cfaab141699d594034783853de09ba369a7c8688d3a06a38904e250b206d9"
+        },
+        {
+          "node_id": "jag_node_3ad431771c537b598172bcd362ed9dc9414f421101fd17050cd03e0081bba039",
+          "source_path": "src/cron/isolated-agent/run.event-trigger-automations-scope.test.ts",
+          "evidence_id": "ev_e96cfaab141699d594034783853de09ba369a7c8688d3a06a38904e250b206d9"
+        },
+        {
+          "node_id": "jag_node_45b29260ffb1a5fbd567e78f1d7842ccc999ba006535479937c14204f1fe44b1",
+          "source_path": "src/agents/tools/cron-tool.automation.test.ts",
+          "evidence_id": "ev_e96cfaab141699d594034783853de09ba369a7c8688d3a06a38904e250b206d9"
+        },
+        {
+          "node_id": "jag_node_6c698a4fc45fb17d0845b14cf44d4417a1ea884cddd36c64ae01a88234f95d4f",
+          "source_path": "extensions/lobster/src/lobster-runner.ts",
+          "evidence_id": "ev_e96cfaab141699d594034783853de09ba369a7c8688d3a06a38904e250b206d9"
+        },
+        {
+          "node_id": "jag_node_def14dc639a3171388450a798f234eac9b91ceb8ee2876d77c101fd61375e21d",
+          "source_path": "extensions/lobster/src/lobster-tool.test.ts",
+          "evidence_id": "ev_e96cfaab141699d594034783853de09ba369a7c8688d3a06a38904e250b206d9"
+        }
+      ]
+    },
+    {
+      "id": "OC-40M",
+      "topic": "Redirecciones de portal local, orígenes y tratamiento de cabeceras",
+      "partition_sha256": "a0fbb429ec032bf089a741d18a4e7532e51cdb652d4cade5782b5aa15608013a",
+      "parent_evidence_id": "ev_3f08f971170e58c63ef311a2f430f72b0212719a65f0ecbef0567a6f804d2eeb",
+      "summary_evidence_id": "ev_a47840c29ec04c06b40d9fdab2d8a0a42c67ffca6d677893aab45646cbfb16e7",
+      "source_paths": [
+        "src/gateway/portals/portal-service.test.ts",
+        "src/infra/net/redirect-headers.ts",
+        "src/infra/net/fetch-guard.release.test.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_PORTAL.md",
+      "execution_observed": false,
+      "coverage": "3 fuentes TS inertes, 40135 bytes, cero fallos de análisis, 5854 nodos AST y 90 hallazgos. Reescritura de Location, selección de cabeceras y control de saltos. Sin ejecución de la referencia ni sus dependencias.",
+      "source_files": [
+        {
+          "path": "src/gateway/portals/portal-service.test.ts",
+          "sha256": "fc7e18c88542292ed8aa941943176d62c14bdc385e1ee5f5e4e0b3344350aa7b",
+          "bytes": 24675,
+          "git_blob_sha1": "cafb7509b2ff32ca2fe87329a8fdd2a0028f29d4"
+        },
+        {
+          "path": "src/infra/net/redirect-headers.ts",
+          "sha256": "a2e72a6c93ca96897aa1e08763419638ac07e137610eac688ebf18d7dc332eac",
+          "bytes": 1896,
+          "git_blob_sha1": "a4472e45cbfb0599f078eff92bfb0781764d9127"
+        },
+        {
+          "path": "src/infra/net/fetch-guard.release.test.ts",
+          "sha256": "07df98c4ff1ca12cc602cccaf998efe21bc02c745c0e4d2788420b5a35bb90ed",
+          "bytes": 13564,
+          "git_blob_sha1": "9e3c00f6e67bd44ff76fb324f4fe9d89a550d8aa"
+        }
+      ],
+      "semantic_unknowns": 1637,
+      "selected_observations": [
+        {
+          "evidence_id": "ev_a05abf4bc81f14159e69469ed3bd2af0e6825e4b4d32df9490a49bd51a73a2e2",
+          "node_id": "jag_node_91412cc27df3f53bf45ef78403d95063a297f262227f601f60ec3e56285b1b77",
+          "source_path": "src/gateway/portals/portal-service.test.ts"
+        },
+        {
+          "evidence_id": "ev_a05abf4bc81f14159e69469ed3bd2af0e6825e4b4d32df9490a49bd51a73a2e2",
+          "node_id": "jag_node_b5452d67f127d474a2b8abe85f0d054decbe3ed30ef60b439666016fea127964",
+          "source_path": "src/infra/net/redirect-headers.ts"
+        },
+        {
+          "evidence_id": "ev_a05abf4bc81f14159e69469ed3bd2af0e6825e4b4d32df9490a49bd51a73a2e2",
+          "node_id": "jag_node_9aaa277d0218a22695bf26e0e552a925ef64446350573b2b4305281fe0fd4b1a",
+          "source_path": "src/infra/net/fetch-guard.release.test.ts"
+        }
+      ]
+    },
+    {
+      "id": "OC-40N",
+      "topic": "Cesión a una tarea hija, identidad del turno, cancelación y acuse de entrega al padre.",
+      "partition_sha256": "134df47853676b7f288e7261845797e8f67334e54eb509ea562ef3e888edd9e1",
+      "parent_evidence_id": "ev_e29972588a5b247d8b90b7fcf63d6416384ffa9b49ce166b2e3f3e753a53a396",
+      "summary_evidence_id": "ev_ac25f7ca4697bece139eb705d2efc108ca4fa58ef3b4939092c38b54e514b44d",
+      "source_paths": [
+        "src/agents/tools/sessions-yield-tool.ts",
+        "src/agents/subagents/registry/subagent-registry-requester-yield.ts",
+        "src/agents/subagents/registry/subagent-requester-settle-identity.ts",
+        "src/agents/subagents/announce/subagent-announce.requester-settle-wake.ts",
+        "src/agents/subagents/announce/subagent-announce.requester-settle-cancel.test.ts",
+        "src/agents/subagents/announce/subagent-announce.requester-settle-ownership.test.ts",
+        "src/agents/subagents/announce/subagent-announce.requester-settle-restart.test.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_SESSIONS_YIELD.md",
+      "execution_observed": false,
+      "coverage": "7 fuentes TS inertes, 121724 bytes, 0 fallos de análisis, 12985 nodos AST y 320 hallazgos. La referencia correlaciona turno, lote de tareas, obligación de entrega y cancelación. Quedan fuera dependencias y ejecución de la referencia.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/sessions-yield-tool.ts",
+          "bytes": 7673,
+          "sha256": "00f5601b92225118a91403fb44e2a242a35de9e28c3dc3f297bc94df01124557",
+          "git_blob_sha1": "b11c793c354ee5da83f442a7c3a32760acde9128"
+        },
+        {
+          "path": "src/agents/subagents/registry/subagent-registry-requester-yield.ts",
+          "bytes": 28220,
+          "sha256": "40b50f5e797de4dd3cd973389ab4743eb697ac3505bc8a29e29dbe0ea546bdde",
+          "git_blob_sha1": "a26de4ad17fc41605e89d79086f5ccbe598f0d24"
+        },
+        {
+          "path": "src/agents/subagents/registry/subagent-requester-settle-identity.ts",
+          "bytes": 12630,
+          "sha256": "5060cb539effa0194165211d3abcbcb0b5dae823918f840317575514aea66a9d",
+          "git_blob_sha1": "286f11ac1fa6ca69bcbfabed5ace0656b51cb839"
+        },
+        {
+          "path": "src/agents/subagents/announce/subagent-announce.requester-settle-wake.ts",
+          "bytes": 29846,
+          "sha256": "694318e40ae751afd209377e52a54aed6dc8999bac2301c280726453cc5751a4",
+          "git_blob_sha1": "432b986513db0fda7aab42104f4e970cd5cdcef6"
+        },
+        {
+          "path": "src/agents/subagents/announce/subagent-announce.requester-settle-cancel.test.ts",
+          "bytes": 24647,
+          "sha256": "da5cafc93f8b10493c56e78f0e4a5e341cf2d761d724311ba683a18df925c3fb",
+          "git_blob_sha1": "09a6bb1100c929cd0d50aad290e093d3bc5eb8e4"
+        },
+        {
+          "path": "src/agents/subagents/announce/subagent-announce.requester-settle-ownership.test.ts",
+          "bytes": 14537,
+          "sha256": "a57d8f4ad36d5462493e8a354e937f156adaac0eee8ac9777b000741c7bc302f",
+          "git_blob_sha1": "58319e1dd3fda9b815b6a3cda1abf9ae5640bfa0"
+        },
+        {
+          "path": "src/agents/subagents/announce/subagent-announce.requester-settle-restart.test.ts",
+          "bytes": 4171,
+          "sha256": "3e6a767bd5b7e206ab032ee5319c6bdc45298bc68923db28fcd2292f8df86d7b",
+          "git_blob_sha1": "b8c718bc72e63f4626effbe4739016cc9641aa3d"
+        }
+      ],
+      "semantic_unknowns": 2618,
+      "selected_observations": [
+        {
+          "node_id": "jag_node_6a8860ddbcc850e3021ea5e476b2f9e07d905332f9c6b4cacabff8c8af8babb4",
+          "source_path": "src/agents/subagents/registry/subagent-registry-requester-yield.ts",
+          "evidence_id": "ev_cdd73692989735596aa7a36388941f41eaf99d0c78f291a96f3bc3c8286bad47"
+        },
+        {
+          "node_id": "jag_node_8c4b3d907d951395cab02d8f5f2def060e4b035bb6d8f7887a3e8727ff78dcad",
+          "source_path": "src/agents/subagents/announce/subagent-announce.requester-settle-ownership.test.ts",
+          "evidence_id": "ev_3c0149edaacb888a95833be0e2e457ac6845457f48ee845c69e71d84e2418f3e"
+        },
+        {
+          "node_id": "jag_node_99167dbc828bb4a1e96bd53fbca01bcf1d544922e7918698b6c33a6f7bcf8b08",
+          "source_path": "src/agents/tools/sessions-yield-tool.ts",
+          "evidence_id": "ev_3c0149edaacb888a95833be0e2e457ac6845457f48ee845c69e71d84e2418f3e"
+        },
+        {
+          "node_id": "jag_node_a8efa1a34442486e51a22cdc20e757a1ad9ed7801aa874c42f89bf0e3748ae18",
+          "source_path": "src/agents/subagents/announce/subagent-announce.requester-settle-restart.test.ts",
+          "evidence_id": "ev_3c0149edaacb888a95833be0e2e457ac6845457f48ee845c69e71d84e2418f3e"
+        },
+        {
+          "node_id": "jag_node_b63204973a80ffdeb7abb4eb3561cd74715b299b66d325a28524fb3ddfe90cfe",
+          "source_path": "src/agents/subagents/registry/subagent-requester-settle-identity.ts",
+          "evidence_id": "ev_3c0149edaacb888a95833be0e2e457ac6845457f48ee845c69e71d84e2418f3e"
+        },
+        {
+          "node_id": "jag_node_d10ef29ca5b191e59235889c2c4d51dde528a1e7dbde5acd19bd1a385d936817",
+          "source_path": "src/agents/subagents/announce/subagent-announce.requester-settle-cancel.test.ts",
+          "evidence_id": "ev_3c0149edaacb888a95833be0e2e457ac6845457f48ee845c69e71d84e2418f3e"
+        },
+        {
+          "node_id": "jag_node_e524320ea1c95e71bb52bc0ab652bd67168177cbe103bbb864efb1b40b9454cf",
+          "source_path": "src/agents/subagents/announce/subagent-announce.requester-settle-wake.ts",
+          "evidence_id": "ev_e946bc50a866999866ecbc6c3cc8a2863e64e6bcc190805535339cbc0fc5c6aa"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -11844,9 +12093,11 @@
         "OC-39H",
         "OC-39K",
         "OC-39L",
-        "OC-40A"
+        "OC-40A",
+        "OC-40L",
+        "OC-40N"
       ],
-      "remaining_note": "OC-21C adds a fixed static subset for subagent controls, owner scope, steering identity and restart helpers. Remaining orchestration, resources, runtime dependencies and reference settlement behavior are unqualified. OC-22A adds a selected PTY/worker lifecycle subset; remaining orchestration, execution resources and full settlement behavior remain unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-39G/H examinan la cesión controlada del turno y la custodia de la tarea pausada. Quedan abiertas las variantes de worker y la ejecución de la referencia. OC-39K/L examinan control por linaje, cancelación recursiva y admisión local. Quedan abiertas la liquidación en ejecución y las variantes de worker. OC-40A contrasta la admisión y la espera por identidad. La selección no acredita el comportamiento contable ni la ejecución de OpenClaw."
+      "remaining_note": "OC-21C adds a fixed static subset for subagent controls, owner scope, steering identity and restart helpers. Remaining orchestration, resources, runtime dependencies and reference settlement behavior are unqualified. OC-22A adds a selected PTY/worker lifecycle subset; remaining orchestration, execution resources and full settlement behavior remain unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-39G/H examinan la cesión controlada del turno y la custodia de la tarea pausada. Quedan abiertas las variantes de worker y la ejecución de la referencia. OC-39K/L examinan control por linaje, cancelación recursiva y admisión local. Quedan abiertas la liquidación en ejecución y las variantes de worker. OC-40A contrasta la admisión y la espera por identidad. La selección no acredita el comportamiento contable ni la ejecución de OpenClaw. OC-40L Aísla los flujos revisados del chat por sesión. Quedan otros motores de orquestación de la referencia. OC-40N Examina la identidad y vigencia del solicitante al terminar un hijo y el rechazo de reanudaciones ajenas o canceladas."
     },
     {
       "id": "SCOPE-02",
@@ -11878,9 +12129,10 @@
         "OC-39M",
         "OC-40D",
         "OC-40E",
-        "OC-40J"
+        "OC-40J",
+        "OC-40M"
       ],
-      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos. OC-39K examina la dirección sobre el intento activo y la autoridad del controlador. La comprobación en ejecución sigue abierta. OC-39M examina la identidad del solicitante y la persistencia por perfil con precondiciones. La ejecución de la referencia sigue abierta. OC-40D reviews session ordering and group defaults. Other worktrees remain open. OC-40E reviews portal resource and header isolation in static test contracts. Dynamic apps remain open. OC-40J Contrasta la vinculación de una copia con la identidad de la PR y la rama en el gateway."
+      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos. OC-39K examina la dirección sobre el intento activo y la autoridad del controlador. La comprobación en ejecución sigue abierta. OC-39M examina la identidad del solicitante y la persistencia por perfil con precondiciones. La ejecución de la referencia sigue abierta. OC-40D reviews session ordering and group defaults. Other worktrees remain open. OC-40E reviews portal resource and header isolation in static test contracts. Dynamic apps remain open. OC-40J Contrasta la vinculación de una copia con la identidad de la PR y la rama en el gateway. OC-40M Se revisan redirecciones, origen y cabeceras de portales. La implementación sigue limitada al destino local."
     },
     {
       "id": "SCOPE-03",
@@ -12027,7 +12279,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 585,
+  "rea_parsed_unique_source_files": 598,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -12128,6 +12380,9 @@
     "extensions/file-transfer/src/tools/fetch-payload.ts",
     "extensions/file-transfer/src/tools/file-fetch-tool.ts",
     "extensions/file-transfer/src/tools/file-write-tool.ts",
+    "extensions/lobster/src/lobster-runner.ts",
+    "extensions/lobster/src/lobster-tool.test.ts",
+    "extensions/lobster/src/lobster-tool.ts",
     "extensions/mcp-events/src/http.ts",
     "extensions/mcp-events/src/protocol.ts",
     "extensions/mcp-events/src/service.ts",
@@ -12237,6 +12492,9 @@
     "src/agents/openclaw-tools.ts",
     "src/agents/sessions-yield-context.ts",
     "src/agents/sessions/steering-message-identity.ts",
+    "src/agents/subagents/announce/subagent-announce.requester-settle-cancel.test.ts",
+    "src/agents/subagents/announce/subagent-announce.requester-settle-ownership.test.ts",
+    "src/agents/subagents/announce/subagent-announce.requester-settle-restart.test.ts",
     "src/agents/subagents/announce/subagent-announce.requester-settle-wake.ts",
     "src/agents/subagents/registry/subagent-control-kill.ts",
     "src/agents/subagents/registry/subagent-control-scope.ts",
@@ -12246,6 +12504,7 @@
     "src/agents/subagents/registry/subagent-registry-restart-recovery-helpers.ts",
     "src/agents/subagents/registry/subagent-registry-run-pause.ts",
     "src/agents/subagents/registry/subagent-registry-run-recovery.ts",
+    "src/agents/subagents/registry/subagent-requester-settle-identity.ts",
     "src/agents/subagents/spawn/subagent-depth-policy.ts",
     "src/agents/subagents/spawn/subagent-depth.ts",
     "src/agents/subagents/spawn/subagent-spawn-collector.ts",
@@ -12275,6 +12534,7 @@
     "src/agents/tools/cron-tool-description.ts",
     "src/agents/tools/cron-tool-self-list.ts",
     "src/agents/tools/cron-tool-write.ts",
+    "src/agents/tools/cron-tool.automation.test.ts",
     "src/agents/tools/cron-tool.ts",
     "src/agents/tools/dashboard-tool.ts",
     "src/agents/tools/decision-tool.ts",
@@ -12372,6 +12632,7 @@
     "src/config/sessions/session-accessor.sqlite-owner.ts",
     "src/config/sessions/session-parent-fork.ts",
     "src/cron/active-hours.ts",
+    "src/cron/isolated-agent/run.event-trigger-automations-scope.test.ts",
     "src/cron/schedule.ts",
     "src/cron/scheduled-tool-policy.ts",
     "src/cron/service/jobs-scheduling.ts",
@@ -12405,6 +12666,7 @@
     "src/gateway/origin-check.ts",
     "src/gateway/portals/portal-http-proxy.test.ts",
     "src/gateway/portals/portal-http-proxy.ts",
+    "src/gateway/portals/portal-service.test.ts",
     "src/gateway/portals/portal-service.ts",
     "src/gateway/portals/portal-tls-hostname.ts",
     "src/gateway/portals/portal.test-support.ts",
@@ -12461,6 +12723,7 @@
     "src/gateway/server.ts",
     "src/gateway/server/hooks-event-dispatch.ts",
     "src/gateway/server/hooks-request-handler.ts",
+    "src/gateway/session-automation-index.ts",
     "src/gateway/session-group-catalog.kernel.ts",
     "src/gateway/session-group-defaults-access.ts",
     "src/gateway/session-groups.ts",
@@ -12487,7 +12750,9 @@
     "src/infra/gateway-lock-recovery.ts",
     "src/infra/http-response-body-timeout.ts",
     "src/infra/http-response-body.ts",
+    "src/infra/net/fetch-guard.release.test.ts",
     "src/infra/net/fetch-guard.ts",
+    "src/infra/net/redirect-headers.ts",
     "src/infra/net/ssrf.pinning.test.ts",
     "src/infra/net/ssrf.ts",
     "src/infra/package-update-activation-immutable-pointer.ts",

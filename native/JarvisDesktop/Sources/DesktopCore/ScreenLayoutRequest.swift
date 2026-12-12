@@ -13,8 +13,60 @@ public enum ScreenPane: String, Hashable, CaseIterable, Sendable {
     }
 }
 
-public enum ScreenSurface: String, Equatable, Sendable {
-    case sidebar, terminal, browser, desktop, portal
+public enum ScreenSurface: String, CaseIterable, Sendable {
+    case sidebar, desktop, browser, dashboard, coordination, projects, context, clients, delegation
+    case queue, tools, memory, mcp, agents, skills, plugins, schedules, terminal, portal, telegram
+
+    public var inspectorKey: String? {
+        switch self {
+        case .sidebar: nil
+        case .desktop: "automation"
+        case .browser: "screenBrowser"
+        case .dashboard: "product"
+        case .context: "sessionCore"
+        case .queue: "runInput"
+        case .terminal: "processes"
+        case .portal: "portals"
+        default: rawValue
+        }
+    }
+
+    public var label: String {
+        switch self {
+        case .sidebar: "Barra lateral"
+        case .desktop: "Mac y navegador"
+        case .browser: "Pestañas del navegador"
+        case .dashboard: "Actividad y panel"
+        case .coordination: "Conversaciones y colaboración"
+        case .projects: "Proyectos y GitHub"
+        case .context: "Contexto y ramas"
+        case .clients: "Clientes locales"
+        case .delegation: "Delegación y objetivos"
+        case .queue: "Turno y cola"
+        case .tools: "Herramientas"
+        case .memory: "Memoria"
+        case .mcp: "MCP"
+        case .agents: "Agentes"
+        case .skills: "Skills"
+        case .plugins: "Plugins"
+        case .schedules: "Programador"
+        case .terminal: "Procesos"
+        case .portal: "Portales"
+        case .telegram: "Telegram"
+        }
+    }
+}
+
+public enum ScreenPlacement: String, CaseIterable, Sendable {
+    case right, down, expanded
+
+    public var label: String {
+        switch self {
+        case .right: "A la derecha"
+        case .down: "Abajo"
+        case .expanded: "Ampliado"
+        }
+    }
 }
 
 /// The same finite command is decoded for owner review and native execution.
@@ -38,6 +90,12 @@ public struct ScreenLayoutRequest: Equatable, Sendable {
     public let pane: ScreenPane?
     public let target: SessionScope?
     public let surface: ScreenSurface?
+    public let placement: ScreenPlacement?
+
+    public var displacesMCP: Bool {
+        (action == .hideSurface && surface == .mcp)
+            || (action == .showSurface && surface != .sidebar && surface != .mcp)
+    }
 
     public init?(argumentsJSON: String) {
         guard argumentsJSON.utf8.count <= 4096,
@@ -58,6 +116,7 @@ public struct ScreenLayoutRequest: Equatable, Sendable {
             pane = nil
             target = nil
             surface = nil
+            placement = nil
             return
         }
         let base = Set(["action", "view_id", "expected_revision"])
@@ -78,6 +137,13 @@ public struct ScreenLayoutRequest: Equatable, Sendable {
         var accepted = Set<String>()
         if needsPane { accepted.insert("pane") }
         if needsSurface { accepted.insert("surface") }
+        if action == .showSurface, extra.contains("placement") {
+            guard value["surface"].string != ScreenSurface.sidebar.rawValue,
+                  let raw = value["placement"].string, let mode = ScreenPlacement(rawValue: raw)
+            else { throw RPCFailure.invalidResponse }
+            placement = mode
+            accepted.insert("placement")
+        } else { placement = nil }
         if canTarget && (action == .navigate || !extra.isDisjoint(with: targetKeys)) {
             accepted.formUnion(targetKeys)
         }

@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 131 lotes REA con 585 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 134 lotes REA con 598 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -1089,6 +1089,10 @@
         {
           "progress_id": "P-CORE-DELEGATION",
           "scope": "Reserva opcional del siguiente mensaje y asignación independiente aprobada para agents_delegate de fondo. Control de saldo y admisión transaccional de dos ejecuciones del mismo dueño en chat privado. Pruebas focales con proveedor sintético en PHASE_A_CORE_DELEGATION.md. Falta repetir este reparto con Codex real."
+        },
+        {
+          "progress_id": "P-CORE-DELEGATION",
+          "scope": "sessions_yield en modo yield_child permite un único turno sucesor del padre, con contexto y destino vinculados al objetivo e hijo de fondo. Requiere autorización, vencimiento vigente y resultado confirmado. No reanuda el mismo turno del proveedor."
         }
       ],
       "acceptance": {
@@ -1153,6 +1157,13 @@
           "parent_evidence_id": "ev_bf731026c1e9c2363a98459d6cb1eeb0692f74a920505125e454f01761c34ebb",
           "summary_evidence_id": "ev_7faff96be00805ff5aa59006b783353cffb0a6012903665f0481ff185cef18e4",
           "scope": "Admisión de hijos, reserva de capacidad y comprobación antes del lanzamiento. Espera acotada del solicitante. Solo lectura estática."
+        },
+        {
+          "batch_id": "OC-40N",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_e29972588a5b247d8b90b7fcf63d6416384ffa9b49ce166b2e3f3e753a53a396",
+          "summary_evidence_id": "ev_ac25f7ca4697bece139eb705d2efc108ca4fa58ef3b4939092c38b54e514b44d",
+          "scope": "sessions_yield en modo yield_child permite un único turno sucesor del padre, con contexto y destino vinculados al objetivo e hijo de fondo. Requiere autorización, vencimiento vigente y resultado confirmado. No reanuda el mismo turno del proveedor."
         }
       ]
     },
@@ -2153,6 +2164,10 @@
         {
           "progress_id": "P-AUTOMATION-EVENTS",
           "scope": "Consulta de historial y disparo manual en el mismo chat. La edición de flujos encadenados desde el modelo sigue abierta."
+        },
+        {
+          "progress_id": "P-AUTOMATION-EVENTS",
+          "scope": "Secuencias privadas de 2 a 16 pasos desde automations. Inicio, edición en pausa, consulta, pausa, reanudación y cancelación por identidad y revisión. Requieren motores activos del dueño para ejecutar y no exponen hooks ajenos."
         }
       ],
       "acceptance": {
@@ -2175,6 +2190,13 @@
           "parent_evidence_id": "ev_5415c79de6679dc008db7ce6eff0855a56ded0b1471caf1249b9a271b33bf269",
           "summary_evidence_id": "ev_d0387960f5989dd59b18040000745fe758534a45369fb5cd46e9946a3ab8ecdb",
           "scope": "Consulta de historial y disparo manual en el mismo chat. La edición de flujos encadenados desde el modelo sigue abierta."
+        },
+        {
+          "batch_id": "OC-40L",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_b8fe93ec6aa83645d6fa2d8bffa63d05ccb3b167236cf0fe25b961ca6790acf1",
+          "summary_evidence_id": "ev_9118ceace6023de0e1271fc22a557bc854e2b12ebca4061e4a45e445786348b1",
+          "scope": "Secuencias privadas de 2 a 16 pasos desde automations. Inicio, edición en pausa, consulta, pausa, reanudación y cancelación por identidad y revisión. Requieren motores activos del dueño para ejecutar y no exponen hooks ajenos."
         }
       ]
     },
@@ -2814,6 +2836,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Hasta cuatro paneles con foco y referencias independientes, disposición derecha o inferior y acuse v2 de la ventana elegida. Pendiente la comprobación con Codex real."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Inspector de 19 superficies tipadas en la ventana del chat, posición derecha, inferior o ampliada, sin contenido en el acuse v3. Ver PHASE_A_SCREEN.md, OC-38Y y OC-38Z."
         }
       ],
       "acceptance": {
@@ -2970,6 +2996,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Portal local con hasta ocho subrecursos del mismo origen, conjunto revisado, presupuesto compartido y reconstrucción estática. Queda la comprobación ampliada en WebKit y el contrato de aplicaciones dinámicas."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Portales locales con hasta cuatro redirecciones revisadas por orden en el mismo origen. Plazo y límites compartidos. Sin redirecciones libres, WebSocket ni acceso LAN desde la herramienta."
         }
       ],
       "acceptance": {
@@ -3006,6 +3036,13 @@
           "parent_evidence_id": "ev_621481c460a72e327eb6bca99818303e8b5f41c34c2c669297a4a630a1f321a9",
           "summary_evidence_id": "ev_040d9eddbd0e8e5071b98b1010d2060ec3ad04094903aca950c04ca4891a63dc",
           "scope": "Portal local con hasta ocho subrecursos del mismo origen, conjunto revisado, presupuesto compartido y reconstrucción estática. Queda la comprobación ampliada en WebKit y el contrato de aplicaciones dinámicas."
+        },
+        {
+          "batch_id": "OC-40M",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_3f08f971170e58c63ef311a2f430f72b0212719a65f0ecbef0567a6f804d2eeb",
+          "summary_evidence_id": "ev_a47840c29ec04c06b40d9fdab2d8a0a42c67ffca6d677893aab45646cbfb16e7",
+          "scope": "Portales locales con hasta cuatro redirecciones revisadas por orden en el mismo origen. Plazo y límites compartidos. Sin redirecciones libres, WebSocket ni acceso LAN desde la herramienta."
         }
       ]
     },
@@ -16727,8 +16764,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 131,
-      "unique_typescript_paths_in_completed_batches": 580,
+      "static_batches": 134,
+      "unique_typescript_paths_in_completed_batches": 593,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16863,10 +16900,13 @@
         "OC-40H",
         "OC-40I",
         "OC-40J",
-        "OC-40K"
+        "OC-40K",
+        "OC-40L",
+        "OC-40M",
+        "OC-40N"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 585,
+      "unique_ts_js_paths_in_completed_batches": 598,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

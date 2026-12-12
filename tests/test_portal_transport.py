@@ -66,9 +66,11 @@ async def service(reply):
 
 
 @asynccontextmanager
-async def link(target_port, *, path="/status", token=TOKEN, guard=current, subresources=()):
+async def link(target_port, *, path="/status", token=TOKEN, guard=current, subresources=(),
+               redirects=()):
     listener = await PortalListener.start(
-        target_port=target_port, path=path, token=token, guard=guard, subresources=subresources)
+        target_port=target_port, path=path, token=token, guard=guard, subresources=subresources,
+        redirects=redirects)
     try:
         yield listener
     finally:
@@ -211,6 +213,117 @@ async def test_static_render_only_fetches_declared_referenced_files_without_brow
     for unexpected in (b"outside", b"private", b"script", b"iframe", b"srcset", b"secret",
                        b"alert", b"<meta", b"href=", TOKEN.encode()):
         assert unexpected not in received
+
+
+def _redirect(location, *, body=b"hidden", code=302):
+    return response(body, status=f"{code} Redirect",
+                    headers=(f"Location: {location}", "Set-Cookie: a=private"))
+
+
+async def test_ordered_redirect_chain_uses_final_directory_and_no_browser_authority():
+    pages = {
+        "/status": _redirect("/inicio", code=301),
+        "/inicio": _redirect("app/intro", code=303),
+        "/app/final": _redirect("vista", code=308),
+        "/app/vista": response(
+            b'<meta http-equiv="refresh" content="0; url=/outside">'
+            b'<link href="main.css" rel="stylesheet"><p>Final</p>', media_type="text/html",
+        ),
+        "/app/main.css": response(b"p { color: blue }", media_type="text/css"),
+    }
+    chain = ["/inicio", "/app/intro", "/app/final", "/app/vista"]
+    async with service(pages) as (port, requests), link(
+        port, redirects=chain, subresources=["/app/main.css"],
+    ) as listener:
+        pages["/app/intro"] = _redirect(f"http://127.0.0.1:{port}/app/final", code=307)
+        received = await fetch(listener.port, request(listener.port, headers=(
+            "Cookie: a=private", "Authorization: Bearer secret", "Referer: https://example.org/",
+        )))
+    assert [row.split()[1].decode() for row in requests] == ["/status", *chain, "/app/main.css"]
+    for row in requests:
+        assert f"Host: 127.0.0.1:{port}\r\n".encode() in row
+        assert not any(key in row for key in (b"Cookie:", b"Authorization:", b"Referer:",
+                                              TOKEN.encode()))
+    assert b"200 OK" in received and b"<p>Final</p>" in received and b"color: blue" in received
+    for field in (b"Location:", b"hidden", b"Cookie:", b"outside", b"/app/", b"private"):
+        assert field not in received
+
+
+@pytest.mark.parametrize("reply", [
+    _redirect("//127.0.0.1:{port}/end"), _redirect("http://localhost:{port}/end"),
+    _redirect("http://a@127.0.0.1:{port}/end"), _redirect("https://127.0.0.1:{port}/end"),
+    _redirect("http://127.0.0.1:80/end"), _redirect("https://example.org/end"),
+    _redirect("/%65nd"), _redirect("/end?private"), _redirect("/end#fragment"),
+    _redirect("/a/../end"), _redirect("/status"), _redirect("/extra"),
+    _redirect("/end", code=300),
+    pytest.param(_redirect("/end", body=b"x" * 65537), id="oversized-redirect"),
+    response(status="302 Found", headers=("Location: /end", "Location: /end")),
+    response(status="302 Found"), response(),
+])
+async def test_wrong_location_status_or_size_never_reads_next_reviewed_path(reply):
+    pages = {"/end": response()}
+    async with service(pages) as (port, requests), link(port, redirects=["/end"]) as listener:
+        # Use the actual target port even for rejected alternate origin spellings.
+        pages["/status"] = reply.replace(b"{port}", str(port).encode())
+        received = await fetch(listener.port)
+    assert [row.split()[1] for row in requests] == [b"/status"]
+    assert b"502 Bad Gateway" in received
+    assert MARKER not in received and b"Location:" not in received
+
+
+async def test_missing_approval_or_extra_redirect_is_rejected_without_following():
+    pages = {"/status": _redirect("/end"), "/end": _redirect("/next"), "/next": response()}
+    async with service(pages) as (port, requests):
+        async with link(port) as listener:
+            assert b"502 Bad Gateway" in await fetch(listener.port)
+        async with link(port, redirects=["/end"]) as listener:
+            assert b"502 Bad Gateway" in await fetch(listener.port)
+    assert [row.split()[1] for row in requests] == [b"/status", b"/status", b"/end"]
+
+
+@pytest.mark.parametrize("budget", ["reads", "bytes", "load"])
+async def test_redirect_and_final_document_share_limits_even_without_assets(monkeypatch, budget):
+    pages = {"/status": _redirect("/end", body=b"123"), "/end": response()}
+    if budget == "reads":
+        monkeypatch.setattr(transport, "_LINK_REQUEST_LIMIT", 2)
+    elif budget == "bytes":
+        monkeypatch.setattr(transport, "_LINK_BODY_LIMIT", 3 + len(MARKER))
+    else:
+        monkeypatch.setattr(transport, "_BODY_LIMIT", 2 + len(MARKER))
+    async with service(pages) as (port, requests), link(port, redirects=["/end"]) as listener:
+        if budget == "load":
+            assert b"502 Bad Gateway" in await fetch(listener.port)
+        else:
+            replies = await asyncio.gather(fetch(listener.port), fetch(listener.port))
+            assert sorted(reply.split()[1] for reply in replies) == [b"200", b"502"]
+            assert sum(MARKER in reply for reply in replies) == 1
+    assert [row.split()[1] for row in requests] == [b"/status", b"/end"]
+
+
+async def test_revocation_before_next_hop_and_inert_html_without_assets():
+    revoked = False
+
+    def guard():
+        if revoked:
+            raise RuntimeError
+
+    async def expire(_reader, writer):
+        nonlocal revoked
+        revoked = True
+        writer.write(_redirect("/end"))
+        await writer.drain()
+
+    async with service(expire) as (port, requests), link(
+        port, redirects=["/end"], guard=guard,
+    ) as listener:
+        assert not await fetch(listener.port)
+        assert len(requests) == 1
+    html = b'<meta http-equiv="refresh" content="0; url=/outside"><a href="/x">Final</a>'
+    pages = {"/status": _redirect("/end"), "/end": response(html, media_type="text/html")}
+    async with service(pages) as (port, requests), link(port, redirects=["/end"]) as listener:
+        received = await fetch(listener.port)
+    assert b"Final" in received and b"outside" not in received and b"href" not in received
+    assert len(requests) == 2
 
 
 @pytest.mark.parametrize("name,reply", [

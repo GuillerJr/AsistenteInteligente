@@ -211,7 +211,7 @@ final class ScreenPresentation {
             }
         case .showSurface, .hideSurface:
             guard let surface = request.surface else { throw ScreenIssue.invalidOperation }
-            try present(surface, visible: request.action == .showSurface)
+            try present(surface, visible: request.action == .showSurface, placement: request.placement)
         }
         let expectedPrimary = request.action == .navigate && request.pane == .primary ? request.target : source
         guard viewID == id, revision == reviewed + (request.action == .status ? 0 : 1),
@@ -224,8 +224,10 @@ final class ScreenPresentation {
             additional[pane.rawValue] = .object(["scope": .object(dock.reference.scope.params),
                                                  "split": .string(dock.split.rawValue)])
         }
+        let shown = presentedSurface
+        let placement: ScreenPlacement? = shown == nil ? nil : inspector?.placement
         return .object([
-            "schema": .string("jarvis.screen.v2"), "succeeded": .bool(true),
+            "schema": .string("jarvis.screen.v3"), "succeeded": .bool(true),
             "verified": .bool(true), "effect_status": .string("known"),
             "action": .string(request.action.rawValue),
             "pane": request.pane.map { .string($0.rawValue) } ?? .null,
@@ -237,23 +239,18 @@ final class ScreenPresentation {
                 "additional_panes": .object(additional),
                 "focused_pane": .string(focusedPane.rawValue),
                 "sidebar_visible": .bool(sidebarVisible),
-                "surface": presentedSurface.map { .string($0.rawValue) } ?? .null,
+                "surface": shown.map { .string($0.rawValue) } ?? .null,
+                "placement": placement.map { .string($0.rawValue) } ?? .null,
             ]),
         ])
     }
 
     private var presentedSurface: ScreenSurface? {
         guard let inspector, inspector.isPresented else { return nil }
-        switch inspector.selection {
-        case "processes": return .terminal
-        case "screenBrowser": return .browser
-        case "automation": return .desktop
-        case "portals": return .portal
-        default: return nil
-        }
+        return ScreenSurface.allCases.first { $0.inspectorKey == inspector.selection }
     }
 
-    private func present(_ surface: ScreenSurface, visible: Bool) throws {
+    private func present(_ surface: ScreenSurface, visible: Bool, placement: ScreenPlacement?) throws {
         if surface == .sidebar {
             sidebarVisible = visible
         } else {
@@ -261,15 +258,12 @@ final class ScreenPresentation {
             applyingInspector = true
             defer { applyingInspector = false }
             if visible {
-                switch surface {
-                case .terminal: inspector.selection = "processes"
-                case .browser: inspector.selection = "screenBrowser"
-                case .desktop: inspector.selection = "automation"
-                case .portal: inspector.selection = "portals"
-                case .sidebar: break
-                }
+                guard let selection = surface.inspectorKey else { throw ScreenIssue.invalidOperation }
+                inspector.selection = selection
+                if let placement { inspector.placement = placement }
                 inspector.isPresented = true
-            } else if presentedSurface == surface {
+            } else {
+                guard presentedSurface == surface else { throw ScreenIssue.panelUnavailable }
                 inspector.isPresented = false
             }
         }

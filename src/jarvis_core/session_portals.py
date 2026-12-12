@@ -19,6 +19,7 @@ from jarvis_core.portal_transport import (
     PortalListener,
     PortalTransportError,
     validate_portal_target,
+    validate_redirects,
     validate_subresources,
 )
 from jarvis_core.protocol import RpcError, authenticated_client
@@ -28,6 +29,7 @@ from jarvis_core.workspace import WorkspaceError
 
 PORTAL_SCOPE_FIELDS = {"session_id", "temporary"}
 PORTAL_TARGET_FIELDS = {"label", "target_port", "path", "ttl_seconds"}
+_OPTIONAL_PATHS = {"subresources", "redirects"}
 PORTAL_MIN_TTL, PORTAL_MAX_TTL = 15, 900
 PORTAL_READ_RPCS = frozenset({"portal.list", "portal.review", "portal.link"})
 PORTAL_MAX_PER_SESSION, PORTAL_MAX_ACTIVE = 4, 12
@@ -51,21 +53,23 @@ class PortalTarget:
     path: str
     ttl_seconds: int
     subresources: tuple[str, ...] = ()
+    redirects: tuple[str, ...] = ()
 
     def public(self):
         return {"label": self.label, "target_port": self.target_port, "path": self.path,
                 "ttl_seconds": self.ttl_seconds, **self.resources()}
 
     def resources(self):
-        return {"subresources": list(self.subresources)} if self.subresources else {}
+        return {name: list(paths) for name, paths in (
+            ("redirects", self.redirects), ("subresources", self.subresources),
+        ) if paths}
 
 
 def portal_target(value):
-    if set(value) - {"subresources"} != PORTAL_TARGET_FIELDS:
+    if set(value) - _OPTIONAL_PATHS != PORTAL_TARGET_FIELDS:
         raise PortalError("portal_arguments_invalid")
     # JSON arrays become tuples when the tool catalog freezes an approved operation.
-    resources = value.get("subresources", ())
-    if "subresources" in value and not resources:
+    if any(name in value and not value[name] for name in _OPTIONAL_PATHS):
         raise PortalError("portal_arguments_invalid")
     label, ttl = value["label"], value["ttl_seconds"]
     if (type(label) is not str or not label.strip() or len(label.encode("utf-8")) > 120
@@ -74,10 +78,11 @@ def portal_target(value):
         raise PortalError("portal_arguments_invalid")
     try:
         port, path = validate_portal_target(value["target_port"], value["path"])
-        selected = validate_subresources(port, path, resources)
+        selected = validate_subresources(port, path, value.get("subresources", ()))
+        redirects = validate_redirects(port, path, value.get("redirects", ()), selected)
     except PortalTransportError:
         raise PortalError("portal_target_invalid") from None
-    return PortalTarget(label, port, path, ttl, selected)
+    return PortalTarget(label, port, path, ttl, selected, redirects)
 
 
 def portal_id(value):
@@ -244,7 +249,7 @@ class SessionPortals:
             try:
                 entry.listener = await PortalListener.start(
                     target_port=target.target_port, path=target.path,
-                    subresources=target.subresources,
+                    subresources=target.subresources, redirects=target.redirects,
                     token=secrets.token_hex(32), guard=before_ready,
                 )
             except PortalTransportError as error:
@@ -358,8 +363,8 @@ class SessionPortals:
         if action not in ("open", "close"):
             raise PortalError("portal_arguments_invalid")
         fields = PORTAL_TARGET_FIELDS if action == "open" else {"portal_id"}
-        if action == "open" and "subresources" in value:
-            fields = fields | {"subresources"}
+        if action == "open":
+            fields = fields | (_OPTIONAL_PATHS & value.keys())
         _params(value, {"action"} | fields)
         owner, ref = self._rpc_scope(value)
         binding = self._binding(owner, ref)

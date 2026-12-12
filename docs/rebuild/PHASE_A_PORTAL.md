@@ -17,6 +17,7 @@ las fuentes seleccionadas. [Registro REA](REA_COVERAGE.json)
 | OC-38W | Siete fuentes de esquema, acciones de herramienta y gateway, vinculación de la sesión y del entorno. Cero fallos de análisis y 612 incógnitas semánticas. | `ev_a82d4bd2796b50b61dab02578e4087b73e6cb8f86735e35dc7eaf8b0109b4a49` |
 | OC-38X | Seis fuentes de proxy HTTP y WebSocket, orígenes, autenticación, custodia, transporte de nodo y alcance del navegador. Cero fallos de análisis y 1.530 incógnitas semánticas. | `ev_f81db7a0b5dd8a65e3786e9875f1b258de067c63b17a01ea91b3633d775f0925` |
 | OC-40E | Dos archivos de pruebas HTTP y utilidades, 30.521 bytes, 4.639 nodos AST y 1.144 incógnitas semánticas. Sin errores de análisis. | `ev_621481c460a72e327eb6bca99818303e8b5f41c34c2c669297a4a630a1f321a9` |
+| OC-40M | Tres archivos de redirecciones, cabeceras y pruebas del transporte, 40.135 bytes, 5.854 nodos AST y 1.637 incógnitas semánticas. Sin errores de análisis. | `ev_3f08f971170e58c63ef311a2f430f72b0212719a65f0ecbef0567a6f804d2eeb` |
 
 `portal` pertenece a los 67 IDs base. El recorrido global puede seleccionar
 un puerto del host del gateway o un entorno disponible según su autoridad.
@@ -55,12 +56,12 @@ de caducidad de este punto.
    o cerrar. La acción iniciada por el dueño en la app usa el control
    firmado y su revisión de la operación.
 2. Cada enlace abre un listener local efímero que atiende una lectura
-   HTTP GET del destino exacto. El puerto del servicio debe estar entre
+   HTTP GET del destino exacto y los saltos aprobados. El puerto del servicio debe estar entre
    1024 y 65535. La vigencia se puede elegir entre 15 y 900 segundos y
    la app propone 300 segundos. Los enlaces viven en memoria. El modelo
    y los listados reciben metadatos, y el dueño obtiene la credencial
    con una solicitud nativa separada de esa misma sesión.
-3. Sin recursos adicionales, Jarvis acota la lectura a 4 MiB y ocho segundos y entrega HTML con
+3. Sin recursos ni saltos adicionales, Jarvis acota la lectura a 4 MiB y ocho segundos y entrega HTML con
    scripts y subrecursos bloqueados. También admite texto UTF-8 y JSON.
    El destino sólo recibe los datos necesarios del GET. La revisión fija
    el puerto y la ruta. Un servicio que se reinicie en ese puerto durante
@@ -94,7 +95,7 @@ se omite. Cada recurso aceptado se lee una sola vez por carga, al mismo
 puerto de loopback. Se descartan cabeceras y credenciales ambientales.
 El núcleo reconstruye etiquetas de presentación, inserta los estilos
 con un valor aleatorio de CSP por documento y las imágenes como datos.
-Se excluyen scripts, marcos, enlaces activos, redirecciones y formularios.
+Se excluyen scripts, marcos, enlaces activos, redirecciones del navegador y formularios.
 La lista de CSS se limita a reglas estáticas sin funciones, importaciones,
 escapes ni comentarios. Se comprueban el tipo de respuesta, cabecera y
 dimensiones declaradas de las imágenes. La decodificación la hace el navegador.
@@ -112,6 +113,46 @@ Las pruebas cubren aprobación, sustitución, rechazo, cuotas concurrentes,
 aislamiento y vencimiento durante la lectura de una imagen. El caso de
 WebKit comprueba el color calculado, los píxeles y los GET de origen.
 La evidencia histórica siguiente corresponde al recorrido sin recursos.
+
+## Redirecciones HTTP con rutas aprobadas
+
+OC-40M contrasta la [prueba de reescritura del origen publicado](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/gateway/portals/portal-service.test.ts#L512)
+con el [proxy del lote OC-38X](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/gateway/portals/portal-http-proxy.ts#L309).
+La referencia distingue redirecciones absolutas de loopback y relativas.
+El lote también revisa [cabeceras entre orígenes](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/infra/net/redirect-headers.ts#L24)
+y una [prueba de reutilización de cuerpos HTTP](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/infra/net/fetch-guard.release.test.ts#L35)
+en el transporte general de OpenClaw. Esas dos fuentes no demuestran que el
+proxy use esas mismas funciones. La siguiente política es propia de Jarvis.
+
+En «Portales del chat», «Redirecciones opcionales» admite hasta cuatro
+destinos en orden, uno por línea. En el chat, `portal` con `action=open`
+acepta el campo opcional `redirects`. Por ejemplo, para abrir `/entrada`
+que redirige a `/inicio` y después a `/qa/view`, se revisa
+`redirects=["/inicio", "/qa/view"]`. Cada ruta debe empezar por `/`, medir
+hasta 160 caracteres y ser distinta de las otras, de la inicial y de los
+recursos. La revisión y el recibo conservan el orden. Al omitir ese campo
+se rechazan todas las redirecciones.
+
+Cada paso debe devolver 301, 302, 303, 307 o 308 y una sola cabecera
+`Location` que coincida con el siguiente GET aprobado. Se reconoce la
+ruta absoluta, su forma relativa al directorio actual o la URL exacta
+`http://127.0.0.1:<puerto>/<ruta>`. Se rechazan otros orígenes, alias,
+credenciales, parámetros, fragmentos, escapes y rutas ambiguas. Una
+respuesta final prematura, un salto adicional o una redirección de CSS
+o imagen cancela la vista. El núcleo construye cada GET con la ruta
+revisada, sin transportar cookies, credenciales ni la URL del enlace.
+El navegador recibe el documento final filtrado. Los recursos se resuelven
+desde el último directorio.
+
+Los saltos comparten el plazo de ocho segundos y las cuotas de lectura
+con el documento y sus recursos. Cada cuerpo intermedio consume hasta
+64 KiB y se descarta. La respuesta final admite hasta 256 KiB antes de
+incorporar recursos. La retirada del enlace o de su autorización interrumpe
+la cadena. Las [pruebas de transporte](../../tests/test_portal_transport.py)
+y [sesión](../../tests/test_session_portals.py) incluyen orden, aislamiento,
+caducidad y límites compartidos. La [prueba de WebKit](../../native/JarvisDesktop/Tests/DesktopCoreTests/PortalBrowserIntegrationTests.swift)
+incluye dos saltos y el registro de GET del servicio sintético. Falta
+acreditar este recorrido nuevo en macOS con el cliente nativo.
 
 ## Cualificación del portal local con navegador
 
@@ -151,6 +192,6 @@ El aislamiento entre chats corresponde a las operaciones firmadas de
 listado, recuperación y cierre. La URL es una credencial temporal
 de portador en loopback. Quien la posee puede usarla mientras esté
 vigente. Esta cualificación cubre una respuesta del destino aprobado.
-Las redirecciones, recursos dinámicos, WebSocket, LAN, ingress remoto y
+Los recursos dinámicos, WebSocket, LAN, ingress remoto y
 nodos quedan abiertos, junto con la equivalencia amplia de A-62.
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)

@@ -8,6 +8,8 @@ import re
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 
+from jarvis_core.automation_flows import AutomationFlowError, chat_steps
+from jarvis_core.private_json import PrivateJsonError
 from jarvis_core.protocol import RpcError
 from jarvis_core.runtime import ToolDefinition, ToolResult
 from jarvis_core.scheduler import (
@@ -26,8 +28,9 @@ from jarvis_core.tools import ToolError, ToolSpec, check_tool_authority
 AUTOMATIONS_TOOL = "automations"
 _SCHEDULE = "schedule_continuation"
 _REARM = "next_check"
-_READ = {"status", "list", "get", "runs"}
+_READ = {"status", "list", "get", "runs", "flow_list", "flow_get"}
 _TARGET = {"schedule_id", "expected_revision", "expected_title"}
+_FLOW = {"flow_id", "expected_revision", "expected_title"}
 _JOB = {"title", "prompt", "kind", "enabled"}
 _FIELDS = {
     _SCHEDULE: {"title", "prompt", "delay_seconds"},
@@ -35,6 +38,9 @@ _FIELDS = {
     "status": set(), "list": set(), "get": {"schedule_id"}, "runs": {"schedule_id"},
     "add": _JOB, "update": _TARGET | _JOB, "pause": _TARGET, "remove": _TARGET,
     "resume": _TARGET | {"expected_prompt"}, "run": _TARGET | {"expected_prompt"},
+    "flow_list": set(), "flow_get": {"flow_id"},
+    "flow_create": {"title", "steps", "enabled"}, "flow_update": _FLOW | {"steps"},
+    "flow_pause": _FLOW, "flow_resume": _FLOW | {"steps"}, "flow_cancel": _FLOW,
 }
 _TIMING = {"once": {"delay_seconds"}, "interval": {"interval_seconds"},
            "daily": {"local_time", "timezone"}, "cron": {"cron_expression", "timezone"}}
@@ -47,6 +53,12 @@ _PROPERTIES = {
     "kind": {"type": "string", "enum": list(_TIMING)},
     "enabled": {"type": "boolean"},
     "schedule_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "flow_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "steps": {"type": "array", "minItems": 2, "maxItems": 16,
+              "items": {"type": "object", "required": ["prompt", "pause_after"],
+                        "additionalProperties": False, "properties": {
+                            "prompt": {"type": "string", "minLength": 1, "maxLength": 8000},
+                            "pause_after": {"type": "boolean"}}}},
     "expected_revision": {"type": "integer", "minimum": 1, "maximum": 2**52 - 1},
     "delay_seconds": {"type": "integer", "minimum": CONTINUATION_MIN_DELAY,
                       "maximum": CONTINUATION_MAX_DELAY},
@@ -77,7 +89,7 @@ def _validate(arguments):
         if not isinstance(kind, str) or kind not in _TIMING:
             raise ToolError("automation_arguments_invalid")
         fields |= _TIMING[kind]
-    if action in {"list", "runs"} and "offset" in arguments:
+    if action in {"list", "runs", "flow_list"} and "offset" in arguments:
         fields.add("offset")
     if set(arguments) != fields:
         raise ToolError("automation_arguments_invalid")
@@ -87,7 +99,16 @@ def _validate(arguments):
             valid = type(value) is int and spec["minimum"] <= value <= spec["maximum"]
         elif spec["type"] == "boolean":
             valid = type(value) is bool
-        elif key == "schedule_id":
+        elif key == "steps":
+            if (not isinstance(value, (list, tuple)) or not 2 <= len(value) <= 16
+                    or not all(isinstance(item, Mapping) for item in value)):
+                raise ToolError("automation_steps_invalid")
+            try:
+                chat_steps([dict(item) for item in value])
+            except AutomationFlowError:
+                raise ToolError("automation_steps_invalid") from None
+            continue
+        elif key in {"schedule_id", "flow_id"}:
             valid = isinstance(value, str) and re.fullmatch(r"[a-f0-9]{32}", value)
         else:
             valid = (isinstance(value, str) and value.strip() and "\0" not in value
@@ -182,6 +203,13 @@ class AutomationContinuationTools:
                 "pause, resume, run o remove usa schedule_id, expected_revision y expected_title "
                 "exactos de get. run y resume requieren también expected_prompt. run adelanta "
                 "la tarea única o añade una ejecución de la periódica. Nunca concede permisos."
+                " Para secuencias usa flow_create con title, enabled y steps (2 a 16 objetos con "
+                "prompt y pause_after, máximo total 8000 bytes, último pause_after false). "
+                "flow_list y flow_get con flow_id consultan secuencias del chat. flow_pause, "
+                "flow_cancel, flow_update y flow_resume exigen flow_id, expected_revision y "
+                "expected_title de flow_get. Para editar en pausa envía los steps y conserva "
+                "los completados. Para reanudar repite los steps exactos. Iniciar o reanudar "
+                "requiere el motor de eventos activo y una aprobación nueva."
             )
         return {**spec, "description": description, "inputSchema": _schema(action)}
 
@@ -223,10 +251,16 @@ class AutomationContinuationTools:
             target = ContinuationTarget(ref.session_id, owner, binding["workspace_id"],
                                         binding["security_generation"],
                                         service.agent_profiles.get(session.agent_id).revision)
+            if action.startswith("flow_"):
+                return self._flow(arguments, operation, session.agent_id, workspace.workspace_id,
+                                  target)
             recurring = RecurringChatTarget(**asdict(target))
             return self._manage(arguments, operation, session.agent_id, workspace.workspace_id,
                                 target, recurring)
-        except SchedulerError as error:
+        except PrivateJsonError:
+            return ToolResult(AUTOMATIONS_TOOL, False, False, error="automation_store_unavailable",
+                              effect_status="unknown")
+        except (SchedulerError, AutomationFlowError) as error:
             uncertain = error.code == "scheduler_unavailable"
             return ToolResult(AUTOMATIONS_TOOL, False, False, error=error.code,
                               effect_status="unknown" if uncertain else "known")
@@ -236,6 +270,54 @@ class AutomationContinuationTools:
             return ToolResult(AUTOMATIONS_TOOL, False, False, error=code)
         except (StateError, ToolError, ValueError):
             return ToolResult(AUTOMATIONS_TOOL, False, False, error="automation_scope_unavailable")
+
+    def _flow(self, args, operation, agent, workspace, target):
+        service, action = self.service, args["action"]
+        store = service.automation_flows
+        scope = asdict(target), agent, workspace
+
+        def visible(row):
+            return row["source"] == "chat" and (
+                row["payload"], row["agent_id"], row["workspace_id"]) == scope
+
+        def summary(row):
+            keys = ("flow_id", "revision", "title", "status", "outcome", "cursor",
+                    "expires_at", "error_code")
+            return {key: row[key] for key in keys} | {"step_count": len(row["steps"])}
+
+        ready = service.automation_runner.running and service._automation_runner_owner == (
+            target.owner_id)
+        if action == "flow_list":
+            offset = args.get("offset", 0)
+            rows = [r for r in reversed(store.list_flows()) if visible(r)]
+            return _result(flows=[summary(r) for r in rows[offset:offset + 8]],
+                           next_offset=offset + 8 if len(rows) > offset + 8 else None,
+                           runner_active=ready)
+
+        steps = [dict(item) for item in args["steps"]] if "steps" in args else None
+        if action != "flow_create":
+            row = store.get_flow(args["flow_id"])
+            if not visible(row):
+                raise AutomationFlowError("automation_not_found")
+            if action == "flow_get":
+                return _result(flow={**summary(row), "steps": row["steps"],
+                                     "receipts": row["receipts"]}, runner_active=ready)
+            if (row["revision"] != args["expected_revision"]
+                    or row["title"] != args["expected_title"]):
+                raise AutomationFlowError("automation_revision_conflict")
+        if not ready and (action == "flow_resume" or args.get("enabled")):
+            raise AutomationFlowError("automation_runner_not_active")
+        check_tool_authority(AUTOMATIONS_TOOL, args, commit=True)
+        if action == "flow_create":
+            result = store.create_chat_flow(
+                title=args["title"], agent_id=agent, workspace_id=workspace, steps=steps,
+                target=scope[0], enabled=args["enabled"], event_id=operation.operation_id)
+        else:
+            result = store.control_chat_flow(
+                args["flow_id"], args["expected_revision"], action.removeprefix("flow_"),
+                chat=scope, steps=steps)
+        service.automation_runner.wake()
+        return _result(flow=summary(result))
 
     def _manage(self, args, operation, agent, workspace, target, recurring):
         service, action = self.service, args["action"]

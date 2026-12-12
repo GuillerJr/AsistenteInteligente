@@ -311,11 +311,17 @@ import SwiftUI
     }
 
     private var chatBody: some View {
-        HStack(spacing: 0) {
-            navigation
-            if inspector.isPresented {
-                InspectorResizeHandle(presentation: inspector)
-                inspectorPanel.frame(width: inspector.width)
+        GeometryReader { geometry in
+            let layout = inspector.isPresented && inspector.placement == .down
+                ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+            let size = inspector.panelSize(in: geometry.size)
+            layout {
+                navigation
+                if inspector.isPresented {
+                    if inspector.placement == .expanded { Divider() }
+                    else { InspectorResizeHandle(presentation: inspector) }
+                    inspectorPanel.frame(width: size.width, height: size.height)
+                }
             }
         }
         .coordinateSpace(name: "jarvis.chat.layout")
@@ -374,26 +380,25 @@ import SwiftUI
             VStack(spacing: 0) {
                 HStack {
                     Picker("Panel", selection: $inspector.selection) {
-                        Text("Mac y navegador").tag("automation")
-                        Text("Pestañas del navegador").tag("screenBrowser")
-                        Text("Actividad y panel").tag("product")
-                        Text("Conversaciones y colaboración").tag("coordination")
-                        Text("Proyectos y GitHub").tag("projects")
-                        Text("Contexto y ramas").tag("sessionCore")
-                        Text("Clientes locales").tag("clients")
-                        Text("Delegación y objetivos").tag("delegation")
-                        Text("Turno y cola").tag("runInput")
-                        Text("Herramientas").tag("tools")
-                        Text("Memoria").tag("memory")
-                        Text("MCP").tag("mcp")
-                        Text("Agentes").tag("agents")
-                        Text("Skills").tag("skills")
-                        Text("Plugins").tag("plugins")
-                        Text("Programador").tag("schedules")
-                        Text("Procesos").tag("processes")
-                        Text("Portales").tag("portals")
-                        Text("Telegram").tag("telegram")
+                        ForEach(ScreenSurface.allCases, id: \.rawValue) { surface in
+                            if let key = surface.inspectorKey { Text(surface.label).tag(key) }
+                        }
                     }.pickerStyle(.menu)
+                    Menu {
+                        Picker("Posición", selection: $inspector.placement) {
+                            ForEach(ScreenPlacement.allCases, id: \.rawValue) { mode in
+                                Text(mode.label).tag(mode)
+                            }
+                        }.pickerStyle(.inline)
+                    } label: {
+                        Image(systemName: inspector.placement == .down ? "rectangle.bottomthird.inset.filled"
+                            : inspector.placement == .expanded ? "arrow.up.left.and.arrow.down.right" : "sidebar.right")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .accessibilityLabel("Posición del panel")
+                    .accessibilityValue(inspector.placement.label)
+                    .help("Cambiar posición del panel")
                     Button { inspector.isPresented = false } label: { Image(systemName: "xmark") }
                         .buttonStyle(.plain).help("Cerrar panel").accessibilityLabel("Cerrar panel")
                 }.padding()

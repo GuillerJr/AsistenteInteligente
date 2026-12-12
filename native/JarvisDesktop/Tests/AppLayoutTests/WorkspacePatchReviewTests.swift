@@ -4,13 +4,13 @@ import XCTest
 
 final class WorkspacePatchReviewTests: XCTestCase {
     private let digest = String(repeating: "a", count: 64)
-    private let name = "muestra.bin"
+    private let fileName = "muestra.bin"
 
     private func review(_ kind: String, _ fields: [String: RPCValue], create: Bool = false,
                         mixed: Bool = false) -> WorkspacePatchReview? {
         var args: [String: RPCValue] = [
             kind: .object(fields),
-            "expected_sha256": .object([name: create ? .null : .string(digest)])
+            "expected_sha256": .object([fileName: create ? .null : .string(digest)])
         ]
         if mixed { args["patch"] = .string("cambio adicional") }
         return WorkspacePatchReview(argumentsJSON: ManagementValidation.json(.object(args)))
@@ -19,7 +19,7 @@ final class WorkspacePatchReviewTests: XCTestCase {
     @MainActor func testModeReviewDisclosesExactPermissionsAndRequiresFreshApproval() throws {
         XCTAssertTrue(AccessStore.requiresFreshApproval(WorkspacePatchReview.toolName))
         var fields: [String: RPCValue] = [
-            "path": .string(name), "expected_permissions": .string("0640"),
+            "path": .string(fileName), "expected_permissions": .string("0640"),
             "old_mode": .string("100644"), "new_mode": .string("100755")
         ]
         let grant = try XCTUnwrap(review("git_mode", fields))
@@ -42,7 +42,7 @@ final class WorkspacePatchReviewTests: XCTestCase {
     func testBytesReviewShowsBoundsWithoutEchoingPayloadAndRejectsExecution() throws {
         let final = String(repeating: "b", count: 64)
         var fields: [String: RPCValue] = [
-            "path": .string(name), "expected_permissions": .string("0600"),
+            "path": .string(fileName), "expected_permissions": .string("0600"),
             "base64": .string("AP+A"), "offset": .number(7), "remove_bytes": .number(2),
             "result_sha256": .string(final)
         ]

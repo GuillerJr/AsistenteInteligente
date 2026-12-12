@@ -259,6 +259,28 @@ final class PortalTests: XCTestCase {
         XCTAssertTrue(AccessStore.requiresFreshApproval(PortalToolReview.toolName))
     }
 
+    func testRedirectReviewRequiresEveryHopInOrderAndRejectsOmittedChain() async throws {
+        let chain = ["/paso", "/final"]
+        let target = try XCTUnwrap(PortalTarget(label: "QA", port: 8234, path: "/inicio",
+                                                lifetimeSeconds: 30, subresources: ["/a.css"], redirects: chain))
+        XCTAssertTrue(target.reviewDetail.contains("1. GET http://127.0.0.1:8234/paso\n2. GET http://127.0.0.1:8234/final"))
+        let raw = #"{"action":"open","label":"QA","target_port":8234,"path":"/inicio","ttl_seconds":30,"redirects":["/paso","/final"],"subresources":["/a.css"]}"#
+        XCTAssertEqual(PortalToolReview(argumentsJSON: raw), .open(target))
+        for invalid in ["/inicio", "/paso", "/a.css", "//host", "/../fin", "/fin?x", "/fin#id"] {
+            XCTAssertNil(PortalToolReview(argumentsJSON: raw.replacingOccurrences(of: "/final", with: invalid)))
+        }
+        XCTAssertNil(PortalToolReview(argumentsJSON: raw.replacingOccurrences(of: #"["/paso","/final"]"#, with: "[]")))
+        XCTAssertFalse(PortalTarget.validRedirects(["/1", "/2", "/3", "/4", "/5"], path: "/", resources: []))
+        let wire = PortalTestWire()
+        let client = PortalClient { try await wire.request($0, $1) }
+        do {
+            _ = try await client.review(scope: PortalFixture.scope, action: .open(target))
+            XCTFail("Se aceptó una revisión sin la cadena de destinos")
+        } catch { XCTAssertEqual(error as? RPCFailure, .invalidResponse) }
+        let calls = await wire.calls
+        XCTAssertEqual(calls.first?.1["redirects"], .array(chain.map(RPCValue.string)))
+    }
+
     func testStaticPortalReviewListsEveryExactResourceAndRejectsSubstitution() async throws {
         let paths = ["/qa/theme.css", "/qa/photo.jpeg"]
         let target = try XCTUnwrap(PortalTarget(label: "QA", port: 8234, path: "/qa/",

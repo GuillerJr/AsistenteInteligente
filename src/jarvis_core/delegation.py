@@ -345,6 +345,10 @@ class DelegationTools:
             service._model_control_scope("agents_wait")
             service._assert_wait_scope(operation.run_id, ref, parent_run_id, goal_id)
             snapshot = service._goal_snapshot(ref, parent_run_id, goal_id)
+            if snapshot["background"] and not snapshot["settled"]:
+                for row in snapshot["children"]:
+                    child = SessionRef(row["session_id"], ref.temporary)
+                    row["expected_title"] = service.store.get_session(child).title
         except (RpcError, StateError, ValueError):
             return ToolResult("agents_wait", False, False, error="delegation_wait_unavailable")
         return ToolResult("agents_wait", True, False, output=json.dumps({

@@ -201,6 +201,55 @@ async def test_extra_panel_ack_fails_closed_without_disclosing_contents(screen_s
     assert not (await client.call("automation.poll", {"host_id": HOST}))["tasks"]
 
 
+@pytest.mark.parametrize("surface,placement", [
+    ("dashboard", "down"), ("projects", "right"), ("memory", "expanded"),
+    ("mcp", "down"), ("plugins", "expanded"), ("telegram", "right"),
+])
+async def test_inspector_discloses_only_layout_after_fresh_approval(
+        screen_service, surface, placement):
+    _, client, model, _ = screen_service
+    ref = await session(client)
+    for revision, verb in enumerate(("show_surface", "hide_surface"), start=1):
+        show = verb == "show_surface"
+        args = change(verb, revision, surface=surface, **({"placement": placement} if show else {}))
+        run_id, card = await begin(client, model, ref, args)
+        assert card["arguments"] == args
+        assert not (await client.call("automation.poll", {"host_id": HOST}))["tasks"]
+        params = await dispatch(client, ref, card)
+        state = layout(ref, revision=revision + 1, additional_panes={},
+                       surface=surface if show else None, placement=placement if show else None)
+        result = {**receipt(args, state), "schema": "jarvis.screen.v3", "pane": None}
+        action = await complete(client, ref, run_id, params, result)
+        assert action["verified"] and action["succeeded"]
+        assert json.loads(action["output"]) == {"action": verb}
+
+
+@pytest.mark.parametrize("fault", ["old", "position", "wrong", "missing", "content", "other"])
+async def test_inspector_does_not_trust_mismatched_native_ack(screen_service, fault):
+    _, client, model, _ = screen_service
+    ref = await session(client)
+    args = (change("hide_surface", surface="memory") if fault == "other"
+            else change("show_surface", surface="memory", placement="down"))
+    run_id, card = await begin(client, model, ref, args)
+    params = await dispatch(client, ref, card)
+    state = layout(ref, revision=2, additional_panes={}, surface="memory", placement="down")
+    result = {**receipt(args, state), "schema": "jarvis.screen.v3", "pane": None}
+    if fault == "old":
+        result["schema"] = "jarvis.screen.v2"
+        state.pop("placement")
+    elif fault == "position":
+        state["placement"] = "expanded"
+    elif fault in {"other", "wrong"}:
+        state["surface"] = "telegram"
+    elif fault == "missing":
+        state.pop("placement")
+    else:
+        state["content"] = "INERT INSPECTOR MARKER 7231"
+    action = await complete(client, ref, run_id, params, result)
+    assert not action["succeeded"] and action["effect_status"] == "unknown"
+    assert "INERT INSPECTOR" not in json.dumps(model.replies)
+
+
 @pytest.mark.parametrize("args", [
     {"action": "status", "source_session_id": "a" * 32},
     change("split_right", target_session_id="a" * 32),
@@ -213,6 +262,9 @@ async def test_extra_panel_ack_fails_closed_without_disclosing_contents(screen_s
     change("split_right", pane="tertiary", target_temporary=True),
     change("close_pane", pane="primary"),
     change("show_surface", surface="other_application"),
+    change("show_surface", surface="sidebar", placement="right"),
+    change("show_surface", surface="memory", placement="float"),
+    change("hide_surface", surface="telegram", placement="expanded"),
     change("hide_surface", surface="sidebar", url="https://example.org/"),
     change("navigate", pane="primary", target_session_id="a" * 32, target_temporary=1),
 ])

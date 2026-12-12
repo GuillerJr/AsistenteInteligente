@@ -63,11 +63,23 @@ public struct TurnHandoffReceipt: Equatable, Sendable {
     public let yieldID: String
     public let sourceRunID: String
     public let controllerSessionID: String
+    public let goalID: String?
+    public let childRunID: String?
     public let expiresAt: Date
 
     fileprivate init(_ value: RPCValue, sourceRunID: String) throws {
+        var required: Set<String> = ["yield_id", "controller_session_id", "expires_at_ns"]
+        goalID = value["goal_id"].string
+        childRunID = value["child_run_id"].string
+        if goalID != nil || childRunID != nil {
+            required.formUnion(["goal_id", "child_run_id"])
+            guard let goalID, let childRunID, ManagementValidation.identifier(goalID),
+                  ManagementValidation.identifier(childRunID),
+                  Set([sourceRunID, goalID, childRunID]).count == 3
+            else { throw RPCFailure.invalidResponse }
+        }
         guard let object = value.object,
-              Set(object.keys) == ["yield_id", "controller_session_id", "expires_at_ns"],
+              Set(object.keys) == required,
               let yieldID = value["yield_id"].string, ManagementValidation.identifier(yieldID),
               let controllerID = value["controller_session_id"].string,
               ManagementValidation.identifier(controllerID),

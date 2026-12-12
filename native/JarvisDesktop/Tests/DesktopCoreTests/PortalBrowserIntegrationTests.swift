@@ -85,6 +85,19 @@ final class PortalBrowserIntegrationTests: XCTestCase {
                              "credentials_forwarded": .bool(false)])
         })
         try await close(portal, scope: chatA, entry: preview)
+
+        let redirected = try await open(portal, scope: chatA, port: port, path: "/entrada",
+                                        ttl: 120, subresources: assets, redirects: ["/inicio", "/qa/view"])
+        let redirectedURL = try await portal.link(for: redirected)
+        let visible = try await browser.visit(redirectedURL)
+        XCTAssertEqual(visible, rendered)
+        let redirectedTrace = try await transport.call("fixture.portal.trace")
+        let hops = try XCTUnwrap(redirectedTrace["requests"].array).dropFirst(8)
+        XCTAssertEqual(Array(hops), ["/entrada", "/inicio", "/qa/view", "/qa/preview.css", "/qa/pixel.png"].map {
+            RPCValue.object(["request": .string("GET \($0) HTTP/1.1"), "exact_host": .bool(true),
+                             "credentials_forwarded": .bool(false)])
+        })
+        try await close(portal, scope: chatA, entry: redirected)
     }
 
     private func makeChat(_ title: String, transport: LocalRPCClient) async throws -> SessionScope {
@@ -94,9 +107,9 @@ final class PortalBrowserIntegrationTests: XCTestCase {
     }
 
     private func open(_ portal: PortalClient, scope: SessionScope, port: Int, path: String,
-                      ttl: Int, subresources: [String] = []) async throws -> PortalDescriptor {
+                      ttl: Int, subresources: [String] = [], redirects: [String] = []) async throws -> PortalDescriptor {
         let target = try XCTUnwrap(PortalTarget(label: "Vista QA", port: port, path: path, lifetimeSeconds: ttl,
-                                                subresources: subresources))
+                                                subresources: subresources, redirects: redirects))
         let review = try await portal.review(scope: scope, action: .open(target))
         guard case .opened(let entry) = try await portal.decide(review, allow: true) else {
             throw RPCFailure.invalidResponse
@@ -105,6 +118,7 @@ final class PortalBrowserIntegrationTests: XCTestCase {
         XCTAssertEqual(entry.port, port)
         XCTAssertEqual(entry.path, path)
         XCTAssertEqual(entry.subresources, subresources)
+        XCTAssertEqual(entry.redirects, redirects)
         return entry
     }
 
@@ -170,6 +184,14 @@ class HTTP(http.server.BaseHTTPRequestHandler):
         })
         marker = pages.get(self.path)
         mime = "text/html; charset=utf-8"
+        if self.path in ("/entrada", "/inicio"):
+            self.send_response(302)
+            self.send_header("Location", "/inicio" if self.path == "/entrada" else
+                             f"http://127.0.0.1:{self.server.server_port}/qa/view")
+            self.send_header("Set-Cookie", "synthetic=private")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if self.path == "/qa/view":
             body = (b'<link rel="stylesheet" href="preview.css"><h1 id="assets">PORTAL QA ASSETS</h1>'
                     b'<img src="/qa/pixel.png"><img src="/blocked.png">')

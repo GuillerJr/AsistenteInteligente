@@ -11,6 +11,35 @@ struct ScheduleActionReview {
         guard let args = try? JSONDecoder().decode(RPCValue.self, from: Data(argumentsJSON.utf8))
         else { return nil }
         switch args["action"].string {
+        case "flow_create", "flow_update", "flow_resume":
+            guard let steps = args["steps"].array, (2...16).contains(steps.count),
+                  steps.last?["pause_after"].bool == false else { return nil }
+            var lines: [String] = []
+            for (index, step) in steps.enumerated() {
+                guard let prompt = step["prompt"].string, let pause = step["pause_after"].bool
+                else { return nil }
+                let action = pause ? " · Pausa al terminar" : ""
+                lines.append("\(index + 1)\(action)\n\(prompt)")
+            }
+            let summary: String
+            if args["action"].string == "flow_update" {
+                title = "Editar la secuencia de este chat"
+                summary = "Conservará los pasos completados y seguirá en pausa."
+            } else if args["action"].string == "flow_resume" {
+                title = "Reanudar la secuencia de este chat"
+                summary = "Solo se ejecutarán los pasos pendientes, hasta la próxima pausa o el final."
+            } else {
+                guard let enabled = args["enabled"].bool else { return nil }
+                title = enabled ? "Iniciar una secuencia en este chat" : "Guardar una secuencia en pausa"
+                summary = enabled ? "Empezará cuando el chat esté libre." : "Iniciarla requiere otra aprobación."
+            }
+            consequence = ([summary] + lines).joined(separator: "\n\n")
+        case "flow_pause":
+            title = "Pausar la secuencia de este chat"
+            consequence = "Si ya hay un paso en curso, se interrumpirá y no se podrá repetir automáticamente."
+        case "flow_cancel":
+            title = "Cancelar la secuencia de este chat"
+            consequence = "Se detendrán los pasos pendientes. Se conservarán los recibos y los efectos anteriores."
         case "pause":
             title = "Pausar la tarea de este chat"
             consequence = "Se cancelarán las ejecuciones pendientes y se pedirá detener la que esté en curso."

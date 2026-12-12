@@ -470,6 +470,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
 
     def _operation_requires_fresh_approval(self, operation):
         return (self._fresh_approval_required(operation.tool_name)
+                or operation.run_id in self._chat_flow_runs
                 or self._is_delegation_review(operation)
                 or (operation.tool_name == "media_inspect"
                     and self.media_tools.inspection_requires_fresh_approval(operation)))
@@ -2180,6 +2181,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             writer = self._run_writers.pop(handle.run_id, None)
             if writer is not None:
                 writer.close()
+        # Both settlements must release their profile writers and run slots
+        # before a reviewed child result can start one linked successor.
+        await self.session_yields.after_settlement(ref, handle.run_id)
 
     def _run_value(self, ref: SessionRef, run_id: str) -> dict:
         record = self.store.get_run(ref, run_id)

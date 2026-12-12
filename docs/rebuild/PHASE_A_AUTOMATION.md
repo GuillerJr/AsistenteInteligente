@@ -184,5 +184,45 @@ tarea existente requieren su identificador, revisión y título exactos.
 Pruebas en `test_model_automations.py`, `test_scheduler.py`,
 `test_recovery_sqlite.py`, `ManagementModelsTests` y
 `ScheduleActionReviewTests`. El recorrido anterior con Codex acredita sólo
-la continuación única y su rearme. Quedan la verificación real de las
-acciones nuevas y la edición de flujos encadenados desde el chat.
+la continuación única y su rearme. Queda la verificación real de las
+acciones nuevas.
+
+## Secuencias de pasos en el chat privado
+
+El lote [REA OC-40L](REA_COVERAGE.json) examinó seis fuentes inertes de
+OpenClaw `1e3ff306`. La extensión Lobster distingue ejecución, decisión
+sobre un punto de control, reanudación y cancelación. El índice de sesiones
+y las pruebas de cron acotan el destino de las automatizaciones. La selección
+registró 4.617 nodos AST, 116 hallazgos y 869 incógnitas semánticas. No
+demuestra que el núcleo de OpenClaw integre ambos contratos en una sola
+herramienta. Jarvis usa su propio motor de pasos y no ejecuta Lobster.
+
+El programador habilita `automations` para el dueño en su chat privado
+persistente. Para iniciar o reanudar una secuencia, el mismo dueño tiene
+que activar también el motor de eventos. Se conserva la carpeta del chat,
+la generación de seguridad y la revisión del agente. El sistema comprueba
+estos datos antes de cada paso y de las acciones que solicite.
+
+- `flow_create` recibe título, estado inicial y de 2 a 16 pasos con
+  `prompt` y `pause_after`. Los textos suman hasta 8.000 bytes UTF-8.
+  El último paso termina la secuencia. Con `enabled=false` se guarda
+  en pausa. La secuencia caduca 24 horas después de su creación.
+- `flow_list` pagina resúmenes de este chat. `flow_get` añade los pasos y
+  recibos. Un flujo de otro chat o de un hook da la misma respuesta que un
+  identificador inexistente. El listado general de hooks excluye estas
+  secuencias y sus controles no pueden reanudarlas.
+- Cada cambio exige una nueva aprobación. `flow_pause`, `flow_cancel`,
+  `flow_update` y `flow_resume` fijan el identificador, título y revisión.
+  Para editar una secuencia pausada se revisa el plan completo. El prefijo
+  ya ejecutado queda fijo y la secuencia sigue en pausa. Para reanudar se
+  exigen los pasos exactos y se comienza por el primero pendiente.
+- Cada paso usa el chat original y espera el cierre de la ejecución
+  anterior. No puede administrar la secuencia ni reutilizar permisos
+  recordados. Una denegación o efecto incierto impide avanzar. Interrumpir
+  un paso en curso conserva la incertidumbre. Tras reiniciar el motor,
+  el trabajo en cola queda en pausa y el paso interrumpido no se repite.
+  Una restauración conserva el historial y desactiva el trabajo pendiente.
+
+Se añadieron [pruebas de IPC y persistencia](../../tests/test_model_automation_flows.py)
+y pruebas nativas de la revisión en `ScheduleActionReviewTests`. Quedan
+pendientes el recorrido con Codex real y la revisión visual en macOS.

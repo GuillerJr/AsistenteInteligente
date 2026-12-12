@@ -82,7 +82,7 @@ final class PortalStore {
                     target.reviewDetail, reviewCurrent)
             case .close(let row):
                 approved = confirm("Cerrar enlace temporal", "Cerrar este enlace",
-                    "\(row.label)\nGET http://127.0.0.1:\(row.port)\(row.path)\n\(row.subresources.joined(separator: "\n"))\nEl enlace dejará de funcionar. El servicio local seguirá en marcha.", reviewCurrent)
+                    "\(row.reviewDetail)\nEl enlace dejará de funcionar. El servicio local seguirá en marcha.", reviewCurrent)
             }
             guard reviewCurrent() else { return }
             decided = true

@@ -18,6 +18,7 @@ archivos y relaciones fuera de la selección siguen abiertos.
 | --- | --- | --- |
 | OC-39G | Siete fuentes TS, 105.482 bytes, cero fallos de análisis y 1.787 incógnitas semánticas. Admisión, cierre del turno y custodia de contexto. | `ev_3eea38a10ca8824483317666e4131675bdb98e032d6070ef6071209ff498c358` |
 | OC-39H | Siete fuentes TS, 100.472 bytes, cero fallos de análisis y 1.825 incógnitas semánticas. Autoridad de la continuación, transferencia de tarea y entrega. | `ev_fc563fe0e5506ccbf9d6cad62edf0bcfd42210cc4442da2cf1eb2bcd1743fec2` |
+| OC-40N | Siete fuentes TS, 121.724 bytes, 12.985 nodos AST, cero fallos de análisis y 2.618 incógnitas semánticas. Identidad, entrega y cancelación del trabajo delegado. | `ev_e29972588a5b247d8b90b7fcf63d6416384ffa9b49ce166b2e3f3e753a53a396` |
 
 La herramienta reclama una finalización pendiente de la ejecución o una
 espera por mensaje de una tarea hija activa y elegible. Con resultados
@@ -59,6 +60,7 @@ cesión identifica el chat de origen, la ejecución y la cesión concreta.
 | --- | --- |
 | `inspect` | Obtiene la vinculación exacta del chat que podrá reanudar. |
 | `yield` | Designa ese chat y conserva una selección acotada del historial local, la entrada original, el punto de continuación, las correcciones aceptadas del turno y los metadatos de efectos previos. Cierra el turno con evidencia de interrupción terminal del proveedor. |
+| `yield_child` | Aprueba en el chat padre una única continuación automática con el informe de una tarea hija concreta, tras el cierre confirmado del turno y el fin correcto de la delegación. |
 | `status` | Consulta la cesión exacta desde el chat designado con la autorización vigente. |
 | `resume` | Consume la cesión vigente una sola vez e inicia un turno de inferencia sin herramientas en el chat que cedió. El sucesor usa un hilo nuevo con el contexto conservado. Su resultado vuelve sólo al chat designado. |
 
@@ -67,11 +69,40 @@ la evidencia del proveedor del recibo local y preserva la incertidumbre
 si falta confirmación. La caducidad, las revisiones y la identidad de
 ambos chats se comprueban antes de admitir la continuación.
 
-Este alcance conserva la cesión y el resultado mediante una continuación
-explícita entre chats. Quedan abiertos el despertar automático de un
-padre, las rutas de tareas hijas y la suspensión del mismo turno remoto.
-La revisión de la referencia es estática. Los resultados de CI y la
-[cualificación con Codex real](PHASE_A_A20_NATIVE.md) tienen registros separados.
+## Continuación automática del padre
+
+OC-40N delimita la [identidad de las tareas](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/subagents/registry/subagent-requester-settle-identity.ts#L116-L151)
+y el [despertar tras la entrega de resultados](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/subagents/announce/subagent-announce.requester-settle-wake.ts#L81-L135).
+La revisión de la referencia es estática. Jarvis limita esta vía al
+servicio en curso y a la delegación en segundo plano que inició el
+propio turno. El dueño aprueba por separado la delegación, la consulta
+de identidad y la continuación automática.
+
+1. `agents_wait` con plazo cero devuelve el identificador de la delegación
+   y las tareas. El modelo usa `inspect` con el identificador y el título
+   de la conversación hija para obtener su vínculo exacto.
+2. La revisión `yield_child` fija ese vínculo, `goal_id`, `child_run_id`,
+   el punto de continuación y un plazo de 30 a 1.800 segundos.
+   SQLite contrasta los enlaces de creación en el turno original y el
+   coordinador de fondo con la relación de parentesco.
+3. Cualquiera de los dos cierres puede llegar primero. Tras ambos cierres
+   confirmados, Jarvis comprueba de nuevo el dueño, las revisiones,
+   los permisos, el contexto, la cuenta y el plazo. Si hay varias tareas,
+   espera a que todas finalicen bien. Sólo incorpora el informe elegido
+   como dato sin verificar, con hasta 2.048 bytes y la huella de la respuesta.
+4. La operación se consume en SQLite antes del despacho. El sucesor usa
+   un hilo nuevo en el chat padre, sin herramientas, con un máximo de
+   30 segundos dentro del plazo restante. Otra conversación no puede
+   sustituir la entrega por una llamada manual a `resume`.
+
+Cancelar la delegación, retirar permisos, cambiar el contexto, perder la
+confirmación de cierre o reiniciar el servicio impide la entrega pendiente.
+El servicio conserva el recibo original y no reintenta un despacho dudoso.
+La suspensión del mismo turno remoto depende de soporte del proveedor.
+Los [casos de integración](../../tests/test_session_yield_child.py) usan
+IPC firmado y un proveedor sintético. Falta probar este nuevo modo con
+Codex real. La [cualificación anterior](PHASE_A_A20_NATIVE.md) corresponde
+a la continuación explícita entre chats.
 
 ## Cualificación de la cesión entre chats
 

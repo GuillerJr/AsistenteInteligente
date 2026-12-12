@@ -204,6 +204,24 @@ private final class InspectorLayoutFixture {
 }
 
 final class MemoryInspectorLayoutTests: XCTestCase {
+    @MainActor func testInspectorChangesDockAndWidthWithoutChangingTheWindowOrChat() async throws {
+        let fixture = try InspectorLayoutFixture()
+        defer { fixture.closeWindow() }
+        let before = fixture.window.frame.size
+        let selection = fixture.store.selected?.scope
+        fixture.presentation.isPresented = true
+        let ordinary = try XCTUnwrap(fixture.presentation.panelSize(in: before).width)
+        for mode in [ScreenPlacement.down, .expanded, .right] {
+            fixture.presentation.placement = mode
+            _ = try await fixture.settle()
+            let size = fixture.presentation.panelSize(in: before)
+            if mode == .down { XCTAssertNil(size.width); XCTAssertNotNil(size.height) }
+            if mode == .expanded { XCTAssertGreaterThan(try XCTUnwrap(size.width), ordinary) }
+            XCTAssertEqual(fixture.window.frame.size, before)
+            XCTAssertEqual(fixture.store.selected?.scope, selection)
+        }
+        await fixture.close()
+    }
     @MainActor func testOpeningActualMemoryInspectorAndRefreshingNotesHasStableBounds() async throws {
         let fixture = try InspectorLayoutFixture()
         defer { fixture.closeWindow() }

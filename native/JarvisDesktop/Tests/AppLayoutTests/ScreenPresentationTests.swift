@@ -32,6 +32,51 @@ final class ScreenPresentationTests: XCTestCase {
             read: { self.reference($0) }, navigate: { _, _ in XCTFail("Navegación principal inesperada.") })
     }
 
+    func testEveryInspectorSurfaceUsesTheSameReviewedDestinationAndDock() async throws {
+        let screen = ScreenPresentation(), inspector = InspectorPresentation()
+        _ = screen.attach(inspector: inspector, primary: first)
+        let keys = ScreenSurface.allCases.compactMap(\.inspectorKey)
+        XCTAssertEqual(keys.count, 19)
+        XCTAssertEqual(Set(keys).count, keys.count)
+        for surface in ScreenSurface.allCases where surface != .sidebar {
+            for mode in ScreenPlacement.allCases {
+                let revision = screen.revision
+                let response = try await invoke("show_surface", screen: screen,
+                    fields: ["surface": .string(surface.rawValue), "placement": .string(mode.rawValue)])
+                XCTAssertEqual(screen.revision, revision + 1)
+                XCTAssertEqual(inspector.selection, surface.inspectorKey)
+                XCTAssertEqual(inspector.placement, mode)
+                XCTAssertEqual(response["screen"]["placement"].string, mode.rawValue)
+                XCTAssertEqual(response["screen"]["surface"].string, surface.rawValue)
+                XCTAssertEqual(response["screen"]["primary"], .object(first.params))
+            }
+            let hidden = try await invoke("hide_surface", screen: screen, fields: ["surface": .string(surface.rawValue)])
+            XCTAssertEqual(hidden["screen"]["placement"], .null)
+            XCTAssertEqual(hidden["screen"]["surface"], .null)
+            XCTAssertFalse(inspector.isPresented)
+        }
+    }
+
+    func testInspectorRejectsWrongPanelAndChangedPlacement() async throws {
+        let screen = ScreenPresentation(), inspector = InspectorPresentation(isPresented: true, selection: "memory")
+        _ = screen.attach(inspector: inspector, primary: first)
+        let oldRevision = screen.revision
+        do {
+            _ = try await invoke("hide_surface", screen: screen, fields: ["surface": .string("mcp")])
+            XCTFail("No debe ocultar Memoria al solicitar el cierre de MCP.")
+        } catch let error as ScreenIssue { XCTAssertEqual(error, .panelUnavailable) }
+        XCTAssertEqual(oldRevision, screen.revision)
+        let old = try request("hide_surface", screen, ["surface": .string("memory")])
+        inspector.placement = .down
+        do {
+            _ = try await screen.execute(old, source: first, authorize: {}, read: { self.reference($0) },
+                                         navigate: { _, _ in XCTFail() })
+            XCTFail("No debe aceptar la revisión anterior.")
+        } catch let error as ScreenIssue { XCTAssertEqual(error, .contextChanged) }
+        XCTAssertTrue(inspector.isPresented)
+        XCTAssertEqual(inspector.selection, "memory")
+    }
+
     func testSplitFocusSurfacesAndCloseAcknowledgeOnlyLayout() async throws {
         let screen = ScreenPresentation(), inspector = InspectorPresentation()
         _ = screen.attach(inspector: inspector, primary: first)
@@ -101,7 +146,7 @@ final class ScreenPresentationTests: XCTestCase {
         _ = try await invoke("split_down", screen: screen)
         _ = try await invoke("split_right", screen: screen, fields: another)
         let opened = try await invoke("split_right", screen: screen, fields: ["pane": .string("quaternary")])
-        XCTAssertEqual(opened["schema"].string, "jarvis.screen.v2")
+        XCTAssertEqual(opened["schema"].string, "jarvis.screen.v3")
         XCTAssertEqual(opened["pane"].string, "quaternary")
         XCTAssertEqual(opened["screen"]["additional_panes"]["tertiary"]["scope"], .object(second.params))
         XCTAssertEqual(opened["screen"]["additional_panes"]["quaternary"]["scope"], .object(first.params))

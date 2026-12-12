@@ -418,9 +418,10 @@ private struct SessionYieldApprovalDetails: View {
 
     var body: some View {
         let continuesHandoff = review.reference != nil
+        let isYield = review.mode == .yield || review.mode == .yieldChild
         let currentRole = continuesHandoff ? "Esta conversación autorizada" : "Esta conversación"
         let otherRole = continuesHandoff ? "Conversación que cedió" :
-            (review.mode == .yield ? "Conversación autorizada" : "Conversación consultada")
+            (review.mode == .yieldChild ? "Tarea hija" : isYield ? "Conversación autorizada" : "Conversación consultada")
         VStack(alignment: .leading, spacing: 8) {
             Text(verbatim: review.mode.effect).font(.callout)
             Text("\(currentRole) · \(origin.sessionID)")
@@ -428,6 +429,10 @@ private struct SessionYieldApprovalDetails: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(otherRole) · \(review.endpoint.displayTitle)").fontWeight(.semibold)
                 Text(verbatim: review.endpoint.id).monospaced()
+                if let goal = review.goalID, let child = review.childRunID {
+                    Text("Delegación · \(goal)")
+                    Text("Turno de la tarea · \(child)")
+                }
                 if let binding = review.endpoint.binding {
                     Text("Carpeta · \(binding.workspaceID)")
                     Text("Revisión de sesión \(binding.revision) · generación de seguridad \(binding.generation) · revisión de agente \(binding.agentRevision)")
@@ -440,13 +445,13 @@ private struct SessionYieldApprovalDetails: View {
                 }.font(.caption).textSelection(.enabled).accessibilityElement(children: .combine)
             }
             if let seconds = review.seconds {
-                Text(review.mode == .yield ? "Vigencia de la cesión · \(seconds) segundos"
+                Text(isYield ? "Vigencia de la cesión · \(seconds) segundos"
                      : "Plazo máximo del turno · \(seconds) segundos")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if let text = review.displayText {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(review.mode == .yield ? "Contexto privado para la continuación"
+                    Text(isYield ? "Contexto privado para la continuación"
                          : "Texto exacto de la continuación").font(.caption.weight(.semibold))
                     Text(verbatim: text).font(.callout).textSelection(.enabled)
                 }.accessibilityElement(children: .contain)
@@ -477,14 +482,11 @@ private extension ScreenLayoutRequest {
         var lines = ["Origen · \(Self.chat(source))"]
         if let pane { lines.append(pane.label) }
         if let surface {
-            let title = switch surface {
-            case .sidebar: "Barra lateral"
-            case .terminal: "Procesos y terminal"
-            case .browser: "Navegador"
-            case .desktop: "Controles del Mac"
-            case .portal: "Portales"
+            lines.append(surface.label)
+            if let placement { lines.append(placement.label) }
+            if action == .showSurface && surface != .sidebar {
+                lines.append("El panel puede mostrar datos privados en esta ventana. Se devolverá solo la disposición.")
             }
-            lines.append(title)
         }
         if let target { lines.append("Destino · \(Self.chat(target))") }
         if action == .splitRight || action == .splitDown {

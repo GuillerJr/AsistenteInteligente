@@ -1,4 +1,4 @@
-"""Temporary loopback HTTP preview for one reviewed service path."""
+"""Temporary loopback HTTP preview for one reviewed sequence of service paths."""
 
 from __future__ import annotations
 
@@ -25,6 +25,10 @@ _BODY_LIMIT = 4 * 1024 * 1024
 _LINK_REQUEST_LIMIT = 64
 _LINK_BODY_LIMIT = 16 * 1024 * 1024
 _CONNECTIONS = 4
+PORTAL_MAX_REDIRECTS = 4
+PORTAL_REDIRECT_PATH_LIMIT = 160
+_REDIRECT_BODY_LIMIT = 64 * 1024
+_REDIRECTS = {301, 302, 303, 307, 308}
 _REQUEST_TIMEOUT = 8
 _CLOSE_TIMEOUT = 2
 _PATH = re.compile(r"/(?:[A-Za-z0-9._~-]+(?:/[A-Za-z0-9._~-]+)*/?)?\Z")
@@ -74,6 +78,28 @@ def validate_subresources(port, path, items):
     return tuple(chosen)
 
 
+def validate_redirects(port, path, items, resources):
+    if type(items) not in (tuple, list) or len(items) > PORTAL_MAX_REDIRECTS:
+        raise PortalTransportError("portal_redirects_invalid")
+    seen = {path, *resources}
+    for item in items:
+        validate_portal_target(port, item)
+        if item in seen or len(item) > PORTAL_REDIRECT_PATH_LIMIT:
+            raise PortalTransportError("portal_redirects_invalid")
+        seen.add(item)
+    return tuple(items)
+
+
+def _matches_location(port, path, location, expected):
+    # Compare against literals derived from the approved next GET. Never pass
+    # upstream authority, query strings or URL-parser output to the transport.
+    if location in (expected, f"http://{_LOOPBACK}:{port}{expected}"):
+        return True
+    directory = path.rpartition("/")[0] + "/"
+    return (expected.startswith(directory) and len(expected) > len(directory)
+            and location == expected[len(directory):])
+
+
 @dataclass
 class _Connection:
     client: asyncio.StreamWriter
@@ -86,9 +112,10 @@ class _Connection:
 
 
 class PortalListener:
-    def __init__(self, target_port, path, token, guard, subresources=()):
+    def __init__(self, target_port, path, token, guard, subresources=(), redirects=()):
         self._target_port, self._path = validate_portal_target(target_port, path)
         self._subresources = validate_subresources(target_port, path, subresources)
+        self._redirects = validate_redirects(target_port, path, redirects, self._subresources)
         self._preview_lock = asyncio.Lock()
         self._remaining_reads = _LINK_REQUEST_LIMIT
         self._remaining_bytes = _LINK_BODY_LIMIT
@@ -106,8 +133,8 @@ class PortalListener:
         return f"http://{_LOOPBACK}:{self.port}{self._route}"
 
     @classmethod
-    async def start(cls, *, target_port, path, token, guard, subresources=()):
-        listener = cls(target_port, path, token, guard, subresources)
+    async def start(cls, *, target_port, path, token, guard, subresources=(), redirects=()):
+        listener = cls(target_port, path, token, guard, subresources, redirects)
         guard()
         sock = None
         try:
@@ -179,7 +206,7 @@ class PortalListener:
         except Exception:
             raise PortalTransportError("portal_revoked") from None
 
-    async def _fetch(self, connection, path, media=None, limit=_BODY_LIMIT):
+    async def _fetch(self, connection, path, media=None, limit=_BODY_LIMIT, *, redirect=None):
         self._check_current()
         reader, writer = await asyncio.open_connection(
             _LOOPBACK, self._target_port, family=socket.AF_INET, flags=socket.AI_NUMERICHOST)
@@ -195,10 +222,17 @@ class PortalListener:
             writer.write(request)
             await writer.drain()
             status, fields = await _headers(reader)
-            media_type = fields.get("content-type", "").partition(";")[0].strip().lower()
-            if (status != 200 or "content-range" in fields
-                    or media_type not in ({media} if media else _MEDIA_TYPES)
+            if ("content-range" in fields
                     or fields.get("content-encoding", "identity").lower() != "identity"):
+                raise WebError("portal_response_unsupported")
+            if redirect is not None:
+                if status not in _REDIRECTS or not _matches_location(
+                        self._target_port, path, fields.get("location"), redirect):
+                    raise WebError("portal_redirect_changed")
+                # Bound and account for the body, but never render it.
+                return None, await _body(reader, fields, limit)
+            media_type = fields.get("content-type", "").partition(";")[0].strip().lower()
+            if status != 200 or media_type not in ({media} if media else _MEDIA_TYPES):
                 raise WebError("portal_response_unsupported")
             body = await _body(reader, fields, limit)
             if not media:
@@ -213,25 +247,35 @@ class PortalListener:
         # including I/O. Concurrent reloads cannot reserve the same budget.
         remaining = _BODY_LIMIT
 
-        async def fetch(path, media):
+        async def read(path, media, maximum, *, redirect=None):
             nonlocal remaining
-            limit = min(remaining, self._remaining_bytes,
-                        HTML_LIMIT if media == "text/html" else
-                        65_536 if media == "text/css" else 1024 * 1024)
+            limit = min(remaining, self._remaining_bytes, maximum)
             if self._remaining_reads <= 0 or limit <= 0:
                 raise WebError("portal_resource_limit")
             self._remaining_reads -= 1
             self._remaining_bytes -= limit
-            _, body = await self._fetch(connection, path, media, limit)
+            kind, body = await self._fetch(connection, path, media, limit, redirect=redirect)
             self._check_current()
             self._remaining_bytes += limit - len(body)
             remaining -= len(body)
+            return kind, body
+
+        async def fetch_asset(path, media):
+            _, body = await read(path, media, 65_536 if media == "text/css" else 1024 * 1024)
             return body
 
-        document = await fetch(self._path, "text/html")
-        preview = PortalPreview(self._path, self._subresources)
-        rendered = await preview.render(document, fetch, _BODY_LIMIT)
-        return rendered, preview.nonce
+        final_path = self._path
+        for destination in self._redirects:
+            await read(final_path, None, _REDIRECT_BODY_LIMIT, redirect=destination)
+            final_path = destination
+        kind, document = await read(
+            final_path, "text/html" if self._subresources else None, HTML_LIMIT,
+        )
+        if kind != "text/html":
+            return kind, document, None
+        preview = PortalPreview(final_path, self._subresources)
+        rendered = await preview.render(document, fetch_asset, _BODY_LIMIT)
+        return kind, rendered, preview.nonce
 
     @staticmethod
     async def _reply(writer, status, media_type, body, nonce=None):
@@ -257,10 +301,9 @@ class PortalListener:
                     return
                 try:
                     nonce = None
-                    if self._subresources:
+                    if self._subresources or self._redirects:
                         async with self._preview_lock:
-                            body, nonce = await self._preview(connection)
-                        media_type = "text/html"
+                            media_type, body, nonce = await self._preview(connection)
                     else:
                         media_type, body = await self._fetch(connection, self._path)
                 except (WebError, OSError, UnicodeError):

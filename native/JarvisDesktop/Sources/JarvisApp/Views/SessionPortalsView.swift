@@ -128,6 +128,13 @@ private struct PortalLinkRow: View {
             Text(verbatim: row.label).font(.subheadline.weight(.semibold))
             Text(verbatim: "127.0.0.1:\(row.port)\(row.path)")
                 .font(.caption.monospaced()).lineLimit(2).truncationMode(.middle)
+            if !row.redirects.isEmpty {
+                DisclosureGroup("Redirecciones en orden (\(row.redirects.count))") {
+                    Text(verbatim: row.redirects.joined(separator: "\n"))
+                        .font(.caption.monospaced()).textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
             if !row.subresources.isEmpty {
                 DisclosureGroup("Recursos aprobados (\(row.subresources.count))") {
                     Text(verbatim: row.subresources.joined(separator: "\n"))
@@ -157,16 +164,20 @@ private struct PortalCreationView: View {
     @State private var path = "/"
     @State private var lifetime = "300"
     @State private var resourceList = ""
+    @State private var redirectList = ""
 
-    private var resources: [String] {
-        resourceList.components(separatedBy: .newlines)
+    private func paths(_ text: String) -> [String] {
+        text.components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
+
+    private var resources: [String] { paths(resourceList) }
+    private var redirects: [String] { paths(redirectList) }
 
     private var target: PortalTarget? {
         guard let port = Int(port), let seconds = Int(lifetime) else { return nil }
         return PortalTarget(label: label.trimmingCharacters(in: .whitespaces), port: port,
-                            path: path, lifetimeSeconds: seconds, subresources: resources)
+                            path: path, lifetimeSeconds: seconds, subresources: resources, redirects: redirects)
     }
 
     var body: some View {
@@ -182,6 +193,17 @@ private struct PortalCreationView: View {
             }
             LabeledContent("Ruta") {
                 TextField("/", text: $path).accessibilityLabel("Ruta del servicio")
+            }
+            Text("Redirecciones opcionales").font(.subheadline.weight(.medium))
+            TextField("/inicio", text: $redirectList, axis: .vertical)
+                .lineLimit(1...4)
+                .accessibilityLabel("Destinos de redirección en orden, uno por línea")
+            if PortalTarget.validRedirects(redirects, path: path, resources: resources) {
+                Text("Si el servicio redirige, indica hasta 4 destinos del mismo puerto, uno por línea. Si cambia el orden se cancela la carga.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } else {
+                Label("Usa hasta 4 rutas distintas que empiecen por /, con un máximo de 160 caracteres. Omite la ruta inicial y los recursos.", systemImage: "exclamationmark.circle")
+                    .font(.caption).foregroundStyle(.orange)
             }
             Text("Estilos e imágenes opcionales").font(.subheadline.weight(.medium))
             TextField("/estilos.css", text: $resourceList, axis: .vertical)

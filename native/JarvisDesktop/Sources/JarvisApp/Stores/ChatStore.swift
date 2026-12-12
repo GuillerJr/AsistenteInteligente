@@ -875,6 +875,10 @@ final class ChatStore {
                 guard self.screenAvailable, self.screen.isCurrentWindow,
                       self.selected?.scope == source, self.selected?.archived == false,
                       self.mcpSelectionKey == context else { throw ScreenIssue.contextChanged }
+                if request.displacesMCP && self.mcp.appSurfaceVisible &&
+                    (self.mcp.app != nil || self.mcp.appRequestPending || self.mcp.appCleanupUnconfirmed) {
+                    throw ScreenIssue.layoutBusy
+                }
                 if let target = request.target { _ = try self.screenSession(target) }
             }, read: { try await self.readScreenReference($0) }, navigate: { target, check in
                 try await self.navigateScreenPrimary(target, beforePublish: check)

@@ -60,8 +60,8 @@ la detección de alcance de red se conserva como presentación sin verificar.
    y cerrar cada referencia por separado. La navegación del panel principal
    usa la ruta habitual del chat y conserva el ámbito de las ejecuciones
    en segundo plano.
-3. El agente puede mostrar u ocultar la barra de sesiones, Procesos,
-   navegador, controles de escritorio y Portales. La acción cambia la
+3. El agente puede mostrar u ocultar la barra de sesiones y las vistas
+   del inspector, incluidos los procesos y portales. La acción cambia la
    visibilidad. Procesos, sesiones y portales mantienen su ciclo de vida.
    El controlador comprueba el estado resultante antes de acusar la
    operación. El acuse acredita estado de presentación en Jarvis y la
@@ -116,6 +116,40 @@ no registró las dimensiones de cada vista. La comprobación posterior
 identifica cada transcripción por panel en la ventana activa, verifica el
 contenido sintético esperado y mide la disposición de las cuatro áreas
 visibles sin solapes. Consultar la CI del cambio antes de acreditar el caso.
+
+## Inspector de la ventana
+
+OC-38Y y OC-38Z distinguen el chat al que va dirigida una orden de la
+posición que ocupa una superficie. En Jarvis, `show_surface` y
+`hide_surface` se limitan al selector de la ventana activa y a la barra
+lateral. El selector y la tarjeta de aprobación utilizan el mismo catálogo.
+
+| Grupo | Identificadores |
+| --- | --- |
+| Conversación | `dashboard`, `coordination`, `projects`, `context`, `delegation`, `queue` |
+| Configuración visible | `clients`, `tools`, `memory`, `mcp`, `agents`, `skills`, `plugins`, `schedules`, `telegram` |
+| Dispositivos y servicios | `desktop`, `browser`, `terminal`, `portal` |
+
+El menú de posición permite acoplar el inspector a la derecha o abajo
+y ampliarlo reservando espacio para la conversación. Se puede ajustar
+por arrastre la altura o el ancho del panel acoplado. El agente puede
+solicitar `placement` con `right`, `down` o `expanded` al mostrar una vista.
+Omitir la posición conserva la actual. La barra lateral y el cierre no
+admiten este parámetro. Un cambio manual de posición retira la revisión.
+
+La aprobación incluye el nombre del panel y advierte de la visibilidad
+de datos locales. No concede permisos para usar los controles, conectarse
+a cuentas o leer el contenido del panel. La herramienta rechaza desplazar
+una aplicación MCP activa, en curso o con cierre sin confirmar. Solo
+se puede ocultar el inspector si el destino solicitado sigue visible.
+
+El acuse `jarvis.screen.v3` devuelve el identificador del panel y su posición
+o ambos nulos si está cerrado. Sigue admitiendo acuses anteriores para
+operaciones antiguas. Una posición cambiada, un destino distinto, campos
+adicionales o el uso de un acuse antiguo para una operación nueva dejan
+el efecto sin confirmar. Se añadieron casos por IPC, pruebas de selección
+y revisión en Swift y una prueba de la ventana con el inspector de memoria.
+La comprobación manual con Codex real sigue pendiente.
 
 ## Cualificación de la ventana nativa
 

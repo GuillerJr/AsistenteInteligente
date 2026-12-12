@@ -474,6 +474,38 @@ final class SessionApprovalTests: XCTestCase {
         XCTAssertNil(SessionYieldApprovalFixture.review(resume.merging(["timeout_seconds": .number(31)]) { _, changed in changed }))
     }
 
+    @MainActor func testChildYieldReviewAndReceiptBindTheExactTask() async throws {
+        let goal = String(repeating: "7", count: 32)
+        let child = String(repeating: "8", count: 32)
+        let ids: [String: RPCValue] = ["goal_id": .string(goal), "child_run_id": .string(child)]
+        var arguments = SessionYieldApprovalFixture.yieldArguments.merging(ids) { _, new in new }
+        arguments["mode"] = .string("yield_child")
+        let review = try XCTUnwrap(SessionYieldApprovalFixture.review(arguments))
+        XCTAssertEqual(review.mode, .yieldChild)
+        XCTAssertEqual(review.goalID, goal)
+        XCTAssertEqual(review.childRunID, child)
+        XCTAssertEqual(review.endpoint.id, SessionSendApprovalFixture.targetID)
+        let (store, _, operation) = try await fixture(SessionYieldApprovalFixture.operation(arguments))
+        XCTAssertTrue(store.requiresFreshApproval(operation))
+        XCTAssertTrue(store.mayApprove(operation))
+        for key in ids.keys {
+            XCTAssertNil(SessionYieldApprovalFixture.review(arguments.filter { $0.key != key }))
+        }
+        arguments["child_run_id"] = .string(goal)
+        XCTAssertNil(SessionYieldApprovalFixture.review(arguments))
+        var proof = SessionYieldApprovalFixture.proof.merging(ids) { _, new in new }
+        var fields = SessionYieldApprovalFixture.finishedRun
+        fields["turn_handoff"] = .object(proof)
+        let run = try ConversationRun(.object(fields), expectedID: SessionApprovalFixture.run,
+                                      expectedScope: SessionApprovalFixture.scope)
+        XCTAssertEqual(run.turnHandoff?.goalID, goal)
+        XCTAssertEqual(run.turnHandoff?.childRunID, child)
+        proof.removeValue(forKey: "child_run_id")
+        fields["turn_handoff"] = .object(proof)
+        XCTAssertThrowsError(try ConversationRun(.object(fields), expectedID: SessionApprovalFixture.run,
+                                                  expectedScope: SessionApprovalFixture.scope))
+    }
+
     @MainActor func testSessionYieldApprovalRequiresSignedDurableSourceAndFreshDecision() async throws {
         let arguments = SessionYieldApprovalFixture.yieldArguments
         let (store, wire, operation) = try await fixture(SessionYieldApprovalFixture.operation(arguments))

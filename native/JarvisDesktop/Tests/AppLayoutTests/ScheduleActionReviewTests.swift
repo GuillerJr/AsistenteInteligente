@@ -4,6 +4,19 @@ import XCTest
 @testable import JarvisApp
 
 final class ScheduleActionReviewTests: XCTestCase {
+    @MainActor func testFlowReviewShowsEachCheckpointAndPendingEffect() throws {
+        let review = try XCTUnwrap(ScheduleActionReview(argumentsJSON: """
+        {"action":"flow_resume","steps":[{"prompt":"Primero","pause_after":true},
+        {"prompt":"Después","pause_after":false}]}
+        """))
+        XCTAssertTrue(review.title.contains("Reanudar"))
+        XCTAssertTrue(review.consequence.contains("pendientes"))
+        XCTAssertTrue(review.consequence.contains("1 · Pausa al terminar\nPrimero"))
+        XCTAssertTrue(review.consequence.contains("2\nDespués"))
+        XCTAssertNil(ScheduleActionReview(argumentsJSON: #"{"action":"flow_resume","steps":[]}"#))
+        XCTAssertNil(ScheduleActionReview(argumentsJSON: #"{"action":"flow_get"}"#))
+    }
+
     @MainActor func testTimingAndConsequencesRemainReadableInNarrowPanels() throws {
         _ = NSApplication.shared
         let review = try XCTUnwrap(ScheduleActionReview(argumentsJSON:

@@ -7,7 +7,11 @@ import json
 
 from jarvis_core.client_identity import ClientIdentityError
 from jarvis_core.portal_assets import PORTAL_ASSET_PATH_LIMIT, PORTAL_MAX_ASSETS
-from jarvis_core.portal_transport import PortalTransportError
+from jarvis_core.portal_transport import (
+    PORTAL_MAX_REDIRECTS,
+    PORTAL_REDIRECT_PATH_LIMIT,
+    PortalTransportError,
+)
 from jarvis_core.runtime import ToolDefinition, ToolResult
 from jarvis_core.scoped_tools import scoped_tools_allowed
 from jarvis_core.session_portals import (
@@ -69,7 +73,9 @@ class PortalTools:
             ToolSpec(PORTAL_TOOL, "Abre o cierra un enlace HTTP local de este chat con una "
                      "aprobación nueva. open requiere label, target_port, path y ttl_seconds; "
                      "close requiere portal_id de portal_list. El destino es 127.0.0.1 y "
-                     "sólo se leen rutas aprobadas por GET. Para HTML estático puedes incluir "
+                     "sólo se leen rutas aprobadas por GET. Si hay redirecciones, incluye en "
+                     "redirects los destinos exactos en orden, hasta 4 rutas que empiezan por / "
+                     "sin repetir la inicial ni los recursos. Para HTML estático puedes incluir "
                      "subresources con hasta 8 rutas absolutas únicas de CSS, PNG o JPEG "
                      "del mismo puerto, sin parámetros. La URL es privada y se abre en "
                      "el panel Portales por el dueño. Cerrar no detiene el servicio.",
@@ -79,6 +85,13 @@ class PortalTools:
                                      "target_port": {"type": "integer", "minimum": 1024,
                                                      "maximum": 65535},
                                      "path": {"type": "string", "maxLength": 1024},
+                                     "redirects": {"type": "array", "minItems": 1,
+                                                   "maxItems": PORTAL_MAX_REDIRECTS,
+                                                   "uniqueItems": True,
+                                                   "items": {
+                                                       "type": "string",
+                                                       "maxLength": PORTAL_REDIRECT_PATH_LIMIT,
+                                                   }},
                                      "subresources": {"type": "array", "minItems": 1,
                                                        "maxItems": PORTAL_MAX_ASSETS,
                                                        "items": {

@@ -123,9 +123,38 @@ class SessionYieldRecords:
         return bool(session is not None and not session["archived"]
                     and session["title"] == binding["expected_title"])
 
+    def _yield_child_link(self, connection, source, run_id, controller, child):
+        """Only the issuing foreground run may await its actual background delegation."""
+        from jarvis_core.state import StateError, _identity
+
+        if type(child) is not dict or child.keys() != {"goal_id", "child_run_id"}:
+            raise StateError("session_yield_invalid_child")
+        goal_id = _identity(child["goal_id"])
+        child_id = _identity(child["child_run_id"])
+        self._run(connection, source, goal_id)
+        self._run(connection, controller, child_id)
+        if (self._session(connection, controller)["parent_session_id"] != source.session_id
+                or not connection.execute("SELECT 1 FROM events WHERE run_id=? "
+                                          "AND kind='run_background_delegation'",
+                                          (goal_id,)).fetchone()):
+            raise StateError("session_yield_invalid_child")
+        launched = connection.execute(
+            "SELECT payload_json FROM events WHERE run_id=? "
+            "AND kind='coordination.background_started'", (run_id,))
+        linked = connection.execute(
+            "SELECT payload_json FROM events WHERE run_id=? AND kind='coordination.child'",
+            (goal_id,))
+        if (not any(row.get("goal_id") == goal_id and row.get("parent_run_id") == goal_id
+                    for row in (json.loads(event[0]) for event in launched))
+                or not any(row.get("goal_id") == goal_id and row.get("run_id") == child_id
+                           and row.get("session_id") == controller.session_id
+                           for row in (json.loads(event[0]) for event in linked))
+                or self._latest_session_run(connection, controller)["run_id"] != child_id):
+            raise StateError("session_yield_invalid_child")
+
     def record_session_yield(self, source, run_id, *, yield_id, owner, source_binding,
                              controller_binding, expires_at_ns, checkpoint, history,
-                             context_revision):
+                             context_revision, child=None):
         """Freeze the reviewed textual context before ending the live turn."""
         from jarvis_core.state import SessionRef, StateError
 
@@ -148,7 +177,10 @@ class SessionYieldRecords:
                 raise StateError("session_yield_invalid_expiry")
             run = self._run(connection, source, run_id)
             latest = self._latest_session_run(connection, source)
-            if (run["status"] != "running" or latest["run_id"] != run_id
+            if child is not None:
+                self._yield_child_link(connection, source, run_id, controller, child)
+            predecessor = child["goal_id"] if child is not None else run_id
+            if (run["status"] != "running" or latest["run_id"] != predecessor
                     or not self._yield_session_matches(connection, source, source_binding)
                     or not self._yield_session_matches(connection, controller, controller_binding)
                     or self._yield_context_revision(connection, source) != context_revision):
@@ -175,6 +207,8 @@ class SessionYieldRecords:
                       "history": history, "user_message": messages[0]["text"],
                       "prior_effects": self._yield_prior_effects(connection, run_id),
                       "steering": self._yield_current_steering(connection, source, run_id)}
+            if child is not None:
+                intent["child"] = child
             self._insert_event(connection, run_id, _INTENT, self._json(intent), event_id=yield_id)
         return intent
 
@@ -196,8 +230,9 @@ class SessionYieldRecords:
         claim = json.loads(row["payload_json"]) if row else None
         proof = json.loads(run["receipt_json"]) if run["receipt_json"] is not None else {}
         controller = SessionRef(intent["controller_binding"]["session_id"])
+        child = intent.get("child", {})
         handoff = {"yield_id": yield_id, "controller_session_id": controller.session_id,
-                   "expires_at_ns": intent["expires_at_ns"]}
+                   "expires_at_ns": intent["expires_at_ns"], **child}
         if run["status"] in _ACTIVE:
             status = "closing"
         elif (run["status"] != "completed" or run["outcome"] != "known"
@@ -208,7 +243,8 @@ class SessionYieldRecords:
             status = "claimed"
         elif now >= intent["expires_at_ns"]:
             status = "expired"
-        elif (self._latest_session_run(connection, source)["run_id"] != source_run_id
+        elif (self._latest_session_run(connection, source)["run_id"]
+                != child.get("goal_id", source_run_id)
                 or self._yield_context_revision(connection, source) != intent["context_revision"]
                 or not self._yield_session_matches(connection, source, intent["source_binding"])
                 or not self._yield_session_matches(
@@ -226,7 +262,7 @@ class SessionYieldRecords:
 
     def claim_session_yield(self, source, source_run_id, yield_id, *, controller,
                             controller_run_id, owner, source_binding, controller_binding,
-                            successor_run_id, message_sha256):
+                            successor_run_id, message_sha256, child=None):
         """Consume the exact confirmed handoff before starting its successor."""
         from jarvis_core.state import StateError, _identity
 
@@ -244,14 +280,23 @@ class SessionYieldRecords:
             now = time.time_ns()
             record = self._yield_record(connection, source, source_run_id, yield_id, now)
             intent = record["intent"]
-            if (intent["owner"] != owner or intent["source_binding"] != source_binding
+            if (intent.get("child") != child
+                    or intent["owner"] != owner or intent["source_binding"] != source_binding
                     or intent["controller_binding"] != controller_binding):
                 raise StateError("session_yield_scope_changed")
             if record["status"] != "ready":
                 raise StateError("session_yield_" + record["status"])
             run = self._run(connection, controller, controller_run_id)
             latest = self._latest_session_run(connection, controller)
-            if run["status"] != "running" or latest["run_id"] != controller_run_id:
+            if child is not None:
+                self._yield_child_link(connection, source, source_run_id, controller, child)
+                goal = self._run(connection, source, child["goal_id"])
+                if (controller_run_id != child["child_run_id"]
+                        or any(row["status"] != "completed" or row["outcome"] != "known"
+                               or json.loads(row["receipt_json"] or "{}").get("cleanup_confirmed")
+                               is not True for row in (run, goal))):
+                    raise StateError("session_yield_child_unconfirmed")
+            elif run["status"] != "running" or latest["run_id"] != controller_run_id:
                 raise StateError("session_yield_controller_unavailable")
             if connection.execute("SELECT 1 FROM runs WHERE run_id=?", (successor_run_id,)
                                   ).fetchone() is not None:
@@ -259,6 +304,8 @@ class SessionYieldRecords:
             claim = {"yield_id": yield_id, "controller_session_id": controller.session_id,
                      "controller_run_id": controller_run_id, "successor_run_id": successor_run_id,
                      "message_sha256": message_sha256, "claimed_at_ns": now}
+            if child is not None:
+                claim["goal_id"] = child["goal_id"]
             # The terminal source owns this one-use record. Its previously
             # settled run row and handoff receipt remain untouched.
             self._insert_event(connection, source_run_id, _CLAIM, self._json(claim),

@@ -110,6 +110,11 @@ async def test_portal_is_exact_review_then_explicit_private_link(media_service, 
     {"subresources": ["/a.png?token=x"]}, {"subresources": ["/" + "a" * 156 + ".jpg"]},
     {"subresources": [f"/{n}.png" for n in range(9)]},
     {"path": "/a.png", "subresources": ["/a.png"]},
+    {"redirects": []}, {"redirects": None}, {"redirects": [True]}, {"redirects": "/end"},
+    {"redirects": ["/vista"]}, {"redirects": ["/a", "/a"]}, {"redirects": ["../end"]},
+    {"redirects": ["/end?token=x"]}, {"redirects": ["http://127.0.0.1:8123/end"]},
+    {"redirects": ["/a.css"], "subresources": ["/a.css"]},
+    {"redirects": ["/" + "x" * 160]}, {"redirects": [f"/{n}" for n in range(5)]},
 ])
 async def test_invalid_target_fails_before_review_or_listener(media_service, changes):
     core, client, _, _ = media_service
@@ -152,9 +157,42 @@ async def test_asset_review_rejects_changes_denial_and_other_chat(media_service)
         assert [item.split()[1] for item in requests] == [b"/vista", b"/qa.css", b"/vista"]
 
 
-@pytest.mark.parametrize("asset", [False, True])
+async def test_redirect_order_bound_to_review_and_exact_chat(media_service):
+    core, client, _, _ = media_service
+    ref, other = await session(client), await session(client)
+    chain = ["/inicio", "/final"]
+    pages = {"/vista": response(status="302 Found", headers=("Location: /inicio",)),
+             "/inicio": response(status="302 Found", headers=("Location: /final",)),
+             "/final": response()}
+    async with upstream(pages) as (port, requests):
+        args = open_args(port, redirects=chain)
+        ticket = await review(client, ref, args)
+        assert ticket["target"]["redirects"] == chain
+        with pytest.raises(RpcError):
+            await decide(client, ref, ticket, redirects=chain[::-1])
+        ticket = await review(client, ref, args)
+        assert await decide(client, ref, ticket, False) == {"denied": True}
+        assert not core.portals.blockers and not requests
+        row = await opened(client, ref, port, redirects=chain)
+        assert row["redirects"] == chain and not requests
+        assert (await client.call("portal.list", ref))["portals"] == [row]
+        assert not (await client.call("portal.list", other))["portals"]
+        with pytest.raises(RpcError):
+            await link(client, other, row)
+        assert MARKER in await read_portal(await link(client, ref, row))
+        second = await opened(client, other, port, redirects=chain[::-1])
+        assert b"502 Bad Gateway" in await read_portal(await link(client, other, second))
+        assert [item.split()[1] for item in requests] == [
+            b"/vista", b"/inicio", b"/final", b"/vista",
+        ]
+        close = await review(client, ref, {"action": "close", "portal_id": row["portal_id"]})
+        assert close["portal"]["redirects"] == chain
+        assert (await decide(client, ref, close))["closed"]
+
+
+@pytest.mark.parametrize("step", ["document", "asset", "redirect"])
 async def test_portal_expires_during_read_without_stopping_other_chat(
-    media_service, monkeypatch, asset,
+    media_service, monkeypatch, step,
 ):
     core, client, _, _ = media_service
     monkeypatch.setattr(session_portals, "PORTAL_MIN_TTL", 2)
@@ -162,8 +200,11 @@ async def test_portal_expires_during_read_without_stopping_other_chat(
     entered, disconnected = asyncio.Event(), asyncio.Event()
 
     async def blocked(reader, writer):
-        if asset and len(requests) == 1:
-            writer.write(response(b'<img src="/pending.png">', media_type="text/html"))
+        if step != "document" and len(requests) == 1:
+            if step == "asset":
+                writer.write(response(b'<img src="/pending.png">', media_type="text/html"))
+            else:
+                writer.write(response(status="302 Found", headers=("Location: /second",)))
             await writer.drain()
             return
         entered.set()
@@ -171,7 +212,8 @@ async def test_portal_expires_during_read_without_stopping_other_chat(
         disconnected.set()
 
     async with upstream(blocked) as (port, requests), upstream(response()) as (other_port, _):
-        resources = {"subresources": ["/pending.png"]} if asset else {}
+        resources = {"asset": {"subresources": ["/pending.png"]},
+                     "redirect": {"redirects": ["/second", "/final"]}}.get(step, {})
         row = await opened(client, ref, port, ttl_seconds=2, **resources)
         address = await link(client, ref, row)
         survivor = await opened(client, other, other_port)
@@ -181,7 +223,7 @@ async def test_portal_expires_during_read_without_stopping_other_chat(
             await entered.wait()
             assert await active_read == b""
             await disconnected.wait()
-        assert len(requests) == (2 if asset else 1)
+        assert len(requests) == (1 if step == "document" else 2)
         assert not (await client.call("portal.list", ref))["portals"]
         with pytest.raises(RpcError):
             await link(client, ref, row)
@@ -380,11 +422,17 @@ async def test_model_needs_fresh_approval_and_never_receives_the_link(media_serv
             await read_portal(address)
 
 
-async def test_model_approval_covers_only_explicit_assets_and_omits_private_url(media_service):
+@pytest.mark.parametrize("redirect", [False, True])
+async def test_model_approval_covers_explicit_routes_and_omits_private_url(media_service, redirect):
     _, client, model, _ = media_service
     ref = await session(client)
-    async with upstream(response(b"<p>QA</p>", media_type="text/html")) as (port, requests):
+    document = response(b"<p>QA</p>", media_type="text/html")
+    pages = {"/vista": response(status="307 Redirect", headers=("Location: /final",)),
+             "/final": document}
+    async with upstream(pages if redirect else document) as (port, requests):
         args = open_args(port, subresources=["/app.css", "/banner.jpeg"])
+        if redirect:
+            args["redirects"] = ["/final"]
         run_id, card = await pending(client, model, ref, "portal", args, "Abrir vista estática")
         assert card["arguments"] == args
         assert (await client.call("approvals.decide", choice(ref, card)))["accepted"]
@@ -392,10 +440,11 @@ async def test_model_approval_covers_only_explicit_assets_and_omits_private_url(
         assert receipt["succeeded"], receipt.get("error")
         row = json.loads(receipt["output"])["portal"]
         assert row["subresources"] == args["subresources"]
+        assert row.get("redirects") == args.get("redirects")
         address = await link(client, ref, row)
         assert not requests and address[1] not in receipt["output"]
         assert b"<p>QA</p>" in await read_portal(address)
-        assert len(requests) == 1
+        assert len(requests) == (2 if redirect else 1)
 
 
 async def test_cancelled_model_allocation_never_leaves_a_listener(media_service, monkeypatch):

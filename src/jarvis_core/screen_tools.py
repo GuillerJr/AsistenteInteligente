@@ -20,11 +20,17 @@ SCREEN_TOOL = "screen"
 SCREEN_COMMAND = "screen.layout"
 SCREEN_SCHEMA = "jarvis.screen.v1"
 MULTIPANE_SCHEMA = "jarvis.screen.v2"
+INSPECTOR_SCHEMA = "jarvis.screen.v3"
 _MAX_REVISION = 2**53 - 1
 _ID = re.compile(r"[a-f0-9]{32}\Z")
 _EXTRA_PANES = frozenset({"tertiary", "quaternary"})
 _PANES = frozenset({"primary", "secondary"}) | _EXTRA_PANES
-_SURFACES = frozenset({"sidebar", "terminal", "browser", "desktop", "portal"})
+_CLASSIC = frozenset({"sidebar", "terminal", "browser", "desktop", "portal"})
+_SURFACES = _CLASSIC | frozenset({
+    "dashboard", "coordination", "projects", "context", "clients", "delegation", "queue",
+    "tools", "memory", "mcp", "agents", "skills", "plugins", "schedules", "telegram",
+})
+_PLACEMENTS = frozenset({"right", "down", "expanded"})
 _TARGET = {"target_session_id", "target_temporary"}
 _BINDING = {"view_id", "expected_revision"}
 _SPLIT = {"split_right": "right", "split_down": "down"}
@@ -70,6 +76,10 @@ def _validate(args):
         fields |= _TARGET
     if action in _SPLIT and "pane" in args:
         fields.add("pane")
+    if action == "show_surface" and "placement" in args:
+        if args.get("surface") == "sidebar" or not _matches(args["placement"], _PLACEMENTS):
+            raise ToolError("screen_arguments_invalid")
+        fields.add("placement")
     if (set(args) != fields or not _identifier(args["view_id"])
             or not _valid_revision(args["expected_revision"])
             or args["expected_revision"] == _MAX_REVISION
@@ -107,10 +117,15 @@ def _scope(value):
 def _verified_layout(result, args, origin, target):
     action = args["action"]
     pane = args.get("pane", "secondary" if action in _SPLIT else None)
-    extended = result.get("schema") == MULTIPANE_SCHEMA
+    inspector = result.get("schema") == INSPECTOR_SCHEMA
+    extended = inspector or result.get("schema") == MULTIPANE_SCHEMA
     keys = {"schema", "succeeded", "verified", "effect_status", "action", "screen"}
     layout_keys = {"view_id", "revision", "primary", "secondary", "split", "focused_pane",
                    "sidebar_visible", "surface"}
+    if inspector:
+        layout_keys.add("placement")
+    elif "placement" in args or ("surface" in args and args["surface"] not in _CLASSIC):
+        raise ToolError("screen_receipt_invalid")
     if extended:
         keys.add("pane")
         layout_keys.add("additional_panes")
@@ -129,7 +144,13 @@ def _verified_layout(result, args, origin, target):
             or not _matches(state["focused_pane"], _PANES)
             or type(state["sidebar_visible"]) is not bool
             or (state["surface"] is not None
-                and not _matches(state["surface"], _SURFACES - {"sidebar"}))):
+                and not _matches(state["surface"], (_SURFACES if inspector else _CLASSIC)
+                                 - {"sidebar"}))):
+        raise ToolError("screen_receipt_invalid")
+    if inspector and (
+            (state["surface"] is None and state["placement"] is not None)
+            or (state["surface"] is not None and not _matches(state["placement"], _PLACEMENTS))
+            or ("placement" in args and args["placement"] != state["placement"])):
         raise ToolError("screen_receipt_invalid")
     scopes = {"primary": _scope(state["primary"])}
     docks = {}
@@ -166,7 +187,9 @@ def _verified_layout(result, args, origin, target):
     if action in {"show_surface", "hide_surface"}:
         surface = args["surface"]
         visible = state["sidebar_visible"] if surface == "sidebar" else state["surface"] == surface
-        if visible != (action == "show_surface"):
+        if (visible != (action == "show_surface")
+                or (inspector and action == "hide_surface"
+                    and surface != "sidebar" and state["surface"] is not None)):
             raise ToolError("screen_receipt_invalid")
     return state, scopes.values()
 
@@ -211,7 +234,9 @@ class ScreenTools:
             "últimos. dock_right o dock_down reubica el panel indicado y close_pane lo cierra. "
             "focus y navigate admiten también primary. navigate requiere pane y un destino "
             "exacto con target_session_id y "
-            "target_temporary. show_surface y hide_surface usan surface. La herramienta "
+            "target_temporary. show_surface y hide_surface usan surface. Al mostrar un panel "
+            "del inspector puedes elegir placement right, down o expanded. La barra lateral "
+            "no admite placement. Cambiar de panel no autoriza acciones en él. La herramienta "
             "devuelve metadatos de la disposición, sin texto de los chats ni píxeles.",
             {"type": "object", "additionalProperties": False, "required": ["action"],
              "properties": {
@@ -221,6 +246,7 @@ class ScreenTools:
                                        "maximum": _MAX_REVISION - 1},
                  "pane": {"enum": sorted(_PANES)},
                  "surface": {"enum": sorted(_SURFACES)},
+                 "placement": {"enum": sorted(_PLACEMENTS)},
                  "target_session_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
                  "target_temporary": {"type": "boolean"},
              }},
