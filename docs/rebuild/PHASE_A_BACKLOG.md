@@ -225,6 +225,12 @@ de dos procesos del núcleo con proveedor simulado. Ambas selecciones se
 solapan. La [CI de la retirada inicial](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/49025966179)
 pasó en macOS y Ubuntu para `af559e49`.
 
+Una prueba con los avisos activos reprodujo la pérdida de la solicitud
+al tramitar su propio aviso de fin de turno. El turno que la programa
+omite ese aviso y conserva su recibo. Pasaron 22 casos focales de reinicio
+y avisos con limpieza confirmada, incluidos el control de avisos ordinarios
+y el relevo de procesos con las funciones de producto activadas.
+
 **Décima tanda.** OC-40U y OC-40V completan 142 lotes de REA con 624 rutas
 TS/JS únicas. A-71 incorpora el inventario y la retirada de una copia antigua
 por el dueño. Las pruebas de fallo abarcan el cambio de identidad, la

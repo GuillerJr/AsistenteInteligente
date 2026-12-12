@@ -62,6 +62,11 @@ class ServiceRestart:
         if self.pending and self.pending.ref == ref:
             self.pending = None
 
+    def scheduled_by(self, ref, run_id):
+        self._expire()
+        item = self.pending
+        return item is not None and item.ref == ref and item.run_id == run_id
+
     def _expire(self):
         item = self.pending
         if item and (

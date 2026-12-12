@@ -6,7 +6,15 @@ import re
 from uuid import uuid4
 
 import pytest
-from test_product_service import decide, model_tool_output, new_session, pending_approval, settle
+from test_product_service import (
+    decide,
+    initialize,
+    interact,
+    model_tool_output,
+    new_session,
+    pending_approval,
+    settle,
+)
 from test_product_service import product_connection as product_connection
 from test_service_parent_lifetime import arguments
 from test_setup_assistant import admit
@@ -81,6 +89,38 @@ async def _ready(service, client, peer, ref):
     expected = {key: ticket[key] for key in ("pid", "profile_id", "generation")}
     assert await client.call(_IDENTITY) == expected
     return ticket
+
+
+async def test_completion_notification_cannot_invalidate_its_own_restart(product_connection):
+    service, client, peer, *_ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    message, run_id, card = await _propose(client, peer, ref)
+    await interact(client, ref, "notifications.configure", {
+        "revision": 0, "enabled": True, "silenced": False,
+    })
+    assert await decide(client, ref, card) == {"accepted": True}
+    assert (await settle(client, ref, run_id))["status"] == "completed"
+    async with asyncio.timeout(3):
+        while not (ticket := await _status(client, ref)):
+            await asyncio.sleep(0.005)
+    assert ticket["request_id"] == _scheduled(peer, message)
+    snapshot = await client.call("product.snapshot", {**ref, "run_id": run_id})
+    # The native monitor automatically claims queued notifications. This is
+    # a write, so even delivering this turn's own alert would stale the ticket.
+    for row in snapshot["interactions"]:
+        if row["kind"] == "notification" and row["status"] == "queued":
+            await interact(client, ref, "notification.claim", {
+                "id": row["id"], "revision": row["revision"],
+            }, run_id=run_id)
+    assert await _status(client, ref) == ticket
+    assert await client.call(_DISMISS, ticket) == {"dismissed": True}
+    ordinary = await client.call("runs.start", {**ref, "message": "Aviso normal"})
+    assert (await settle(client, ref, ordinary["run_id"]))["status"] == "completed"
+    control = await client.call("product.snapshot", {**ref, "run_id": ordinary["run_id"]})
+    assert any(row["kind"] == "notification" and row["status"] == "queued"
+               for row in control["interactions"])
+    assert service.service_restart.pending is None
 
 
 async def test_identity_is_owner_only_and_does_not_advance_generation(product_connection):

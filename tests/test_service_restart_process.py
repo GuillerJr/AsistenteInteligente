@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
-from test_product_service import decide, new_session, pending_approval, settle
+from test_product_service import decide, initialize, interact, new_session, pending_approval, settle
 from test_service_crash_recovery import ready
 
 from jarvis_core.protocol import RpcError
@@ -72,7 +72,11 @@ async def test_approved_handoff_to_exact_profile_changes_child_without_replaying
         try:
             first, client = await start("-c", _PREDECESSOR, str(path))
             root_id = path.stat()
+            await initialize(client)
             ref = await new_session(client)
+            await interact(client, ref, "notifications.configure", {
+                "revision": 0, "enabled": True, "silenced": False,
+            })
             run = (await client.call("runs.start", {**ref, "message": "Reinicio de prueba"}))[
                 "run_id"
             ]
@@ -88,6 +92,8 @@ async def test_approved_handoff_to_exact_profile_changes_child_without_replaying
                 while not (ticket := (await client.call(method + "status", params))["request"]):
                     await asyncio.sleep(0.01)
             assert ticket["pid"] == first.pid and ticket["run_id"] == run
+            snapshot = await client.call("product.snapshot", {**ref, "run_id": run})
+            assert not any(r["kind"] == "notification" for r in snapshot["interactions"])
             assert await client.call(method + "claim", ticket) == {
                 "request": ticket, "draining": True,
             }

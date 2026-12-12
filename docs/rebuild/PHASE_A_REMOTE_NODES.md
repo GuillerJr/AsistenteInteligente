@@ -281,6 +281,10 @@ vigencia. El texto de la respuesta carece de autoridad.
    terminó, su limpieza quedó confirmada y su recibo coincide. El permiso
    queda asociado al cliente, conversación, turno, perfil, generación y
    proceso. Un cambio de generación, la revocación o la caducidad lo anula.
+   El turno que programa el reinicio conserva su recibo en el chat y omite
+   el aviso genérico de finalización. Así, la propia entrega del aviso no
+   invalida la solicitud al escribir en el perfil. Los demás avisos y el
+   control de revisiones del perfil se mantienen.
 2. En el mismo chat, abrir Ajustes → Servicio → Consultar solicitud.
    Cerrar los chats temporales antes de solicitar el reinicio. Revisar o
    descartar desde la app. Las conexiones y credenciales en memoria se

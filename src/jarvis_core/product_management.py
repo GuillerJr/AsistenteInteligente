@@ -519,6 +519,12 @@ class ProductService:
             for identity in retired:
                 self.envelopes.pop(identity, None)
                 self.observed.pop(identity, None)
+        # Delivering a completion alert writes the profile and would invalidate
+        # this turn's one-use restart request before the owner can review it.
+        # Keep accounting above, failure alerts and all other turns unchanged.
+        if (result.status == "completed"
+                and self.service.service_restart.scheduled_by(ref, result.run_id)):
+            return
         identity = self.service._run_clients.get(result.run_id)
         if identity:
             try:
