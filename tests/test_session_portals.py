@@ -114,6 +114,9 @@ async def test_portal_is_exact_review_then_explicit_private_link(media_service, 
     {"redirects": ["/vista"]}, {"redirects": ["/a", "/a"]}, {"redirects": ["../end"]},
     {"redirects": ["/end?token=x"]}, {"redirects": ["http://127.0.0.1:8123/end"]},
     {"redirects": ["/a.css"], "subresources": ["/a.css"]},
+    {"websocket": False}, {"websocket": 1}, {"websocket": "true"}, {"websocket": None},
+    {"websocket": True, "redirects": ["/final"]},
+    {"websocket": True, "subresources": ["/app.css"]},
     {"redirects": ["/" + "x" * 160]}, {"redirects": [f"/{n}" for n in range(5)]},
 ])
 async def test_invalid_target_fails_before_review_or_listener(media_service, changes):
@@ -123,6 +126,32 @@ async def test_invalid_target_fails_before_review_or_listener(media_service, cha
         await review(client, ref, open_args(8123, **changes))
     assert error.value.code == -32602
     assert not core.portals.blockers and not core.portals._reviews
+
+
+async def test_websocket_requires_its_own_review_and_never_downgrades_to_http(media_service):
+    core, client, model, _ = media_service
+    ref, other = await session(client), await session(client)
+    async with upstream(response()) as (port, requests):
+        args = open_args(port, websocket=True)
+        ticket = await review(client, ref, args)
+        assert ticket["target"]["websocket"] is True
+        assert await decide(client, ref, ticket, False) == {"denied": True}
+        assert not core.portals.blockers and not requests
+        run_id, card = await pending(client, model, ref, "portal", args, "Vista de texto en vivo")
+        assert card["arguments"] == args
+        assert (await client.call("approvals.decide", choice(ref, card)))["accepted"]
+        [receipt] = (await settled(client, ref, run_id))["action_receipts"]
+        row = json.loads(receipt["output"])["portal"]
+        assert row["websocket"] is True
+        assert (await client.call("portal.list", ref))["portals"] == [row]
+        assert not (await client.call("portal.list", other))["portals"]
+        address = await link(client, ref, row)
+        assert address[1] not in json.dumps(model.replies) and not requests
+        assert MARKER not in await read_portal(address)
+        assert len(requests) == 1 and b"upgrade: websocket" in requests[0].lower()
+        ticket = await review(client, ref, {"action": "close", "portal_id": row["portal_id"]})
+        assert ticket["portal"] == row
+        assert (await decide(client, ref, ticket))["closed"]
 
 
 async def test_asset_review_rejects_changes_denial_and_other_chat(media_service):

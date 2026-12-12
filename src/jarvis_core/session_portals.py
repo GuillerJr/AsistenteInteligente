@@ -30,6 +30,7 @@ from jarvis_core.workspace import WorkspaceError
 PORTAL_SCOPE_FIELDS = {"session_id", "temporary"}
 PORTAL_TARGET_FIELDS = {"label", "target_port", "path", "ttl_seconds"}
 _OPTIONAL_PATHS = {"subresources", "redirects"}
+_OPTIONS = _OPTIONAL_PATHS | {"websocket"}
 PORTAL_MIN_TTL, PORTAL_MAX_TTL = 15, 900
 PORTAL_READ_RPCS = frozenset({"portal.list", "portal.review", "portal.link"})
 PORTAL_MAX_PER_SESSION, PORTAL_MAX_ACTIVE = 4, 12
@@ -54,19 +55,24 @@ class PortalTarget:
     ttl_seconds: int
     subresources: tuple[str, ...] = ()
     redirects: tuple[str, ...] = ()
+    websocket: bool = False
 
     def public(self):
         return {"label": self.label, "target_port": self.target_port, "path": self.path,
                 "ttl_seconds": self.ttl_seconds, **self.resources()}
 
     def resources(self):
+        if self.websocket:
+            return {"websocket": True}
         return {name: list(paths) for name, paths in (
             ("redirects", self.redirects), ("subresources", self.subresources),
         ) if paths}
 
 
 def portal_target(value):
-    if set(value) - _OPTIONAL_PATHS != PORTAL_TARGET_FIELDS:
+    if set(value) - _OPTIONS != PORTAL_TARGET_FIELDS:
+        raise PortalError("portal_arguments_invalid")
+    if "websocket" in value and (value["websocket"] is not True or _OPTIONAL_PATHS & value.keys()):
         raise PortalError("portal_arguments_invalid")
     # JSON arrays become tuples when the tool catalog freezes an approved operation.
     if any(name in value and not value[name] for name in _OPTIONAL_PATHS):
@@ -82,7 +88,7 @@ def portal_target(value):
         redirects = validate_redirects(port, path, value.get("redirects", ()), selected)
     except PortalTransportError:
         raise PortalError("portal_target_invalid") from None
-    return PortalTarget(label, port, path, ttl, selected, redirects)
+    return PortalTarget(label, port, path, ttl, selected, redirects, value.get("websocket", False))
 
 
 def portal_id(value):
@@ -213,6 +219,16 @@ class SessionPortals:
         self._assert_live(row)
         return row
 
+    def selection_guard(self, owner, ref, identity):
+        """Bind a window operation to one live entry without exposing its private URL."""
+        entry = self._get(owner, ref, identity)
+
+        def check():
+            if self._get(owner, ref, identity) is not entry:
+                raise PortalError("portal_closed")
+
+        return check
+
     def list(self, owner, ref):
         self._binding(owner, ref)
         result = []
@@ -250,6 +266,7 @@ class SessionPortals:
                 entry.listener = await PortalListener.start(
                     target_port=target.target_port, path=target.path,
                     subresources=target.subresources, redirects=target.redirects,
+                    websocket=target.websocket,
                     token=secrets.token_hex(32), guard=before_ready,
                 )
             except PortalTransportError as error:
@@ -364,7 +381,7 @@ class SessionPortals:
             raise PortalError("portal_arguments_invalid")
         fields = PORTAL_TARGET_FIELDS if action == "open" else {"portal_id"}
         if action == "open":
-            fields = fields | (_OPTIONAL_PATHS & value.keys())
+            fields = fields | (_OPTIONS & value.keys())
         _params(value, {"action"} | fields)
         owner, ref = self._rpc_scope(value)
         binding = self._binding(owner, ref)

@@ -46,6 +46,8 @@ final class ScreenPresentation {
     }
     private(set) var focusedPane: ScreenPane = .primary
     private(set) var focusRequest = 0
+    private(set) var selectedPortal: PortalDescriptor?
+    private(set) var portalFocusRequest = 0
     private(set) var viewID: String?
     private(set) var revision = 1
     private(set) var primary: SessionScope?
@@ -63,6 +65,7 @@ final class ScreenPresentation {
         resetForConnection()
         inspector.onScreenChange = { [weak self] in
             guard let self, self.isAttached(token), !self.applyingInspector else { return }
+            if self.presentedSurface != .portal { self.selectedPortal = nil }
             self.advance()
         }
         return token
@@ -96,13 +99,21 @@ final class ScreenPresentation {
         viewID = attachment.map { _ in Self.identifier() }
         revision = 1
         references.removeAll()
+        selectedPortal = nil
         focusedPane = .primary
     }
 
     func synchronizePrimary(_ scope: SessionScope?) {
         guard viewID != nil, primary != scope else { return }
         primary = scope
+        selectedPortal = nil
         if focusedPane != .primary { requestFocus(.primary) }
+        advance()
+    }
+
+    func clearPortalSelection(_ descriptor: PortalDescriptor) {
+        guard selectedPortal == descriptor else { return }
+        selectedPortal = nil
         advance()
     }
 
@@ -110,7 +121,11 @@ final class ScreenPresentation {
         let invalid: [ScreenPane] = references.compactMap { pane, dock in
             sessions.contains(where: { $0.scope == dock.reference.scope && !$0.archived }) ? nil : pane
         }
-        guard !invalid.isEmpty else { return }
+        let lostPortal = selectedPortal.map { descriptor in
+            !sessions.contains { $0.scope == descriptor.scope && !$0.archived }
+        } ?? false
+        guard !invalid.isEmpty || lostPortal else { return }
+        if lostPortal { selectedPortal = nil }
         for pane in invalid { references.removeValue(forKey: pane) }
         if invalid.contains(focusedPane) { requestFocus(.primary) }
         advance()
@@ -157,6 +172,9 @@ final class ScreenPresentation {
         source: SessionScope,
         authorize: @escaping @MainActor () async throws -> Void,
         read: @MainActor (SessionScope) async throws -> ScreenReference,
+        listPortals: @MainActor (SessionScope) async throws -> [PortalDescriptor] = { _ in
+            throw ScreenIssue.targetUnavailable
+        },
         navigate: @MainActor (SessionScope, @escaping @MainActor () async throws -> Void) async throws -> Void
     ) async throws -> RPCValue {
         guard let id = viewID, inspector != nil else { throw ScreenIssue.windowUnavailable }
@@ -211,7 +229,16 @@ final class ScreenPresentation {
             }
         case .showSurface, .hideSurface:
             guard let surface = request.surface else { throw ScreenIssue.invalidOperation }
-            try present(surface, visible: request.action == .showSurface, placement: request.placement)
+            var portal: PortalDescriptor?
+            if let portalID = request.portalID {
+                // Resolve the reviewed ID from this chat's live list, never from the inspector cache.
+                let rows = try await listPortals(source)
+                try await check()
+                guard let row = rows.first(where: { $0.id == portalID && $0.scope == source }),
+                      row.expiresAt > Date() else { throw ScreenIssue.targetUnavailable }
+                portal = row
+            }
+            try present(surface, visible: request.action == .showSurface, placement: request.placement, portal: portal)
         }
         let expectedPrimary = request.action == .navigate && request.pane == .primary ? request.target : source
         guard viewID == id, revision == reviewed + (request.action == .status ? 0 : 1),
@@ -226,22 +253,30 @@ final class ScreenPresentation {
         }
         let shown = presentedSurface
         let placement: ScreenPlacement? = shown == nil ? nil : inspector?.placement
+        var layout: [String: RPCValue] = [
+            "view_id": .string(id), "revision": .number(Double(revision)),
+            "primary": .object(primary.params),
+            "secondary": secondary.map { .object($0.scope.params) } ?? .null,
+            "split": split.map { .string($0.rawValue) } ?? .null,
+            "additional_panes": .object(additional),
+            "focused_pane": .string(focusedPane.rawValue),
+            "sidebar_visible": .bool(sidebarVisible),
+            "surface": shown.map { .string($0.rawValue) } ?? .null,
+            "placement": placement.map { .string($0.rawValue) } ?? .null,
+        ]
+        if let portalID = request.portalID {
+            guard shown == .portal, selectedPortal?.id == portalID, selectedPortal?.scope == primary else {
+                throw RPCFailure.invalidResponse
+            }
+            layout["portal_id"] = .string(portalID)
+        }
         return .object([
-            "schema": .string("jarvis.screen.v3"), "succeeded": .bool(true),
+            "schema": .string(request.portalID == nil ? "jarvis.screen.v3" : "jarvis.screen.v4"),
+            "succeeded": .bool(true),
             "verified": .bool(true), "effect_status": .string("known"),
             "action": .string(request.action.rawValue),
             "pane": request.pane.map { .string($0.rawValue) } ?? .null,
-            "screen": .object([
-                "view_id": .string(id), "revision": .number(Double(revision)),
-                "primary": .object(primary.params),
-                "secondary": secondary.map { .object($0.scope.params) } ?? .null,
-                "split": split.map { .string($0.rawValue) } ?? .null,
-                "additional_panes": .object(additional),
-                "focused_pane": .string(focusedPane.rawValue),
-                "sidebar_visible": .bool(sidebarVisible),
-                "surface": shown.map { .string($0.rawValue) } ?? .null,
-                "placement": placement.map { .string($0.rawValue) } ?? .null,
-            ]),
+            "screen": .object(layout),
         ])
     }
 
@@ -250,7 +285,8 @@ final class ScreenPresentation {
         return ScreenSurface.allCases.first { $0.inspectorKey == inspector.selection }
     }
 
-    private func present(_ surface: ScreenSurface, visible: Bool, placement: ScreenPlacement?) throws {
+    private func present(_ surface: ScreenSurface, visible: Bool, placement: ScreenPlacement?,
+                         portal: PortalDescriptor?) throws {
         if surface == .sidebar {
             sidebarVisible = visible
         } else {
@@ -266,6 +302,8 @@ final class ScreenPresentation {
                 guard presentedSurface == surface else { throw ScreenIssue.panelUnavailable }
                 inspector.isPresented = false
             }
+            selectedPortal = portal
+            if portal != nil { portalFocusRequest &+= 1 }
         }
         advance()
     }
@@ -277,7 +315,7 @@ final class ScreenPresentation {
 
     private func advance() {
         if revision < ScreenLayoutRequest.maximumRevision { revision += 1 }
-        else { viewID = Self.identifier(); revision = 1 }
+        else { viewID = Self.identifier(); revision = 1; selectedPortal = nil }
     }
 
     private static func identifier() -> String {

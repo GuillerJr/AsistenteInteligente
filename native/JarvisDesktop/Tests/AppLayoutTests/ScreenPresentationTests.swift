@@ -32,6 +32,147 @@ final class ScreenPresentationTests: XCTestCase {
             read: { self.reference($0) }, navigate: { _, _ in XCTFail("Navegación principal inesperada.") })
     }
 
+    private func portal(_ scope: SessionScope, id: String, expired: Bool = false) async throws -> PortalDescriptor {
+        let client = PortalClient(request: { method, params in
+            XCTAssertEqual(method, "portal.list")
+            XCTAssertEqual(params, scope.params)
+            var fields = scope.params
+            fields["portal_id"] = .string(id)
+            fields["label"] = .string("Vista reservada")
+            fields["target_port"] = .number(8181)
+            fields["path"] = .string("/prueba")
+            fields["expires_ns"] = .number((Date().timeIntervalSince1970 + (expired ? -30 : 60)) * 1e9)
+            return .object(["portals": .array([.object(fields)])])
+        })
+        let rows = try await client.list(scope: scope)
+        return try XCTUnwrap(rows.first)
+    }
+
+    func testOnlyDirectedPortalReceiptIdentifiesSelectionAndOldRefreshCannotClearNewOne() async throws {
+        let screen = ScreenPresentation(), inspector = InspectorPresentation()
+        let token = screen.attach(inspector: inspector, primary: first)
+        let a = try await portal(first, id: String(repeating: "c", count: 32))
+        let b = try await portal(first, id: String(repeating: "d", count: 32))
+        @MainActor func show(_ row: PortalDescriptor) async throws -> RPCValue {
+            let operation = try request("show_surface", screen, [
+                "surface": .string("portal"), "portal_id": .string(row.id), "placement": .string("down")
+            ])
+            return try await screen.execute(operation, source: first, authorize: {},
+                read: { self.reference($0) }, listPortals: { scope in
+                    XCTAssertEqual(scope, self.first)
+                    return [a, b]
+                }, navigate: { _, _ in XCTFail() })
+        }
+        let directed = try await show(b)
+        XCTAssertEqual(directed["schema"].string, "jarvis.screen.v4")
+        XCTAssertNil(directed.object?["portal_id"])
+        XCTAssertEqual(directed["screen"]["portal_id"].string, b.id)
+        XCTAssertEqual(screen.selectedPortal, b)
+        XCTAssertEqual(inspector.selection, "portals")
+        XCTAssertEqual(inspector.placement, .down)
+        let status = try await invoke("status", screen: screen)
+        XCTAssertEqual(status["schema"].string, "jarvis.screen.v3")
+        var layout = try XCTUnwrap(directed["screen"].object)
+        layout.removeValue(forKey: "portal_id")
+        XCTAssertEqual(status["screen"], .object(layout))
+        let wire = String(decoding: try JSONEncoder().encode(directed), as: UTF8.self)
+        for hidden in [a.id, b.path, b.label, "target_port", "expires_ns", "http://"] {
+            XCTAssertFalse(wire.contains(hidden))
+        }
+        let focus = screen.portalFocusRequest
+        _ = try await show(b)
+        XCTAssertEqual(screen.portalFocusRequest, focus + 1)
+        _ = try await show(a)
+        let revision = screen.revision
+        screen.clearPortalSelection(b)
+        XCTAssertEqual(screen.revision, revision)
+        XCTAssertEqual(screen.selectedPortal, a)
+        screen.clearPortalSelection(a)
+        XCTAssertNil(screen.selectedPortal)
+        XCTAssertEqual(screen.revision, revision + 1)
+
+        _ = try await show(b)
+        let plain = try await invoke("show_surface", screen: screen, fields: ["surface": .string("portal")])
+        XCTAssertEqual(plain["schema"].string, "jarvis.screen.v3")
+        XCTAssertNil(plain["screen"].object?["portal_id"])
+        XCTAssertNil(screen.selectedPortal)
+        _ = try await show(a)
+        _ = try await invoke("hide_surface", screen: screen, fields: ["surface": .string("portal")])
+        XCTAssertNil(screen.selectedPortal)
+        _ = try await show(b)
+        inspector.selection = "tools"
+        XCTAssertNil(screen.selectedPortal)
+        _ = try await show(a)
+        inspector.isPresented = false
+        XCTAssertNil(screen.selectedPortal)
+        _ = try await show(b)
+        screen.synchronizePrimary(second)
+        XCTAssertNil(screen.selectedPortal)
+        screen.synchronizePrimary(first)
+        _ = try await show(a)
+        screen.detach(token)
+        XCTAssertNil(screen.selectedPortal)
+    }
+
+    func testDirectedPortalRequiresLiveExactChatAndFreshPermissionAfterLookup() async throws {
+        let screen = ScreenPresentation(), inspector = InspectorPresentation(isPresented: true, selection: "memory")
+        _ = screen.attach(inspector: inspector, primary: first)
+        let id = String(repeating: "e", count: 32)
+        let operation = try request("show_surface", screen, ["surface": .string("portal"), "portal_id": .string(id)])
+        let live = try await portal(first, id: id)
+        let other = try await portal(second, id: id)
+        let expired = try await portal(first, id: id, expired: true)
+        let wrong = try await portal(first, id: String(repeating: "c", count: 32))
+        for rows in [[], [other], [expired], [wrong]] {
+            do {
+                _ = try await screen.execute(operation, source: first, authorize: {}, read: { self.reference($0) },
+                    listPortals: { _ in rows }, navigate: { _, _ in XCTFail() })
+                XCTFail("Un identificador ajeno, ausente o vencido no debe mover el inspector.")
+            } catch let issue as ScreenIssue { XCTAssertEqual(issue, .targetUnavailable) }
+        }
+        var authorized = true
+        do {
+            _ = try await screen.execute(operation, source: first, authorize: {
+                guard authorized else { throw ScreenIssue.contextChanged }
+            }, read: { self.reference($0) }, listPortals: { _ in
+                authorized = false
+                return [live]
+            }, navigate: { _, _ in XCTFail() })
+            XCTFail("La revocación durante la consulta debe impedir la selección.")
+        } catch let issue as ScreenIssue { XCTAssertEqual(issue, .contextChanged) }
+        XCTAssertFalse(authorized)
+        XCTAssertEqual(screen.revision, operation.expectedRevision)
+        do {
+            _ = try await screen.execute(operation, source: first, authorize: {}, read: { self.reference($0) },
+                listPortals: { _ in
+                    screen.synchronizePrimary(self.second)
+                    return [live]
+                }, navigate: { _, _ in XCTFail() })
+            XCTFail("La selección no puede seguir al usuario a otro chat.")
+        } catch let issue as ScreenIssue { XCTAssertEqual(issue, .contextChanged) }
+        XCTAssertNil(screen.selectedPortal)
+        XCTAssertEqual(screen.portalFocusRequest, 0)
+        XCTAssertEqual(inspector.selection, "memory")
+    }
+
+    func testPortalClientRejectsOtherScopesAndRetiredSelectionBeforeRPC() async throws {
+        let (store, inspector) = try navigationFixture()
+        defer { withExtendedLifetime(inspector) {} }
+        let client = store.portalClient()
+        // The fixture rejects any dispatched RPC except sessions.messages with RPCFailure.
+        for scope in [second, SessionScope(sessionID: first.sessionID, temporary: !first.temporary)] {
+            do {
+                _ = try await client.list(scope: scope)
+                XCTFail("Sólo se admite el ámbito exacto del chat seleccionado.")
+            } catch is CancellationError {}
+        }
+        store.selectedID = second.sessionID
+        do {
+            _ = try await client.list(scope: second)
+            XCTFail("El cliente del chat anterior no debe seguir a la nueva selección.")
+        } catch is CancellationError {}
+    }
+
     func testEveryInspectorSurfaceUsesTheSameReviewedDestinationAndDock() async throws {
         let screen = ScreenPresentation(), inspector = InspectorPresentation()
         _ = screen.attach(inspector: inspector, primary: first)

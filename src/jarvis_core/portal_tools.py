@@ -70,14 +70,16 @@ class PortalTools:
 
     def specs(self):
         return (
-            ToolSpec(PORTAL_TOOL, "Abre o cierra un enlace HTTP local de este chat con una "
+            ToolSpec(PORTAL_TOOL, "Abre o cierra un enlace local de este chat con una "
                      "aprobación nueva. open requiere label, target_port, path y ttl_seconds; "
                      "close requiere portal_id de portal_list. El destino es 127.0.0.1 y "
                      "sólo se leen rutas aprobadas por GET. Si hay redirecciones, incluye en "
                      "redirects los destinos exactos en orden, hasta 4 rutas que empiezan por / "
                      "sin repetir la inicial ni los recursos. Para HTML estático puedes incluir "
                      "subresources con hasta 8 rutas absolutas únicas de CSS, PNG o JPEG "
-                     "del mismo puerto, sin parámetros. La URL es privada y se abre en "
+                     "del mismo puerto, sin parámetros. Para leer texto en vivo de un WebSocket "
+                     "local usa websocket=true sin redirects ni subresources. Cada lectura "
+                     "dura hasta 60 s, 256 mensajes o 1 MiB. La URL es privada y se abre en "
                      "el panel Portales por el dueño. Cerrar no detiene el servicio.",
                      {"type": "object", "additionalProperties": False,
                       "properties": {"action": {"enum": ["open", "close"]},
@@ -85,6 +87,7 @@ class PortalTools:
                                      "target_port": {"type": "integer", "minimum": 1024,
                                                      "maximum": 65535},
                                      "path": {"type": "string", "maxLength": 1024},
+                                     "websocket": {"type": "boolean", "enum": [True]},
                                      "redirects": {"type": "array", "minItems": 1,
                                                    "maxItems": PORTAL_MAX_REDIRECTS,
                                                    "uniqueItems": True,
@@ -104,7 +107,7 @@ class PortalTools:
                                                    "pattern": "^[a-f0-9]{32}$"}},
                       "required": ["action"]}),
             ToolSpec(PORTAL_LIST_TOOL, "Lista los portales vigentes del chat actual sin "
-                     "sus URL privadas. Devuelve el identificador que permite pedir el cierre.",
+                     "sus URL privadas. Usa portal_id para mostrarlo con screen o pedir el cierre.",
                      {"type": "object", "properties": {}, "additionalProperties": False}),
         )
 

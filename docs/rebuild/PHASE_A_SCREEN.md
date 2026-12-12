@@ -15,6 +15,7 @@ seleccionados. [Registro REA](REA_COVERAGE.json)
 | --- | --- | --- |
 | OC-38Y | Seis fuentes del esquema, la herramienta, el origen del turno, la revalidación de autoridad y el diagnóstico de portal. Cero fallos de análisis y 914 incógnitas semánticas. | `ev_2c289fcd00b02046b47d5923cf8267e85bbdd568d181c0e2d5f98f54238abfd2` |
 | OC-38Z | Seis fuentes del adaptador de UI, el reducer de paneles, la persistencia, el foco, la navegación y las superficies por sesión. Cero fallos de análisis y 2.150 incógnitas semánticas. | `ev_07008d529b3050038975d7031a7bace3c4af6ab9c4394feb98229b424a294d5c` |
+| OC-40S | Cinco fuentes de selección, autoridad y comprobación de portales. Cero fallos de análisis y 888 incógnitas semánticas. | `ev_e9eaf0456284ed7fe169e50f4160b2fa98fec17443c583ed816d7b7294471c7b` |
 
 La herramienta transforma acciones tipadas en comandos de `ui.command` y
 requiere la capacidad `ui-commands`. El gateway captura la conexión del
@@ -150,6 +151,30 @@ adicionales o el uso de un acuse antiguo para una operación nueva dejan
 el efecto sin confirmar. Se añadieron casos por IPC, pruebas de selección
 y revisión en Swift y una prueba de la ventana con el inspector de memoria.
 La comprobación manual con Codex real sigue pendiente.
+
+## Selección de un portal del chat
+
+OC-40S estudia el [destino por identificador en la herramienta de OpenClaw](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/agents/tools/screen-tool.ts#L106-L145)
+y la [autoridad del comando de ventana](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/gateway/server-methods/ui-command.ts#L150).
+Jarvis integra la selección en la acción existente.
+
+1. Usar `portal_list` en el chat de origen y `screen` con `status` para
+   identificar la ventana y su revisión.
+2. Solicitar `show_surface` con `surface=portal`, `view_id`,
+   `expected_revision` y el `portal_id` exacto de 32 caracteres hexadecimales
+   en minúsculas. Se puede indicar la posición. Omitir el identificador
+   sigue mostrando el listado general.
+3. Revisar el destino antes de aprobar. Jarvis vuelve a consultar el
+   listado firmado en el cliente. Solo la ventana vinculada destaca la
+   entrada. No solicita la URL privada ni abre el navegador.
+4. El acuse dirigido `jarvis.screen.v4` exige el mismo `screen.portal_id`
+   y un portal vigente. Una respuesta antigua, un ID diferente o el cierre
+   durante la confirmación impiden acreditar el efecto. No hay reintento.
+   El acuse describe la selección del inspector. La disponibilidad del
+   servicio y el contenido del enlace deben comprobarse aparte.
+
+[Pruebas de autorización y acuse](../../tests/test_screen_tools.py) ·
+[Portales y límites](PHASE_A_PORTAL.md#texto-en-vivo)
 
 ## Cualificación de la ventana nativa
 

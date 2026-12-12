@@ -9,6 +9,7 @@ final class PortalStore {
     private(set) var scope: SessionScope?
     private(set) var rows: [PortalDescriptor] = []
     private(set) var isBusy = false
+    private(set) var isRefreshing = false
     private(set) var hasLoaded = false
     private(set) var errorMessage: String?
 
@@ -44,24 +45,44 @@ final class PortalStore {
         scope = nil
         rows = []
         isBusy = false
+        isRefreshing = false
         hasLoaded = false
         errorMessage = nil
     }
 
-    func refresh() async {
-        guard let connection = begin() else { return }
+    func activeRows(prioritizing selection: PortalDescriptor?, at date: Date) -> [PortalDescriptor] {
+        var visible = rows.filter { $0.scope == scope && $0.expiresAt > date }
+        guard let selection, selection.scope == scope, selection.expiresAt > date else { return visible }
+        if isRefreshing {
+            // Screen just checked this descriptor. Show it while the panel fetches its
+            // own list, but never add it to the rows that permit opening or closing.
+            visible.removeAll { $0.id == selection.id }
+            visible.insert(selection, at: 0)
+        } else if let index = visible.firstIndex(of: selection), index != 0 {
+            visible.remove(at: index)
+            visible.insert(selection, at: 0)
+        }
+        return visible
+    }
+
+    @discardableResult
+    func refresh() async -> Bool {
+        guard let connection = begin() else { return false }
+        isRefreshing = true
         defer { finish(connection) }
         do {
             let list = try await connection.client.list(scope: connection.scope)
-            guard current(connection) else { return }
+            guard current(connection) else { return false }
             rows = list.filter { $0.expiresAt > now() }
             hasLoaded = true
             errorMessage = nil
+            return true
         } catch {
-            guard current(connection) else { return }
+            guard current(connection) else { return false }
             rows = []
             hasLoaded = false
             errorMessage = "No se pudo consultar la lista de enlaces de este chat."
+            return false
         }
     }
 
@@ -138,6 +159,9 @@ final class PortalStore {
     }
 
     private func finish(_ connection: Connection) {
-        if self.connection?.id == connection.id { isBusy = false }
+        if self.connection?.id == connection.id {
+            isBusy = false
+            isRefreshing = false
+        }
     }
 }

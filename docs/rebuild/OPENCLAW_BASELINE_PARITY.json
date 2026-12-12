@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 137 lotes REA con 612 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 139 lotes REA con 615 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -2886,6 +2886,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Inspector de 19 superficies tipadas en la ventana del chat, posición derecha, inferior o ampliada, sin contenido en el acuse v3. Ver PHASE_A_SCREEN.md, OC-38Y y OC-38Z."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Selección de un portal vigente del chat por portal_id, con revisión, comprobación de vigencia y acuse dirigido v4 sin URL. Ver PHASE_A_SCREEN.md."
         }
       ],
       "acceptance": {
@@ -2918,6 +2922,13 @@
           "parent_evidence_id": "ev_07008d529b3050038975d7031a7bace3c4af6ab9c4394feb98229b424a294d5c",
           "summary_evidence_id": "ev_f30a85b2882989f5566730393563bfca5912ee35fe2c4c6e75c8b9f6ba6154c3",
           "scope": "Aplicación del comando en el cliente, disposición dividida y superficies ligadas a la sesión. Runtime de referencia sin ejecutar."
+        },
+        {
+          "batch_id": "OC-40S",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_e9eaf0456284ed7fe169e50f4160b2fa98fec17443c583ed816d7b7294471c7b",
+          "summary_evidence_id": "ev_11e24b53e292b7da3f239a4400680243f57631de97f233adc2a522cc2c081a0b",
+          "scope": "Selección de un portal vigente del chat por portal_id, con revisión, comprobación de vigencia y acuse dirigido v4 sin URL. Ver PHASE_A_SCREEN.md."
         }
       ]
     },
@@ -3046,6 +3057,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Portales locales con hasta cuatro redirecciones revisadas por orden en el mismo origen. Plazo y límites compartidos. Sin redirecciones libres, WebSocket ni acceso LAN desde la herramienta."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Portal local de texto en vivo con WebSocket de solo lectura, aprobación independiente del modo HTTP y cierre acotado. Quedan sesiones interactivas y destinos remotos. Ver PHASE_A_PORTAL.md."
         }
       ],
       "acceptance": {
@@ -3089,6 +3104,13 @@
           "parent_evidence_id": "ev_3f08f971170e58c63ef311a2f430f72b0212719a65f0ecbef0567a6f804d2eeb",
           "summary_evidence_id": "ev_a47840c29ec04c06b40d9fdab2d8a0a42c67ffca6d677893aab45646cbfb16e7",
           "scope": "Portales locales con hasta cuatro redirecciones revisadas por orden en el mismo origen. Plazo y límites compartidos. Sin redirecciones libres, WebSocket ni acceso LAN desde la herramienta."
+        },
+        {
+          "batch_id": "OC-40R",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_1c3f6c7c7c5aa95c5b2395b8320cc1ba5f3e2abe4b05fc1522ec702832248e17",
+          "summary_evidence_id": "ev_e54e61d0790965667645c6514c363a12c50a7e0d681198234c22d233096651be",
+          "scope": "Portal local de texto en vivo con WebSocket de solo lectura, aprobación independiente del modo HTTP y cierre acotado. Quedan sesiones interactivas y destinos remotos. Ver PHASE_A_PORTAL.md."
         }
       ]
     },
@@ -16810,8 +16832,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 137,
-      "unique_typescript_paths_in_completed_batches": 607,
+      "static_batches": 139,
+      "unique_typescript_paths_in_completed_batches": 610,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -16952,10 +16974,12 @@
         "OC-40N",
         "OC-40O",
         "OC-40P",
-        "OC-40Q"
+        "OC-40Q",
+        "OC-40R",
+        "OC-40S"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 612,
+      "unique_ts_js_paths_in_completed_batches": 615,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

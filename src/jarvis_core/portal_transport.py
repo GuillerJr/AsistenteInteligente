@@ -10,6 +10,7 @@ from contextlib import suppress
 from contextvars import Context
 from dataclasses import dataclass
 
+from jarvis_core import portal_websocket
 from jarvis_core.portal_assets import (
     HTML_LIMIT,
     PORTAL_ASSET_PATH_LIMIT,
@@ -30,6 +31,8 @@ PORTAL_REDIRECT_PATH_LIMIT = 160
 _REDIRECT_BODY_LIMIT = 64 * 1024
 _REDIRECTS = {301, 302, 303, 307, 308}
 _REQUEST_TIMEOUT = 8
+_STREAM_SECONDS = 60
+_GUARD_INTERVAL = 0.5
 _CLOSE_TIMEOUT = 2
 _PATH = re.compile(r"/(?:[A-Za-z0-9._~-]+(?:/[A-Za-z0-9._~-]+)*/?)?\Z")
 _TOKEN = re.compile(r"[a-f0-9]{64}\Z")
@@ -112,10 +115,14 @@ class _Connection:
 
 
 class PortalListener:
-    def __init__(self, target_port, path, token, guard, subresources=(), redirects=()):
+    def __init__(self, target_port, path, token, guard, subresources=(), redirects=(),
+                 websocket=False):
         self._target_port, self._path = validate_portal_target(target_port, path)
         self._subresources = validate_subresources(target_port, path, subresources)
         self._redirects = validate_redirects(target_port, path, redirects, self._subresources)
+        if type(websocket) is not bool or (websocket and (self._subresources or self._redirects)):
+            raise PortalTransportError("portal_websocket_invalid")
+        self._websocket = websocket
         self._preview_lock = asyncio.Lock()
         self._remaining_reads = _LINK_REQUEST_LIMIT
         self._remaining_bytes = _LINK_BODY_LIMIT
@@ -133,8 +140,9 @@ class PortalListener:
         return f"http://{_LOOPBACK}:{self.port}{self._route}"
 
     @classmethod
-    async def start(cls, *, target_port, path, token, guard, subresources=(), redirects=()):
-        listener = cls(target_port, path, token, guard, subresources, redirects)
+    async def start(cls, *, target_port, path, token, guard, subresources=(), redirects=(),
+                    websocket=False):
+        listener = cls(target_port, path, token, guard, subresources, redirects, websocket)
         guard()
         sock = None
         try:
@@ -292,12 +300,67 @@ class PortalListener:
         writer.write(body)
         await writer.drain()
 
+    async def _stream_websocket(self, connection):
+        # Reserve before opening a socket. Concurrent readers cannot spend the
+        # same bytes, and a failed read consumes its reservation like a preview.
+        self._check_current()
+        limit = min(self._remaining_bytes, portal_websocket.STREAM_LIMIT)
+        try:
+            if self._remaining_reads <= 0 or limit <= 0:
+                raise WebError("portal_resource_limit")
+            self._remaining_reads -= 1
+            self._remaining_bytes -= limit
+            async with asyncio.timeout(_REQUEST_TIMEOUT):
+                source, writer = await asyncio.open_connection(
+                    _LOOPBACK, self._target_port, family=socket.AF_INET,
+                    flags=socket.AI_NUMERICHOST, limit=_REQUEST_LIMIT)
+                connection.upstream = writer
+                await portal_websocket.upgrade(
+                    source, writer, self._target_port, self._path, self._check_current)
+        except (WebError, OSError, TimeoutError, asyncio.LimitOverrunError,
+                asyncio.IncompleteReadError):
+            self._check_current()
+            await self._reply(connection.client, "502 Bad Gateway", "text/plain", _NO_SERVICE)
+            return
+        self._check_current()
+        connection.client.write(
+            b"HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\n"
+            + _SECURITY_HEADERS + b"\r\n")
+        await connection.client.drain()
+        used = await portal_websocket.render_text(
+            source, writer, connection.client, self._check_current, limit)
+        self._remaining_bytes += limit - used
+
+    async def _watch_websocket(self, reader, connection):
+        # No client frames or pipelined requests. Monitor both EOF and authority
+        # even while the service is idle or the downstream reader is stalled.
+        closed = asyncio.create_task(reader.read(1))
+        pump = asyncio.create_task(self._stream_websocket(connection))
+        try:
+            while not pump.done():
+                done, _ = await asyncio.wait(
+                    (closed, pump), timeout=_GUARD_INTERVAL, return_when=asyncio.FIRST_COMPLETED)
+                if closed in done:
+                    return
+                self._check_current()
+            await pump
+        finally:
+            closed.cancel()
+            pump.cancel()
+            if connection.upstream is not None:
+                connection.upstream.transport.abort()
+            await asyncio.gather(closed, pump, return_exceptions=True)
+
     async def _serve(self, reader, connection):
         writer = connection.client
         try:
-            async with asyncio.timeout(_REQUEST_TIMEOUT):
+            async with asyncio.timeout(_REQUEST_TIMEOUT) as deadline:
                 if not await self._matches_request(reader):
                     await self._reply(writer, "404 Not Found", "text/plain", _NO_ROUTE)
+                    return
+                if self._websocket:
+                    deadline.reschedule(asyncio.get_running_loop().time() + _STREAM_SECONDS)
+                    await self._watch_websocket(reader, connection)
                     return
                 try:
                     nonce = None
@@ -312,7 +375,7 @@ class PortalListener:
                     return
                 self._check_current()
                 await self._reply(writer, "200 OK", media_type, body, nonce)
-        except (PortalTransportError, WebError, OSError, TimeoutError,
+        except (PortalTransportError, WebError, OSError, UnicodeError, TimeoutError,
                 asyncio.LimitOverrunError, asyncio.IncompleteReadError):
             pass
         finally:

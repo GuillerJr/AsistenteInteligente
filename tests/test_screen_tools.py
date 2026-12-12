@@ -11,6 +11,7 @@ from test_pdf_tools import choice, pending
 from test_service import session, settled
 from test_service_media import admit
 from test_service_media import media_service as media_service
+from test_session_portals import decide, link, opened, review
 
 from jarvis_core.client_identity import ClientIdentity
 from jarvis_core.protocol import LocalRpcClient, RpcError
@@ -250,6 +251,68 @@ async def test_inspector_does_not_trust_mismatched_native_ack(screen_service, fa
     assert "INERT INSPECTOR" not in json.dumps(model.replies)
 
 
+@pytest.mark.parametrize("fault", [None, "wrong", "missing", "old", "unsolicited", "closed"])
+async def test_screen_requires_the_exact_live_portal_at_ack(screen_service, fault):
+    _, client, model, _ = screen_service
+    ref = await session(client)
+    row = await opened(client, ref, 8123, websocket=True)
+    other = await opened(client, ref, 8123)
+    _, path = await link(client, ref, row)
+    args = change("show_surface", surface="portal", placement="down")
+    if fault != "unsolicited":
+        args["portal_id"] = row["portal_id"]
+    run_id, card = await begin(client, model, ref, args)
+    assert card["arguments"] == args
+    assert not (await client.call("automation.poll", {"host_id": HOST}))["tasks"]
+    params = await dispatch(client, ref, card)
+    state = layout(ref, revision=2, additional_panes={}, surface="portal", placement="down",
+                   portal_id=row["portal_id"])
+    result = {**receipt(args, state), "schema": "jarvis.screen.v4", "pane": None}
+    if fault == "wrong":
+        state["portal_id"] = other["portal_id"]
+    elif fault in {"old", "missing"}:
+        del state["portal_id"]
+        if fault == "old":
+            result["schema"] = "jarvis.screen.v3"
+    elif fault == "closed":
+        ticket = await review(client, ref, {"action": "close", "portal_id": row["portal_id"]})
+        assert (await decide(client, ref, ticket))["closed"]
+    action = await complete(client, ref, run_id, params, result)
+    if fault is None:
+        assert action["verified"] and action["succeeded"]
+        assert row["portal_id"] in json.dumps(model.replies)
+    else:
+        assert not action["succeeded"] and action["effect_status"] == "unknown"
+        assert action["error"] == "screen_operation_unconfirmed"
+    assert path not in json.dumps([card, action, model.replies])
+    assert other["portal_id"] not in json.dumps(model.replies)
+    assert not (await client.call("automation.poll", {"host_id": HOST}))["tasks"]
+
+
+@pytest.mark.parametrize("fault", ["other_chat", "closed", "before_claim"])
+async def test_screen_rechecks_portal_before_window_work(screen_service, fault):
+    _, client, model, _ = screen_service
+    ref = await session(client)
+    owner_ref = await session(client) if fault == "other_chat" else ref
+    row = await opened(client, owner_ref, 8123)
+    args = change("show_surface", surface="portal", portal_id=row["portal_id"])
+    run_id, card = await begin(client, model, ref, args)
+    close = {"action": "close", "portal_id": row["portal_id"]}
+    if fault == "closed":
+        ticket = await review(client, owner_ref, close)
+        assert (await decide(client, owner_ref, ticket))["closed"]
+    assert (await client.call("approvals.decide", choice(ref, card)))["accepted"]
+    if fault == "before_claim":
+        work = await native_work(client, HOST)
+        ticket = await review(client, owner_ref, close)
+        assert (await decide(client, owner_ref, ticket))["closed"]
+        with pytest.raises(RpcError):
+            await client.call("automation.claim", native_request(HOST, work))
+    [action] = (await settled(client, ref, run_id))["action_receipts"]
+    assert not action["succeeded"] and action["effect_status"] == "known"
+    assert not (await client.call("automation.poll", {"host_id": HOST}))["tasks"]
+
+
 @pytest.mark.parametrize("args", [
     {"action": "status", "source_session_id": "a" * 32},
     change("split_right", target_session_id="a" * 32),
@@ -264,6 +327,10 @@ async def test_inspector_does_not_trust_mismatched_native_ack(screen_service, fa
     change("show_surface", surface="other_application"),
     change("show_surface", surface="sidebar", placement="right"),
     change("show_surface", surface="memory", placement="float"),
+    change("show_surface", surface="memory", portal_id="a" * 32),
+    change("show_surface", surface="portal", portal_id="A" * 32),
+    change("show_surface", surface="portal", portal_id="http://127.0.0.1:8123/"),
+    change("hide_surface", surface="portal", portal_id="a" * 32),
     change("hide_surface", surface="telegram", placement="expanded"),
     change("hide_surface", surface="sidebar", url="https://example.org/"),
     change("navigate", pane="primary", target_session_id="a" * 32, target_temporary=1),

@@ -861,6 +861,24 @@ final class ChatStore {
         runtime.isActive && !lifecycleBlocksInteraction && !isRecoveryOnly && ready && !busy && !handoffPreparing
     }
 
+    func portalClient() -> PortalClient {
+        let context = mcpSelectionKey
+        return PortalClient(request: { [weak self] method, params in
+            guard let self else { throw CancellationError() }
+            return try await self.portalRequest(method, params: params, context: context)
+        })
+    }
+
+    private func portalRequest(_ method: String, params: [String: RPCValue], context: String) async throws -> RPCValue {
+        try Task.checkCancellation()
+        guard context == mcpSelectionKey, ready, !isRecoveryOnly, !handoffPreparing,
+              let selected, !selected.archived, params["session_id"]?.string == selected.id,
+              params["temporary"]?.bool == selected.temporary else { throw CancellationError() }
+        let result = try await rpc(method, params)
+        guard context == mcpSelectionKey, self.selected?.archived == false else { throw CancellationError() }
+        return result
+    }
+
     private func executeScreen(_ work: NativeAutomationWork,
                                authorize: @escaping @MainActor () async throws -> Void) async throws -> RPCValue {
         do {
@@ -887,7 +905,14 @@ final class ChatStore {
                     throw ScreenIssue.layoutBusy
                 }
                 if let target = request.target { _ = try self.screenSession(target) }
-            }, read: { try await self.readScreenReference($0) }, navigate: { target, check in
+            }, read: { try await self.readScreenReference($0) }, listPortals: { scope in
+                do { return try await self.portalClient().list(scope: scope) }
+                catch is CancellationError {
+                    try Task.checkCancellation()
+                    throw ScreenIssue.contextChanged
+                }
+                catch { throw ScreenIssue.targetUnavailable }
+            }, navigate: { target, check in
                 try await self.navigateScreenPrimary(target, beforePublish: check)
             })
             // A primary navigation can suspend after publishing the new selection.

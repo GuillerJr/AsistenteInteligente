@@ -21,6 +21,7 @@ SCREEN_COMMAND = "screen.layout"
 SCREEN_SCHEMA = "jarvis.screen.v1"
 MULTIPANE_SCHEMA = "jarvis.screen.v2"
 INSPECTOR_SCHEMA = "jarvis.screen.v3"
+PORTAL_SCHEMA = "jarvis.screen.v4"
 _MAX_REVISION = 2**53 - 1
 _ID = re.compile(r"[a-f0-9]{32}\Z")
 _EXTRA_PANES = frozenset({"tertiary", "quaternary"})
@@ -80,6 +81,11 @@ def _validate(args):
         if args.get("surface") == "sidebar" or not _matches(args["placement"], _PLACEMENTS):
             raise ToolError("screen_arguments_invalid")
         fields.add("placement")
+    if "portal_id" in args:
+        if (action != "show_surface" or args.get("surface") != "portal"
+                or not _identifier(args["portal_id"])):
+            raise ToolError("screen_arguments_invalid")
+        fields.add("portal_id")
     if (set(args) != fields or not _identifier(args["view_id"])
             or not _valid_revision(args["expected_revision"])
             or args["expected_revision"] == _MAX_REVISION
@@ -117,11 +123,16 @@ def _scope(value):
 def _verified_layout(result, args, origin, target):
     action = args["action"]
     pane = args.get("pane", "secondary" if action in _SPLIT else None)
-    inspector = result.get("schema") == INSPECTOR_SCHEMA
+    directed = result.get("schema") == PORTAL_SCHEMA
+    if directed != ("portal_id" in args):
+        raise ToolError("screen_receipt_invalid")
+    inspector = directed or result.get("schema") == INSPECTOR_SCHEMA
     extended = inspector or result.get("schema") == MULTIPANE_SCHEMA
     keys = {"schema", "succeeded", "verified", "effect_status", "action", "screen"}
     layout_keys = {"view_id", "revision", "primary", "secondary", "split", "focused_pane",
                    "sidebar_visible", "surface"}
+    if directed:
+        layout_keys.add("portal_id")
     if inspector:
         layout_keys.add("placement")
     elif "placement" in args or ("surface" in args and args["surface"] not in _CLASSIC):
@@ -140,6 +151,7 @@ def _verified_layout(result, args, origin, target):
         raise ToolError("screen_receipt_invalid")
     state = result["screen"]
     if (type(state) is not dict or set(state) != layout_keys
+            or (directed and state["portal_id"] != args["portal_id"])
             or not _identifier(state["view_id"]) or not _valid_revision(state["revision"])
             or not _matches(state["focused_pane"], _PANES)
             or type(state["sidebar_visible"]) is not bool
@@ -236,7 +248,9 @@ class ScreenTools:
             "exacto con target_session_id y "
             "target_temporary. show_surface y hide_surface usan surface. Al mostrar un panel "
             "del inspector puedes elegir placement right, down o expanded. La barra lateral "
-            "no admite placement. Cambiar de panel no autoriza acciones en él. La herramienta "
+            "no admite placement. En show_surface con surface portal puedes indicar un "
+            "portal_id de portal_list para resaltarlo sin abrir el enlace. Cambiar de panel "
+            "no autoriza acciones en él. La herramienta "
             "devuelve metadatos de la disposición, sin texto de los chats ni píxeles.",
             {"type": "object", "additionalProperties": False, "required": ["action"],
              "properties": {
@@ -247,6 +261,7 @@ class ScreenTools:
                  "pane": {"enum": sorted(_PANES)},
                  "surface": {"enum": sorted(_SURFACES)},
                  "placement": {"enum": sorted(_PLACEMENTS)},
+                 "portal_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
                  "target_session_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
                  "target_temporary": {"type": "boolean"},
              }},
@@ -281,6 +296,8 @@ class ScreenTools:
             target = _target(args) if _TARGET <= args.keys() else None
             source_binding = self._binding(owner, origin, write=True)
             target_binding = self._binding(owner, target) if target is not None else None
+            check_portal = (service.portals.selection_guard(owner, origin, args["portal_id"])
+                            if "portal_id" in args else None)
         except _CONTEXT_FAILURES:
             return ToolResult(SCREEN_TOOL, False, False, error="screen_context_unavailable")
 
@@ -289,6 +306,8 @@ class ScreenTools:
                 raise asyncio.CancelledError
             try:
                 service._native_guard(run_id)
+                if check_portal is not None:
+                    check_portal()
                 if (screen_tools_allowed(service, run_id)
                         and service._refs.get(run_id) == origin
                         and self._binding(owner, origin, write=True) == source_binding
@@ -317,6 +336,8 @@ class ScreenTools:
             if type(result) is not dict:
                 raise ToolError("screen_receipt_invalid")
             state, scopes = _verified_layout(result, args, origin, target)
+            if check_portal is not None:
+                check_portal()
             for ref in set(scopes):
                 self._binding(owner, ref)
         except _CONTEXT_FAILURES:

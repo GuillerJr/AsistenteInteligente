@@ -7,10 +7,12 @@ public struct PortalTarget: Equatable, Sendable {
     public let lifetimeSeconds: Int
     public let subresources: [String]
     public let redirects: [String]
+    public let websocket: Bool
 
     public init?(label: String, port: Int, path: String, lifetimeSeconds: Int,
-                 subresources: [String] = [], redirects: [String] = []) {
+                 subresources: [String] = [], redirects: [String] = [], websocket: Bool = false) {
         guard Self.validEndpoint(label: label, port: port, path: path),
+              !websocket || (subresources.isEmpty && redirects.isEmpty),
               Self.validResources(subresources, path: path),
               Self.validRedirects(redirects, path: path, resources: subresources),
               (15...900).contains(lifetimeSeconds) else { return nil }
@@ -20,14 +22,26 @@ public struct PortalTarget: Equatable, Sendable {
         self.lifetimeSeconds = lifetimeSeconds
         self.subresources = subresources
         self.redirects = redirects
+        self.websocket = websocket
     }
 
     public var reviewDetail: String {
-        let paths = Self.routes(port: port, path: path, redirects: redirects, resources: subresources)
+        let paths = Self.routes(port: port, path: path, redirects: redirects, resources: subresources,
+                                websocket: websocket)
         return "\(label)\n\(paths)\nDuración de \(lifetimeSeconds) segundos. El enlace sólo funciona en este equipo."
     }
 
-    fileprivate static func routes(port: Int, path: String, redirects: [String], resources: [String]) -> String {
+    public static let websocketLimits = "Cada apertura termina al caducar el enlace o al alcanzar 60 segundos, 256 mensajes o 1 MiB."
+
+    fileprivate static func routes(port: Int, path: String, redirects: [String], resources: [String],
+                                   websocket: Bool) -> String {
+        if websocket {
+            return """
+            WebSocket de solo lectura · ws://127.0.0.1:\(port)\(path)
+            El navegador mostrará texto UTF-8 en vivo, sin ejecutar scripts ni enviar datos del usuario.
+            \(websocketLimits)
+            """
+        }
         let root = "http://127.0.0.1:\(port)"
         var lines = ["GET \(root)\(path)"]
         if !redirects.isEmpty {
@@ -79,6 +93,7 @@ public struct PortalTarget: Equatable, Sendable {
         ]
         if !subresources.isEmpty { fields["subresources"] = .array(subresources.map(RPCValue.string)) }
         if !redirects.isEmpty { fields["redirects"] = .array(redirects.map(RPCValue.string)) }
+        if websocket { fields["websocket"] = .bool(true) }
         return fields
     }
 }
@@ -92,9 +107,11 @@ public struct PortalDescriptor: Identifiable, Equatable, Sendable {
     public let expiresAt: Date
     public let subresources: [String]
     public let redirects: [String]
+    public let websocket: Bool
 
     public var reviewDetail: String {
-        label + "\n" + PortalTarget.routes(port: port, path: path, redirects: redirects, resources: subresources)
+        label + "\n" + PortalTarget.routes(port: port, path: path, redirects: redirects,
+                                         resources: subresources, websocket: websocket)
     }
 
     fileprivate init(_ value: RPCValue, scope: SessionScope) throws {
@@ -116,11 +133,12 @@ public struct PortalDescriptor: Identifiable, Equatable, Sendable {
         self.expiresAt = expiry
         self.subresources = routes.resources
         self.redirects = routes.redirects
+        self.websocket = routes.websocket
     }
 
     fileprivate func matches(_ target: PortalTarget) -> Bool {
         label == target.label && port == target.port && path == target.path && subresources == target.subresources
-            && redirects == target.redirects
+            && redirects == target.redirects && websocket == target.websocket
     }
 }
 
@@ -142,7 +160,8 @@ public enum PortalToolReview: Equatable, Sendable {
                   let label = value["label"].string, let port = value["target_port"].integer,
                   let path = value["path"].string, let lifetime = value["ttl_seconds"].integer,
                   let target = PortalTarget(label: label, port: port, path: path, lifetimeSeconds: lifetime,
-                                            subresources: routes.resources, redirects: routes.redirects) else { return nil }
+                                            subresources: routes.resources, redirects: routes.redirects,
+                                            websocket: routes.websocket) else { return nil }
             self = .open(target)
         case "close":
             guard PortalWire.keys(value, ["action", "portal_id"]), let id = value["portal_id"].string,
@@ -265,9 +284,14 @@ public final class PortalClient: Sendable {
 }
 
 private enum PortalWire {
-    static func routes(_ value: RPCValue, keys expected: Set<String>) -> (resources: [String], redirects: [String])? {
+    static func routes(_ value: RPCValue, keys expected: Set<String>)
+        -> (resources: [String], redirects: [String], websocket: Bool)? {
         guard let fields = value.object,
-              Set(fields.keys).subtracting(["subresources", "redirects"]) == expected else { return nil }
+              Set(fields.keys).subtracting(["subresources", "redirects", "websocket"]) == expected else { return nil }
+        if let websocket = fields["websocket"] {
+            guard websocket == .bool(true), fields["subresources"] == nil, fields["redirects"] == nil else { return nil }
+            return ([], [], true)
+        }
         func paths(_ key: String, limit: Int) -> [String]? {
             guard let field = fields[key] else { return [] }
             guard let items = field.array, (1...limit).contains(items.count) else { return nil }
@@ -276,7 +300,7 @@ private enum PortalWire {
         }
         guard let resources = paths("subresources", limit: 8),
               let redirects = paths("redirects", limit: 4) else { return nil }
-        return (resources, redirects)
+        return (resources, redirects, false)
     }
 
     static func keys(_ value: RPCValue, _ keys: Set<String>) -> Bool {

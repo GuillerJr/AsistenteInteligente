@@ -7,6 +7,45 @@ import XCTest
 /// The account, reviews and HTTP destination all belong to this test.
 @MainActor
 final class PortalBrowserIntegrationTests: XCTestCase {
+    func testWebKitShowsWebSocketMessagesAsInertTextOnlyAfterOpening() async throws {
+        let transport = try await launchFixture()
+        let portal = PortalClient(transport: transport)
+        let info = try await transport.call("fixture.portal.info")
+        let port = try XCTUnwrap(info["port"].integer)
+        _ = try await transport.call("product.initialize", params: ["temporary": .bool(false)])
+        let scope = try await makeChat("Emisión QA", transport: transport)
+        let other = try await makeChat("Aislado QA", transport: transport)
+        let target = try XCTUnwrap(PortalTarget(label: "Avisos QA", port: port, path: "/qa/events",
+                                                lifetimeSeconds: 120, websocket: true))
+        let denied = try await portal.review(scope: scope, action: .open(target))
+        let decision = try await portal.decide(denied, allow: false)
+        XCTAssertEqual(decision, .denied)
+        let review = try await portal.review(scope: scope, action: .open(target))
+        guard case .opened(let entry) = try await portal.decide(review, allow: true) else {
+            return XCTFail("Falta el portal de texto en vivo.")
+        }
+        XCTAssertTrue(entry.websocket)
+        let list = try await portal.list(scope: scope)
+        XCTAssertEqual(list, [entry])
+        var wrongChat = other.params
+        wrongChat["portal_id"] = .string(entry.id)
+        try await assertUnavailable(transport, method: "portal.link", params: wrongChat)
+        let url = try await portal.link(for: entry)
+        let initial = try await transport.call("fixture.portal.trace")
+        XCTAssertEqual(initial["requests"], .array([]))
+        let browser = PortalTestBrowser()
+        let visible = try await browser.visit(url)
+        XCTAssertEqual(visible, .document(200, "<b>JARVIS</b>\nSeñal 42"))
+        let trace = try await transport.call("fixture.portal.trace")
+        XCTAssertEqual(trace["requests"], .array([.object([
+            "request": .string("GET /qa/events HTTP/1.1"), "exact_host": .bool(true),
+            "credentials_forwarded": .bool(false),
+        ])]))
+        try await close(portal, scope: scope, entry: entry)
+        let afterClose = try await browser.visit(url)
+        XCTAssertEqual(afterClose, .failure(NSURLErrorDomain, NSURLErrorCannotConnectToHost))
+    }
+
     func testWebKitPortalHonorsReviewedDestinationChatClosureAndExpiry() async throws {
         let transport = try await launchFixture()
         let portal = PortalClient(transport: transport)
@@ -162,7 +201,7 @@ final class PortalBrowserIntegrationTests: XCTestCase {
     }
 
     private static let script = #"""
-import asyncio, base64, http.server, pathlib, signal, sys, threading
+import asyncio, base64, hashlib, http.server, pathlib, signal, sys, threading
 from jarvis_core.service import JarvisService
 
 root = pathlib.Path(sys.argv[1])
@@ -182,6 +221,24 @@ class HTTP(http.server.BaseHTTPRequestHandler):
                 name in self.headers for name in ("Cookie", "Authorization", "Referer")
             ),
         })
+        if self.path == "/qa/events":
+            assert self.headers["Upgrade"].lower() == "websocket"
+            assert self.headers["Sec-WebSocket-Version"] == "13"
+            key = self.headers["Sec-WebSocket-Key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+            challenge = base64.b64encode(hashlib.sha1(key.encode("ascii")).digest())
+            self.protocol_version = "HTTP/1.1"
+            self.send_response(101, "Switching Protocols")
+            self.send_header("Upgrade", "websocket")
+            self.send_header("Connection", "Upgrade")
+            self.send_header("Sec-WebSocket-Accept", challenge.decode("ascii"))
+            self.end_headers()
+            for message in (b"<b>JARVIS</b>", "Señal 42".encode("utf-8")):
+                self.wfile.write(bytes((0x81, len(message))) + message)
+            self.wfile.write(bytes((0x88, 2, 3, 232)))
+            self.close_connection = True
+            self.connection.settimeout(3)
+            self.rfile.read(8)  # Masked Close with status 1000.
+            return
         marker = pages.get(self.path)
         mime = "text/html; charset=utf-8"
         if self.path in ("/entrada", "/inicio"):

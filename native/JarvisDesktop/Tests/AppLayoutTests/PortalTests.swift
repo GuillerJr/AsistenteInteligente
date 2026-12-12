@@ -13,19 +13,22 @@ private enum PortalFixture {
     static let url = "http://127.0.0.1:43126/p/\(token)"
     static let now = Date(timeIntervalSince1970: 1_900_000_000)
     static let target = PortalTarget(label: "Vista de prueba", port: 8234, path: "/status", lifetimeSeconds: 300)!
+    static let stream = PortalTarget(label: target.label, port: target.port, path: target.path,
+                                     lifetimeSeconds: 300, websocket: true)!
 
-    static func descriptor(_ scope: SessionScope) -> RPCValue {
+    static func descriptor(_ scope: SessionScope, portalID: String = PortalFixture.id, websocket: Bool = false) -> RPCValue {
         var fields = scope.params
-        fields["portal_id"] = .string(id)
+        fields["portal_id"] = .string(portalID)
         fields["label"] = .string(target.label)
         fields["target_port"] = .number(Double(target.port))
         fields["path"] = .string(target.path)
         fields["expires_ns"] = .number((now.timeIntervalSince1970 + 300) * 1_000_000_000)
+        if websocket { fields["websocket"] = .bool(true) }
         return .object(fields)
     }
 }
 
-private actor PortalLinkGate {
+private actor PortalGate {
     private var entered = false
     private var released = false
     private var continuation: CheckedContinuation<Void, Never>?
@@ -61,12 +64,17 @@ private actor PortalTestWire {
     private var isOpen: Bool
     private var reviewAction: String?
     private let substituteTarget: Bool
-    private let linkGate: PortalLinkGate?
+    private let websocket: Bool
+    private let linkGate: PortalGate?
+    private let reviewGate: PortalGate?
 
-    init(isOpen: Bool = false, substituteTarget: Bool = false, linkGate: PortalLinkGate? = nil) {
+    init(isOpen: Bool = false, substituteTarget: Bool = false, websocket: Bool = false,
+         linkGate: PortalGate? = nil, reviewGate: PortalGate? = nil) {
         self.isOpen = isOpen
         self.substituteTarget = substituteTarget
+        self.websocket = websocket
         self.linkGate = linkGate
+        self.reviewGate = reviewGate
     }
 
     func request(_ method: String, _ params: [String: RPCValue]) async throws -> RPCValue {
@@ -75,11 +83,12 @@ private actor PortalTestWire {
             throw RPCFailure.invalidResponse
         }
         let scope = SessionScope(sessionID: sessionID, temporary: temporary)
-        let row = PortalFixture.descriptor(scope)
+        let row = PortalFixture.descriptor(scope, websocket: websocket)
         switch method {
         case "portal.list":
             return .object(["portals": .array(isOpen && scope == PortalFixture.scope ? [row] : [])])
         case "portal.review":
+            if let reviewGate { await reviewGate.hold() }
             guard let action = params["action"]?.string, action == "open" || action == "close" else {
                 throw RPCFailure.invalidResponse
             }
@@ -92,6 +101,7 @@ private actor PortalTestWire {
             if action == "open" {
                 var target = params.filter { ["label", "target_port", "path", "ttl_seconds"].contains($0.key) }
                 if substituteTarget { target["target_port"] = .number(8235) }
+                if websocket { target["websocket"] = .bool(true) }
                 review["target"] = .object(target)
             } else {
                 review["portal"] = row
@@ -134,6 +144,7 @@ final class PortalTests: XCTestCase {
         let beforeOpen = await wire.calls
         XCTAssertEqual(beforeOpen.map(\.0), ["portal.list", "portal.review", "portal.decide"])
         XCTAssertEqual(beforeOpen.first(where: { $0.0 == "portal.review" })?.1["ttl_seconds"], .number(300))
+        XCTAssertNil(beforeOpen.first(where: { $0.0 == "portal.review" })?.1["websocket"])
         XCTAssertTrue(opened.isEmpty)
         let detail = try XCTUnwrap(confirmations.first)
         XCTAssertTrue(detail.contains("GET http://127.0.0.1:8234/status"))
@@ -180,7 +191,7 @@ final class PortalTests: XCTestCase {
 
     @MainActor func testSelectionChangeAndExpirySuppressLateBrowserOpens() async throws {
         for changesSelection in [true, false] {
-            let gate = PortalLinkGate()
+            let gate = PortalGate()
             let wire = PortalTestWire(isOpen: true, linkGate: gate)
             let client = PortalClient { try await wire.request($0, $1) }
             var clock = PortalFixture.now
@@ -257,6 +268,169 @@ final class PortalTests: XCTestCase {
         XCTAssertNil(PortalToolReview(argumentsJSON: target.replacingOccurrences(of: "/status", with: "/../status")))
         XCTAssertNil(PortalToolReview(argumentsJSON: target.replacingOccurrences(of: "300", with: "901")))
         XCTAssertTrue(AccessStore.requiresFreshApproval(PortalToolReview.toolName))
+    }
+
+    func testWebSocketReviewRequiresAnExplicitTrueAndForbidsAdditionalRoutes() {
+        let raw = #"{"action":"open","label":"Vista de prueba","target_port":8234,"path":"/status","ttl_seconds":300,"websocket":true}"#
+        XCTAssertEqual(PortalToolReview(argumentsJSON: raw), .open(PortalFixture.stream))
+        for invalid in ["false", "1", "null", #""true""#, #"true,"redirects":["/next"]"#,
+                        #"true,"subresources":["/a.css"]"#, #"true,"redirects":[]"#, #"true,"unknown":true"#] {
+            XCTAssertNil(PortalToolReview(argumentsJSON: raw.replacingOccurrences(of: "true", with: invalid)))
+        }
+        XCTAssertNil(PortalTarget(label: "QA", port: 8234, path: "/", lifetimeSeconds: 30,
+                                  subresources: ["/a.css"], websocket: true))
+        XCTAssertNil(PortalTarget(label: "QA", port: 8234, path: "/", lifetimeSeconds: 30,
+                                  redirects: ["/next"], websocket: true))
+        let detail = PortalFixture.stream.reviewDetail
+        for text in ["WebSocket de solo lectura", "ws://127.0.0.1:8234/status", "UTF-8", "60 segundos",
+                     "256 mensajes", "1 MiB", "300 segundos"] {
+            XCTAssertTrue(detail.contains(text))
+        }
+        XCTAssertFalse(detail.contains("GET http:"))
+    }
+
+    @MainActor func testStreamConfirmationAndExplicitBrowserOpenPreserveModeAndPrivateURL() async throws {
+        let wire = PortalTestWire(websocket: true)
+        let client = PortalClient { try await wire.request($0, $1) }
+        var details: [String] = []
+        let store = PortalStore(confirm: { _, _, detail, current in
+            details.append(detail)
+            return current()
+        }, now: { PortalFixture.now })
+        _ = store.connect(client, scope: PortalFixture.scope, isCurrent: { true })
+        await store.change(.open(PortalFixture.stream))
+        let row = try XCTUnwrap(store.rows.first)
+        XCTAssertTrue(row.websocket)
+        XCTAssertEqual(details, [PortalFixture.stream.reviewDetail])
+        await store.refresh()
+        XCTAssertEqual(store.rows, [row])
+        let calls = await wire.calls
+        XCTAssertEqual(calls.map(\.0), ["portal.review", "portal.decide", "portal.list"])
+        XCTAssertEqual(calls.first?.1["websocket"], .bool(true))
+        var opened: URL?
+        await store.openLink(row) { opened = $0; return true }
+        XCTAssertEqual(opened?.absoluteString, PortalFixture.url)
+        await store.change(.close(row))
+        XCTAssertTrue(store.rows.isEmpty)
+        XCTAssertEqual(details.count, 2)
+        XCTAssertTrue(details.allSatisfy { $0.contains("ws://127.0.0.1:8234/status") && !$0.contains(PortalFixture.token) })
+    }
+
+    func testModeSubstitutionFailsAtReviewDecisionAndLinkInBothDirections() async throws {
+        let scope = PortalFixture.scope
+        for target in [PortalFixture.target, PortalFixture.stream] {
+            let wire = PortalTestWire(websocket: target.websocket)
+            let otherWire = PortalTestWire(websocket: !target.websocket)
+            let client = PortalClient { try await wire.request($0, $1) }
+            let wrong = PortalClient { try await otherWire.request($0, $1) }
+            do {
+                _ = try await wrong.review(scope: scope, action: .open(target))
+                XCTFail("Se aceptó un cambio de protocolo en la revisión")
+            } catch { XCTAssertEqual(error as? RPCFailure, .invalidResponse) }
+            let review = try await client.review(scope: scope, action: .open(target))
+            let swapped = PortalFixture.descriptor(scope, websocket: !target.websocket)
+            let changed = PortalClient { method, _ in
+                if method == "portal.decide" { return .object(["portal": swapped]) }
+                return .object(["portal": swapped, "url": .string(PortalFixture.url)])
+            }
+            do {
+                _ = try await changed.decide(review, allow: true)
+                XCTFail("Se aceptó un cambio de protocolo tras la aprobación")
+            } catch { XCTAssertEqual(error as? RPCFailure, .invalidResponse) }
+            guard case .opened(let row) = try await client.decide(review, allow: true) else {
+                return XCTFail("Falta el portal revisado")
+            }
+            do {
+                _ = try await changed.link(for: row)
+                XCTFail("Se aceptó un enlace para otro protocolo")
+            } catch { XCTAssertEqual(error as? RPCFailure, .invalidResponse) }
+        }
+    }
+
+    @MainActor func testPortalFocusOrdersOnlyTheExactActiveDescriptorWithoutOpening() async throws {
+        let scope = PortalFixture.scope
+        let first = PortalFixture.descriptor(scope, portalID: String(repeating: "1", count: 32))
+        let client = PortalClient { method, _ in
+            guard method == "portal.list" else { throw RPCFailure.invalidResponse }
+            return .object(["portals": .array([first, PortalFixture.descriptor(scope, websocket: true)])])
+        }
+        let store = PortalStore(now: { PortalFixture.now })
+        _ = store.connect(client, scope: scope, isCurrent: { true })
+        await store.refresh()
+        let selected = try XCTUnwrap(store.rows.last)
+        XCTAssertTrue(selected.websocket)
+        let original = store.rows
+        XCTAssertEqual(store.activeRows(prioritizing: selected, at: PortalFixture.now), Array(original.reversed()))
+        XCTAssertEqual(store.rows, original)
+        XCTAssertTrue(store.activeRows(prioritizing: selected, at: selected.expiresAt).isEmpty)
+        for candidate in [scope, PortalFixture.other] {
+            let other = PortalClient { _, _ in
+                .object(["portals": .array([PortalFixture.descriptor(candidate, websocket: candidate != scope)])])
+            }
+            let others = try await other.list(scope: candidate)
+            let mismatched = try XCTUnwrap(others.first)
+            XCTAssertEqual(mismatched.id, selected.id)
+            XCTAssertEqual(store.activeRows(prioritizing: mismatched, at: PortalFixture.now), original)
+        }
+    }
+
+    @MainActor func testChangingChatDuringReviewCancelsConfirmationAndDoesNotDecideForNewChat() async throws {
+        let gate = PortalGate()
+        let wire = PortalTestWire(websocket: true, reviewGate: gate)
+        let client = PortalClient { try await wire.request($0, $1) }
+        let store = PortalStore(confirm: { _, _, _, _ in
+            XCTFail("La revisión anterior llegó a otro chat")
+            return false
+        }, now: { PortalFixture.now })
+        let identity = store.connect(client, scope: PortalFixture.scope, isCurrent: { true })
+        let pending = Task { await store.change(.open(PortalFixture.stream)) }
+        do { try await gate.waitUntilHeld() }
+        catch { pending.cancel(); await gate.release(); throw error }
+        _ = store.connect(client, scope: PortalFixture.other, isCurrent: { true })
+        await store.refresh()
+        await gate.release()
+        await pending.value
+        store.disconnect(identity)
+        let calls = await wire.calls
+        XCTAssertEqual(calls.map(\.0), ["portal.review", "portal.list"])
+        XCTAssertEqual(store.scope, PortalFixture.other)
+        XCTAssertTrue(store.rows.isEmpty)
+        XCTAssertTrue(store.hasLoaded)
+        XCTAssertNil(store.errorMessage)
+    }
+
+    @MainActor func testPendingPortalIsPreviewOnlyAndDisappearsWhenRefreshDisagrees() async throws {
+        let scope = PortalFixture.scope
+        let screen = PortalClient { _, _ in
+            .object(["portals": .array([PortalFixture.descriptor(scope, websocket: true)])])
+        }
+        let signed = try await screen.list(scope: scope)
+        let target = try XCTUnwrap(signed.first)
+        let gate = PortalGate()
+        let panel = PortalClient { method, _ in
+            guard method == "portal.list" else {
+                XCTFail("La vista previa no puede obtener ni cerrar enlaces")
+                throw RPCFailure.invalidResponse
+            }
+            await gate.hold()
+            return .object(["portals": .array([])])
+        }
+        let store = PortalStore(now: { PortalFixture.now })
+        _ = store.connect(panel, scope: scope, isCurrent: { true })
+        let pending = Task { await store.refresh() }
+        do { try await gate.waitUntilHeld() }
+        catch { pending.cancel(); await gate.release(); throw error }
+        XCTAssertTrue(store.isBusy)
+        XCTAssertTrue(store.rows.isEmpty)
+        XCTAssertEqual(store.activeRows(prioritizing: target, at: PortalFixture.now), [target])
+        XCTAssertTrue(store.activeRows(prioritizing: target, at: target.expiresAt).isEmpty)
+        await store.openLink(target) { _ in XCTFail("Se abrió la vista previa"); return false }
+        await store.change(.close(target))
+        await gate.release()
+        _ = await pending.value
+        XCTAssertTrue(store.hasLoaded)
+        XCTAssertFalse(store.isBusy)
+        XCTAssertTrue(store.activeRows(prioritizing: target, at: PortalFixture.now).isEmpty)
     }
 
     func testRedirectReviewRequiresEveryHopInOrderAndRejectsOmittedChain() async throws {

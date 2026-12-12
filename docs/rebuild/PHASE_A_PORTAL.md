@@ -18,6 +18,7 @@ las fuentes seleccionadas. [Registro REA](REA_COVERAGE.json)
 | OC-38X | Seis fuentes de proxy HTTP y WebSocket, orígenes, autenticación, custodia, transporte de nodo y alcance del navegador. Cero fallos de análisis y 1.530 incógnitas semánticas. | `ev_f81db7a0b5dd8a65e3786e9875f1b258de067c63b17a01ea91b3633d775f0925` |
 | OC-40E | Dos archivos de pruebas HTTP y utilidades, 30.521 bytes, 4.639 nodos AST y 1.144 incógnitas semánticas. Sin errores de análisis. | `ev_621481c460a72e327eb6bca99818303e8b5f41c34c2c669297a4a630a1f321a9` |
 | OC-40M | Tres archivos de redirecciones, cabeceras y pruebas del transporte, 40.135 bytes, 5.854 nodos AST y 1.637 incógnitas semánticas. Sin errores de análisis. | `ev_3f08f971170e58c63ef311a2f430f72b0212719a65f0ecbef0567a6f804d2eeb` |
+| OC-40R | Cuatro fuentes sobre el cambio de protocolo y la retirada de conexiones. Cero fallos de análisis y 1.889 incógnitas semánticas. | `ev_1c3f6c7c7c5aa95c5b2395b8320cc1ba5f3e2abe4b05fc1522ec702832248e17` |
 
 `portal` pertenece a los 67 IDs base. El recorrido global puede seleccionar
 un puerto del host del gateway o un entorno disponible según su autoridad.
@@ -61,7 +62,7 @@ de caducidad de este punto.
    la app propone 300 segundos. Los enlaces viven en memoria. El modelo
    y los listados reciben metadatos, y el dueño obtiene la credencial
    con una solicitud nativa separada de esa misma sesión.
-3. Sin recursos ni saltos adicionales, Jarvis acota la lectura a 4 MiB y ocho segundos y entrega HTML con
+3. En el modo HTTP sin recursos ni saltos adicionales, Jarvis acota la lectura a 4 MiB y ocho segundos y entrega HTML con
    scripts y subrecursos bloqueados. También admite texto UTF-8 y JSON.
    El destino sólo recibe los datos necesarios del GET. La revisión fija
    el puerto y la ruta. Un servicio que se reinicie en ese puerto durante
@@ -155,6 +156,38 @@ confirmó dos saltos y los GET exactos del documento, el CSS y el PNG del
 servicio sintético en macOS. El recurso sin referencia se omitió. El caso
 terminó en 17,795 segundos en la [CI de 8e03ec23](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/48999799495).
 
+## Texto en vivo
+
+OC-40R examina el [cambio de protocolo del proxy de OpenClaw](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/gateway/portals/portal-http-proxy.ts#L422-L540)
+y las [pruebas de cierre](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/gateway/portals/portal-http-proxy.test.ts#L677).
+La referencia mantiene conexiones bidireccionales. El alcance de esta
+entrega de Jarvis es leer mensajes de texto de un servicio del propio Mac.
+
+Elige «Texto en vivo (WebSocket)» o pide `portal` con `action=open` y
+`websocket=true`. El modo figura en la revisión, el listado y el cierre.
+En HTTP se omite la opción. Se rechazan valores ambiguos, redirecciones
+y recursos auxiliares en el modo en vivo. Listar o destacar el enlace con
+[`screen`](PHASE_A_SCREEN.md#selección-de-un-portal-del-chat) no contacta al servicio.
+
+- Al abrir la URL privada, Jarvis negocia con la ruta aprobada en
+  `ws://127.0.0.1` según [RFC 6455](https://www.rfc-editor.org/rfc/rfc6455).
+  Genera el saludo sin reenviar cabeceras del navegador. Valida la respuesta
+  antes de entregar texto plano, sin subprotocolos, cookies ni scripts.
+- Cada mensaje UTF-8 completo termina en un salto de línea. Se admiten
+  fragmentos y tramas de control. Hacia el origen solo se envían el saludo,
+  la respuesta a ping y el cierre. Los datos binarios o inválidos terminan
+  la lectura. Si ya empezó la emisión, el navegador puede conservar el
+  prefijo válido. El tiempo de presentación depende del búfer del navegador.
+- El saludo tiene ocho segundos. La lectura completa admite hasta 60 s,
+  256 mensajes, 64 KiB por mensaje y 1 MiB incluyendo separadores.
+  El enlace comparte 64 lecturas y 16 MiB. Una lectura interrumpida puede
+  consumir toda su reserva. La vigencia del portal manda incluso en reposo.
+  El cierre del cliente o la pérdida de autoridad corta el origen.
+
+[Pruebas de transporte](../../tests/test_portal_websocket.py) ·
+[Controles por sesión](../../tests/test_session_portals.py) ·
+[WebKit en macOS con servidor local sintético](../../native/JarvisDesktop/Tests/DesktopCoreTests/PortalBrowserIntegrationTests.swift)
+
 ## Cualificación del portal local con navegador
 
 La prueba de `56dda52e29d87518b68c47c5fff0cec6d179ce52` ejecutó
@@ -193,6 +226,6 @@ El aislamiento entre chats corresponde a las operaciones firmadas de
 listado, recuperación y cierre. La URL es una credencial temporal
 de portador en loopback. Quien la posee puede usarla mientras esté
 vigente. Esta cualificación cubre una respuesta del destino aprobado.
-Los recursos dinámicos, WebSocket, LAN, ingress remoto y
+Las aplicaciones dinámicas, el WebSocket bidireccional, LAN, ingress remoto y
 nodos quedan abiertos, junto con la equivalencia amplia de A-62.
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)

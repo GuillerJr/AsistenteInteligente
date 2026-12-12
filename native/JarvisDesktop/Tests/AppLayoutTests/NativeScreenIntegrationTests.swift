@@ -15,7 +15,13 @@ final class NativeScreenIntegrationTests: XCTestCase {
         let rows = try await client.call("fixture.screen.sessions")
         let first = try XCTUnwrap(ChatSession(rows["first"]))
         let second = try XCTUnwrap(ChatSession(rows["second"]))
-        let store = ChatStore(request: { try await client.call($0, params: $1) })
+        let store = ChatStore(request: { method, params in
+            guard method != "portal.link" else {
+                XCTFail("Destacar el portal no permite obtener su enlace.")
+                throw RPCFailure.invalidResponse
+            }
+            return try await client.call(method, params: params)
+        })
         store.sessions = [first, second]
         store.selectedID = first.id
         store.messages = [ChatMessage(id: "first-message", role: "assistant", text: "Transcripción de A")]
@@ -116,6 +122,75 @@ final class NativeScreenIntegrationTests: XCTestCase {
         try await waitFor("una sola transcripción después del cierre") {
             Self.transcriptFrames(in: hosting).count == 1
         }
+        try await exercisePortalSelection(client, store: store, hosting: hosting, source: second.scope)
+    }
+
+    private func exercisePortalSelection(_ client: LocalRPCClient, store: ChatStore, hosting: NSView,
+                                         source: SessionScope) async throws {
+        let portals = PortalClient(transport: client)
+        var opened: [PortalDescriptor] = []
+        for path in ["/primero", "/segundo"] {
+            // Same label and port: only the reviewed ID identifies the intended row.
+            let target = try XCTUnwrap(PortalTarget(label: "Portal QA", port: 8181, path: path, lifetimeSeconds: 120))
+            let review = try await portals.review(scope: source, action: .open(target))
+            guard case .opened(let row) = try await portals.decide(review, allow: true) else {
+                return XCTFail("No se pudo crear el portal de prueba.")
+            }
+            opened.append(row)
+        }
+        let selected = try XCTUnwrap(opened.last)
+        let args = try command("show_surface", screen: store.screen, fields: [
+            "surface": .string("portal"), "portal_id": .string(selected.id), "placement": .string("right")
+        ])
+        let layout = try await invoke(client, source: source, args: args)
+        XCTAssertEqual(layout["portal_id"], .string(selected.id))
+        XCTAssertEqual(layout["surface"], .string("portal"))
+        XCTAssertEqual(layout["primary"], .object(source.params))
+        XCTAssertEqual(store.screen.selectedPortal, selected)
+        try await waitFor("una sola marca en el portal elegido de la ventana activa") {
+            Self.portalMarkers(in: hosting) == ["jarvis.portal.selected." + selected.id]
+        }
+        let hidden = try await invoke(client, source: source, args: command("hide_surface", screen: store.screen,
+            fields: ["surface": .string("portal")]))
+        XCTAssertNil(hidden.object?["portal_id"])
+        XCTAssertNil(store.screen.selectedPortal)
+        for row in opened {
+            let review = try await portals.review(scope: source, action: .close(row))
+            let closed = try await portals.decide(review, allow: true)
+            XCTAssertEqual(closed, .closed)
+        }
+    }
+
+    private static func portalMarkers(in hosting: NSView) -> Set<String> {
+        guard let window = hosting.window, window.isKeyWindow else { return [] }
+        hosting.layoutSubtreeIfNeeded()
+        // Only inspect the fixture's own accessibility objects. SwiftUI also returns proxy objects.
+        var pending: [AnyObject] = [window, hosting]
+        var visited = Set<ObjectIdentifier>()
+        var markers = Set<String>()
+        while let object = pending.popLast(), visited.count < 2_000 {
+            guard visited.insert(ObjectIdentifier(object)).inserted,
+                  let node = object as? any NSObjectProtocol else { continue }
+            if let view = object as? NSView {
+                guard view.window === window, !view.isHiddenOrHasHiddenAncestor else { continue }
+                pending.append(contentsOf: view.subviews)
+            }
+            let identifier = NSSelectorFromString("accessibilityIdentifier")
+            if node.responds(to: identifier),
+               let value = node.perform(identifier)?.takeUnretainedValue() as? String,
+               value.hasPrefix("jarvis.portal.selected.") {
+                markers.insert(value)
+            }
+            for getter in ["accessibilityChildren", "accessibilityVisibleChildren", "accessibilityChildrenInNavigationOrder"] {
+                let selector = NSSelectorFromString(getter)
+                guard node.responds(to: selector),
+                      let children = node.perform(selector)?.takeUnretainedValue() as? NSArray else { continue }
+                for index in 0..<min(children.count, 2_000) {
+                    pending.append(children.object(at: index) as AnyObject)
+                }
+            }
+        }
+        return markers
     }
 
     private func exerciseFourPanes(_ client: LocalRPCClient, store: ChatStore, hosting: NSView,
@@ -215,6 +290,8 @@ final class NativeScreenIntegrationTests: XCTestCase {
         XCTAssertTrue(ManagementValidation.hash(trace["result_sha256"].string ?? ""))
         if error == nil {
             XCTAssertEqual(trace["result"]["action"], args["action"])
+            XCTAssertEqual(trace["result"]["schema"].string, args["portal_id"] == nil
+                           ? "jarvis.screen.v3" : "jarvis.screen.v4")
             let returned = try XCTUnwrap(trace["peer_output"].string)
             XCTAssertEqual(receipt["output_sha256"], .string(ManagementValidation.digest(returned)))
             let output = try JSONDecoder().decode(RPCValue.self, from: Data(returned.utf8))

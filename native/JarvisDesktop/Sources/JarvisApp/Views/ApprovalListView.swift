@@ -468,7 +468,7 @@ private struct SessionYieldApprovalDetails: View {
     }
 }
 
-private extension ScreenLayoutRequest {
+extension ScreenLayoutRequest {
     var title: String {
         switch action {
         case .status: "Consultar disposición de Jarvis"
@@ -479,7 +479,7 @@ private extension ScreenLayoutRequest {
         case .focus: "Enfocar panel"
         case .closePane: "Cerrar panel de lectura"
         case .navigate: "Cambiar de conversación"
-        case .showSurface: "Mostrar superficie"
+        case .showSurface: portalID == nil ? "Mostrar superficie" : "Destacar un portal de este chat"
         case .hideSurface: "Ocultar superficie"
         }
     }
@@ -490,7 +490,11 @@ private extension ScreenLayoutRequest {
         if let surface {
             lines.append(surface.label)
             if let placement { lines.append(placement.label) }
-            if action == .showSurface && surface != .sidebar {
+            if let portalID {
+                lines.append("Portal · \(portalID)")
+                lines.append("Jarvis destacará el enlace en esta ventana sin abrirlo ni compartir su dirección.")
+                lines.append("El recibo incluirá la disposición y el identificador del portal.")
+            } else if action == .showSurface && surface != .sidebar {
                 lines.append("El panel puede mostrar datos privados en esta ventana. Se devolverá solo la disposición.")
             }
         }

@@ -454,7 +454,7 @@ import SwiftUI
                 else if inspector.selection == "schedules" { SchedulesView(store: store) }
                 else if inspector.selection == "processes" { ProcessesView(store: store) }
                 else if inspector.selection == "portals" {
-                    SessionPortalsView(chat: store,
+                    SessionPortalsView(chat: store, ownsScreen: ownsScreen,
                         isPresented: { inspector.isPresented && inspector.selection == "portals" })
                         .id(store.mcpSelectionKey)
                 }

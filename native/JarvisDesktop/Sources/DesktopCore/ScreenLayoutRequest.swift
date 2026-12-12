@@ -91,6 +91,7 @@ public struct ScreenLayoutRequest: Equatable, Sendable {
     public let target: SessionScope?
     public let surface: ScreenSurface?
     public let placement: ScreenPlacement?
+    public let portalID: String?
 
     public var displacesMCP: Bool {
         (action == .hideSurface && surface == .mcp)
@@ -117,6 +118,7 @@ public struct ScreenLayoutRequest: Equatable, Sendable {
             target = nil
             surface = nil
             placement = nil
+            portalID = nil
             return
         }
         let base = Set(["action", "view_id", "expected_revision"])
@@ -144,6 +146,13 @@ public struct ScreenLayoutRequest: Equatable, Sendable {
             placement = mode
             accepted.insert("placement")
         } else { placement = nil }
+        if extra.contains("portal_id") {
+            guard action == .showSurface, value["surface"].string == ScreenSurface.portal.rawValue,
+                  let id = value["portal_id"].string, ManagementValidation.identifier(id)
+            else { throw RPCFailure.invalidResponse }
+            portalID = id
+            accepted.insert("portal_id")
+        } else { portalID = nil }
         if canTarget && (action == .navigate || !extra.isDisjoint(with: targetKeys)) {
             accepted.formUnion(targetKeys)
         }
