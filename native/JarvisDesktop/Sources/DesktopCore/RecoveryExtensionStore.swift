@@ -9,6 +9,8 @@ import Observation
     public private(set) var approval: MaintenanceApproval?
     public private(set) var launchPlan: RecoveryLaunchPlan?
     public private(set) var installationNotice: String?
+    public private(set) var proposal: RecoveryReleaseProposal?
+    public private(set) var proposalNotice: String?
     public private(set) var retainedReleases: RecoveryRetainedReleases?
     public private(set) var errorMessage: String?
     public private(set) var isRequesting = false
@@ -23,6 +25,19 @@ import Observation
     @ObservationIgnored private let maxPolls: Int
     @ObservationIgnored private var polling: Task<Void, Never>?
     private var epoch = 0
+    private struct ProposalContext: Equatable {
+        let sessionID: String
+        let runID: String
+        let requestID: String
+        let action: String
+
+        func matches(_ ticket: RecoveryReleaseProposal) -> Bool {
+            ticket.sessionID == sessionID && ticket.runID == runID
+                && ticket.requestID == requestID && ticket.action == action
+        }
+    }
+    private var proposalContext: ProposalContext?
+    private var proposalSelection = 0
     private var readSequence = 0
     private var visibleViews = Set<UUID>()
     private var currentScope: MaintenanceScope?
@@ -37,10 +52,14 @@ import Observation
     public var blocksInteraction: Bool { isRequesting || isRefreshing || preview != nil || responseUnconfirmed || readAwaitingSettlement || hostResourcesPending || operation?.resourcesPending == true || readOperation?.resourcesPending == true }
     public var monitorPaused: Bool { !visibleViews.isEmpty || blocksInteraction }
     public var mayPrepare: Bool { runtime.isActive && !isRequesting && !isRefreshing && !responseUnconfirmed && !readAwaitingSettlement && !hostResourcesPending && operation?.resourcesPending != true && readOperation?.resourcesPending != true }
-    public var maySubmit: Bool { mayPrepare && preview.map { $0.expiresAt > Date() && $0.scope == currentScope && !$0.protectsRunningBundle } == true }
+    public var maySubmit: Bool {
+        guard mayPrepare, let preview, preview.expiresAt > Date(), preview.scope == currentScope,
+              !preview.protectsRunningBundle else { return false }
+        return matchesProposalContext(preview)
+    }
     public var canDecide: Bool {
         guard runtime.isActive, !isRequesting, !responseUnconfirmed, !readAwaitingSettlement, let review = effectReview, let operation, let approval, currentScope == review.scope else { return false }
-        return review.matches(approval, operation: operation)
+        return matchesProposalContext(review) && review.matches(approval, operation: operation)
     }
     public var cleanupOperation: MaintenanceOperation? {
         [readOperation, operation].compactMap { $0 }.first { $0.cleanupOwnerPending && !$0.workerPending }
@@ -52,15 +71,27 @@ import Observation
     public func configure(_ client: RecoveryExtensionClient) {
         guard runtime.isActive, !configuredOnce || !blocksInteraction else { errorMessage = "La recuperación conserva una operación o respuesta pendiente; no se cambiará su conexión."; return }
         epoch += 1; readSequence += 1; polling?.cancel(); self.client = client
-        retainedReleases = nil
+        retainedReleases = nil; proposal = nil; proposalNotice = nil; proposalContext = nil
         configuredOnce = true
         preview = nil; effectReview = nil; operation = nil; readOperation = nil; approval = nil; launchPlan = nil; installationNotice = nil; errorMessage = nil
         currentScope = nil; unconfirmedRead = nil; hostResourcesPending = false; responseUnconfirmed = false; readAwaitingSettlement = false; isRequesting = false; isRefreshing = false; pollingPaused = false
     }
-    public func close() async { epoch += 1; polling?.cancel(); preview = nil; approval = nil; retainedReleases = nil; let old = client; client = nil; await old?.close() }
-    public func setVisible(_ id: UUID, visible: Bool) { if visible { visibleViews.insert(id) } else { visibleViews.remove(id) }; discardHiddenPreview() }
+    public func close() async {
+        epoch += 1; polling?.cancel(); preview = nil; approval = nil; retainedReleases = nil
+        proposal = nil; proposalNotice = nil; proposalContext = nil
+        let old = client; client = nil; await old?.close()
+    }
+    public func setVisible(_ id: UUID, visible: Bool) {
+        if visible { visibleViews.insert(id) }
+        else if visibleViews.remove(id) != nil, visibleViews.isEmpty { proposalSelection += 1 }
+        discardHiddenPreview()
+    }
     public func discardPreview() { guard mayPrepare else { return }; preview = nil }
-    private func discardHiddenPreview() { if visibleViews.isEmpty && !isRequesting { preview = nil; retainedReleases = nil } }
+    private func discardHiddenPreview() {
+        if visibleViews.isEmpty && !isRequesting {
+            preview = nil; retainedReleases = nil; proposal = nil; proposalNotice = nil
+        }
+    }
     private func check(_ version: Int) throws { try runtime.check(); try Task.checkCancellation(); guard epoch == version else { throw CancellationError() } }
 
     private func runRead(kind: String, _ request: (RecoveryExtensionClient) async throws -> MaintenanceOperation) async throws -> MaintenanceOperation {
@@ -69,6 +100,7 @@ import Observation
         try await waitForSupervisionIdle?(); try check(version)
         let before = try await client.status(); try check(version)
         guard !before.closing, !before.operations.contains(where: { $0.resourcesPending }) else { throw RPCFailure.configuration }
+        if currentScope != before.scope { proposal = nil; proposalNotice = nil }
         currentScope = before.scope; readOperation = nil; readAwaitingSettlement = true
         unconfirmedRead = UnconfirmedRead(kind: kind, scope: before.scope, previousIDs: Set(before.operations.map(\.id)))
         var row: MaintenanceOperation
@@ -89,6 +121,7 @@ import Observation
         guard row.success else { throw RPCFailure.remote(-32040, row.errorCode ?? "recovery_review_failed") }
         let latest = try await client.status(); try check(version)
         guard latest.scope.profileID == before.scope.profileID else { throw RPCFailure.invalidResponse }
+        if currentScope != latest.scope { proposal = nil; proposalNotice = nil }
         currentScope = latest.scope; hostResourcesPending = latest.operations.contains { $0.resourcesPending }; return row
     }
     private func prepare(kind: String, _ request: (RecoveryExtensionClient) async throws -> MaintenanceOperation, validate: (RecoveryExtensionReview) throws -> Void) async {
@@ -118,14 +151,107 @@ import Observation
             guard let detail = review.repair, detail.role == role, detail.repairKind == kind, detail.destinationParent == parent, detail.destinationName == name else { throw RPCFailure.invalidResponse }
         }
     }
+    // The selected chat supplies only the correlation from its verified action
+    // receipt. Paths and the backup always come from the recovery panel.
+    public func setProposalContext(sessionID: String?, runID: String?, requestID: String?, action: String?) {
+        let next: ProposalContext?
+        if let sessionID, let runID, let requestID, let action,
+           ManagementValidation.identifier(sessionID), ManagementValidation.identifier(runID),
+           ManagementValidation.identifier(requestID), ["update_local", "rollback_local"].contains(action) {
+            next = ProposalContext(sessionID: sessionID, runID: runID, requestID: requestID, action: action)
+        } else { next = nil }
+        guard next != proposalContext else { return }
+        proposalSelection += 1
+        proposalContext = next
+        proposal = nil
+        proposalNotice = nil
+        if preview?.release?.proposal != nil { preview = nil }
+        // A submitted operation still needs supervision, even from another
+        // tab. Its approval is usable only in its exact original context.
+    }
+    private func matchesProposalContext(_ review: RecoveryExtensionReview) -> Bool {
+        guard let ticket = review.release?.proposal else { return true }
+        return proposalContext?.matches(ticket) == true
+    }
+    public func loadProposal() async {
+        await consultOrDismiss(nil)
+    }
+    public func dismissProposal(_ ticket: RecoveryReleaseProposal) async {
+        guard proposal == ticket, currentScope == ticket.scope else { return }
+        await consultOrDismiss(ticket)
+    }
+    private func consultOrDismiss(_ dismissing: RecoveryReleaseProposal?) async {
+        guard mayPrepare, let client, let context = proposalContext, preview == nil,
+              !visibleViews.isEmpty else { return }
+        let version = epoch, selection = proposalSelection
+        isRequesting = true; readSequence += 1
+        proposal = nil; proposalNotice = nil; errorMessage = nil
+        defer { if epoch == version { isRequesting = false; discardHiddenPreview() } }
+        func current() throws {
+            try check(version)
+            guard selection == proposalSelection, !visibleViews.isEmpty else { throw CancellationError() }
+        }
+        do {
+            try await waitForSupervisionIdle?(); try current()
+            let snapshot = try await client.status(); try current()
+            guard !snapshot.closing, !snapshot.operations.contains(where: { $0.resourcesPending })
+            else { throw RPCFailure.configuration }
+            if currentScope != snapshot.scope { retainedReleases = nil }
+            currentScope = snapshot.scope
+            if let dismissing {
+                guard snapshot.scope == dismissing.scope, context.matches(dismissing)
+                else { throw RPCFailure.remote(-32042, "release_proposal_stale") }
+                try await client.dismissReleaseProposal(dismissing); try current()
+                proposalNotice = "Propuesta descartada. La instalación sigue igual."
+            } else {
+                let result = try await client.releaseProposal(sessionID: context.sessionID,
+                    runID: context.runID, scope: snapshot.scope)
+                try current()
+                if let result {
+                    guard context.matches(result) else { throw RPCFailure.invalidResponse }
+                    proposal = result
+                } else {
+                    proposalNotice = "Este turno no tiene una propuesta pendiente."
+                }
+            }
+        } catch {
+            if selection == proposalSelection, version == epoch {
+                errorMessage = RecoveryExtensionPresentation.error(error)
+            }
+        }
+    }
+    public func prepareProposal(_ ticket: RecoveryReleaseProposal, artifact: String?, installation: String,
+                                verification: MaintenanceVerification) async {
+        guard mayPrepare, proposal == ticket, preview == nil, currentScope == ticket.scope,
+              proposalContext?.matches(ticket) == true, !visibleViews.isEmpty,
+              ticket.isRollback == (artifact == nil) else { return }
+        let selection = proposalSelection
+        // Never replay a review automatically after an uncertain response.
+        proposal = nil; proposalNotice = nil
+        await prepare(kind: ticket.reviewKind, { client in
+            guard selection == self.proposalSelection, !self.visibleViews.isEmpty,
+                  self.currentScope == ticket.scope else {
+                throw RPCFailure.remote(-32042, "release_proposal_stale")
+            }
+            return try await client.reviewReleaseProposal(ticket, artifact: artifact,
+                installation: installation, verificationID: verification.id)
+        }) { review in
+            guard selection == self.proposalSelection, !self.visibleViews.isEmpty
+            else { throw RPCFailure.configuration }
+            try ticket.validate(review, artifact: artifact, installation: installation, verification: verification)
+        }
+    }
     public func prepareRelease(artifact: String, installation: String, verificationID: String) async {
         await prepare(kind: "release.review", { try await $0.release(artifact: artifact, installation: installation, verificationID: verificationID) }) { review in
-            guard review.kind == "release.update.apply", review.release?.artifactPath == artifact, review.release?.installRoot == installation else { throw RPCFailure.invalidResponse }
+            guard review.kind == "release.update.apply", let release = review.release, release.proposal == nil,
+                  release.artifactPath.utf8.elementsEqual(artifact.utf8), release.installRoot.utf8.elementsEqual(installation.utf8)
+            else { throw RPCFailure.invalidResponse }
         }
     }
     public func prepareRollback(installation: String, verificationID: String) async {
         await prepare(kind: "release.rollback.review", { try await $0.rollback(installation: installation, verificationID: verificationID) }) { review in
-            guard review.kind == "release.rollback.apply", review.release?.installRoot == installation else { throw RPCFailure.invalidResponse }
+            guard review.kind == "release.rollback.apply", let release = review.release, release.proposal == nil,
+                  release.installRoot.utf8.elementsEqual(installation.utf8) else { throw RPCFailure.invalidResponse }
         }
     }
     public func loadRetained(installation: String) async {
@@ -179,7 +305,7 @@ import Observation
             let snapshot = try await client.status(); try current()
             let pending = try await client.pending(); try current()
             guard snapshot.scope == pending.scope else { throw RPCFailure.invalidResponse }
-            if currentScope != snapshot.scope { retainedReleases = nil }
+            if currentScope != snapshot.scope { retainedReleases = nil; proposal = nil; proposalNotice = nil }
             currentScope = snapshot.scope; hostResourcesPending = snapshot.operations.contains { $0.resourcesPending }
             if let expected = unconfirmedRead, readOperation == nil {
                 let candidates = snapshot.operations.filter {

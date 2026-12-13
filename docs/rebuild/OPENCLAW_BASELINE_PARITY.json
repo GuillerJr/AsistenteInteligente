@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 144 lotes REA con 631 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 146 lotes REA con 639 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -3515,7 +3515,7 @@
         },
         {
           "progress_id": "P-RECOVERY",
-          "scope": "OC-38J. gateway.update.review y gateway.update.apply integran la actualización local firmada con artefacto seleccionado, respaldo verificado, revisión y corte de mantenimiento. La retirada local revisada se incorpora en OC-40U y OC-40V. La actualización iniciada por el modelo y la actualización remota firmada siguen abiertas."
+          "scope": "OC-38J. gateway.update.review y gateway.update.apply integran la actualización local firmada con artefacto seleccionado, respaldo verificado, revisión y corte de mantenimiento. La retirada local revisada se incorpora en OC-40U y OC-40V. La actualización remota firmada sigue abierta."
         },
         {
           "progress_id": "P-TOOL-CROSSWALK",
@@ -3524,6 +3524,14 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Protección de CURRENT y su predecesora, validación de recibo, identidad e inventario bajo bloqueo. La interrupción retiene la copia apartada y prohíbe repetir el efecto automáticamente. Alcance local de desarrollo."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Punto 8. Propuestas locales de actualización y reversión desde el chat. El dueño elige las carpetas y confirma un respaldo verificado y vigente. El modelo no elige rutas ni autoriza la publicación."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "Vinculación de la revisión al turno, cliente, propuesta y acción, con nueva aprobación para ejecutar. Se recupera también el almacén vacío de interacciones tras una primera notificación desactivada. Faltan el recorrido con Codex real y la distribución remota firmada."
         }
       ],
       "acceptance": {
@@ -3562,6 +3570,20 @@
           "parent_evidence_id": "ev_c4004df02304f5b45f94e26750c7ed8209c93b62c6aea3d822bec973b16f3d43",
           "summary_evidence_id": "ev_0e662f973881de2f05b9948f5c7cdb82bb9d07b8a6a7c0c24f2b90343c3b9e04",
           "scope": "Protección de CURRENT y su predecesora, validación de recibo, identidad e inventario bajo bloqueo. La interrupción retiene la copia apartada y prohíbe repetir el efecto automáticamente. Alcance local de desarrollo."
+        },
+        {
+          "batch_id": "OC-40Y",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_2ca952e39e309347db5c9bb353635511b4fbcdbeacf7a92d1ed22ad512850d5a",
+          "summary_evidence_id": "ev_4f4d857f87d3719b31040632d74a630ffcfd17042c8e7ea5d1bc9453ad75864e",
+          "scope": "Punto 8. Propuestas locales de actualización y reversión desde el chat. El dueño elige las carpetas y confirma un respaldo verificado y vigente. El modelo no elige rutas ni autoriza la publicación."
+        },
+        {
+          "batch_id": "OC-40Z",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_d2b7b78fdb7ca4569d554fcc14d30d244847b8ef12adf1b75967d833601c11e2",
+          "summary_evidence_id": "ev_a13b721be49db4d69e4e5276a444f600f116fc7f9450c6bc4ad5dadea0dc9e09",
+          "scope": "Vinculación de la revisión al turno, cliente, propuesta y acción, con nueva aprobación para ejecutar. Se recupera también el almacén vacío de interacciones tras una primera notificación desactivada. Faltan el recorrido con Codex real y la distribución remota firmada."
         }
       ]
     },
@@ -16900,8 +16922,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 144,
-      "unique_typescript_paths_in_completed_batches": 626,
+      "static_batches": 146,
+      "unique_typescript_paths_in_completed_batches": 634,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -17049,10 +17071,12 @@
         "OC-40U",
         "OC-40V",
         "OC-40W",
-        "OC-40X"
+        "OC-40X",
+        "OC-40Y",
+        "OC-40Z"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 631,
+      "unique_ts_js_paths_in_completed_batches": 639,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

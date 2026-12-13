@@ -6,6 +6,8 @@ import Observation
 enum GatewayActionReview: String {
     case restart, cleanup
     case restartService = "restart_service"
+    case updateLocal = "update_local"
+    case rollbackLocal = "rollback_local"
 
     init?(_ operation: ApprovalOperation) {
         guard operation.toolName == "gateway",
@@ -13,10 +15,21 @@ enum GatewayActionReview: String {
               arguments.object?.count == 2, let action = arguments["action"].string,
               let generation = arguments["expected_generation"].string,
               ManagementValidation.identifier(generation), let review = Self(rawValue: action) else { return nil }
-        if review == .restartService {
+        if review == .restartService || review.isReleaseProposal {
             guard !operation.scope.temporary, operation.requesterClientID != nil else { return nil }
         }
+        if review.isReleaseProposal && !operation.requiresFreshApproval { return nil }
         self = review
+    }
+
+    var isReleaseProposal: Bool { self == .updateLocal || self == .rollbackLocal }
+
+    var requestButton: String? {
+        switch self {
+        case .restartService: "Crear solicitud de reinicio"
+        case .updateLocal, .rollbackLocal: "Crear propuesta"
+        default: nil
+        }
     }
 
     var title: String {
@@ -24,6 +37,8 @@ enum GatewayActionReview: String {
         case .restart: "Reiniciar acceso remoto de este perfil"
         case .cleanup: "Limpiar acceso remoto de este perfil"
         case .restartService: "Solicitar el reinicio del servicio local"
+        case .updateLocal: "Proponer una actualización local"
+        case .rollbackLocal: "Proponer volver a la versión anterior"
         }
     }
 
@@ -33,6 +48,8 @@ enum GatewayActionReview: String {
         case .cleanup: "Intentará cerrar el recurso de red retenido. El acceso seguirá apagado."
         case .restartService:
             "Esta aprobación solo crea una solicitud que caduca en cinco minutos. Cuando termine el turno, mantén seleccionado este chat y abre Ajustes → Servicio → Consultar solicitud. Reiniciar requiere otra confirmación y perderás las conexiones y credenciales en memoria."
+        case .updateLocal, .rollbackLocal:
+            "La propuesta caduca en cinco minutos. Al terminar el turno, abre Ajustes → Recuperación desde este chat. Allí eliges los archivos y revisas el respaldo. Cambiar de versión requiere otra aprobación."
         }
     }
 }

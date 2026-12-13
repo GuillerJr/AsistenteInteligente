@@ -133,7 +133,8 @@ def decode_product_document(data, *, limits=None):
     return value
 
 
-def _reference_schema(role, *, coordination_version=session_coordination._SCHEMA_VERSION):
+def _reference_schema(role, *, coordination_version=session_coordination._SCHEMA_VERSION,
+                      bootstrap=False):
     connection = sqlite3.connect(":memory:", isolation_level=None)
     try:
         if role == "coordination":
@@ -141,11 +142,12 @@ def _reference_schema(role, *, coordination_version=session_coordination._SCHEMA
                 connection, version=coordination_version)
         else:
             state.StateStore._initialize(connection)
-            for statement in product_interactions._SCHEMA:
-                connection.execute(statement)
+            if not bootstrap:
+                for statement in product_interactions._SCHEMA:
+                    connection.execute(statement)
         return {row[0]: (row[1], " ".join(row[2].split()) if row[2] else None)
                 for row in connection.execute(
-                    "SELECT name,type,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'")}
+                    "SELECT name,type,sql FROM sqlite_master WHERE name NOT GLOB 'sqlite_*'")}
     finally:
         connection.close()
 
@@ -391,8 +393,13 @@ def _dump_sqlite(data, role, checkpoint, limits):
                 raise ProductRecoveryError("product_recovery_schema_unsupported")
         actual = {row[0]: (row[1], " ".join(row[2].split()) if row[2] else None)
                   for row in connection.execute(
-                      "SELECT name,type,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'")}
-        if actual != _reference_schema(role, coordination_version=version):
+                      "SELECT name,type,sql FROM sqlite_master WHERE name NOT GLOB 'sqlite_*'")}
+        # StateStore commits its base schema before ProductInteractions starts
+        # its first transaction. A disabled notification rolls back that entire
+        # transaction, including the product tables. Only this exact empty
+        # bootstrap is equivalent to absent interaction data.
+        bootstrap = role == "interactions" and "product_format" not in actual
+        if actual != _reference_schema(role, coordination_version=version, bootstrap=bootstrap):
             raise ProductRecoveryError("product_recovery_schema_unsupported")
         expected_id = (session_coordination._APPLICATION_ID if role == "coordination"
                        else state._APPLICATION_ID)
@@ -406,6 +413,10 @@ def _dump_sqlite(data, role, checkpoint, limits):
             if any(connection.execute(f'SELECT count(*) FROM "{table}"').fetchone()[0]
                    for table in ("sessions", "runs", "messages", "events")):
                 raise ProductRecoveryError("product_recovery_unexpected_conversation_data")
+            if bootstrap:
+                if connection.execute("PRAGMA user_version").fetchone()[0] != state._SCHEMA_VERSION:
+                    raise ProductRecoveryError("product_recovery_schema_unsupported")
+                return None
         tables = _schema_columns(role, coordination_version=version)
         result, count = {}, 0
         for table, columns in tables.items():

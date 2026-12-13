@@ -93,7 +93,13 @@ import SwiftUI
             RestoredChannelsView(channels: store.channelRestoration, telegram: store.telegram, navigation: navigation, mayBegin: !store.coreBlocksHost && store.ready && !store.starting && !store.busy && !store.handoffPreparing && !profiles.isOpening && store.activeRunID == nil && !store.voice.canStopDictation && !store.maintenance.blocksInteraction && !store.memoryRestoration.blocksInteraction && !store.restored.blocksInteraction && !store.recovery.blocksInteraction).tabItem { Label("Canales", systemImage: "point.3.connected.trianglepath.dotted") }.tag("channels-restored")
             RestoredMemoryView(restoration: store.memoryRestoration, navigation: navigation, agents: store.management.agents, mayBegin: !store.coreBlocksHost && store.ready && !store.starting && !store.handoffPreparing && !store.busy && store.activeRunID == nil && !store.voice.canStopDictation && !profiles.isOpening && !store.maintenance.blocksInteraction && !store.channelRestoration.blocksInteraction && !store.restored.blocksInteraction && !store.recovery.blocksInteraction).tabItem { Label("Memoria conservada", systemImage: "brain") }.tag("memory-restored")
             }
-            RecoveryCenterView(recovery: store.recovery, navigation: navigation, workspacePath: store.access.workspacePath, profilePath: store.launchOptions?.state, verificationID: store.maintenance.verification?.id, mayBegin: !store.coreBlocksHost && store.ready && !store.starting && !store.handoffPreparing && !store.busy && store.activeRunID == nil && !store.voice.canStopDictation && !profiles.isOpening && !store.maintenance.blocksInteraction && !store.channelRestoration.blocksInteraction && !store.memoryRestoration.blocksInteraction && !store.restored.blocksInteraction).tabItem { Label("Recuperación", systemImage: "externaldrive.badge.checkmark") }.tag("recovery")
+            RecoveryCenterView(recovery: store.recovery, navigation: navigation, workspacePath: store.access.workspacePath,
+                profilePath: store.launchOptions?.state, maintenance: store.maintenance, origin: store.releaseProposalOrigin,
+                mayBegin: !store.coreBlocksHost && store.ready && !store.starting && !store.handoffPreparing
+                    && !store.busy && store.activeRunID == nil && !store.voice.canStopDictation && !profiles.isOpening
+                    && !store.maintenance.blocksInteraction && !store.channelRestoration.blocksInteraction
+                    && !store.memoryRestoration.blocksInteraction && !store.restored.blocksInteraction)
+                .tabItem { Label("Recuperación", systemImage: "externaldrive.badge.checkmark") }.tag("recovery")
         }.disabled(!store.ready || store.starting || store.isShuttingDown)
             ResidentServiceView(store: store, login: delegate.loginItems, profiles: profiles)
                 .tabItem { Label("Servicio", systemImage: "server.rack") }.tag("service")

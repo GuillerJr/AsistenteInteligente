@@ -54,10 +54,9 @@ private struct ApprovalCard: View {
         let canApprove = DesktopSequenceReview.supports(operation.toolName)
             ? sequence != nil : access.mayApprove(operation)
         let waitsForTelegram = operation.telegramDestination?.timeoutSeconds != nil
-        let standardButtonTitle = gatewayReview == .restartService ? "Crear solicitud de reinicio"
-            : waitsForTelegram ? "Enviar y esperar respuesta"
+        let standardButtonTitle = gatewayReview?.requestButton ?? (waitsForTelegram ? "Enviar y esperar respuesta"
             : (sequence?.isReplay == true ? "Reproducir secuencia"
-                : isPDFDownload ? "Descargar PDF" : "Permitir esta operación")
+                : isPDFDownload ? "Descargar PDF" : "Permitir esta operación"))
         let otherButtonTitle = subagent?.action.buttonTitle ?? workshop?.action.buttonTitle
             ?? handoff?.mode.buttonTitle ?? send?.mode.buttonTitle ?? standardButtonTitle
         let buttonTitle = search.map { "Buscar en \($0.provider.title)" }

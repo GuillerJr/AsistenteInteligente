@@ -397,6 +397,7 @@ public struct MaintenanceVerification: Sendable {
     public let id: String
     public let manifestHash: String
     public let artifactID: String
+    public let rootIdentity: MaintenanceFileIdentity
     public init(_ result: RPCValue) throws {
         try MaintenanceValidation.keys(result, ["verification_id", "verification"])
         guard let id = result["verification_id"].string, ManagementValidation.identifier(id),
@@ -412,7 +413,7 @@ public struct MaintenanceVerification: Sendable {
             guard let pair = hash.array, pair.count == 2, let role = pair[0].string, MaintenanceValidation.roles.contains(role), seen.insert(role).inserted, let digest = pair[1].string, ManagementValidation.hash(digest) else { throw RPCFailure.invalidResponse }
         }
         self.id = id; manifestHash = hash; artifactID = artifact
-        _ = try MaintenanceFileIdentity(result["verification"]["root_identity"])
+        rootIdentity = try MaintenanceFileIdentity(result["verification"]["root_identity"])
     }
 }
 

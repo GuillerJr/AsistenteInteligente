@@ -40,6 +40,43 @@ public final class RecoveryExtensionClient: Sendable {
         guard ["state", "memory", "schedules"].contains(role), ["wal_valid_prefix", "memory_fts_rebuild"].contains(kind), kind != "memory_fts_rebuild" || role == "memory" else { throw RPCFailure.configuration }
         return try await read("doctor.repair.review", ["role": .string(role), "repair_kind": .string(kind), "destination_parent": .string(parent), "name": .string(name)])
     }
+    func releaseProposal(sessionID: String, runID: String, scope: MaintenanceScope) async throws -> RecoveryReleaseProposal? {
+        guard ManagementValidation.identifier(sessionID), ManagementValidation.identifier(runID)
+        else { throw RPCFailure.configuration }
+        try runtime.check()
+        let result = try await request("gateway.update.proposal.status", ["session_id": .string(sessionID)])
+        try runtime.check()
+        try MaintenanceValidation.keys(result, ["proposal"])
+        guard result["proposal"] != .null else { return nil }
+        let ticket = try RecoveryReleaseProposal(result["proposal"])
+        guard ticket.sessionID == sessionID, ticket.runID == runID, ticket.scope == scope
+        else { throw RPCFailure.invalidResponse }
+        return ticket
+    }
+    func dismissReleaseProposal(_ ticket: RecoveryReleaseProposal) async throws {
+        try runtime.check()
+        try Task.checkCancellation()
+        let result = try await request("gateway.update.proposal.dismiss", ticket.parameters)
+        try runtime.check()
+        guard result == .object(["dismissed": .bool(true)]) else { throw RPCFailure.invalidResponse }
+    }
+    func reviewReleaseProposal(_ ticket: RecoveryReleaseProposal, artifact: String?, installation: String,
+                               verificationID: String) async throws -> MaintenanceOperation {
+        guard MaintenanceValidation.path(installation), ManagementValidation.identifier(verificationID),
+              ticket.isRollback == (artifact == nil) else { throw RPCFailure.configuration }
+        var params: [String: RPCValue] = [
+            "proposal": .object(ticket.parameters), "install_root": .string(installation),
+            "verification_id": .string(verificationID)
+        ]
+        if let artifact {
+            guard MaintenanceValidation.path(artifact) else { throw RPCFailure.configuration }
+            params["artifact_path"] = .string(artifact)
+        }
+        try Task.checkCancellation()
+        let row = try await read("gateway.update.proposal.review", kind: ticket.reviewKind, params)
+        guard row.scope == ticket.scope else { throw RPCFailure.invalidResponse }
+        return row
+    }
     public func release(artifact: String, installation: String, verificationID: String) async throws -> MaintenanceOperation {
         guard MaintenanceValidation.path(artifact), MaintenanceValidation.path(installation), ManagementValidation.identifier(verificationID) else { throw RPCFailure.configuration }
         return try await read("gateway.update.review", kind: "release.review", ["artifact_path": .string(artifact), "install_root": .string(installation), "verification_id": .string(verificationID)])

@@ -1,13 +1,15 @@
 import DesktopCore
 import SwiftUI
 
-struct RecoveryCenterView: View {
+@MainActor struct RecoveryCenterView: View {
     @Bindable var recovery: RecoveryExtensionStore
     let navigation: SettingsOwnerNavigation
     let workspacePath: String?
     let profilePath: String?
-    let verificationID: String?
+    let maintenance: MaintenanceStore
+    let origin: ReleaseProposalOrigin?
     let mayBegin: Bool
+    private var verificationID: String? { maintenance.verification?.id }
     @State private var entries: [RecoveryWorkspaceEntry] = []
     @State private var entryPath = ""
     @State private var entryRole = "workspace_file"
@@ -40,6 +42,11 @@ struct RecoveryCenterView: View {
                     Text("El efecto anterior no se reenviará. La ausencia de un registro no demuestra que se deshiciera.").foregroundStyle(.orange)
                     if recovery.operation == nil { Button("Cerrar sólo la espera local") { recovery.acknowledgeUnconfirmedLocally() }.disabled(recovery.isRequesting) }
                 }
+            }
+            if let origin, recovery.preview == nil, recovery.operation?.resourcesPending != true {
+                ReleaseProposalSection(origin: origin, recovery: recovery, maintenance: maintenance,
+                                       navigation: navigation, mayBegin: mayBegin)
+                    .id(origin.requestID)
             }
             if let review = recovery.preview { reviewDetails(review) }
             else if let review = recovery.effectReview, !review.isRetirement || recovery.operation?.settled != true {
@@ -135,7 +142,7 @@ struct RecoveryCenterView: View {
                 Button("Inspeccionar selección local") { Task { await recovery.inspectRelease(installation: installation) } }.disabled(!enabled || !MaintenanceValidation.path(installation))
                 Button("Verificar plan de arranque") { if let verificationID { Task { await recovery.resolveLaunch(installation: installation, verificationID: verificationID, expectedCurrent: expectedCurrent) } } }.disabled(!enabled || verificationID == nil || !MaintenanceValidation.path(installation) || !expectedCurrent.isEmpty && !ManagementValidation.hash(expectedCurrent))
             }
-        }.disabled(!recovery.mayPrepare || recovery.preview?.isRetirement == true)
+        }.disabled(!recovery.mayPrepare || recovery.preview?.isRetirement == true || recovery.preview?.release?.proposal != nil)
     }
     private var retirementControls: some View {
         Section("Retirar una versión antigua") {
@@ -210,6 +217,15 @@ struct RecoveryCenterView: View {
                 Text("Huella del origen: \(detail.sourceFingerprint)").font(.caption.monospaced()).textSelection(.enabled)
                 Text("El original no se modifica. La copia reparada necesita una restauración y activación independientes.").font(.caption)
             } else if let detail = review.release {
+                if let proposal = detail.proposal {
+                    Text(proposal.isRollback ? "Reversión propuesta desde el chat" : "Actualización propuesta desde el chat")
+                        .font(.headline)
+                    ReleaseProposalIdentifiers(sessionID: proposal.sessionID, runID: proposal.runID, requestID: proposal.requestID)
+                    if origin?.matches(proposal) != true && recovery.operation?.settled != true {
+                        Text("Vuelve al chat y turno de origen para decidir sobre esta propuesta.")
+                            .foregroundStyle(.orange)
+                    }
+                }
                 Text("Artefacto: \(detail.artifactPath)").textSelection(.enabled)
                 Text("Instalación local: \(detail.installRoot)").textSelection(.enabled)
                 if review.isRetirement {
@@ -252,6 +268,10 @@ struct RecoveryCenterView: View {
                                 Button("Retirar definitivamente", role: .destructive) {
                                     Task { await recovery.decide(allow: true, ticket: ticket) }
                                 }.disabled(review.protectsRunningBundle)
+                            } else if let proposal = review.release?.proposal {
+                                Button(proposal.isRollback ? "Autorizar reversión" : "Autorizar actualización") {
+                                    Task { await recovery.decide(allow: true, ticket: ticket) }
+                                }.buttonStyle(.borderedProminent).disabled(origin?.matches(proposal) != true)
                             } else {
                                 Button("Autorizar esta operación") { Task { await recovery.decide(allow: true, ticket: ticket) } }.buttonStyle(.borderedProminent)
                             }

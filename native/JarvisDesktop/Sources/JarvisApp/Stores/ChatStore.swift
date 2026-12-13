@@ -10,12 +10,13 @@ final class ChatStore {
         didSet {
             screen.synchronizePrimary(selected?.scope)
             screen.retainReference(in: sessions)
+            if selected?.archived != false || selected?.temporary != false { releaseReceipt = nil }
         }
     }
     var selectedID: String? {
         didSet {
             screen.synchronizePrimary(selected?.scope)
-            if oldValue != selectedID { handoffObservation = nil; restartSelectionID = UUID() }
+            if oldValue != selectedID { handoffObservation = nil; restartSelectionID = UUID(); releaseReceipt = nil }
         }
     }
     var messages: [ChatMessage] = []
@@ -55,11 +56,19 @@ final class ChatStore {
     var ready = false {
         didSet {
             if oldValue && !ready { screen.resetForConnection(); handoffObservation = nil; restartSelectionID = UUID() }
+            if !ready { releaseReceipt = nil }
+            else { synchronizeReleaseProposal() }
         }
     }
     var busy = false
     var starting = false
-    var activeRunID: String?
+    var activeRunID: String? {
+        didSet {
+            if let activeRunID, let releaseReceipt, activeRunID != releaseReceipt.runID {
+                self.releaseReceipt = nil
+            } else if activeRunID != oldValue { synchronizeReleaseProposal() }
+        }
+    }
     var runPhase = ""
     var capabilities: RPCValue = .null
     let access: AccessStore
@@ -147,7 +156,25 @@ final class ChatStore {
     @ObservationIgnored private var awaitingStartupReadiness = false
     @ObservationIgnored private var startupErrorMessage: String?
     @ObservationIgnored private var conversationRefresh: ConversationRefresh?
-    @ObservationIgnored private var observedConversationRunID: String?
+    @ObservationIgnored private var observedConversationRunID: String? {
+        didSet { if observedConversationRunID != oldValue { releaseReceipt = nil } }
+    }
+    private var releaseReceipt: ReleaseProposalOrigin? {
+        didSet { if oldValue != releaseReceipt { synchronizeReleaseProposal() } }
+    }
+
+    var releaseProposalOrigin: ReleaseProposalOrigin? {
+        guard ready, runtime.isActive, !isRecoveryOnly, activeRunID == nil, let selected,
+              !selected.archived, !selected.temporary, let releaseReceipt,
+              releaseReceipt.sessionID == selected.id, releaseReceipt.runID == observedConversationRunID else { return nil }
+        return releaseReceipt
+    }
+
+    private func synchronizeReleaseProposal() {
+        let origin = releaseProposalOrigin
+        recovery.setProposalContext(sessionID: origin?.sessionID, runID: origin?.runID,
+                                    requestID: origin?.requestID, action: origin?.action.rawValue)
+    }
     @ObservationIgnored private var recoveringCrash = false
     @ObservationIgnored private var crashRecoveryBlocked = false
     @ObservationIgnored private var coldRecovery = false
@@ -1479,6 +1506,8 @@ final class ChatStore {
 
     private func applyRunReceipts(_ run: ConversationRun, scope: SessionScope) {
         if receipts != run.receipts { receipts = run.receipts }
+        let origin = ReleaseProposalOrigin(run: run, scope: scope)
+        if releaseReceipt != origin { releaseReceipt = origin }
         let handoff = run.turnHandoff.map { HandoffObservation(scope: scope, receipt: $0) }
         if handoffObservation != handoff { handoffObservation = handoff }
     }

@@ -22,8 +22,10 @@ usa mantenimiento firmado del dueño. Recuperación permite retirar una versión
 antigua tras una aprobación separada y protege la activa y la de reversión.
 El [reinicio del servicio](rebuild/PHASE_A_REMOTE_NODES.md#reinicio-del-servicio-local-desde-el-chat)
 se solicita desde un chat y requiere confirmación final del supervisor nativo.
-Quedan las comprobaciones interactivas y las actualizaciones iniciadas
-por el modelo o desde una fuente remota firmada.
+Desde el chat ya se puede [proponer una actualización o reversión](rebuild/PHASE_A_REMOTE_NODES.md#propuestas-de-versión-local-desde-el-chat).
+El dueño elige el paquete, la instalación y una copia verificada del perfil.
+Faltan la comprobación interactiva con Codex real y la distribución desde
+una fuente remota firmada.
 
 El [incremento de publicación GitHub](rebuild/PHASE_A_PRODUCT_COORDINATION.md#publicación-local-y-pr-existentes)
 añade publicación revisada de archivos seleccionados y operaciones sobre PR

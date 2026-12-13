@@ -49,6 +49,7 @@ class ExtensionReview:
     payload: object
     metadata_json: bytes
     expires: float
+    request_owner: str | None = None
 
     @property
     def metadata(self):
@@ -56,7 +57,7 @@ class ExtensionReview:
 
 
 class RecoveryExtensions:
-    def _publish_extension_review(self, prepared):
+    def _publish_extension_review(self, prepared, *, request_owner=None):
         # Retain at most one extension payload (32 MiB workspace / bounded SQLite
         # candidate). Expired reviews are never usable, even if a UI retained one.
         for key, value in tuple(self._reviews.items()):
@@ -72,7 +73,7 @@ class RecoveryExtensions:
         review = ExtensionReview(
             uuid4().hex, prepared.kind, hashlib.sha256(encoded).hexdigest(),
             prepared.frozen.scope, prepared.frozen.fingerprint, prepared.frozen,
-            prepared.target, prepared.payload, encoded, self.clock() + 120)
+            prepared.target, prepared.payload, encoded, self.clock() + 120, request_owner)
         self._reviews[review.review_id] = review
         return {"review_id": review.review_id, "review_digest": review.digest,
                 "expires_in_seconds": 120, "metadata": metadata}
@@ -92,7 +93,8 @@ class RecoveryExtensions:
                                  expected_fingerprint=review.fingerprint) as cut:
             review.frozen.assert_current(cut, full=True)
         operation = _Operation(uuid4().hex, kind, review.scope, phase="awaiting_owner",
-                               review_id=review.review_id, review_digest=review.digest)
+                               review_id=review.review_id, review_digest=review.digest,
+                               request_owner=review.request_owner)
         self.journal.record(operation.operation_id, kind, review.digest, operation.phase)
         self._reviews.pop(review.review_id, None)
         self._operations[operation.operation_id] = operation

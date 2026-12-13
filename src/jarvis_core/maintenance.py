@@ -24,7 +24,7 @@ from jarvis_core.doctor import DoctorContext, DoctorInventory, inspect_report
 from jarvis_core.host_profile import freeze_sources
 from jarvis_core.maintenance_journal import MaintenanceJournal, wire
 from jarvis_core.memory_management import MemoryManagement, _MemoryRead
-from jarvis_core.protocol import RpcError
+from jarvis_core.protocol import RpcError, authenticated_client
 from jarvis_core.recovery import (
     DISARMS,
     EXCLUSIONS,
@@ -38,7 +38,7 @@ from jarvis_core.recovery import (
     restore_new,
     verify_backup,
 )
-from jarvis_core.recovery_extensions import ExtensionPrepared, RecoveryExtensions
+from jarvis_core.recovery_extensions import ExtensionPrepared, ExtensionReview, RecoveryExtensions
 from jarvis_core.recovery_fs import Directory, RecoveryFsError, basename
 from jarvis_core.release_maintenance import ReleaseManagement
 from jarvis_core.repair_maintenance import RepairManagement
@@ -135,6 +135,10 @@ class _Operation:
     cleanup_owner: object = field(default=None, repr=False)
     memory_cut: object = field(default=None, repr=False)
     capture_cut: object = field(default=None, repr=False)
+    request_owner: str | None = field(default=None, repr=False)
+
+    def visible(self):
+        return self.request_owner is None or self.request_owner == authenticated_client.get()
 
     def snapshot(self):
         return {"operation_id": self.operation_id, "kind": self.kind,
@@ -324,11 +328,13 @@ class MaintenanceCoordinator(RecoveryExtensions, WorkspaceMaintenance, RepairMan
             raise RpcError(-32602, "La revisión no es válida.")
         for row in self._operations.values():
             if row.review_id == identity:
-                if row.review_digest != digest or row.kind != kind:
+                if not row.visible() or row.review_digest != digest or row.kind != kind:
                     raise RpcError(-32040, "La revisión cambió. Vuelve a prepararla.")
                 return None, row
         review = self._reviews.get(identity)
         if (review is None or review.kind != kind or review.digest != digest
+                or (isinstance(review, ExtensionReview) and review.request_owner is not None
+                    and review.request_owner != authenticated_client.get())
                 or review.expires <= self.clock()):
             raise RpcError(-32040, "La revisión cambió o caducó. Vuelve a prepararla.")
         return review, None
@@ -510,6 +516,8 @@ class MaintenanceCoordinator(RecoveryExtensions, WorkspaceMaintenance, RepairMan
     async def cleanup(self, params):
         _params(params, {"operation_id"}, {"operation_id"})
         operation = self._operations.get(_id(params["operation_id"]))
+        if operation is not None and not operation.visible():
+            raise RpcError(-32040, "No existe esa operación en este servicio.")
         if operation is None or operation.capture_cut is None:
             return await super().cleanup(params)
         self._current()
@@ -554,9 +562,10 @@ class MaintenanceCoordinator(RecoveryExtensions, WorkspaceMaintenance, RepairMan
             if operation.review_digest is not None:
                 self._save_effect(operation)
 
-    def _read_operation(self, kind, callback, *, allow_cleanup=False):
+    def _read_operation(self, kind, callback, *, allow_cleanup=False, request_owner=None):
         self._capacity(allow_cleanup=allow_cleanup)
-        operation = _Operation(uuid4().hex, kind, self.gate.lease.scope)
+        operation = _Operation(uuid4().hex, kind, self.gate.lease.scope,
+                               request_owner=request_owner)
         self._operations[operation.operation_id] = operation
         operation.task = asyncio.create_task(self._read(operation, callback))
         return operation.snapshot()
@@ -581,7 +590,8 @@ class MaintenanceCoordinator(RecoveryExtensions, WorkspaceMaintenance, RepairMan
             if isinstance(result, ExtensionPrepared):
                 if operation.cancellation.is_set():
                     raise RecoveryFsError("recovery_cancelled")
-                operation.result = {"review": self._publish_extension_review(result)}
+                operation.result = {"review": self._publish_extension_review(
+                    result, request_owner=operation.request_owner)}
             elif isinstance(result, _MemoryRead):
                 if operation.cancellation.is_set():
                     raise RecoveryFsError("recovery_cancelled")
@@ -661,21 +671,27 @@ class MaintenanceCoordinator(RecoveryExtensions, WorkspaceMaintenance, RepairMan
         self.gate.lease.assert_current()
         if "operation_id" in params:
             operation = self._operations.get(_id(params["operation_id"]))
-            if operation is None:
+            if operation is None or not operation.visible():
                 raise RpcError(-32040, "No existe esa operación en este servicio.")
             return operation.snapshot()
-        return {"operations": [row.snapshot() for row in self._operations.values()],
+        return {"operations": [row.snapshot() for row in self._operations.values()
+                               if row.visible()],
                 "previous_operations": list(self.journal.previous),
                 "profile_id": self.gate.lease.scope.profile_id,
                 "generation": self.gate.lease.scope.generation,
                 "blockers": list(self.gate.blockers()),
                 "closing": self._closing}
 
+    def _visible_approval(self, row):
+        operation = self._operations.get(row.operation_id)
+        return (row.purpose != HostPurpose.SETUP_WORKSPACE
+                and (operation is None or operation.visible()))
+
     async def pending(self, params):
         _params(params, set())
         scope = self._current()
         return {"pending": [wire(row) for row in self.authority.pending_host(scope)
-                            if row.purpose != HostPurpose.SETUP_WORKSPACE],
+                            if self._visible_approval(row)],
                 "profile_id": scope.profile_id, "generation": scope.generation}
 
     async def decide(self, params):
@@ -687,7 +703,7 @@ class MaintenanceCoordinator(RecoveryExtensions, WorkspaceMaintenance, RepairMan
                 or params["generation"] != scope.generation):
             raise RpcError(-32040, "El perfil cambió. La aprobación ya no es válida.")
         if any(row.approval_id == params["approval_id"]
-               and row.purpose == HostPurpose.SETUP_WORKSPACE
+               and not self._visible_approval(row)
                for row in self.authority.pending_host(scope)):
             return {"accepted": False}
         accepted = self.authority.decide_host(
@@ -698,7 +714,7 @@ class MaintenanceCoordinator(RecoveryExtensions, WorkspaceMaintenance, RepairMan
     async def cancel(self, params):
         _params(params, {"operation_id"}, {"operation_id"})
         row = self._operations.get(_id(params["operation_id"]))
-        if row is None:
+        if row is None or not row.visible():
             raise RpcError(-32040, "No existe esa operación en este servicio.")
         if row.task is not None and not row.task.done():
             row.cancellation.set()

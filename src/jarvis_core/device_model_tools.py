@@ -30,6 +30,7 @@ from jarvis_core.host_profile import HostProfileError
 from jarvis_core.node_gateway import LIMIT, METHODS, PROTOCOL, NodeGatewayError
 from jarvis_core.private_json import PrivateJsonError
 from jarvis_core.runtime import ToolDefinition, ToolResult, current_dispatch_operation
+from jarvis_core.service_restart import LOCAL_ACTIONS
 from jarvis_core.state import StateError
 from jarvis_core.tools import (
     ToolCancelled,
@@ -105,6 +106,14 @@ _GATEWAY_SCHEMA = {
             "type": ["string", "null"], "pattern": "^[0-9a-f]{32}$",
             "description": "Revisión de la solicitud de reinicio del servicio local de este chat.",
         },
+        "local_update_generation": {
+            "type": ["string", "null"], "pattern": "^[0-9a-f]{32}$",
+            "description": "Revisión para proponer una actualización local desde este chat.",
+        },
+        "local_rollback_generation": {
+            "type": ["string", "null"], "pattern": "^[0-9a-f]{32}$",
+            "description": "Revisión para proponer volver a la versión local anterior.",
+        },
     }),
 }
 _CONTRACTS = {
@@ -162,9 +171,12 @@ _CONTRACTS = {
         "Para el servicio local completo usa restart_service con service_restart_generation. "
         "Solo programa una solicitud. Termina el turno e indica al dueño que confirme en "
         "Ajustes → Servicio → Consultar solicitud en cinco minutos. Nunca afirmes que reinició. "
-        "Cada efecto requiere una aprobación nueva. Para actualizar un paquete local, "
-        "el dueño usa la revisión de actualización en Recuperación con el perfil inactivo.",
-        {"action": {"enum": ["restart", "cleanup", "restart_service"]},
+        "Usa update_local con local_update_generation o rollback_local con "
+        "local_rollback_generation para proponer un cambio de versión. No aceptes rutas. "
+        "Termina el turno e indica al dueño que consulte la propuesta en Ajustes → "
+        "Recuperación en cinco minutos, elija los archivos y revise una copia actual. "
+        "La propuesta no instala ni ejecuta nada. Cada acción necesita una aprobación nueva.",
+        {"action": {"enum": ["restart", "cleanup", *LOCAL_ACTIONS]},
          "expected_generation": {"type": "string", "pattern": "^[0-9a-f]{32}$"}},
     ),
 }
@@ -248,7 +260,7 @@ def _validate(name, data):
             label(data["title"], 80)
             label(data["body"], 500)
         if name == "gateway":
-            if data["action"] not in ("restart", "cleanup", "restart_service"):
+            if data["action"] not in ("restart", "cleanup", *LOCAL_ACTIONS):
                 raise DeviceNodeError("gateway_action_invalid")
             hex_value(data["expected_generation"], 32)
     except DeviceNodeError:
@@ -278,15 +290,15 @@ def _work_receipt(name, row, canvas_ref=None):
                       effect_status="unknown" if uncertain else "known")
 
 
-def _gateway_maintenance_values(device, owner, generation):
+def _gateway_maintenance_values(device, owner, generations):
     return {"restart_generation": device.restart_generation(owner),
             "cleanup_generation": device.cleanup_generation(owner),
-            "service_restart_generation": generation}
+            **{field: (generations or {}).get(field) for field in LOCAL_ACTIONS.values()}}
 
 
-def _gateway_values(device, owner, section=None, generation=None):
+def _gateway_values(device, owner, section=None, generations=None):
     if section == "maintenance":
-        return _gateway_maintenance_values(device, owner, generation)
+        return _gateway_maintenance_values(device, owner, generations)
     status = device.gateway.status()
     endpoint = status["endpoint"]
     values = {
@@ -298,18 +310,18 @@ def _gateway_values(device, owner, section=None, generation=None):
     }
     if section is not None:
         return values[section]
-    values["maintenance"] = _gateway_maintenance_values(device, owner, generation)
+    values["maintenance"] = _gateway_maintenance_values(device, owner, generations)
     return values
 
 
-def _gateway_config(device, owner, data, generation=None):
+def _gateway_config(device, owner, data, generations=None):
     if "section" in data:
         section = data["section"]
         return {"section": section, "description": _GATEWAY_FIELDS[section],
                 "values": _gateway_values(device, owner, section), "owner_controlled": True}
     path = data.get("path")
     if path is None:
-        return {"value": _gateway_values(device, owner, generation=generation),
+        return {"value": _gateway_values(device, owner, generations=generations),
                 "owner_controlled": True}
     section, _, field = path.partition(".")
     schema = _GATEWAY_SCHEMA.get(section)
@@ -320,7 +332,7 @@ def _gateway_config(device, owner, data, generation=None):
     if schema_only:
         return {"path": path, "schema": schema["properties"][field] if field else schema,
                 "owner_controlled": True}
-    value = _gateway_values(device, owner, section, generation)
+    value = _gateway_values(device, owner, section, generations)
     return {"path": path, "value": value[field] if field else value, "owner_controlled": True}
 
 
@@ -387,13 +399,14 @@ class DeviceModelTools:
                 result = {"running": device.gateway.status()["running"], "transport": "tls"}
             elif name == "gateway_config":
                 restart = getattr(service, "service_restart", None)
-                generation = None
+                generations = None
                 if (restart and data.get("action") == "config.get"
                         and data.get("path") in {None, "maintenance",
-                                                "maintenance.service_restart_generation"}
+                                                *("maintenance." + field
+                                                  for field in LOCAL_ACTIONS.values())}
                         and node_effects_allowed(service, operation.run_id)):
-                    generation = restart.generation(owner, ref)
-                result = _gateway_config(device, owner, data, generation)
+                    generations = restart.generations(owner, ref)
+                result = _gateway_config(device, owner, data, generations)
             elif name == "nodes_status":
                 rows = device.store.owner_rpc(owner, "nodes.list", {})["nodes"]
                 result = {
@@ -437,11 +450,12 @@ class DeviceModelTools:
                 raise NodeGatewayError("gateway_authority_stale") from None
 
         try:
-            if data["action"] == "restart_service":
+            if data["action"] in LOCAL_ACTIONS:
                 restart = getattr(self.service, "service_restart", None)
                 if not restart or not node_effects_allowed(self.service, operation.run_id):
-                    raise NodeGatewayError("gateway_service_restart_unavailable")
-                result = restart.schedule(operation, owner, data["expected_generation"], guard)
+                    raise NodeGatewayError("gateway_local_request_unavailable")
+                result = restart.schedule(operation, owner, data["action"],
+                                          data["expected_generation"], guard)
             else:
                 action = (device.restart_for_model if data["action"] == "restart"
                           else device.cleanup_for_model)

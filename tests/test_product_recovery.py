@@ -84,6 +84,50 @@ def populate_interactions(root):
     return path
 
 
+def test_first_disabled_notification_leaves_a_recoverable_empty_store(tmp_path):
+    root = private_profile(tmp_path)
+    path = root / "product-interactions.sqlite3"
+    store = product_interactions.ProductInteractions(path, assert_current=lambda *_: None)
+    scope = product_interactions.InteractionScope("c" * 32, "f" * 32, "jarvis", "b" * 32)
+    actor = product_interactions.InteractionActor("a" * 64)
+    try:
+        with pytest.raises(product_interactions.ProductInteractionError, match="disabled"):
+            store.request_attention(scope, actor, kind="run_completed", correlation_id=scope.run_id)
+        before = path.read_bytes()
+        source = ProductSqliteSource(store._state._disk, store._state._assert_disk_identity)
+        assert export_product_state(root, sqlite_sources={"interactions": source}) is None
+    finally:
+        store.close()
+    assert export_product_state(root) is None
+    assert before == path.read_bytes()
+
+
+@pytest.mark.parametrize("change", [
+    "PRAGMA user_version=500", "PRAGMA application_id=0",
+    "CREATE TABLE sqliteX_extra (data TEXT)", product_interactions._SCHEMA[1],
+])
+def test_incomplete_or_unknown_interactions_never_count_as_empty(tmp_path, change):
+    root = private_profile(tmp_path)
+    path = root / "product-interactions.sqlite3"
+    connection = sqlite3.connect(path, isolation_level=None)
+    try:
+        state.StateStore._initialize(connection)
+        connection.execute(change)
+    finally:
+        connection.close()
+    path.chmod(0o600)
+    with pytest.raises(ProductRecoveryError, match=r"schema_unsupported|identity_invalid"):
+        export_product_state(root)
+
+
+def test_interaction_bootstrap_with_conversation_data_is_not_ignored(tmp_path):
+    root = private_profile(tmp_path)
+    with state.StateStore(root / "product-interactions.sqlite3") as store:
+        store.create_session("No es una base de interacciones vacía")
+    with pytest.raises(ProductRecoveryError, match="unexpected_conversation_data"):
+        export_product_state(root)
+
+
 def populate_projects(root, tmp_path):
     external = tmp_path.resolve() / "external-repo"
     external.mkdir(mode=0o700)

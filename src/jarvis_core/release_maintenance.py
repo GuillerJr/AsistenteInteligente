@@ -252,7 +252,13 @@ class ReleaseManagement:
     async def release_retire_review(self, params):
         return self._release_review(params, _RETIRE)
 
-    def _release_review(self, params, purpose):
+    def proposed_release_review(self, params, proposal, owner):
+        # Only the authenticated gateway handler can supply this correlation.
+        # It is not a release path, verification, or authorization to install.
+        purpose = {"update_local": _UPDATE, "rollback_local": _ROLLBACK}[proposal["action"]]
+        return self._release_review(params, purpose, proposal=proposal, owner=owner)
+
+    def _release_review(self, params, purpose, *, proposal=None, owner=None):
         from jarvis_core.maintenance import _params, _path
         from jarvis_core.protocol import RpcError
         from jarvis_core.recovery_extensions import ExtensionPrepared
@@ -274,6 +280,11 @@ class ReleaseManagement:
         requested, verifier = self.clock(), self._release_verifier()
 
         def read(cut, operation):
+            if proposal is not None and (
+                proposal["generation"] != cut.scope.generation
+                or proposal["profile_id"] != cut.scope.profile_id
+            ):
+                raise ReleaseError("release_proposal_stale")
             frozen = freeze_sources(self.service, cut)
             self._release_overlap(
                 (installation,) if artifact is None else (installation, artifact),
@@ -329,6 +340,8 @@ class ReleaseManagement:
                 "profile_data_modified": False,
                 "credentials_included": False,
             }
+            if proposal is not None:
+                metadata["proposal"] = proposal
             return ExtensionPrepared(
                 purpose,
                 frozen,
@@ -337,7 +350,7 @@ class ReleaseManagement:
                 metadata,
             )
 
-        return self._read_operation(operation_kind, read)
+        return self._read_operation(operation_kind, read, request_owner=owner)
 
     async def release_apply(self, params):
         return self._extension_start(params, _UPDATE)

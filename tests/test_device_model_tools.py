@@ -224,14 +224,17 @@ async def test_gateway_config_get_projects_public_root_section_and_leaf(setup):
                      "max_frame_bytes": LIMIT},
         "peer_access": {"methods": sorted(METHODS), "certificate_pin_required": True},
         "maintenance": {"restart_generation": "a" * 32, "cleanup_generation": None,
-                        "service_restart_generation": None},
+                        "service_restart_generation": None, "local_update_generation": None,
+                        "local_rollback_generation": None},
     }
     for selector, value in (({}, expected), ({"path": "protocol"}, expected["protocol"]),
                             ({"path": "discovery.advertised"}, True),
                             ({"path": "peer_access.methods"}, sorted(METHODS)),
                             ({"path": "maintenance"}, expected["maintenance"]),
                             ({"path": "maintenance.cleanup_generation"}, None),
-                            ({"path": "maintenance.service_restart_generation"}, None)):
+                            ({"path": "maintenance.service_restart_generation"}, None),
+                            ({"path": "maintenance.local_update_generation"}, None),
+                            ({"path": "maintenance.local_rollback_generation"}, None)):
         outcome = await gateway_query(app, service, {"action": "config.get", **selector})
         [receipt] = outcome.tool_results
         assert receipt.succeeded and receipt.verified
@@ -269,10 +272,25 @@ async def test_gateway_schema_lookup_describes_only_public_contract_without_read
                                                  "path": "maintenance.restart_generation"})
     leaf = json.loads(outcome.tool_results[0].output)["schema"]
     assert leaf["type"] == ["string", "null"] and "value" not in leaf
-    outcome = await gateway_query(app, service, {"action": "config.schema.lookup",
-                                                 "path": "maintenance.service_restart_generation"})
-    leaf = json.loads(outcome.tool_results[0].output)["schema"]
-    assert leaf["type"] == ["string", "null"] and "value" not in leaf
+    for field in ("service_restart_generation", "local_update_generation",
+                  "local_rollback_generation"):
+        outcome = await gateway_query(app, service, {"action": "config.schema.lookup",
+                                                     "path": "maintenance." + field})
+        leaf = json.loads(outcome.tool_results[0].output)["schema"]
+        assert leaf["type"] == ["string", "null"] and "value" not in leaf
+
+
+@pytest.mark.parametrize("action", ["update_local", "rollback_local"])
+@pytest.mark.parametrize("key", ["artifact_path", "install_root", "verification_id", "url"])
+async def test_gateway_proposal_never_accepts_a_model_selection(setup, action, key):
+    app, service = setup
+    authority = ApprovalAuthority()
+    handle = start(service, authority, "gateway", {
+        "action": action, "expected_generation": "a" * 32, key: "untrusted",
+    }, owner=app.owner)
+    outcome = await result(handle)
+    assert outcome.status == "failed" and outcome.error == "invalid_arguments"
+    assert not outcome.tool_results and not authority.list_pending("chat")
 
 
 @pytest.mark.parametrize(("action", "path", "code"), [

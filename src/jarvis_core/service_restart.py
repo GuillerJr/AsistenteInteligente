@@ -1,8 +1,9 @@
-"""One-use handoff to the native owner. No self-termination or process signals.
+"""One-use gateway handoffs to the native owner.
 
 The durable tool result attests only to scheduling. The volatile ticket is
 published after that turn settles, and expires with the process or profile.
-The supervisor must confirm the exact claim before it may stop its own child.
+Only the supervisor may claim a restart. Release proposals can only enter
+the existing local review flow, never the apply path.
 """
 
 from __future__ import annotations
@@ -25,6 +26,11 @@ from jarvis_core.tools import HostScope
 
 _ID = re.compile(r"[a-f0-9]{32}\Z")
 _TTL = 300
+LOCAL_ACTIONS = {
+    "restart_service": "service_restart_generation",
+    "update_local": "local_update_generation",
+    "rollback_local": "local_rollback_generation",
+}
 
 
 @dataclass
@@ -35,9 +41,19 @@ class _Request:
     request_id: str
     deadline: float
     authority: bytes
+    action: str
     scope: HostScope | None = None
 
     def ack(self):
+        if self.action != "restart_service":
+            return {
+                "proposed": True,
+                "action": self.action,
+                "request_id": self.request_id,
+                "applied": False,
+                "owner_review_required": True,
+                "expires_in_seconds": _TTL,
+            }
         return {
             "scheduled": True,
             "restarted": False,
@@ -101,29 +117,34 @@ class ServiceRestart:
             values.extend([row["workspace_id"], row["revision"], row["security_generation"]])
         return json.dumps(values, separators=(",", ":")).encode()
 
-    def generation(self, owner, ref):
+    def generations(self, owner, ref):
         self._expire()
         if self.pending:
-            return None
+            return {}
         try:
             authority = self._authority(owner, ref)
         except (ValueError, StateError, RpcError):
-            return None
-        return hmac.digest(self._key, authority, "sha256")[:16].hex()
+            return {}
+        return {
+            field: hmac.digest(self._key, action.encode() + b"\0" + authority, "sha256")[:16].hex()
+            for action, field in LOCAL_ACTIONS.items()
+        }
 
-    def schedule(self, operation, owner, expected_generation, guard):
+    def schedule(self, operation, owner, action, expected_generation, guard):
         ref = self.service._refs.get(operation.run_id)
         if (
             not ref
             or ref.session_id != operation.session_id
             or operation.run_id in self.service.session_sends.linked_runs
             or operation.run_id in self.service._background_delegations
-            or self.generation(owner, ref) != expected_generation
+            or not expected_generation
+            or self.generations(owner, ref).get(LOCAL_ACTIONS[action]) != expected_generation
         ):
             raise NodeGatewayError("gateway_review_stale")
         authority = self._authority(owner, ref)
         guard()
-        item = _Request(owner, ref, operation.run_id, uuid4().hex, self.clock() + _TTL, authority)
+        item = _Request(owner, ref, operation.run_id, uuid4().hex, self.clock() + _TTL,
+                        authority, action)
         self._key = secrets.token_bytes(32)
         self.pending = item
         return item.ack()
@@ -166,10 +187,12 @@ class ServiceRestart:
         scope = self.service.profile_lease.scope
         return {"profile_id": scope.profile_id, "generation": scope.generation, "pid": os.getpid()}
 
-    def _ticket(self, owner, session_id):
+    def _ticket(self, owner, session_id, *, release=False):
         self._expire()
         item = self.pending
         if not item or not item.scope or owner != item.owner or item.ref.session_id != session_id:
+            return None
+        if release != (item.action in {"update_local", "rollback_local"}):
             return None
         try:
             if self._authority(owner, item.ref) != item.authority:
@@ -178,18 +201,50 @@ class ServiceRestart:
         except (ValueError, StateError, RpcError):
             self.pending = None
             return None
+        identity = self._identity()
+        if release:
+            del identity["pid"]
+            identity["action"] = item.action
         return {
-            **self._identity(),
+            **identity,
             "request_id": item.request_id,
             "session_id": session_id,
             "run_id": item.run_id,
         }
 
-    def _prepare(self, method, params):
+    def _release(self, method, params, owner):
+        supplied = params.get("proposal") if method == "review" else params
+        if not isinstance(supplied, dict):
+            raise RpcError(-32602, "Falta la propuesta de versión local.")
+        session_id = supplied.get("session_id")
+        if not isinstance(session_id, str) or not _ID.fullmatch(session_id):
+            raise RpcError(-32602, "Falta la conversación exacta.")
+        ticket = self._ticket(owner, session_id, release=True)
+        if method == "status" and set(params) == {"session_id"}:
+            return {"proposal": ticket}
+        if not ticket or supplied != ticket or type(supplied["generation"]) is not int:
+            raise RpcError(-32042, "release_proposal_stale")
+        if method == "dismiss":
+            self.pending = None
+            return {"dismissed": True}
+        if method != "review" or self.service.maintenance_coordinator is None:
+            raise RpcError(-32602, "La revisión local no está disponible.")
+        # No await between revalidation and handing off the exact owner inputs.
+        # Failed admission is retryable. Once a worker owns the review, even a
+        # failed inspection cannot reuse this proposal or fall back to manual.
+        result = self.service.maintenance_coordinator.proposed_release_review(
+            {k: v for k, v in params.items() if k != "proposal"}, ticket, owner
+        )
+        self.pending = None
+        return result
+
+    def _prepare(self, method, params, *, release=False):
         owner = authenticated_client.get()
         if not owner:
             raise RpcError(-32003, "Se requiere la conexión firmada del dueño.")
         self.service.client_authority.lookup(owner, scope="owner")
+        if release:
+            return self._release(method, params, owner)
         if method == "identity":
             if params:
                 raise RpcError(-32602, "La consulta de identidad no admite parámetros.")
@@ -217,14 +272,15 @@ class ServiceRestart:
         return ticket
 
     def handlers(self):
-        def control(method):
+        def control(method, *, release=False):
             async def invoke(params):
                 gate = self.service.profile_gate
                 try:
                     # Validate inside admission, then atomically check quiescence
                     # without counting our own reader. No await between the two.
-                    with gate.admit("service.restart." + method):
-                        result = self._prepare(method, params)
+                    prefix = "gateway.update.proposal." if release else "gateway.service_restart."
+                    with gate.admit(prefix + method):
+                        result = self._prepare(method, params, release=release)
                     if method != "claim":
                         return result
                     self._expire()
@@ -239,7 +295,7 @@ class ServiceRestart:
                     return {"request": result, "draining": True}
                 except ClientIdentityError:
                     raise RpcError(
-                        -32003, "Esta conexión no puede reiniciar el servicio."
+                        -32003, "Esta operación requiere la conexión del dueño."
                     ) from None
                 except HostProfileError as error:
                     raise RpcError(-32037, error.code) from None
@@ -249,4 +305,7 @@ class ServiceRestart:
         return {
             "gateway.service_restart." + method: control(method)
             for method in ("identity", "status", "claim", "dismiss")
+        } | {
+            "gateway.update.proposal." + method: control(method, release=True)
+            for method in ("status", "dismiss", "review")
         }

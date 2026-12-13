@@ -1,6 +1,7 @@
 import Foundation
 
 public struct RecoveryReleaseDetails: Sendable {
+    public let proposal: RecoveryReleaseProposal?
     public let artifactPath: String
     public let installRoot: String
     public let versionKey: String
@@ -16,6 +17,15 @@ public struct RecoveryReleaseDetails: Sendable {
         var keys: Set<String> = ["kind", "profile_id", "generation", "artifact_root", "install_root", "version_key", "manifest_sha256", "expected_current_sha256", "expected_installation_sha256", "previous_key", "profile_pin", "channel", "release_authenticity", "platform_evidence", "external_dependencies", "entrypoints", "files", "bytes", "launch_performed", "profile_mutation_performed", "digest", "source", "provider_used", "backup_created_by_this_operation", "recovery_copy", "source_profile_and_recovery_copy_match", "profile_data_modified", "credentials_included"]
         let retirement = row["kind"] == .string("release.retire.apply")
         if retirement { keys.insert("protected_previous_key") }
+        if let ticket = row.object?["proposal"] {
+            let parsed = try RecoveryReleaseProposal(ticket)
+            guard row["kind"] == .string(parsed.effectKind), try MaintenanceScope(row) == parsed.scope
+            else { throw RPCFailure.invalidResponse }
+            proposal = parsed
+            keys.insert("proposal")
+        } else {
+            proposal = nil
+        }
         try MaintenanceValidation.keys(row, keys)
         guard let kind = row["kind"].string, ["release.update.apply", "release.rollback.apply", "release.retire.apply"].contains(kind), row["channel"] == .string("development"), row["release_authenticity"] == .string("not_established"), ["launch_performed", "profile_mutation_performed", "provider_used", "backup_created_by_this_operation", "profile_data_modified", "credentials_included"].allSatisfy({ row[$0] == .bool(false) }), row["source_profile_and_recovery_copy_match"] == .bool(true) else { throw RPCFailure.invalidResponse }
         artifactPath = try RecoveryExtensionValidation.path(row["artifact_root"]); installRoot = try RecoveryExtensionValidation.path(row["install_root"])

@@ -195,8 +195,8 @@ seleccionada, una copia verificada del perfil y la aprobación del dueño.
 El corte de actualización exige que terminen los turnos activos y se
 cierre el listener. La selección conserva originales y copias de rollback.
 La retirada de una copia de desarrollo antigua requiere una revisión
-independiente. Quedan abiertas las actualizaciones iniciadas por el modelo
-y las que se descargan desde una fuente remota firmada.
+independiente. El chat puede [proponer cambios de versión local](#propuestas-de-versión-local-desde-el-chat).
+La descarga desde una fuente remota firmada sigue pendiente.
 [Flujo de recuperación](PHASE_A_RECOVERY_COMPLETION.md)
 
 La CI de `3914cb9502fa97f9e2fb6782bc89cfa01a2d0467` aprobó Ubuntu, macOS,
@@ -305,6 +305,58 @@ La cualificación de procesos usa un perfil de prueba y un proveedor sintético.
 Falta probar las pantallas con Codex real en un bundle aislado, incluida
 la recuperación del borrador y la negativa por trabajo en curso. Este
 circuito cubre únicamente el servicio local administrado por la app.
+
+## Propuestas de versión local desde el chat
+
+**Punto 8, A-71.** En un chat privado persistente, pide a Jarvis que proponga
+una actualización local o volver a la versión anterior. Cada acción tiene su
+propia revisión en `gateway_config` y la herramienta `gateway` solo admite
+la acción y la revisión. No recibe rutas, enlaces ni credenciales.
+
+| Acción | Campo de `maintenance` | Elección en Recuperación |
+| --- | --- | --- |
+| `update_local` | `local_update_generation` | Carpeta del paquete y carpeta de instalación |
+| `rollback_local` | `local_rollback_generation` | Carpeta de instalación. El registro local fija la versión anterior y su huella |
+
+1. La primera aprobación genera una propuesta de cinco minutos. El recibo
+   conserva `proposed=true` y `applied=false`. Espera al cierre confirmado del
+   turno. El aviso genérico de fin de turno se omite para evitar que la
+   entrega del aviso cambie la revisión del perfil.
+2. En Mantenimiento, crea y verifica una copia que incluya el turno. En
+   Recuperación, consulta la propuesta desde el chat que la originó. Puedes
+   descartarla. Si continúas, elige las carpetas y marca el respaldo verificado
+   tras comprobar su ruta y su SHA-256.
+3. La consulta firmada comprueba cliente, perfil, generación, chat, turno,
+   acción e ID de la propuesta. Una modificación del perfil, otro turno,
+   la retirada de autoridad o el reinicio del núcleo invalidan la solicitud.
+   Cambiar de chat descarta la selección local. Una vez admitida la revisión,
+   se consume la propuesta aunque falle la comprobación del respaldo.
+4. La revisión liga los datos de origen a las huellas del contenido y de la
+   copia. Solicita la aprobación y comprueba la versión y el destino. La
+   segunda decisión usa la autoridad de mantenimiento. Rechazarla conserva
+   la selección anterior. La operación tiene su propio recibo y no arranca
+   el paquete ni sustituye la app instalada ni modifica el perfil.
+
+El respaldo admite el estado inicial vacío de interacciones si el primer
+aviso estaba desactivado y SQLite deshizo la creación de las tablas de
+producto. Se exige el esquema base exacto, su versión, su identificador,
+integridad y ausencia de conversaciones. Se conservan los originales.
+
+**Evidencia estática.** OC-40Y revisó cuatro fuentes de admisión, vigencia
+y propiedad de la instalación. OC-40Z revisó cuatro de observación,
+confirmación del intento y comprobación del informe. En la referencia se
+observan comprobaciones de propietario y vigencia antes de delegar o enviar
+un informe. Jarvis aplica estos criterios a su revisión local y no ejecuta
+los instaladores ni publica informes de OpenClaw. Los 1.152 y 685 casos
+semánticos sin resolver, identificadores y huellas se conservan en
+[REA_COVERAGE.json](REA_COVERAGE.json). No se ejecutó la referencia.
+
+**Validación.** Los casos de `tests/test_release_proposals.py` usan un
+proveedor simulado, IPC firmado, un respaldo y dos versiones iniciales en
+carpetas temporales. Cubren la actualización, la reversión, la negativa,
+la cancelación, el vencimiento, el respaldo obsoleto y el aislamiento entre
+dos clientes con rol de dueño. Faltan la prueba visual con Codex real y
+la distribución remota firmada.
 
 ## Validación remota
 
