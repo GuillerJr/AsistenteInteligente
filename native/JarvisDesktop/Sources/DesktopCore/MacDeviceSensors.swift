@@ -3,6 +3,7 @@ import AppKit
 import CoreLocation
 import Foundation
 import ImageIO
+import Observation
 import UserNotifications
 
 public struct MacDeviceCameraChoice: Identifiable, Equatable {
@@ -10,8 +11,9 @@ public struct MacDeviceCameraChoice: Identifiable, Equatable {
     public let name: String
 }
 
-@MainActor public final class MacDeviceSensors {
-    private lazy var locationPermission = MacDeviceLocation()
+@MainActor @Observable public final class MacDeviceSensors {
+    @ObservationIgnored private lazy var locationPermission = MacDeviceLocation(manager: CLLocationManager())
+    public private(set) var locationPromptPending = false
     public init() {}
 
     public static var hasAppBundle: Bool { Bundle.main.bundleURL.pathExtension == "app" }
@@ -35,9 +37,20 @@ public struct MacDeviceCameraChoice: Identifiable, Equatable {
         return await AVCaptureDevice.requestAccess(for: .video)
     }
 
+    /// Checking settings never starts a location request. The global setting can
+    /// block on the system service, so only consult it away from the UI thread.
+    public func locationAccess() async -> MacLocationAccess {
+        guard Self.hasPurpose("NSLocationUsageDescription") else { return .missingPurpose }
+        let enabled = await Task.detached { CLLocationManager.locationServicesEnabled() }.value
+        return locationPermission.access(servicesEnabled: enabled)
+    }
+
     public func requestLocationPermission() {
-        guard Self.hasPurpose("NSLocationUsageDescription") else { return }
-        locationPermission.requestPermission()
+        guard !locationPromptPending, Self.hasPurpose("NSLocationUsageDescription") else { return }
+        locationPromptPending = true
+        locationPermission.requestPermission { [weak self] in
+            self?.locationPromptPending = false
+        }
     }
 
     public func requestNotificationPermission() async throws -> Bool {
@@ -59,8 +72,8 @@ public struct MacDeviceCameraChoice: Identifiable, Equatable {
     }
 
     public func currentLocation() async throws -> CLLocation {
-        guard Self.hasPurpose("NSLocationUsageDescription") else { throw MacDeviceFailure.unavailable }
-        return try await MacDeviceLocation().read()
+        guard Self.hasPurpose("NSLocationUsageDescription") else { throw MacLocationFailure.access(.missingPurpose) }
+        return try await MacDeviceLocation(manager: CLLocationManager()).read()
     }
 
     public func notify(title: String, body: String) async throws {
@@ -151,80 +164,6 @@ private final class MacDevicePhoto: NSObject, AVCapturePhotoCaptureDelegate, @un
                 // Redrawing the JPEG strips EXIF and other camera metadata.
                 finish(.success(try MacAutomationAXDriver.encodeFrame(image)))
             } catch { finish(.failure(error)) }
-        }
-    }
-}
-
-@MainActor private final class MacDeviceLocation: NSObject, CLLocationManagerDelegate {
-    private let manager = CLLocationManager()
-    private var pending: CheckedContinuation<CLLocation, Error>?
-    private var timeout: Task<Void, Never>?
-
-    private var permitted: Bool {
-        // The SDK exposes one authorized status for macOS. Its .authorized
-        // synonym shares this raw value, even after the in-use request below.
-        manager.authorizationStatus == .authorizedAlways
-    }
-
-    func requestPermission() {
-        guard manager.authorizationStatus == .notDetermined else { return }
-        manager.delegate = self
-        manager.requestWhenInUseAuthorization()
-        // On macOS the explicit permission flow may need an attempted fix to
-        // show the system prompt. With no pending continuation it is discarded.
-        manager.requestLocation()
-    }
-
-    func read() async throws -> CLLocation {
-        guard permitted else { throw MacDeviceFailure.permission }
-        manager.delegate = self
-        manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
-        let location = try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { continuation in
-                pending = continuation
-                if Task.isCancelled {
-                    finish(.failure(CancellationError()))
-                    return
-                }
-                manager.requestLocation()
-                timeout = Task { [weak self] in
-                    do { try await Task.sleep(for: .seconds(8)) }
-                    catch { return }
-                    self?.finish(.failure(MacDeviceFailure.unavailable))
-                }
-            }
-        } onCancel: {
-            Task { @MainActor [weak self] in self?.finish(.failure(CancellationError())) }
-        }
-        guard permitted else { throw MacDeviceFailure.permission }
-        return location
-    }
-
-    private func finish(_ result: Result<CLLocation, Error>) {
-        guard let continuation = pending else { return }
-        pending = nil; timeout?.cancel(); timeout = nil
-        manager.stopUpdatingLocation()
-        manager.delegate = nil
-        continuation.resume(with: result)
-    }
-
-    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        Task { @MainActor in
-            let fresh = locations.last(where: {
-                CLLocationCoordinate2DIsValid($0.coordinate) && $0.horizontalAccuracy.isFinite
-                    && (0...100_000).contains($0.horizontalAccuracy) && abs($0.timestamp.timeIntervalSinceNow) <= 30
-            })
-            finish(fresh.map(Result.success) ?? .failure(MacDeviceFailure.unavailable))
-        }
-    }
-
-    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        Task { @MainActor in finish(.failure(MacDeviceFailure.unavailable)) }
-    }
-
-    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        Task { @MainActor in
-            if !permitted { finish(.failure(MacDeviceFailure.permission)) }
         }
     }
 }

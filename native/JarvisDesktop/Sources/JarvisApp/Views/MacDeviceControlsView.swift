@@ -2,12 +2,37 @@ import AppKit
 import DesktopCore
 import SwiftUI
 
+struct MacLocationPermissionView: View {
+    let access: MacLocationAccess?
+    let waiting: Bool
+    let request: () -> Void
+    let refresh: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(waiting ? "Esperando la decisión de macOS…" :
+                    (access?.explanation ?? "Comprobando el permiso de ubicación…"))
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("jarvis.node.location.permission")
+            if !waiting, access == .notRequested {
+                Button("Solicitar permiso de ubicación…", action: request)
+            }
+            Button("Volver a comprobar el permiso", action: refresh)
+                .disabled(access == nil || waiting)
+                .help("Comprueba los ajustes de macOS sin consultar la posición.")
+        }
+    }
+}
+
 @MainActor struct MacDeviceControlsView: View {
     let controls: MacDeviceControls
     @State private var apps: [RunningAppChoice] = []
     @State private var application = ""
     @State private var remoteLink = false
     @State private var requestingPermission = false
+    @State private var locationAccess: MacLocationAccess?
+    @State private var locationCheck = UUID()
     @State private var panel: NSPanel?
 
     var body: some View {
@@ -185,7 +210,7 @@ import SwiftUI
                 Button("Actualizar cámaras") { controls.reloadCameras() }
                 Button("Solicitar permiso de cámara…") { requestPermission { await controls.sensors.requestCameraPermission() } }
             case .location:
-                Button("Solicitar permiso de ubicación…") { controls.sensors.requestLocationPermission() }
+                locationPermission
             case .notification:
                 if !controls.remote {
                     TextField("Título del aviso", text: $model.notificationTitle)
@@ -212,9 +237,28 @@ import SwiftUI
                     .font(.caption).foregroundStyle(.secondary)
             } else {
                 Button("Revisar solicitud…") { Task { await controls.submit() } }
-                    .disabled(!controls.canSubmit)
+                    .disabled(!controls.canSubmit || (controls.command == .location && locationAccess != .granted))
             }
         }.disabled(changingSelection)
+    }
+
+    private var locationPermission: some View {
+        MacLocationPermissionView(access: locationAccess, waiting: controls.sensors.locationPromptPending,
+            request: { controls.sensors.requestLocationPermission(); locationCheck = UUID() },
+            refresh: { locationCheck = UUID() })
+        .task(id: locationCheck) {
+            locationAccess = nil
+            let access = await controls.sensors.locationAccess()
+            guard !Task.isCancelled else { return }
+            locationAccess = access
+        }
+        .onChange(of: controls.sensors.locationPromptPending) { _, pending in
+            if !pending { locationCheck = UUID() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            locationCheck = UUID()
+        }
+        .onDisappear { locationAccess = nil }
     }
 
     private func pendingReview(_ work: MacDeviceNodeWork) -> some View {

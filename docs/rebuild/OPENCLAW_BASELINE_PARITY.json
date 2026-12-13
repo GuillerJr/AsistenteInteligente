@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 147 lotes REA con 644 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 148 lotes REA con 646 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -2543,6 +2543,10 @@
         {
           "progress_id": "P-REMOTE-NODES",
           "scope": "OC-38O/P. nodes invoca captura única de cámara o pantalla, ubicación y transferencia de archivo en ambos sentidos con aprobación en el chat y en el nodo. El receptor comprueba el SHA-256. Las pruebas desde el chat usan resultados sintéticos. La ejecución nativa de cámara y pantalla entre perfiles pasó por el recorrido de administración directa."
+        },
+        {
+          "progress_id": "P-REMOTE-NODES",
+          "scope": "OC-41B. El nodo muestra el estado del permiso y distingue al agotar el plazo, descartar una muestra o recibir un error de Core Location. Diagnóstico local y pruebas sin sensores. Sigue pendiente la posición real autorizada."
         }
       ],
       "acceptance": {
@@ -2572,6 +2576,13 @@
           "parent_evidence_id": "ev_cffe2197b0dfa1f5161f98d6664d80d31e1b9e927e99bdd4236883c37f23bb41",
           "summary_evidence_id": "ev_6dea419edeb2cf673307eea3a8aae0e520f86bb65dd8cb49f8e8fb2251aa07f1",
           "scope": "Aprobación, identidad de ruta, límites de transferencia y verificación del SHA-256 de bytes. Análisis estático."
+        },
+        {
+          "batch_id": "OC-41B",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_42ee9e1d0e1100a62c4d8cdac38089a9ce95d2ed6c423155aa36e7465f166fef",
+          "summary_evidence_id": "ev_c97c88f97cea8b1478c938528919f28270307c572502dc3d4c9050a6f86dc213",
+          "scope": "Consulta de la ubicación y separación del plazo de la lectura del plazo de la orden. Análisis estático de la CLI y sus pruebas."
         }
       ]
     },
@@ -16933,8 +16944,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 147,
-      "unique_typescript_paths_in_completed_batches": 639,
+      "static_batches": 148,
+      "unique_typescript_paths_in_completed_batches": 641,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -17085,10 +17096,11 @@
         "OC-40X",
         "OC-40Y",
         "OC-40Z",
-        "OC-41A"
+        "OC-41A",
+        "OC-41B"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 644,
+      "unique_ts_js_paths_in_completed_batches": 646,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

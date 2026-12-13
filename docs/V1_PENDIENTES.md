@@ -43,7 +43,10 @@ implementar y dos cualificadas con límites**. La fase B sigue aplazada.
 La [ampliación de `nodes`](rebuild/PHASE_A_REMOTE_NODES.md#cámara-pantalla-ubicación-y-archivos-desde-el-chat)
 expone desde el chat la foto de cámara, el fotograma de pantalla, la ubicación
 y la transferencia de archivos en ambos sentidos. Cada operación se revisa
-en el chat y en el nodo. Queda la comprobación física y de TCC en dos Macs.
+en el chat y en el nodo. El [diagnóstico local de ubicación](rebuild/PHASE_A_REMOTE_NODES.md#diagnóstico-de-ubicación-en-el-mac-que-recibe-la-solicitud)
+distingue permisos, vencimiento, muestra y errores de Core Location. Faltan
+una lectura positiva y el aviso nativo en un Mac, además de la comprobación
+física y de TCC entre dos Macs.
 
 El [Asistente del sistema](rebuild/PHASE_A_SYSTEM_ASSISTANT.md) orienta
 la configuración y la reparación desde el chat y Mantenimiento. El

@@ -458,9 +458,9 @@ Los contratos sintéticos del recorrido desde el chat conservan su propia
   La segunda, tras relanzar,
   terminó en `failed` con «El permiso de macOS no está concedido o se
   retiró». El dueño no pudo habilitarlo en esa copia. Ambos recibos
-  quedaron sin coordenadas. Queda distinguir un plazo agotado, una muestra
-  descartada y un error de Core Location tras recuperar el permiso, y
-  verificar una lectura positiva.
+  quedaron sin coordenadas. El mensaje de la primera orden no permite
+  determinar la causa retrospectivamente. Sigue pendiente una lectura
+  positiva tras recuperar el permiso.
 
 Los recibos conservaron la procedencia `reported_unverified` del nodo.
 El segundo perfil rechazó la lectura de los recibos probados y el
@@ -468,3 +468,59 @@ anfitrión rechazó su clave ajena. Los supervisores confirmaron el cierre
 de los procesos y sockets, la liberación de ambos bloqueos y el desmontaje
 y retirada de las imágenes cifradas de prueba. El pico máximo fue de
 303.165.440 bytes. El acta omite imágenes, sus hashes y coordenadas.
+
+## Diagnóstico de ubicación en el Mac que recibe la solicitud
+
+**A-52, punto 11.** El recorrido de Dispositivo Mac debe indicar el estado
+del permiso sin consultar la posición. Tras autorizar una lectura, debe
+distinguir falta de permiso, vencimiento, muestra descartada y error de
+Core Location. Si falla, el Mac conserva el detalle local y el recibo del
+anfitrión sigue sin coordenadas, texto de excepciones ni datos del equipo.
+Una cancelación conserva su tratamiento de efecto incierto tras el despacho.
+
+**Referencia OC-41B** en [el registro de REA](REA_COVERAGE.json), revisión
+`1e3ff306abaff29f03e7668d53b01c07f10294ac`. La interfaz de línea de
+comandos diferencia el tiempo de adquisición del plazo de la invocación,
+valida la precisión y acota la edad de una posición. El análisis estático
+de dos fuentes TypeScript dejó 778 incógnitas semánticas. La lectura
+complementaria de Swift muestra la distinción entre servicios desactivados,
+timeout y fallo del delegado, y la resolución de solicitudes pendientes.
+Los dos archivos Swift se estudiaron como texto, fuera del recuento de REA.
+
+| Fuente Swift | Blob Git | SHA-256 |
+| --- | --- | --- |
+| `apps/macos/Sources/OpenClaw/NodeMode/MacNodeLocationService.swift` | `b4b58466aec3325a4eba3a86d805508d7a22e71f` | `a649164ad6f1059cdabb389bc6a34538fa72d3dd6e1265df532d23c5bb1fef2d` |
+| `apps/macos/Tests/OpenClawIPCTests/MacNodeLocationServiceTests.swift` | `6317d1a902840c70597e99ab44e332c83524a871` | `dcb49301a266db2ed41b65f63f00e7c4d423bf5f4c40069fa4013ec3049deba2` |
+
+No se ejecutó OpenClaw. Jarvis conserva su solicitud individual, su plazo de
+ocho segundos y sus propios límites de aceptación. Queda contrastar con el
+sistema real el diálogo de permiso, el resultado de una consulta y la
+revocación antes de la siguiente solicitud.
+
+**Implementación y comprobaciones focales del 13 de diciembre.** Al elegir
+«Consultar ubicación», el panel comprueba la declaración del bundle, el
+interruptor general de localización y el estado del permiso. Refresca esos
+datos al volver a la aplicación. El botón de comprobación no pide una
+posición. Si el dueño solicita permiso, macOS puede requerir un intento
+de localización para presentar el diálogo. Ese gestor no entrega muestras.
+Si no recibe una decisión en 45 segundos libera el botón sin reintentar.
+
+La orden aprobada usa otro gestor. Solo acepta una muestra con coordenadas
+válidas, precisión entre 0 y 100.000 m y diferencia horaria de hasta 30 s
+en ambos sentidos. Usa la última válida, confirma de nuevo el permiso antes
+de devolverla y desvincula al delegado al terminar. El panel diferencia
+la red, la posición indeterminada y otros fallos de Core Location. El
+anfitrión remite al Mac receptor para el diagnóstico de un fallo.
+
+- [Gestor sintético](../../native/JarvisDesktop/Tests/DesktopCoreTests/MacDeviceLocationTests.swift).
+  Nueve casos, incluidos vencimiento, cancelación, revocación al entregar
+  la muestra, avisos sin decisión y mensajes privados del sistema.
+- [Panel nativo](../../native/JarvisDesktop/Tests/AppLayoutTests/NodeApprovalTests.swift).
+  AppKit midió la vista SwiftUI a 260 puntos de ancho para los estados del
+  permiso. El montaje no activa los controles.
+- [Núcleo y nodo de prueba](../../tests/test_device_node_model_effects.py).
+  Sobre TLS local, un fallo con datos o texto privado se rechaza. El
+  recibo vacío duplicado es idempotente. Una muestra posterior no lo
+  reemplaza y la incertidumbre impide continuar el turno con el proveedor.
+
+Estas pruebas usaron datos sintéticos. No solicitaron una ubicación real.

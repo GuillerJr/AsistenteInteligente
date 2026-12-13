@@ -180,6 +180,10 @@ struct NodeOwnerControlsView: View {
             if let work {
                 Text("\(work.command.title) · \(Self.workStatus(work.status))").font(.callout)
                 Text(Self.effect(work.effect)).font(.caption).foregroundStyle(.secondary)
+                if work.command == .location && work.status == "failed" {
+                    Text("No se recibieron coordenadas. Consulta el detalle en Dispositivo Mac del equipo que recibió la solicitud.")
+                        .font(.callout).fixedSize(horizontal: false, vertical: true)
+                }
                 if ["queued", "claimed", "dispatching"].contains(work.status) {
                     ProgressView(value: Double(work.percent), total: 100).accessibilityLabel("Avance informado")
                 }

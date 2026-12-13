@@ -1,4 +1,6 @@
+import AppKit
 import Foundation
+import SwiftUI
 import XCTest
 @testable import DesktopCore
 @testable import JarvisApp
@@ -64,6 +66,21 @@ private actor NodeApprovalWire {
 }
 
 final class NodeApprovalTests: XCTestCase {
+    @MainActor func testLocationPermissionFitsNarrowPanelWithoutReadingOrRequesting() async {
+        _ = NSApplication.shared
+        let states: [MacLocationAccess?] = [nil, .notRequested, .restricted, .denied,
+                                          .disabled, .missingPurpose, .granted]
+        for state in states {
+            for waiting in [false, true] {
+                let view = NSHostingView(rootView: MacLocationPermissionView(
+                    access: state, waiting: waiting, request: { XCTFail("La vista no solicita permiso") },
+                    refresh: { XCTFail("La vista no consulta el sensor") }).frame(width: 260))
+                XCTAssertEqual(view.fittingSize.width, 260, accuracy: 1)
+                XCTAssertGreaterThan(view.fittingSize.height, 30)
+            }
+        }
+    }
+
     func testExactSelectionAndAttachmentAreDecodedForReview() throws {
         for command in [MacDeviceCommand.camera, .screen, .location, .read, .write] {
             let review = try ApprovalOperation(NodeApprovalFixture.operation(command),

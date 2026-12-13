@@ -13103,6 +13103,49 @@
           "node_id": "jag_node_7de0fc6936d8440c25ea12e7fac3da3c699f5b08e56989d6da540f7e62a407bb"
         }
       ]
+    },
+    {
+      "id": "OC-41B",
+      "topic": "Nodos del Mac, consulta de ubicación, validez y plazos",
+      "partition_sha256": "1b3d75bd3219f360575f04139230f69452877111743b5370ca5cc67107f110fc",
+      "parent_evidence_id": "ev_42ee9e1d0e1100a62c4d8cdac38089a9ce95d2ed6c423155aa36e7465f166fef",
+      "summary_evidence_id": "ev_c97c88f97cea8b1478c938528919f28270307c572502dc3d4c9050a6f86dc213",
+      "source_paths": [
+        "src/cli/nodes-cli/register.ts",
+        "src/cli/nodes-cli/register.location.test.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
+      "execution_observed": false,
+      "coverage": "2 fuentes TS inertes, 27590 bytes, cero fallos de análisis, 3033 nodos AST y 78 hallazgos. Control de precisión, antigüedad, plazo de adquisición y espera de invocación. Sin ejecutar el programa. El contraste Swift se documenta aparte.",
+      "source_files": [
+        {
+          "path": "src/cli/nodes-cli/register.ts",
+          "bytes": 25011,
+          "sha256": "1ebbf7364ee24619dcd71aaf0652ac1989baad6e5630d058cfcd4aef01c9a35a",
+          "git_blob_sha1": "42afb4406bffbf6ed14948cd58159968fc4bcb1d"
+        },
+        {
+          "path": "src/cli/nodes-cli/register.location.test.ts",
+          "bytes": 2579,
+          "sha256": "75a58f47f38e8f3594b5cdfb36392f17ea248ef28b0f4afdb5a2c957d060ffef",
+          "git_blob_sha1": "59c838b3fad60bda40c067219463a939b07d9770"
+        }
+      ],
+      "semantic_unknowns": 778,
+      "selected_observations": [
+        {
+          "source_path": "src/cli/nodes-cli/register.ts",
+          "evidence_id": "ev_b152a55c2e4f431b78216b8aa819777a969059f1382f55e0c5a479738f2c3d3d",
+          "node_id": "jag_node_2e2d0a9c1f3e8e1325026add25f272f087b9d26cf2c1bfc5d18cd116418e1d30"
+        },
+        {
+          "source_path": "src/cli/nodes-cli/register.location.test.ts",
+          "evidence_id": "ev_b152a55c2e4f431b78216b8aa819777a969059f1382f55e0c5a479738f2c3d3d",
+          "node_id": "jag_node_f420c100cc77f3130b2202b2cd51ce0df3f5ad70c13003d83f4b4666864e70d8"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -13318,7 +13361,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 644,
+  "rea_parsed_unique_source_files": 646,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -13677,6 +13720,8 @@
     "src/channels/plugins/outbound.types.ts",
     "src/channels/plugins/registry.ts",
     "src/channels/plugins/tts-capabilities.ts",
+    "src/cli/nodes-cli/register.location.test.ts",
+    "src/cli/nodes-cli/register.ts",
     "src/cli/plugins-marketplace-list-command.ts",
     "src/cli/update-cli/cleanup.test.ts",
     "src/cli/update-cli/cleanup.ts",

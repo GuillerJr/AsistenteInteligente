@@ -310,6 +310,40 @@ async def test_legacy_node_without_recheck_retains_owner_control_only(paired_nod
     assert (await owner.call("nodes.work.get", {"work_id": claim["work_id"]}))["result"] == LOCATION
 
 
+async def test_failed_location_keeps_diagnostics_local_and_cannot_be_replaced(paired_node):
+    service, owner, peer, node, ref = paired_node
+    request = "Ubicación con diagnóstico reservado al Mac"
+    arguments = (await _targets(owner, peer, ref, node))["location.current"]
+    run, review, decision = await _pending(owner, peer, ref, request, arguments)
+    await _allow(owner, review, decision)
+    claim = await _claim(node)
+    assert (await _node_action(node, "authorize", claim))["authorized"]
+    assert (await _node_action(node, "check", claim))["checked"]
+    diagnostic = "ERROR PRIVADO SIMULADO 9821"
+    for leaked in (LOCATION, {"detail": diagnostic}):
+        with pytest.raises(RpcError, match="node_params_invalid"):
+            await _node_action(node, "finish", claim, status="failed", result=leaked)
+    assert (await _node_action(node, "finish", claim, status="failed", result={}))["accepted"]
+    assert (await _node_action(node, "finish", claim, status="failed", result={}))["duplicate"]
+    with pytest.raises(RpcError, match="node_claim_invalid"):
+        await _node_action(node, "finish", claim, status="reported", result=LOCATION)
+    work = await owner.call("nodes.work.get", {"work_id": claim["work_id"]})
+    assert work["status"] == "failed" and work["result"] is None
+    [receipt] = (await settle(owner, ref, run))["action_receipts"]
+    assert not receipt["succeeded"] and receipt["effect_status"] == "unknown"
+    assert json.loads(receipt["output"]) == {
+        "work_id": claim["work_id"], "node_id": node.identity.client_id,
+        "node_session_id": SESSION["id"], "command": "location.current",
+        "status": "failed", "effect": "reported_unverified",
+    }
+    registry = service.device_management.store.document.path.read_text()
+    # An uncertain effect stops the turn before the provider gets an output.
+    assert request not in peer.scoped_outputs
+    for marker in (diagnostic, "latitude", "longitude", "accuracy_m"):
+        assert marker not in registry and marker not in json.dumps(receipt)
+    assert await _poll(node) == []
+
+
 async def test_decline_on_either_mac_keeps_the_effect_absent(paired_node):
     _, owner, peer, node, ref = paired_node
     arguments = (await _targets(owner, peer, ref, node))["location.current"]
