@@ -1478,6 +1478,11 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             self._write_configuration(lambda: self.config.remove_server(params["server_id"]))
         return {"removed": configured}
 
+    @staticmethod
+    def _github_upload_review(item):
+        return (item.tool_name == GITHUB_PUBLISH_TOOL
+                and json.loads(item.arguments_json).get("action") == "upload_evidence")
+
     async def list_approvals(self, params: dict) -> dict:
         _params(params, _BASE | {"run_id"}, {"session_id"})
         ref = self._ref(params)
@@ -1503,7 +1508,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 and ((item.tool_name not in {SCREEN_TOOL, SESSIONS_TOOL, SESSIONS_SEND_TOOL,
                                              SESSIONS_YIELD_TOOL, SKILL_WORKSHOP_TOOL,
                                              THEME_TOOL, TTS_TOOL, WEB_SEARCH_TOOL}
-                      and not self._is_delegation_review(item))
+                      and not self._is_delegation_review(item)
+                      and not self._github_upload_review(item))
                      or authenticated_client.get() == self._run_clients.get(item.run_id))
             ]
         }
@@ -1576,6 +1582,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if (item is not None and item.tool_name == WEB_SEARCH_TOOL
                 and authenticated_client.get() != self._run_clients.get(item.run_id)):
             raise RpcError(-32003, "La revisión de búsqueda pertenece al dueño de este turno.")
+        if (item is not None and self._github_upload_review(item)
+                and authenticated_client.get() != self._run_clients.get(item.run_id)):
+            raise RpcError(-32003, "La subida a GitHub requiere al dueño que inició este turno.")
         if (item is not None and self._is_delegation_review(item)
                 and authenticated_client.get() != self._run_clients.get(item.run_id)):
             raise RpcError(-32003, "La revisión de la delegación pertenece al dueño de este turno.")

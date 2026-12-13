@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 146 lotes REA con 639 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 147 lotes REA con 644 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -3253,6 +3253,10 @@
         {
           "progress_id": "P-PRODUCT-COORDINATION",
           "scope": "github_publish vincula una copia local registrada a una PR del mismo repositorio mediante revisión del proyecto, rama, commit y destino y aprobación independiente. Sin cambiar el directorio de ejecución ni publicar adjuntos. Pendiente acreditación externa."
+        },
+        {
+          "progress_id": "P-PRODUCT-COORDINATION",
+          "scope": "github_publish con upload_evidence admite imágenes y vídeos de la carpeta seleccionada o adjuntos locales del turno, con aprobación individual, revisión de PR y comprobación de bytes. Enlazar el resultado es independiente. Falta validar la subida en GitHub real."
         }
       ],
       "acceptance": {
@@ -3289,6 +3293,13 @@
           "parent_evidence_id": "ev_e83e009cd095b3705c58ac5d9b9c78360976b93f42a435650b036661126ebe8b",
           "summary_evidence_id": "ev_e8376c79b9d0414577b294ee7844f7f47e69adfd0c983b810aa052d23c16a1e8",
           "scope": "github_publish vincula una copia local registrada a una PR del mismo repositorio mediante revisión del proyecto, rama, commit y destino y aprobación independiente. Sin cambiar el directorio de ejecución ni publicar adjuntos. Pendiente acreditación externa."
+        },
+        {
+          "batch_id": "OC-41A",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_11e885d3feff2b11f0271caad81a1ea75743216b49cc7f115f511a4328f44081",
+          "summary_evidence_id": "ev_50c8eb17234054b0573857c50fc4f5aa717d3ad5b320184fab4d49c5ad3bfe70",
+          "scope": "Revisión estática de adjuntos de GitHub, correlación con la PR, identidad del editor y control de procedencia."
         }
       ]
     },
@@ -16922,8 +16933,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 146,
-      "unique_typescript_paths_in_completed_batches": 634,
+      "static_batches": 147,
+      "unique_typescript_paths_in_completed_batches": 639,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -17073,10 +17084,11 @@
         "OC-40W",
         "OC-40X",
         "OC-40Y",
-        "OC-40Z"
+        "OC-40Z",
+        "OC-41A"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 639,
+      "unique_ts_js_paths_in_completed_batches": 644,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

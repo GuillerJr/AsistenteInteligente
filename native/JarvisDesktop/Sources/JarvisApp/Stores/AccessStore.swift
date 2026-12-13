@@ -61,6 +61,7 @@ final class AccessStore {
     struct MediaApprovalDetail: Equatable {
         let text: String
         let isPublicPDFInspection: Bool
+        var githubAttachment: MediaAttachment?
     }
     private(set) var mediaApprovalDetails: [String: MediaApprovalDetail] = [:]
     private(set) var profileTheme: ProfileThemeStatus?
@@ -263,7 +264,8 @@ final class AccessStore {
         let operations = try values.map { try ApprovalOperation($0, expectedScope: scope, expectedRunID: runID) }
         guard Set(operations.map(\.id)).count == operations.count else { throw RPCFailure.invalidResponse }
         var details: [String: MediaApprovalDetail] = [:]
-        for operation in operations where ["media_inspect", "telegram_send_attachment"].contains(operation.toolName) {
+        for operation in operations where ["media_inspect", "telegram_send_attachment"].contains(operation.toolName)
+            || operation.githubReview?.upload?.attachmentID != nil {
             if let detail = try? await attachmentApprovalDetail(operation) { details[operation.id] = detail }
         }
         if operations.contains(where: { $0.profileThemeReview != nil }) {
@@ -275,6 +277,12 @@ final class AccessStore {
     }
 
     func mayApprove(_ operation: ApprovalOperation) -> Bool {
+        if operation.toolName == "github_publish" {
+            guard let review = operation.githubReview else { return false }
+            guard let upload = review.upload, upload.attachmentID != nil else { return true }
+            guard let file = mediaApprovalDetails[operation.id]?.githubAttachment else { return false }
+            return file.scope == operation.scope && upload.matches(file)
+        }
         if operation.toolName == "gateway" { return GatewayActionReview(operation) != nil }
         if operation.isTelegramConversation { return operation.telegramDestination != nil }
         if operation.toolName == "nodes" { return operation.nodeDestination != nil }
@@ -308,6 +316,12 @@ final class AccessStore {
         guard let rows = response["attachments"].array else { throw RPCFailure.invalidResponse }
         let attachments = try rows.map(MediaAttachment.init)
         guard let file = attachments.first(where: { $0.id == id && $0.sha256 == hash && $0.scope == operation.scope && !$0.revoked }) else { throw RPCFailure.invalidResponse }
+        if operation.toolName == "github_publish" {
+            guard operation.githubReview?.upload?.matches(file) == true,
+                  attachments.filter({ $0.id == id }).count == 1 else { throw RPCFailure.invalidResponse }
+            return MediaApprovalDetail(text: "Adjunto comprobado en este chat.", isPublicPDFInspection: false,
+                                       githubAttachment: file)
+        }
         var detail = "Archivo: \(file.name) · \(file.bytes) bytes\nSHA-256: \(file.sha256)"
         if let source = file.sourceURL { detail += "\nDescargado de \(source)" }
         if operation.toolName == "telegram_send_attachment" {
@@ -369,6 +383,7 @@ final class AccessStore {
     func decide(_ operation: ApprovalOperation, allow: Bool, remember: String = "operation") async {
         guard context == operation.scope, !decidingIDs.contains(operation.id) else { return }
         if allow && (operation.isTelegramConversation || operation.toolName == "nodes" || operation.toolName == "gateway"
+                     || operation.toolName == "github_publish"
                      || operation.toolName == PDFDownloadReview.toolName
                      || operation.toolName == SessionsToolReview.toolName
                      || operation.toolName == SessionSendReview.toolName
@@ -419,6 +434,20 @@ final class AccessStore {
         }
         decidingIDs.insert(operation.id)
         defer { decidingIDs.remove(operation.id) }
+        if allow && operation.githubReview?.upload?.attachmentID != nil {
+            let generation = contextGeneration
+            let reviewed = mediaApprovalDetails[operation.id]
+            guard let reviewed, let current = try? await attachmentApprovalDetail(operation),
+                  context == operation.scope, generation == contextGeneration, approvals.contains(operation),
+                  !Task.isCancelled, !operation.isExpired(at: Date()), current == reviewed,
+                  mediaApprovalDetails[operation.id] == reviewed else {
+                if generation == contextGeneration {
+                    mediaApprovalDetails[operation.id] = nil
+                    errorMessage = "No se pudo confirmar el adjunto de este turno. Pide una nueva solicitud para subirlo."
+                }
+                return
+            }
+        }
         if allow && operation.toolName == ProfileThemeReview.toolName {
             let reviewed = themePreview(operation)
             let generation = contextGeneration

@@ -29,8 +29,7 @@ private struct ApprovalCard: View {
         let sequence = DesktopSequenceReview(operation)
         let schedule = operation.toolName == "automations"
             ? ScheduleActionReview(argumentsJSON: operation.argumentsJSON) : nil
-        let github = operation.toolName == "github_publish"
-            ? GitHubPublicationReview(argumentsJSON: operation.argumentsJSON) : nil
+        let github = operation.githubReview
         let portal = operation.toolName == PortalToolReview.toolName
             ? PortalToolReview(argumentsJSON: operation.argumentsJSON) : nil
         let screen = operation.toolName == ScreenLayoutRequest.toolName
@@ -54,7 +53,8 @@ private struct ApprovalCard: View {
         let canApprove = DesktopSequenceReview.supports(operation.toolName)
             ? sequence != nil : access.mayApprove(operation)
         let waitsForTelegram = operation.telegramDestination?.timeoutSeconds != nil
-        let standardButtonTitle = gatewayReview?.requestButton ?? (waitsForTelegram ? "Enviar y esperar respuesta"
+        let actionButton = github?.upload != nil ? "Subir archivo a GitHub" : gatewayReview?.requestButton
+        let standardButtonTitle = actionButton ?? (waitsForTelegram ? "Enviar y esperar respuesta"
             : (sequence?.isReplay == true ? "Reproducir secuencia"
                 : isPDFDownload ? "Descargar PDF" : "Permitir esta operación"))
         let otherButtonTitle = subagent?.action.buttonTitle ?? workshop?.action.buttonTitle
@@ -76,7 +76,12 @@ private struct ApprovalCard: View {
                     BudgetAllocationLabel(title: "Reserva total para las tareas", amount: allocation)
                         .font(.callout)
                 }
-                if let github { Text(verbatim: github.target).font(.caption).foregroundStyle(secondary) }
+                if let github {
+                    Text(verbatim: github.target).font(.caption).foregroundStyle(secondary).textSelection(.enabled)
+                    if let upload = github.upload {
+                        GitHubEvidenceDetails(upload: upload)
+                    }
+                }
                 if let gatewayReview {
                     Text(gatewayReview.detail).font(.caption).foregroundStyle(secondary)
                 }
@@ -108,7 +113,9 @@ private struct ApprovalCard: View {
                         .font(.callout)
                 }
                 if let sequence { DesktopSequencePlanView(review: sequence) }
-                if let portal {
+                if github?.upload != nil {
+                    DisclosureGroup("Identificadores y argumentos exactos") { exactArguments }.font(.caption)
+                } else if let portal {
                     Text(verbatim: portal.detail).font(.caption).textSelection(.enabled)
                 } else if let screen {
                     Text(verbatim: screen.detail(source: operation.scope))
@@ -215,6 +222,9 @@ private struct ApprovalCard: View {
     }
 
     private var unavailableReview: String {
+        if operation.toolName == "github_publish" {
+            return "No se pudo verificar el origen o el destino de la publicación. Rechaza la solicitud y pide otra."
+        }
         if operation.toolName == "gateway" {
             return "No se pudo validar la solicitud del servicio. Pide otra en un chat local guardado."
         }
@@ -601,15 +611,43 @@ struct NodeApprovalDetails: View {
     }
 }
 
+private struct GitHubEvidenceDetails: View {
+    let upload: GitHubEvidenceReview
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: "\(upload.source) · \(upload.bytes) bytes · \(upload.mime)")
+            Text(verbatim: upload.path).font(.callout.weight(.medium))
+            Text(verbatim: "SHA-256 · \(upload.digest)").font(.caption.monospaced())
+        }
+        .font(.caption)
+        .fixedSize(horizontal: false, vertical: true)
+        .textSelection(.enabled)
+        Text(GitHubEvidenceReview.scopeNotice).font(.callout)
+    }
+}
+
 struct GitHubPublicationReview {
     let title: String
     let target: String
+    private(set) var upload: GitHubEvidenceReview?
 
     init?(argumentsJSON: String) {
         guard let fields = try? JSONDecoder().decode(RPCValue.self, from: Data(argumentsJSON.utf8)),
               let owner = fields["owner"].string, let repository = fields["repository"].string,
               !owner.isEmpty, !repository.isEmpty else { return nil }
+        if let action = fields.object?["action"], action.string == nil { return nil }
         let action = fields["action"].string ?? "create_pr"
+        if action == "upload_evidence" {
+            guard let upload = GitHubEvidenceReview(fields) else { return nil }
+            title = "Subir un archivo a GitHub"
+            target = upload.destination
+            self.upload = upload
+            return
+        }
+        guard let keys = fields.object?.keys,
+              Set(keys).isDisjoint(with: ["attachment_id", "evidence_source", "byte_length", "sha256"])
+        else { return nil }
         if action == "adopt_workspace" {
             guard let branch = fields["head"].string, let number = fields["number"].integer,
                   let head = fields["expected_head_sha"].string, head.count == 40,

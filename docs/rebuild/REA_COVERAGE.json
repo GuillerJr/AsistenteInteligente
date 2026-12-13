@@ -13012,6 +13012,97 @@
           "node_id": "jag_node_20f4aa384d31932f37ee1a5f6ed9e3233aaddb6d74eee6c6f9f11701683cd7ff"
         }
       ]
+    },
+    {
+      "id": "OC-41A",
+      "topic": "Procedencia, autorización y respuesta incierta de adjuntos GitHub",
+      "partition_sha256": "9a4f7bd0193e3fa2cef08ed97ca061875abe26c7f58e5395d1e8e9376413c9bf",
+      "parent_evidence_id": "ev_11e885d3feff2b11f0271caad81a1ea75743216b49cc7f115f511a4328f44081",
+      "summary_evidence_id": "ev_50c8eb17234054b0573857c50fc4f5aa717d3ad5b320184fab4d49c5ad3bfe70",
+      "source_paths": [
+        "src/agents/github-tool-identity-lifecycle.ts",
+        "src/agents/sandbox-media-paths.ts",
+        "src/agents/sandbox/github-publication.ts",
+        "src/agents/tools/github-publish-tool.test.ts",
+        "src/gateway/github-publication-evidence.test.ts",
+        "src/gateway/github-publication-evidence.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_PRODUCT_COORDINATION.md",
+      "execution_observed": false,
+      "coverage": "6 fuentes TS, 48.508 bytes, 6.475 nodos y 153 hallazgos. Incluye la fuente de subida ya vista en OC-38L y los casos declarados de sustitución, cambios de autoridad, redirección y edición posterior. Sin ejecución ni comprobación del servicio externo.",
+      "source_files": [
+        {
+          "path": "src/agents/github-tool-identity-lifecycle.ts",
+          "bytes": 1375,
+          "sha256": "467bd957141b03da9d597066d32a101623dcf91255b541734f70ebf4d341c534",
+          "git_blob_sha1": "fb7d4e0ac7f1c89e0a904d276e9a1cd7c7a570e1"
+        },
+        {
+          "path": "src/agents/sandbox-media-paths.ts",
+          "bytes": 4886,
+          "sha256": "ad39fbd3319b7bf3756868d78917b0b2da505d5a2d5090259822822a4682adf4",
+          "git_blob_sha1": "57877250ff75b81e4ea2820e0cec137430a2bcf1"
+        },
+        {
+          "path": "src/agents/sandbox/github-publication.ts",
+          "bytes": 1182,
+          "sha256": "7877339e7d1ce321aa0a59ca78a2e1af330c4fc1edaa5ea50eba42e19416f0d2",
+          "git_blob_sha1": "85d11459b472bee5469e6d9f09af2521d7c1d961"
+        },
+        {
+          "path": "src/agents/tools/github-publish-tool.test.ts",
+          "bytes": 14964,
+          "sha256": "ccab2ec18a077d6f7a35f54964a03e8a0daaf822493a5179f560acfb78e5bae9",
+          "git_blob_sha1": "bada6dfea6355afe55c1b4d9c2465e21504dc024"
+        },
+        {
+          "path": "src/gateway/github-publication-evidence.test.ts",
+          "bytes": 17975,
+          "sha256": "929dd53e01d0943273b47338d160eb79890a88f48ad4cf37b83214bcccf172b4",
+          "git_blob_sha1": "05c10891b5210971c13fbc6c5f55d6d30c0f3a85"
+        },
+        {
+          "path": "src/gateway/github-publication-evidence.ts",
+          "bytes": 8126,
+          "sha256": "b0558dc690e46ab454db799ab07f3366607cec988d4eac12e936dfdb763dd8c2",
+          "git_blob_sha1": "232205c09e96f7189336dbfe45c04e7668b43391"
+        }
+      ],
+      "semantic_unknowns": 1436,
+      "selected_observations": [
+        {
+          "source_path": "src/agents/github-tool-identity-lifecycle.ts",
+          "evidence_id": "ev_7db41efec67797ce7f0f11673e4de19d38b977fb568234799f6d0b89eb98d548",
+          "node_id": "jag_node_6419f9cba73bfb9a90fa56b58eab0b7ed3a946fff4fd4afa0e196dfb9d11d240"
+        },
+        {
+          "source_path": "src/agents/sandbox-media-paths.ts",
+          "evidence_id": "ev_7db41efec67797ce7f0f11673e4de19d38b977fb568234799f6d0b89eb98d548",
+          "node_id": "jag_node_80d6402a78ef80c47aabe6a48bb9fcf50798287b2132c51aa289d6595ca4c607"
+        },
+        {
+          "source_path": "src/agents/sandbox/github-publication.ts",
+          "evidence_id": "ev_7db41efec67797ce7f0f11673e4de19d38b977fb568234799f6d0b89eb98d548",
+          "node_id": "jag_node_0808b1c592644592050aa8473238a0f81dbaab2beb78a395d01bf019e70f4bd5"
+        },
+        {
+          "source_path": "src/agents/tools/github-publish-tool.test.ts",
+          "evidence_id": "ev_7db41efec67797ce7f0f11673e4de19d38b977fb568234799f6d0b89eb98d548",
+          "node_id": "jag_node_a402b3d4af11c594b258906545c175a2bd396a286165ddd6f6b9abe93f495819"
+        },
+        {
+          "source_path": "src/gateway/github-publication-evidence.test.ts",
+          "evidence_id": "ev_7db41efec67797ce7f0f11673e4de19d38b977fb568234799f6d0b89eb98d548",
+          "node_id": "jag_node_29374b33a057fa39afb7501e5266e451c2c2940a55f837b399b32caf10c11904"
+        },
+        {
+          "source_path": "src/gateway/github-publication-evidence.ts",
+          "evidence_id": "ev_7db41efec67797ce7f0f11673e4de19d38b977fb568234799f6d0b89eb98d548",
+          "node_id": "jag_node_7de0fc6936d8440c25ea12e7fac3da3c699f5b08e56989d6da540f7e62a407bb"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -13227,7 +13318,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 639,
+  "rea_parsed_unique_source_files": 644,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -13426,6 +13517,7 @@
     "src/agents/embedded-agent-runner/runs.question-answer.ts",
     "src/agents/embedded-agent-runner/tool-name-allowlist.ts",
     "src/agents/gateway-tool-policy.ts",
+    "src/agents/github-tool-identity-lifecycle.ts",
     "src/agents/harness/host-capability-workspace.ts",
     "src/agents/harness/host-capability.ts",
     "src/agents/mcp-app-extension-metadata.ts",
@@ -13444,6 +13536,8 @@
     "src/agents/openclaw-tools.requester-yield.ts",
     "src/agents/openclaw-tools.swarm.ts",
     "src/agents/openclaw-tools.ts",
+    "src/agents/sandbox-media-paths.ts",
+    "src/agents/sandbox/github-publication.ts",
     "src/agents/sessions-yield-context.ts",
     "src/agents/sessions/agent-session-compaction-noop-budget.test.ts",
     "src/agents/sessions/compaction/compaction.ts",
@@ -13498,6 +13592,7 @@
     "src/agents/tools/decision-tool.ts",
     "src/agents/tools/gateway-caller-context.ts",
     "src/agents/tools/gateway-tool.ts",
+    "src/agents/tools/github-publish-tool.test.ts",
     "src/agents/tools/github-publish-tool.ts",
     "src/agents/tools/goal-tools.ts",
     "src/agents/tools/image-generate-tool.ts",
@@ -13615,6 +13710,7 @@
     "src/gateway/github-publication-action-target.ts",
     "src/gateway/github-publication-actions.ts",
     "src/gateway/github-publication-base-refresh.ts",
+    "src/gateway/github-publication-evidence.test.ts",
     "src/gateway/github-publication-evidence.ts",
     "src/gateway/github-publication-execution-effects.ts",
     "src/gateway/github-publication-git-index.ts",

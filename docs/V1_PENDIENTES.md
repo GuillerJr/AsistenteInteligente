@@ -30,8 +30,9 @@ una fuente remota firmada.
 El [incremento de publicación GitHub](rebuild/PHASE_A_PRODUCT_COORDINATION.md#publicación-local-y-pr-existentes)
 añade publicación revisada de archivos seleccionados y operaciones sobre PR
 existentes del repositorio conectado. Jarvis puede vincular una copia
-registrada a una PR tras una aprobación. Quedan las pruebas externas de esa
-vinculación, los adjuntos nativos y otras transiciones de PR.
+registrada a una PR y [subir imágenes o vídeos](rebuild/PHASE_A_PRODUCT_COORDINATION.md#subir-un-adjunto-nativo-de-github)
+con autorización separada de la edición. Quedan las pruebas externas de esa
+vinculación, la subida y otras transiciones de PR.
 
 El [incremento de acceso remoto y nodos](rebuild/PHASE_A_REMOTE_NODES.md)
 añade las seis capacidades de base antes ausentes. Queda cualificar los

@@ -568,15 +568,72 @@ nuevas escrituras sobre el mismo destino desde esa conexión.
 [Solicitudes de revisión](https://docs.github.com/en/rest/pulls/review-requests) ·
 [Mutación para marcar una PR lista](https://docs.github.com/en/graphql/reference/pulls)
 
-La evidencia queda enlazada a bytes del repositorio en un commit concreto.
-La preparación automática de carpetas nuevas, las ramas de otros repositorios
-y los adjuntos nativos de GitHub quedan fuera de este recorrido.
+La acción `attach_evidence` enlaza bytes del repositorio en un commit concreto.
+La subida de un archivo local sigue el recorrido separado que se describe
+más abajo. La preparación automática de carpetas nuevas y las ramas de otros
+repositorios quedan fuera de este recorrido.
 La prueba real Z5 acreditó la apertura. La prueba posterior de QA
 acreditó también la rama, la publicación de archivos y la edición.
 La CI de `a6e155a929b9a824d81d36577e37c757fa1b9f73` aprobó Ubuntu, macOS,
 Swift y el bundle autocontenido. La prueba con Git real comprobó la
 selección de archivos y la conservación del índice y HEAD.
 [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42710087009)
+
+#### Subir un adjunto nativo de GitHub
+
+**Punto 9, A-64.** Criterio de aceptación para `github_publish` tras
+contrastar OC-38L y OC-41A de OpenClaw `1e3ff30`. El dueño puede aprobar
+una sola subida de una imagen o vídeo del espacio de trabajo del chat o
+elegido en el turno. Se comprueban origen, ruta, longitud, SHA-256, tipo,
+cuenta, repositorio y revisión de la PR. Una sustitución o revocación previa
+al envío lo impide. Una respuesta incierta impide repetir el envío. Enlazar
+la URL en la PR requiere otra decisión.
+
+**Flujo de Jarvis.** En un chat privado y persistente del dueño, conecta
+la cuenta en Proyectos y GitHub y consulta `github_connection`. La marca
+`attachment_upload_allowed` distingue la conexión directa de una referencia
+de bóveda restringida a `api.github.com`. Esta última no habilita el origen
+de subida. La marca tampoco confirma los permisos concedidos por GitHub.
+
+1. Revisa la PR con `github_pull_request`. Debe estar abierta y sus ramas
+   deben pertenecer al mismo repositorio. La revisión fija el ID del
+   repositorio, la cuenta, la conexión, el número, el HEAD y la huella de la PR.
+2. Con `evidence_source=workspace`, consulta `github_publication_files` con
+   solo `evidence_path` relativa. Calcula tamaño y SHA-256 por bloques sin
+   entregar el contenido. Con `evidence_source=composer`, usa el
+   `attachment_id` elegido en este turno y su nombre como `evidence_path`.
+   Jarvis contrasta la selección con el manifiesto actual. Un archivo de
+   Telegram o de otro turno no puede presentarse como esa selección.
+3. Para `upload_evidence` usa los valores exactos de `sha256` y `byte_length`.
+   El límite es 10.000.000 bytes para PNG, JPEG, GIF, WebP, MP4, MOV y WebM.
+   Jarvis contrasta la extensión con la firma del formato. La tarjeta muestra
+   el origen, la ruta, la cuenta, el repositorio y la PR. La aprobación solo
+   sirve una vez. El cliente comprueba de nuevo el adjunto al aprobar.
+4. El núcleo vuelve a leer la PR y contrasta la identidad de los bytes
+   antes de escribir en la conexión TLS. Solo envía el nombre del archivo,
+   su tipo, el ID del repositorio y su contenido a
+   `uploads.github.com/user-attachments/assets` con la credencial de la cuenta.
+   No sigue redirecciones. El recibo acepta una URL canónica de GitHub y
+   mantiene la visibilidad sin verificar. Una pérdida de respuesta conserva
+   un registro durable de resultado incierto y bloquea otro intento.
+5. La subida no crea commits ni edita la PR. Para incluir el enlace en la
+   descripción, revisa el contenido anterior y usa `edit` con aprobación nueva.
+
+**Límites de la comprobación.** [OC-41A](REA_COVERAGE.json) examinó seis
+fuentes de la revisión fijada, una ya incluida en OC-38L. Se observaron
+estáticamente la procedencia del archivo de la carpeta aislada, la separación
+de la edición y los casos de pérdida de autoridad. Quedan 1.436 incógnitas
+semánticas. Jarvis usa su carpeta admitida por descriptores y el almacén
+del chat. No reproduce el entorno de contenedores de OpenClaw. No se ejecutó
+la referencia. La ruta de subida procede de la referencia y su compatibilidad
+actual con las credenciales reales de GitHub está pendiente de comprobar.
+
+[Pruebas de transporte](../../tests/test_product_github_evidence.py) ·
+[Pruebas de permisos e integración](../../tests/test_product_github_evidence_service.py) ·
+[Revisión nativa](../../native/JarvisDesktop/Tests/AppLayoutTests/GitHubPublicationReviewTests.swift).
+La prueba externa queda reservada para una PR del repositorio privado de QA.
+Comprobar los bytes descargados por separado, conservar la PR intacta hasta
+aprobar la edición y no repetir una subida incierta.
 
 #### Vincular una PR a la carpeta actual del chat
 

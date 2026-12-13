@@ -24,13 +24,24 @@ class MediaSource:
 def read_media_source(
     workspace, path, expected_sha256, *, limits=None, cancellation=None, deadline=None, guard=None
 ):
-    if not isinstance(workspace, WorkspaceTools):
-        raise MediaError("media_workspace_invalid")
     if (
         not isinstance(expected_sha256, str)
         or re.fullmatch(r"[a-f0-9]{64}", expected_sha256) is None
     ):
         raise MediaError("media_digest_invalid")
+    return _read_source(workspace, path, expected_sha256, limits, cancellation, deadline, guard)
+
+
+def media_source_metadata(workspace, path, *, limits, cancellation, guard):
+    """Stream the digest without retaining the file or granting a later read."""
+    if not callable(guard):
+        raise MediaError("media_authority_required")
+    return _read_source(workspace, path, None, limits, cancellation, None, guard)
+
+
+def _read_source(workspace, path, expected_sha256, limits, cancellation, deadline, guard):
+    if not isinstance(workspace, WorkspaceTools):
+        raise MediaError("media_workspace_invalid")
     limits = limits or MediaLimits()
     parts = _parts(path)
     if any(p.casefold() == ".jarvis-attachments" for p in parts):
@@ -55,15 +66,22 @@ def read_media_source(
             if not 1 <= before.st_size <= limits.max_file_bytes:
                 raise MediaError("media_file_limit")
             chunks, size, digest = [], 0, hashlib.sha256()
+            prefix = bytearray()
             while True:
-                current()
+                if expected_sha256 is None:
+                    checkpoint(cancellation, deadline)
+                else:
+                    current()
                 block = os.read(fd, min(65536, limits.max_file_bytes + 1 - size))
                 if not block:
                     break
                 size += len(block)
                 if size > limits.max_file_bytes:
                     raise MediaError("media_file_limit")
-                chunks.append(block)
+                if expected_sha256 is not None:
+                    chunks.append(block)
+                elif len(prefix) < 256:
+                    prefix.extend(block[:256 - len(prefix)])
                 digest.update(block)
             after = os.fstat(fd)
             final = os.stat(parts[-1], dir_fd=parent, follow_symlinks=False)
@@ -72,11 +90,13 @@ def read_media_source(
                 final
             ):
                 raise MediaError("media_source_changed")
-            if digest.hexdigest() != expected_sha256:
+            if expected_sha256 is not None and digest.hexdigest() != expected_sha256:
                 raise MediaError("media_source_changed")
             current()
-            payload = b"".join(chunks)
+            payload = bytes(prefix) if expected_sha256 is None else b"".join(chunks)
             media_type = sniff_media(payload, parts[-1], limits=limits)
+            if expected_sha256 is None:
+                return {"sha256": digest.hexdigest(), "byte_length": size, "mime": media_type.mime}
             return MediaSource(parts[-1], path, digest.hexdigest(), media_type, payload)
         finally:
             os.close(fd)

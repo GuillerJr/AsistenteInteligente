@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 from urllib.parse import quote
 
+from .product_github_evidence import UPLOAD_FIELDS, EvidenceUpload, validate_evidence
 from .product_projects import ProjectError, _hash, _text
 from .workspace import WorkspaceError, _parts
 
@@ -22,6 +23,7 @@ _FIELDS = {
     "edit": (set(), {"title", "body"}),
     "request_review": ({"reviewers"}, set()),
     "attach_evidence": ({"evidence_path", "evidence_sha"}, {"note"}),
+    "upload_evidence": (UPLOAD_FIELDS, {"attachment_id"}),
     "ready": (set(), set()),
     "close": (set(), set()),
     "merge": ({"merge_method"}, set()),
@@ -93,6 +95,8 @@ def _arguments(args):
                 or not all(_matches(_LOGIN, value) for value in reviewers)
                 or len({value.casefold() for value in reviewers}) != len(reviewers)):
             raise ProjectError("github_pr_reviewers_invalid")
+    elif action == "upload_evidence":
+        validate_evidence(args)
     elif action == "attach_evidence":
         _evidence_path(args["evidence_path"])
         if not _matches(_OID, args["evidence_sha"]):
@@ -204,8 +208,11 @@ def _require_action(pull, action):
 class GitHubPullRequestManagement:
     """Share the official transport, volatile authority and durable mutation ledger."""
 
-    async def manage_pull_request(self, args, *, session_id, run_id, authorize, cancellation=None):
+    async def manage_pull_request(self, args, *, session_id, run_id, authorize, cancellation=None,
+                                  evidence_reader=None):
         _arguments(args)
+        if args["action"] == "upload_evidence" and not self.attachment_upload_allowed:
+            raise ProjectError("github_upload_origin_not_authorized")
         _text(session_id, 128)
         _text(run_id, 128)
         async with self._lock:
@@ -226,13 +233,24 @@ class GitHubPullRequestManagement:
                     or before.head_sha != args["expected_head_sha"]):
                 raise ProjectError("github_review_changed")
             _require_action(before, action)
-            request, evidence = await self._pr_request(args, before, prefix, endpoint, credential)
+            if action == "upload_evidence":
+                if not callable(authorize):
+                    raise ProjectError("github_authority_required")
+                authorize()
+                request = EvidenceUpload.prepare(args, evidence_reader)
+                await self._mutation_identity(args, credential)
+            else:
+                request, evidence = await self._pr_request(
+                    args, before, prefix, endpoint, credential)
             current = await read()
             if current.revision != before.revision:
                 raise ProjectError("github_review_changed")
             _require_action(current, action)
 
             async def confirm(response):
+                if action == "upload_evidence":
+                    return {"status": "uploaded", "url": response, "public_access": "unverified",
+                            "pr_revision": before.revision, "pr_modified": False}
                 if action == "update_branch":
                     return {"status": "accepted", "accepted": True,
                             "branch_update_confirmed": False, "url": before.url}

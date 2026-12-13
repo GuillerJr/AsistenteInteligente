@@ -1,8 +1,8 @@
 """Explicit GitHub API connection with new RAM credentials and reviewed PRs.
 
 No gh, Git remotes, environment credentials, owner profiles or token files are
-read. The owner supplies a fresh token through the host's service. Transport is
-injectable; the default connects only to api.github.com with TLS, no redirects,
+read. The owner supplies a fresh token through the host's service. The API and
+native attachment transports each pin their GitHub origin, with TLS, no redirects,
 one bounded attempt and bounded HTTP frames. Reviews never grant authority.
 """
 
@@ -19,6 +19,13 @@ from uuid import uuid4
 
 from .private_json import PrivateJsonDocument
 from .product_github_branch import GitHubBranchPublication
+from .product_github_evidence import (
+    MAX_UPLOAD_BYTES,
+    MAX_UPLOAD_RESPONSE,
+    UPLOAD_ENDPOINT,
+    EvidenceUpload,
+    uploaded_url,
+)
 from .product_github_pr import GitHubPullRequestManagement, pr_management_view
 from .product_projects import ProjectError, _hash, _id, _json, _text
 from .web import tls_context
@@ -96,22 +103,34 @@ class _GitHubWriteRejected(ProjectError):
 
 
 class GitHubHTTPS:
-    """Minimal finite HTTP/1.1 client for the single official API origin."""
+    """Finite HTTP/1.1 client. No caller-provided URL or alternate authority."""
 
     def __init__(self, *, before_dispatch=None):
         self.before_dispatch = before_dispatch
 
     async def request(self, method, path, headers, body, *, before_dispatch=None):
+        return await self._exchange(method, path, headers, body, before_dispatch)
+
+    async def upload_attachment(self, path, headers, body, *, before_dispatch):
+        if (not path.startswith(UPLOAD_ENDPOINT + "?") or not callable(before_dispatch)
+                or not 1 <= len(body) <= MAX_UPLOAD_BYTES):
+            raise ProjectError("github_evidence_invalid")
+        return await self._exchange("POST", path, headers, body, before_dispatch, upload=True)
+
+    async def _exchange(self, method, path, headers, body, before_dispatch, *, upload=False):
+        host = "uploads.github.com" if upload else "api.github.com"
+        limit = MAX_UPLOAD_RESPONSE if upload else 262144
         if (method not in {"GET", "POST", "PATCH", "PUT"} or not path.startswith("/")
-                or "\r" in path or "\n" in path):
+                or not path.isascii() or not path.isprintable() or " " in path
+                or any(k.lower() in {"host", "connection", "content-length", "transfer-encoding"}
+                       for k in headers)):
             raise ProjectError("github_request_invalid")
         writer = None
         try:
-            async with asyncio.timeout(15):
+            async with asyncio.timeout(60 if upload else 15):
                 reader, writer = await asyncio.open_connection(
-                    "api.github.com", 443, ssl=tls_context(),
-                    server_hostname="api.github.com", limit=16384)
-                fields = {"Host": "api.github.com", "Connection": "close",
+                    host, 443, ssl=tls_context(), server_hostname=host, limit=16384)
+                fields = {"Host": host, "Connection": "close",
                           "Content-Length": str(len(body)), **headers}
                 wire = [f"{method} {path} HTTP/1.1\r\n"]
                 for key, value in fields.items():
@@ -154,7 +173,7 @@ class GitHubHTTPS:
                             size = int(line.strip().split(b";", 1)[0], 16)
                         except ValueError:
                             raise ProjectError("github_response_invalid") from None
-                        if size < 0 or len(payload) + size > 262144:
+                        if size < 0 or len(payload) + size > limit:
                             raise ProjectError("github_response_limit")
                         if size == 0:
                             break
@@ -163,7 +182,7 @@ class GitHubHTTPS:
                             raise ProjectError("github_response_invalid")
                 else:
                     length = response_headers.get("content-length")
-                    if length is None or not length.isdigit() or int(length) > 262144:
+                    if length is None or not length.isdigit() or int(length) > limit:
                         raise ProjectError("github_response_limit")
                     payload.extend(await reader.readexactly(int(length)))
                 if response_headers.get("content-encoding", "identity") != "identity":
@@ -331,6 +350,11 @@ class GitHubProjects(GitHubBranchPublication, GitHubPullRequestManagement):
     async def aclose(self):
         self.credentials.revoke()
 
+    @property
+    def attachment_upload_allowed(self):
+        # A vault lease targets api.github.com/repos/<owner>/<repo> only.
+        return self._repository_scope is None
+
     async def _request(self, method, path, credential, body=None, authorize=None, *,
                        statuses=(200, 201), on_dispatch=None):
         self.credentials.assert_current(credential)
@@ -404,14 +428,48 @@ class GitHubProjects(GitHubBranchPublication, GitHubPullRequestManagement):
             if prior.get("repository_id") != state["repository_id"]:
                 continue
             if any(state.get(key) is not None and state[key] == prior.get(key)
-                   for key in ("number", "branch", "head_sha")):
+                   for key in ("number", "branch", "head_sha", "sha256")):
                 raise ProjectError("github_previous_publication_unconfirmed")
+
+    async def _upload(self, request, credential, guard, commit_dispatch):
+        headers = {"Authorization": "Bearer " + credential.token, "User-Agent": "Jarvis",
+                   "Accept": "application/json", "Content-Type": "application/octet-stream"}
+
+        def dispatch():
+            if not self.attachment_upload_allowed:
+                raise ProjectError("github_upload_origin_not_authorized")
+            guard()
+            request.revalidate()
+            guard()
+            commit_dispatch()
+
+        if not self.attachment_upload_allowed:
+            raise ProjectError("github_upload_origin_not_authorized")
+        guard()
+        self._active_requests += 1
+        try:
+            async with asyncio.timeout(63):
+                result = await self.transport.upload_attachment(
+                    request.path, headers, request.payload, before_dispatch=dispatch,
+                )
+        finally:
+            self._active_requests -= 1
+        guard()
+        if result.status == 401:
+            self.credentials.revoke()
+        # Even a rejection after dispatch may follow an accepted upload.
+        return uploaded_url(result)
 
     async def _commit_mutation(self, *, credential, action, state, arguments, session_id, run_id,
                                authorize, cancellation, request, confirm):
         """Dispatch once under the caller's locked, exact state and runtime approval."""
         if not callable(authorize):
             raise ProjectError("github_authority_required")
+        upload = isinstance(request, EvidenceUpload)
+        if upload != (action == "upload_evidence"):
+            raise ProjectError("github_request_invalid")
+        if upload:
+            state = {**state, "sha256": arguments["sha256"]}
         self._check_unconfirmed_target(state)
         if action == "update_branch" and self.publications.update_pending(state):
             raise ProjectError("github_branch_update_pending")
@@ -420,6 +478,9 @@ class GitHubProjects(GitHubBranchPublication, GitHubPullRequestManagement):
                     "effect_status": "unknown"}
         target_keys = ("repository_id", "head_sha", "branch", "number")
         recovery.update({key: state[key] for key in target_keys if key in state})
+        if upload:
+            recovery.update(sha256=state["sha256"], byte_length=len(request.payload),
+                            mime=request.mime, evidence_source=arguments["evidence_source"])
         digest = _hash({"operation": recovery, "run_id": run_id, "state": state,
                         "arguments": arguments})
         dispatched = False
@@ -432,15 +493,22 @@ class GitHubProjects(GitHubBranchPublication, GitHubPullRequestManagement):
 
         def commit_dispatch():
             nonlocal dispatched
+            if dispatched:
+                raise ProjectError("github_publication_already_dispatched")
             self._check_unconfirmed_target(state)
             self.publications.record(operation_id, digest, "dispatched", recovery, first=True)
             dispatched = True
 
-        method, path, body, statuses = request
         try:
             try:
-                response = await self._request(method, path, credential, body, authorize=guard,
-                                               statuses=statuses, on_dispatch=commit_dispatch)
+                if upload:
+                    response = await self._upload(request, credential, guard, commit_dispatch)
+                    if not dispatched:
+                        raise ProjectError("github_evidence_unconfirmed")
+                else:
+                    method, path, body, statuses = request
+                    response = await self._request(method, path, credential, body, authorize=guard,
+                                                   statuses=statuses, on_dispatch=commit_dispatch)
             except _GitHubWriteRejected as error:
                 receipt = {**recovery, "effect_status": "known", "succeeded": False,
                            "verified": False, "error": error.code}
@@ -448,7 +516,7 @@ class GitHubProjects(GitHubBranchPublication, GitHubPullRequestManagement):
                 details = await confirm(response)
                 guard()
                 receipt = {**recovery, **details, "effect_status": "known", "succeeded": True,
-                           "verified": details.get("status") != "accepted"}
+                           "verified": details.get("status") not in {"accepted", "uploaded"}}
             self.publications.record(operation_id, digest, "completed", receipt)
             return receipt
         except (Exception, asyncio.CancelledError):

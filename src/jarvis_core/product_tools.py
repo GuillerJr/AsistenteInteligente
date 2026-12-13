@@ -20,6 +20,13 @@ from jarvis_core.product_github_branch import (
     MAX_BRANCH_PATH_BYTES,
     publication_file_manifest,
 )
+from jarvis_core.product_github_evidence import (
+    MAX_UPLOAD_BYTES,
+    UPLOAD_FIELDS,
+    chat_evidence_reader,
+    validate_evidence,
+    workspace_evidence_metadata,
+)
 from jarvis_core.product_github_pr import pr_management_view
 from jarvis_core.product_github_workspace import adopt_workspace, linked_target, preview_workspace
 from jarvis_core.product_interactions import (
@@ -66,6 +73,7 @@ _GITHUB_PUBLICATION_FIELDS = {
     "edit": _GITHUB_PR_TARGET,
     "request_review": _GITHUB_PR_TARGET | {"reviewers"},
     "attach_evidence": _GITHUB_PR_TARGET | {"evidence_path", "evidence_sha"},
+    "upload_evidence": _GITHUB_PR_TARGET | UPLOAD_FIELDS,
     "ready": _GITHUB_PR_TARGET,
     "close": _GITHUB_PR_TARGET,
     "merge": _GITHUB_PR_TARGET | {"merge_method"},
@@ -317,8 +325,9 @@ CONTRACTS = {
     "github_publication_files": (
         {"project_id": ID, "paths": {"type": "array", "minItems": 1,
                                      "maxItems": MAX_BRANCH_FILES, "uniqueItems": True,
-                                     "items": _GITHUB_PATH}},
-        ["project_id", "paths"],
+                                     "items": _GITHUB_PATH},
+         "evidence_path": _GITHUB_PATH},
+        [],
         False,
     ),
     GITHUB_PUBLISH_TOOL: (
@@ -344,6 +353,10 @@ CONTRACTS = {
             "merge_method": {"enum": ["merge", "squash", "rebase"]},
             "evidence_path": _GITHUB_PATH,
             "evidence_sha": _GITHUB_SHA,
+            "evidence_source": {"enum": ["workspace", "composer"]},
+            "attachment_id": {"type": "string", "pattern": r"^[a-f0-9]{32}(?![\s\S])"},
+            "byte_length": {"type": "integer", "minimum": 1, "maximum": MAX_UPLOAD_BYTES},
+            "sha256": _GITHUB_DIGEST,
             "note": {"type": "string", "maxLength": 1024},
         },
         list(_GITHUB_DESTINATION),
@@ -435,9 +448,10 @@ DESCRIPTIONS = {
         "exponer credenciales. Usa esos valores exactos en cualquier operación GitHub."
     ),
     "github_publication_files": (
-        "Consultar el HEAD local y hash SHA-256 y bytes de cada ruta exacta del proyecto "
-        "admitido. Una eliminación verificada tiene sha256 null y bytes 0. Devuelve sólo "
-        "el manifiesto para aprobar publish_branch."
+        "Con project_id y paths devuelve el HEAD local y el manifiesto para publish_branch. "
+        "Una eliminación verificada tiene sha256 null y bytes 0. Con solo evidence_path "
+        "relativa devuelve tipo, sha256 y byte_length de una imagen o vídeo del espacio "
+        "de trabajo de este chat para upload_evidence. No envía el archivo."
     ),
     GITHUB_PUBLISH_TOOL: (
         "Cada acción exige nueva aprobación en el repositorio conectado. create_pr (o sin action) "
@@ -452,7 +466,14 @@ DESCRIPTIONS = {
         "update_branch trae la base actual al head; change_base usa base y expected_base_sha; "
         "edit usa title o body; request_review usa reviewers; attach_evidence usa evidence_path "
         "y evidence_sha del archivo del commit, y note opcional; ready, close y merge completan "
-        "el conjunto. merge exige merge_method. Un efecto incierto queda registrado sin reenvío."
+        "el conjunto. merge exige merge_method. upload_evidence sube a GitHub una imagen o "
+        "vídeo de hasta 10 MB. En chat privado usa evidence_source=workspace y evidence_path "
+        "relativa con sha256 y byte_length de github_publication_files, o "
+        "evidence_source=composer con attachment_id, evidence_path (nombre), sha256 y "
+        "byte_length del adjunto elegido para este turno. No cambia la PR. Enlazar la URL "
+        "requiere edit y otra aprobación. Comprueba attachment_upload_allowed en "
+        "github_connection. Las referencias de bóveda solo permiten api.github.com. "
+        "No repitas un envío incierto."
     ),
 }
 
@@ -515,16 +536,26 @@ class ProductTools:
                     validate_proposal(thaw(arguments["plugin_widget"]))
                 except (ValueError, TypeError, RecursionError):
                     raise ToolError("invalid_product_arguments") from None
+        if name == "github_publication_files" and set(arguments) not in (
+            {"project_id", "paths"}, {"evidence_path"},
+        ):
+            raise ToolError("invalid_product_arguments")
         if name == GITHUB_PUBLISH_TOOL:
             action = arguments.get("action", "create_pr")
             fields = arguments.keys() - _GITHUB_DESTINATION.keys() - {"action"}
             required = _GITHUB_PUBLICATION_FIELDS[action]
             optional = {"edit": {"title", "body"}, "attach_evidence": {"note"},
+                        "upload_evidence": {"attachment_id"},
                         "publish_branch": {"number", "expected_pr_revision"}}.get(action, set())
             if (not required <= fields <= required | optional
                     or (action == "edit" and not fields & optional)
                     or (action == "publish_branch" and len(fields & optional) == 1)):
                 raise ToolError("invalid_product_arguments")
+            if action == "upload_evidence":
+                try:
+                    validate_evidence(arguments)
+                except ProjectError:
+                    raise ToolError("invalid_product_arguments") from None
 
     async def execute(self, name, arguments, cancellation):
         operation = current_dispatch_operation()
@@ -678,6 +709,12 @@ class ProductTools:
                     raise ProjectError("github_credential_required")
                 result = {key: entry[key] for key in ("owner", "repository", "login", "account_id")}
                 result["connection_id"] = entry["backend"].credentials.current().credential_id
+                result["attachment_upload_allowed"] = entry["backend"].attachment_upload_allowed
+            elif name == "github_publication_files" and "evidence_path" in value:
+                result = workspace_evidence_metadata(
+                    service, ref, operation.run_id, identity, value["evidence_path"],
+                    guard, cancellation,
+                )
             elif name == "github_publication_files":
                 if value["project_id"] not in {
                     row["project_id"]
@@ -844,6 +881,11 @@ class ProductTools:
                             args, projects=product.projects, **context,
                         )
                     else:
+                        if args["action"] == "upload_evidence":
+                            context["evidence_reader"] = chat_evidence_reader(
+                                service, ref, operation.run_id, identity, args, github_guard,
+                                cancellation,
+                            )
                         result = await backend.manage_pull_request(args, **context)
             else:
                 if value["project_id"] not in {

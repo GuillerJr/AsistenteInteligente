@@ -74,7 +74,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 
 | # y herramienta | Familias de la matriz | Implementado | Código o variantes abiertas | Prueba real pendiente y participación del dueño |
 | --- | --- | --- | --- | --- |
-| 9 `github_publish` | A-64 Publicación GitHub, A-63 Proyectos relacionada | Crea ramas, publica archivos seleccionados y opera sobre PR del mismo repo. [Publicación](PHASE_A_PRODUCT_COORDINATION.md#publicación-local-y-pr-existentes) | Vincula una copia local registrada a una PR tras revisión explícita. Faltan probar esta vinculación en GitHub e incorporar adjuntos nativos. La publicación entre forks es una variante. | Codex real creó la rama de QA, publicó un archivo exacto y abrió y editó la PR #1. GitHub confirmó los bytes, la revisión de la PR y la conservación de `main`. Quedan otras transiciones de PR por acreditar en real. [Evidencia](PHASE_A_PRODUCT_COORDINATION.md#verificación-con-github-y-codex-reales) |
+| 9 `github_publish` | A-64 Publicación GitHub, A-63 Proyectos relacionada | Crea ramas, publica archivos seleccionados y opera sobre PR del mismo repo. [Publicación](PHASE_A_PRODUCT_COORDINATION.md#publicación-local-y-pr-existentes) | Vincula una copia local registrada a una PR tras revisión explícita. [`upload_evidence`](PHASE_A_PRODUCT_COORDINATION.md#subir-un-adjunto-nativo-de-github) sube imágenes y vídeos con aprobación independiente de la edición. Faltan las pruebas reales del vínculo y la subida. La publicación entre forks es una variante. | Codex real creó la rama de QA, publicó un archivo exacto y abrió y editó la PR #1. GitHub confirmó los bytes, la revisión de la PR y la conservación de `main`. Quedan otras transiciones de PR por acreditar en real. [Evidencia](PHASE_A_PRODUCT_COORDINATION.md#verificación-con-github-y-codex-reales) |
 | 10 `message` | A-48 Entrega y rutas, A-49 Telegram, A-50/A-80 relacionadas | Envío, respuesta, adjuntos, encuestas y acciones sobre mensajes admitidos. Los temas adicionales son destinos de sólo salida. La QA previa ya acreditó privado, grupo y adjuntos. [Telegram](PHASE_A_TELEGRAM_VOICE_MEDIA.md) | Las variantes de otros canales requieren elección. Las acciones fuera de destinos admitidos quedan fuera del contrato actual. | Codex y un bot real acreditaron edición, reacción y borrado de la misma burbuja privada de prueba. El historial local volvió a su estado inicial. El grupo de pruebas carece de temas, así que el aislamiento conserva cobertura sintética y queda pendiente en un supergrupo real con dos temas. [Evidencia](PHASE_A_TELEGRAM_VOICE_MEDIA.md#verificación-de-message-en-telegram-real) |
 | 11 `nodes` | A-51 Emparejamiento, A-52 Dispositivos y archivos, A-53 Presencia y pendientes, A-04/A-37 relacionadas | Emparejamiento, presencia, cola, foto, fotograma, ubicación, avisos y transferencia acotada en ambos sentidos. [Nodos Mac](PHASE_A_REMOTE_NODES.md#cámara-pantalla-ubicación-y-archivos-desde-el-chat) | Quedan clips, captura continua, PTZ, directorios e invocación genérica fuera del contrato elegido. Los nodos móviles siguen aplazados. | En un Mac pasaron la foto, la captura de una ventana sintética, el aislamiento de los recibos y las transferencias. Ubicación falló primero por indisponibilidad y después por permiso tras relanzar. Quedan una lectura positiva, el aviso nativo y las pruebas de efectos, cola y revocación tras un corte real de red entre dos Macs. [Evidencia](PHASE_A_REMOTE_NODES.md#sensores-nativos-entre-perfiles) |
 | 12 `openclaw` | A-69 Asistente y Doctor, A-71/A-72 relacionadas | `jarvis_setup` orienta al dueño. El asistente revisa la carpeta predeterminada y Doctor remite a Recuperación. | El recorrido de Jarvis está implementado. Quedan otras reparaciones y asistentes de plataformas o proveedores por elegir. | En un bundle autocontenido y un perfil limpio pasaron el acceso oficial, el primer turno de Codex, la cancelación sin escritura y un nuevo turno. Se comprobó la revisión de carpeta en el bundle corregido y la restauración desarmada de una copia reparada. El informe de Doctor identificó la memoria dañada en un ensayo nativo adicional. [Evidencia](PHASE_A_SYSTEM_ASSISTANT.md#prueba-en-un-perfil-limpio-con-codex-real) |
@@ -169,7 +169,7 @@ cierre de cada familia siguen en la [matriz general](OPENCLAW_BASELINE_PARITY.js
 
 ## Punto de reanudación
 
-**Reanudación del 12 de diciembre de 2026**. Antes de usar las ampliaciones
+**Reanudación del 13 de diciembre de 2026**. Antes de usar las ampliaciones
 con una cuenta real, comprobar en GitHub Actions el SHA de `main` que se va
 a abrir. El historial conserva los fallos intermedios de las pruebas nativas.
 La matriz mantiene 66 familias parciales. Estos cambios añaden variantes a
@@ -214,11 +214,24 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
    otra vez, aprobarlo y comprobar la versión. Repetir con
    `rollback_local` y corroborar la huella anterior. Verificar en otro
    chat que la propuesta y la revisión no sean utilizables.
-9. El próximo incremento de código sin otra cuenta es el punto 9, A-64.
-   Contrastar con REA la incorporación de adjuntos nativos en
-   `github_publish`. Verificar procedencia, repositorio de destino, ruta,
-   tamaño y huella antes de publicar. Ensayar sustitución y rechazo con
-   artefactos sintéticos. Reservar la prueba externa para el repo de QA.
+9. En A-64, comprobar `upload_evidence` con GitHub y Codex reales en el
+   repositorio de QA. Verificar la cuenta, el ID de la PR y el archivo
+   sintético. Rechazar una vez y después aprobar otra propuesta, cotejar
+   los bytes y verificar que la PR siga intacta. Editar requiere otra
+   aprobación. No reintentar un envío incierto.
+10. El próximo incremento sin cuenta externa es el punto 11, A-52.
+    Contrastar con REA los errores de ubicación del nodo Mac y distinguir
+    falta de permiso, plazo agotado, muestra inválida y fallo de Core
+    Location. La prueba positiva con permiso del dueño sigue pendiente.
+
+**Decimotercera tanda.** OC-41A lleva la cobertura a 147 lotes y 644 rutas
+TS/JS únicas. A-64 admite dos orígenes para adjuntos nativos y bloquea el
+uso de una credencial de bóveda limitada a la API. Con GitHub simulado
+pasaron 195 casos Python en tres selecciones, con dos omitidos, y 14 casos
+nativos de aprobación. Se confirmó la limpieza de los cuatro volúmenes.
+La [CI anterior](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/49069241317)
+quedó bloqueada por facturación antes de iniciar los trabajos. Comprobar la
+ejecución del SHA vigente antes de la prueba con cuentas reales.
 
 **Duodécima tanda.** OC-40Y y OC-40Z llevan la cobertura a 146 lotes y
 639 rutas TS/JS únicas. A-71 admite la propuesta desde el chat y la
