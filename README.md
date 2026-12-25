@@ -86,3 +86,13 @@ cierre global de fase A siguen pendientes, y B continúa aplazada.
 
 Los inventarios históricos se conservan congelados. No describen funciones
 disponibles en la reconstrucción ni autorizan adelantar la fase B.
+
+## Licencia
+
+El código propio y la documentación de Jarvis se distribuyen bajo la
+[licencia MIT](LICENSE).
+
+Los componentes de terceros, incluidos los incorporados a las distribuciones,
+conservan sus propias licencias y avisos. La licencia MIT de Jarvis no sustituye
+esas condiciones. Véanse el [manifiesto de artefactos](script/runtime_artifacts.json)
+y la [documentación de distribución](docs/rebuild/PHASE_A_DISTRIBUTION_RESIDENT.md).
