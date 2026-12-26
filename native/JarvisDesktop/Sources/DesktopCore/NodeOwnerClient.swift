@@ -128,7 +128,26 @@ public struct NodeOwnerClient: Sendable {
             } else {
                 attachmentBytes = result["bytes"].integer.flatMap { (1...MacDeviceFile.maximumBytes).contains($0) ? $0 : nil }
             }
-            notificationReported = command == .notification && result["delivered"].bool == true
+            if command == .notification {
+                guard value.object?["result"] != nil else { throw RPCFailure.invalidResponse }
+                switch (status, effect) {
+                case ("reported", "reported_unverified"):
+                    // The service retains the work after its result expires. An
+                    // old status alone is not evidence of an observed delivery.
+                    guard percent == 100, result == .null || result == .object(["delivered": .bool(true)])
+                    else { throw RPCFailure.invalidResponse }
+                    notificationReported = result != .null
+                case ("queued", "none"), ("claimed", "none"), ("expired", "none"),
+                     ("cancelled", "none"), ("revoked", "none"), ("denied", "none"),
+                     ("dispatching", "unknown"), ("unknown", "unknown"),
+                     ("failed", "reported_unverified"), ("denied", "reported_unverified"):
+                    guard percent < 100, result == .null else { throw RPCFailure.invalidResponse }
+                    notificationReported = false
+                default: throw RPCFailure.invalidResponse
+                }
+            } else {
+                notificationReported = false
+            }
         }
     }
 

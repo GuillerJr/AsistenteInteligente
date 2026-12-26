@@ -84,7 +84,8 @@ final class ChatStore {
     let runTracker = SessionRunTracker()
     var sidebarBindings: [SessionScope: ProductSessionBinding] = [:]
     var sidebarWorkspaces: [String: String] = [:]
-    let productNotifications = ProductNotificationDelivery(center: MacProductNotificationCenter())
+    private let notificationCenter: MacProductNotificationCenter
+    let productNotifications: ProductNotificationDelivery
     let automation = NativeAutomationHost()
     private(set) var macDevices: MacDeviceControls?
     let telegram = TelegramStore()
@@ -281,6 +282,9 @@ final class ChatStore {
          confirmContext: @escaping ContextConfirmation = { title, action, detail, current in
              OwnerManagementReview.confirm(title: title, action: action, detail: detail, isCurrent: current)
          }, request: MaintenanceClient.Request? = nil) {
+        let center = MacProductNotificationCenter()
+        notificationCenter = center
+        productNotifications = ProductNotificationDelivery(center: center)
         self.confirmContext = confirmContext
         self.service = service ?? ServiceProcess()
         self.request = request
@@ -506,7 +510,8 @@ final class ChatStore {
         let connection = LocalRPCClient(stateDirectory: options.state, runtime: runtime)
         client = connection
         macDevices?.stop()
-        macDevices = options.recoveryOnly ? nil : MacDeviceControls(statePath: options.state, runtime: runtime)
+        macDevices = options.recoveryOnly ? nil : MacDeviceControls(
+            statePath: options.state, runtime: runtime, notifications: notificationCenter)
         automation.configure(LocalRPCClient(stateDirectory: options.state, runtime: runtime),
             testOrigins: Set(options.automationTestOrigin.map { [$0] } ?? []),
             speechRenderer: options.recoveryOnly ? nil : MacLocalSpeechFileRenderer())

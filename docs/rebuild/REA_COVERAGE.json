@@ -13146,6 +13146,73 @@
           "node_id": "jag_node_f420c100cc77f3130b2202b2cd51ce0df3f5ad70c13003d83f4b4666864e70d8"
         }
       ]
+    },
+    {
+      "id": "OC-41C",
+      "topic": "Avisos de los nodos, permisos y entrega en el Mac",
+      "partition_sha256": "87ee857a87398540454c6e4faad91f6db2f0c25cb4a397381f50a40f503af624",
+      "parent_evidence_id": "ev_f4c3dffa2093180d1186e5080a43af03bb790c915ebea6c81c8bc9331c2fa394",
+      "summary_evidence_id": "ev_0a80e4017e71f9c2fb61704d41078435ac05f3415cd81118d4909d36608065eb",
+      "source_paths": [
+        "src/agents/tools/nodes-tool.ts",
+        "src/agents/tools/nodes-tool.test.ts",
+        "src/infra/node-commands.ts",
+        "src/gateway/node-command-policy.test.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
+      "execution_observed": false,
+      "coverage": "4 fuentes TS inertes, 70054 bytes, cero fallos de análisis, 7683 nodos AST y 132 hallazgos. Validación y encaminamiento de system.notify. Sin ejecución. El contraste con el receptor Swift se registra por separado.",
+      "source_files": [
+        {
+          "path": "src/agents/tools/nodes-tool.ts",
+          "bytes": 21709,
+          "sha256": "c9c7e4ff253454c78f8f7b7679c1fc02ed6c2157b37954a5c9ea7bdeae6966b4",
+          "git_blob_sha1": "4749aea009a5dca138fb5c778be589bea85017b0"
+        },
+        {
+          "path": "src/agents/tools/nodes-tool.test.ts",
+          "bytes": 20051,
+          "sha256": "4751e808bddad82c554e21d6c4832671b760766d6ed4a1a52dc98adaa4094eb5",
+          "git_blob_sha1": "fdaac44387757479cf0f8476002c36ce0b87d763"
+        },
+        {
+          "path": "src/infra/node-commands.ts",
+          "bytes": 4613,
+          "sha256": "1d7df9db566c126ae2ebb024c0906e21f98da1c003510b58b424c19008ac9192",
+          "git_blob_sha1": "1c28c5a03e19203ca40db7faea787c1533563f09"
+        },
+        {
+          "path": "src/gateway/node-command-policy.test.ts",
+          "bytes": 23681,
+          "sha256": "ac0a9ad2828188d356c7ae430646a5a54a28e0deeab7cabc11002709eb4f5d5d",
+          "git_blob_sha1": "892dee692ca76df8b3d0add0d80d1e18c1f7d8ce"
+        }
+      ],
+      "semantic_unknowns": 1454,
+      "selected_observations": [
+        {
+          "source_path": "src/agents/tools/nodes-tool.ts",
+          "evidence_id": "ev_83430a8b9a97a0a9782cac0cc4716d428574f0a8e93494f7eea9f5c793075ed7",
+          "node_id": "jag_node_98e2a25a9c3c53f5e99f824ffdf519fbada3f2271f361a001de9df531429ca70"
+        },
+        {
+          "source_path": "src/agents/tools/nodes-tool.test.ts",
+          "evidence_id": "ev_83430a8b9a97a0a9782cac0cc4716d428574f0a8e93494f7eea9f5c793075ed7",
+          "node_id": "jag_node_03c7fd35de93ad233a5b923490214d9652ccf23bfec9124ea13cfa7d4391e0d1"
+        },
+        {
+          "source_path": "src/infra/node-commands.ts",
+          "evidence_id": "ev_83430a8b9a97a0a9782cac0cc4716d428574f0a8e93494f7eea9f5c793075ed7",
+          "node_id": "jag_node_c14c74e719fd93dab60e47de84dde125597ee6569276af3f61746aa0bb2af0cb"
+        },
+        {
+          "source_path": "src/gateway/node-command-policy.test.ts",
+          "evidence_id": "ev_83430a8b9a97a0a9782cac0cc4716d428574f0a8e93494f7eea9f5c793075ed7",
+          "node_id": "jag_node_1094892adc3da03a954b0aa4b635b88546c0f9ad7380a133d0998e58d923d942"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -13361,7 +13428,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 646,
+  "rea_parsed_unique_source_files": 649,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -13650,6 +13717,7 @@
     "src/agents/tools/music-generate-tool.ts",
     "src/agents/tools/nodes-tool-invoke.ts",
     "src/agents/tools/nodes-tool-media.ts",
+    "src/agents/tools/nodes-tool.test.ts",
     "src/agents/tools/nodes-tool.ts",
     "src/agents/tools/openclaw-delegate-tool.ts",
     "src/agents/tools/pdf-native-providers.ts",
@@ -13764,6 +13832,7 @@
     "src/gateway/github-publication-pr-preflight.ts",
     "src/gateway/github-remote.ts",
     "src/gateway/in-process-subagent-resume.ts",
+    "src/gateway/node-command-policy.test.ts",
     "src/gateway/node-command-policy.ts",
     "src/gateway/node-pending-work.ts",
     "src/gateway/node-registry-pairing.ts",
@@ -13876,6 +13945,7 @@
     "src/infra/net/redirect-headers.ts",
     "src/infra/net/ssrf.pinning.test.ts",
     "src/infra/net/ssrf.ts",
+    "src/infra/node-commands.ts",
     "src/infra/package-update-activation-immutable-pointer.ts",
     "src/infra/package-update-activation-immutable-recovery.ts",
     "src/infra/package-update-activation-immutable.ts",

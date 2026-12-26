@@ -4,7 +4,6 @@ import CoreLocation
 import Foundation
 import ImageIO
 import Observation
-import UserNotifications
 
 public struct MacDeviceCameraChoice: Identifiable, Equatable {
     public let id: String
@@ -53,11 +52,6 @@ public struct MacDeviceCameraChoice: Identifiable, Equatable {
         }
     }
 
-    public func requestNotificationPermission() async throws -> Bool {
-        guard Self.hasAppBundle else { throw MacDeviceFailure.unavailable }
-        return try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])
-    }
-
     public func photograph(_ cameraID: String) async throws -> Data {
         guard Self.hasPurpose("NSCameraUsageDescription"),
               AVCaptureDevice.authorizationStatus(for: .video) == .authorized else { throw MacDeviceFailure.permission }
@@ -74,26 +68,6 @@ public struct MacDeviceCameraChoice: Identifiable, Equatable {
     public func currentLocation() async throws -> CLLocation {
         guard Self.hasPurpose("NSLocationUsageDescription") else { throw MacLocationFailure.access(.missingPurpose) }
         return try await MacDeviceLocation(manager: CLLocationManager()).read()
-    }
-
-    public func notify(title: String, body: String) async throws {
-        guard Self.hasAppBundle else { throw MacDeviceFailure.unavailable }
-        let center = UNUserNotificationCenter.current()
-        let settings = await center.notificationSettings()
-        guard settings.authorizationStatus == .authorized, settings.alertSetting == .enabled else {
-            throw MacDeviceFailure.permission
-        }
-        try Task.checkCancellation()
-        let content = UNMutableNotificationContent()
-        content.title = title; content.body = body
-        let id = "jarvis.device." + UUID().uuidString.lowercased()
-        try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
-        for _ in 0..<10 {
-            if await center.deliveredNotifications().contains(where: { $0.request.identifier == id }) { return }
-            do { try await Task.sleep(for: .milliseconds(200)) }
-            catch { throw MacDeviceFailure.deliveryUnconfirmed }
-        }
-        throw MacDeviceFailure.deliveryUnconfirmed
     }
 }
 

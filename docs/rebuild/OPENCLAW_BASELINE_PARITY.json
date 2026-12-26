@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 148 lotes REA con 646 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 149 lotes REA con 649 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -2547,6 +2547,10 @@
         {
           "progress_id": "P-REMOTE-NODES",
           "scope": "OC-41B. El nodo muestra el estado del permiso y distingue al agotar el plazo, descartar una muestra o recibir un error de Core Location. Diagnóstico local y pruebas sin sensores. Sigue pendiente la posición real autorizada."
+        },
+        {
+          "progress_id": "P-REMOTE-NODES",
+          "scope": "OC-41C. node_notify vincula el destino al chat y a la presencia. El cliente nativo revalida el permiso y la orden y exige el identificador exacto entre los avisos entregados. El informe del receptor no acredita lectura. Falta la prueba física."
         }
       ],
       "acceptance": {
@@ -2583,6 +2587,13 @@
           "parent_evidence_id": "ev_42ee9e1d0e1100a62c4d8cdac38089a9ce95d2ed6c423155aa36e7465f166fef",
           "summary_evidence_id": "ev_c97c88f97cea8b1478c938528919f28270307c572502dc3d4c9050a6f86dc213",
           "scope": "Consulta de la ubicación y separación del plazo de la lectura del plazo de la orden. Análisis estático de la CLI y sus pruebas."
+        },
+        {
+          "batch_id": "OC-41C",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_f4c3dffa2093180d1186e5080a43af03bb790c915ebea6c81c8bc9331c2fa394",
+          "summary_evidence_id": "ev_0a80e4017e71f9c2fb61704d41078435ac05f3415cd81118d4909d36608065eb",
+          "scope": "Comando system.notify, validación, política y clave de invocación. Análisis estático."
         }
       ]
     },
@@ -16944,8 +16955,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 148,
-      "unique_typescript_paths_in_completed_batches": 641,
+      "static_batches": 149,
+      "unique_typescript_paths_in_completed_batches": 644,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -17097,10 +17108,11 @@
         "OC-40Y",
         "OC-40Z",
         "OC-41A",
-        "OC-41B"
+        "OC-41B",
+        "OC-41C"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 646,
+      "unique_ts_js_paths_in_completed_batches": 649,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",

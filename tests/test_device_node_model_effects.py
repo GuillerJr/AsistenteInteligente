@@ -57,7 +57,8 @@ async def paired_node(product_connection):
     )
     node = DeviceClient(transport, ClientIdentity.generate())
     pair = await node.request("pair", {
-        "label": NODE_LABEL, "platform": "macos", "capabilities": sorted(COMMANDS),
+        "label": NODE_LABEL, "platform": "macos",
+        "capabilities": sorted(COMMANDS | {"notification.show"}),
     })
     assert pair["status"] == "pending"
     assert pair["node_id"] == node.identity.client_id
@@ -308,6 +309,48 @@ async def test_legacy_node_without_recheck_retains_owner_control_only(paired_nod
         "accepted"
     ] is True
     assert (await owner.call("nodes.work.get", {"work_id": claim["work_id"]}))["result"] == LOCATION
+
+
+async def test_notification_crosses_signed_chat_and_tls_with_exact_receipt(paired_node):
+    _, owner, peer, node, ref = paired_node
+    await _online(node, {"notification.show"})
+    node_id = node.identity.client_id
+    lookup = "Localizar la mesa de avisos"
+    await _targets(owner, peer, ref, node, lookup)
+    [target] = model_tool_output(peer.scoped_outputs[lookup][0])["notification_targets"]
+    request = "Mostrar aviso sintético"
+    content = {"title": "TÍTULO LOCAL 7162", "body": "MENSAJE LOCAL 2391"}
+    arguments = {"node_id": node_id, **target, **content}
+    peer.scoped_calls[request] = [("node_notify", arguments)]
+    run = (await owner.call("runs.start", {**ref, "message": request}))["run_id"]
+    approval = await pending_approval(owner, ref, run)
+    assert approval["tool_name"] == "node_notify" and approval["arguments"] == arguments
+    assert await _poll(node) == []
+    assert (await owner.call("approvals.decide", {
+        **ref, "approval_id": approval["approval_id"], "digest": approval["digest"], "allow": True,
+    }))["accepted"]
+    claim = await _claim(node)
+    assert claim["command"] == "notification.show" and claim["arguments"] == content
+    assert claim["session_id"] == SESSION["id"] and claim["node_id"] == node_id
+    with pytest.raises(RpcError, match="node_claim_invalid"):
+        await _node_action(node, "check", claim)
+    assert (await _node_action(node, "authorize", claim))["authorized"]
+    assert await _node_action(node, "check", claim) == {
+        "checked": True, "expires_at": claim["expires_at"],
+    }
+    with pytest.raises(RpcError, match="node_params_invalid"):
+        await _node_action(node, "finish", claim, status="reported", result={"accepted": True})
+    completed = {"status": "reported", "result": {"delivered": True}}
+    assert (await _node_action(node, "finish", claim, **completed))["accepted"]
+    [receipt] = (await settle(owner, ref, run))["action_receipts"]
+    payload = model_tool_output(peer.scoped_outputs[request][0])
+    assert receipt["succeeded"] and not receipt["verified"]
+    assert payload == json.loads(receipt["output"]) == {
+        "work_id": claim["work_id"], "node_id": node_id, "node_session_id": SESSION["id"],
+        "node_reported_delivery": True, "status": "reported", "effect": "reported_unverified",
+    }
+    assert (await _node_action(node, "finish", claim, **completed))["duplicate"]
+    assert await _poll(node) == []
 
 
 async def test_failed_location_keeps_diagnostics_local_and_cannot_be_replaced(paired_node):

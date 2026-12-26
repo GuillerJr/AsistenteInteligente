@@ -179,7 +179,11 @@ struct NodeOwnerControlsView: View {
                 .disabled(busy || !ManagementValidation.identifier(workID))
             if let work {
                 Text("\(work.command.title) · \(Self.workStatus(work.status))").font(.callout)
-                Text(Self.effect(work.effect)).font(.caption).foregroundStyle(.secondary)
+                if work.command == .notification {
+                    Text(Self.noticeOutcome(work)).font(.callout).fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text(Self.effect(work.effect)).font(.caption).foregroundStyle(.secondary)
+                }
                 if work.command == .location && work.status == "failed" {
                     Text("No se recibieron coordenadas. Consulta el detalle en Dispositivo Mac del equipo que recibió la solicitud.")
                         .font(.callout).fixedSize(horizontal: false, vertical: true)
@@ -195,9 +199,6 @@ struct NodeOwnerControlsView: View {
                     Button("Guardar archivo recibido…") { selectReceivedFileDestination(work) }.disabled(busy)
                 } else if work.command == .read && work.status == "reported" {
                     Text("Los bytes de este archivo ya no están disponibles.").font(.caption).foregroundStyle(.secondary)
-                }
-                if work.notificationReported {
-                    Text("El nodo informó que macOS aceptó el aviso.").font(.caption)
                 }
             }
         }
@@ -406,6 +407,17 @@ struct NodeOwnerControlsView: View {
         case "online": return "Disponible"
         case "revoked": return "Vínculo revocado"
         default: return "Desconectado"
+        }
+    }
+
+    static func noticeOutcome(_ work: NodeOwnerClient.Work) -> String {
+        if work.notificationReported {
+            return "El Mac informó de la entrega del aviso. No se sabe si alguien lo leyó."
+        }
+        switch work.status {
+        case "reported": return "El detalle de la entrega ya no está disponible."
+        case "unknown", "failed": return "No se confirmó la entrega. Revisa el Mac de destino. El aviso no se reenviará."
+        default: return effect(work.effect)
         }
     }
 

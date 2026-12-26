@@ -13,6 +13,7 @@ import Observation
     private let client: LocalRPCClient
     @ObservationIgnored let surfaces = MacDeviceSurfaces()
     @ObservationIgnored let sensors = MacDeviceSensors()
+    let notifications: MacProductNotificationCenter
     @ObservationIgnored private let canvas = MacDeviceCanvas()
     private var peer: MacDeviceNodeClient?
     private static let legacyCommands: [MacDeviceCommand] = [.screen, .camera, .location, .notification, .read, .write]
@@ -45,7 +46,8 @@ import Observation
     private(set) var busy = false
     private(set) var canvasUpgradePending = false
 
-    init(statePath: String, runtime: ProfileRuntimeGuard) {
+    init(statePath: String, runtime: ProfileRuntimeGuard, notifications: MacProductNotificationCenter) {
+        self.notifications = notifications
         self.runtime = runtime
         self.statePath = statePath
         client = LocalRPCClient(stateDirectory: statePath, timeout: 4, runtime: runtime)
@@ -57,13 +59,18 @@ import Observation
     var readSelectionID: String? { fileRead?.id }
     var writeSelectionID: String? { fileWrite?.id }
     var writePayloadSize: Int? { writePayload?.count }
+    var validNotice: Bool {
+        (try? MacDeviceCommand.notification.validate([
+            "title": .string(notificationTitle), "body": .string(notificationBody)
+        ])) != nil
+    }
     var canSubmit: Bool {
         guard running, paired, available, !remote, !busy, pending == nil else { return false }
         switch command {
         case .screen: return currentSurface != nil
         case .camera: return !selectedCamera.isEmpty
         case .location: return true
-        case .notification: return !notificationTitle.isEmpty && !notificationBody.isEmpty
+        case .notification: return validNotice
         case .read: return fileRead != nil
         case .write: return fileWrite != nil && writePayload != nil
         case .canvasPresent, .canvasNavigate, .canvasHide: return false
@@ -371,8 +378,9 @@ import Observation
                     disposition = "reported"
                     localSummary = resultSummary(work.command, result)
                 } catch {
-                    disposition = (error as? MacDeviceFailure) == .deliveryUnconfirmed || error is CancellationError
-                        ? "unknown" : "failed"
+                    let uncertain = (error as? MacDeviceFailure) == .deliveryUnconfirmed
+                        || (error as? MacNoticeFailure)?.uncertain == true || error is CancellationError
+                    disposition = uncertain ? "unknown" : "failed"
                     localSummary = Self.message(error)
                 }
             } else if approve { localSummary = "El destino cambió y la operación se rechazó." }
@@ -555,7 +563,11 @@ import Observation
                         "accuracy_m": .number(value.horizontalAccuracy)]
             case .notification:
                 guard let title = args["title"]?.string, let body = args["body"]?.string else { throw RPCFailure.invalidResponse }
-                try await sensors.notify(title: title, body: body)
+                try await MacDeviceNotice(center: notifications).send(title: title, body: body) {
+                    _ = try await checkWork(work, node: node, generation: generation)
+                } current: {
+                    generation == operationGeneration && runtime.isActive && pending == work && work.expires > Date()
+                }
                 return ["delivered": .bool(true)]
             case .read:
                 guard let fileRead else { throw MacDeviceFailure.targetChanged }
@@ -599,7 +611,7 @@ import Observation
             guard case .number(let lat) = result["latitude"], case .number(let lon) = result["longitude"],
                   case .number(let accuracy) = result["accuracy_m"] else { return "Ubicación obtenida." }
             return "Ubicación \(lat.formatted(.number.precision(.fractionLength(4)))), \(lon.formatted(.number.precision(.fractionLength(4)))) · ±\(accuracy.formatted(.number.precision(.fractionLength(0)))) m."
-        case .notification: return "macOS registró la entrega del aviso."
+        case .notification: return "El aviso figura entre los entregados por macOS."
         case .write: return "Archivo creado. SHA-256 \(result["sha256"]?.string ?? "")."
         case .read: return "Archivo enviado. SHA-256 \(result["sha256"]?.string ?? "")."
         case .screen, .camera: return "Imagen recibida por el servicio."

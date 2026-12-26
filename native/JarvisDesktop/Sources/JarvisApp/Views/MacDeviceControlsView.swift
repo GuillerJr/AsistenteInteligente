@@ -2,6 +2,30 @@ import AppKit
 import DesktopCore
 import SwiftUI
 
+struct MacNoticePermissionView: View {
+    let access: MacNoticeAccess?
+    let asking: Bool
+    let request: () -> Void
+    let refresh: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(asking ? "Esperando la decisión de macOS…" :
+                    (access?.explanation ?? "Comprobando el permiso de avisos…"))
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("jarvis.node.notification.permission")
+            if !asking, access == .notRequested {
+                Button("Solicitar permiso de avisos…", action: request)
+                    .help("Permite a Jarvis mostrar avisos. El envío se aprueba por separado.")
+            }
+            if !asking, let access, access != .allowed {
+                Button("Volver a comprobar el permiso", action: refresh)
+            }
+        }
+    }
+}
+
 struct MacLocationPermissionView: View {
     let access: MacLocationAccess?
     let waiting: Bool
@@ -31,6 +55,8 @@ struct MacLocationPermissionView: View {
     @State private var application = ""
     @State private var remoteLink = false
     @State private var requestingPermission = false
+    @State private var noticeAccess: MacNoticeAccess?
+    @State private var noticeCheck = UUID()
     @State private var locationAccess: MacLocationAccess?
     @State private var locationCheck = UUID()
     @State private var panel: NSPanel?
@@ -214,9 +240,14 @@ struct MacLocationPermissionView: View {
             case .notification:
                 if !controls.remote {
                     TextField("Título del aviso", text: $model.notificationTitle)
-                    TextField("Mensaje del aviso", text: $model.notificationBody)
+                    TextField("Mensaje del aviso", text: $model.notificationBody, axis: .vertical)
+                        .lineLimit(1...5)
+                    if !controls.validNotice {
+                        Text("Escribe un título de hasta 80 caracteres y un mensaje de hasta 500, sin saltos de línea.")
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                Button("Solicitar permiso de avisos…") { requestPermission { try await controls.sensors.requestNotificationPermission() } }
+                noticePermission
             case .read:
                 Button("Elegir archivo para enviar…") { selectFile(mode: .read) }
                 if let name = controls.readName { Text(name).font(.caption) }
@@ -237,7 +268,8 @@ struct MacLocationPermissionView: View {
                     .font(.caption).foregroundStyle(.secondary)
             } else {
                 Button("Revisar solicitud…") { Task { await controls.submit() } }
-                    .disabled(!controls.canSubmit || (controls.command == .location && locationAccess != .granted))
+                    .disabled(!controls.canSubmit || (controls.command == .location && locationAccess != .granted)
+                              || (controls.command == .notification && noticeAccess != .allowed))
             }
         }.disabled(changingSelection)
     }
@@ -261,15 +293,39 @@ struct MacLocationPermissionView: View {
         .onDisappear { locationAccess = nil }
     }
 
+    private var noticePermission: some View {
+        MacNoticePermissionView(access: noticeAccess, asking: requestingPermission, request: {
+            guard !requestingPermission, !controls.busy, noticeAccess == .notRequested else { return }
+            requestingPermission = true
+            Task {
+                defer { requestingPermission = false; noticeCheck = UUID() }
+                do { _ = try await controls.notifications.requestPermission() }
+                catch { controls.report("No se pudo solicitar el permiso. Revisa Notificaciones en Ajustes del Sistema.") }
+            }
+        }, refresh: { noticeCheck = UUID() })
+        .disabled(controls.busy)
+        .task(id: noticeCheck) {
+            noticeAccess = nil
+            let access = await controls.notifications.noticeAccess()
+            guard !Task.isCancelled else { return }
+            noticeAccess = access
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            noticeCheck = UUID()
+        }
+        .onDisappear { noticeAccess = nil }
+    }
+
     private func pendingReview(_ work: MacDeviceNodeWork) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Solicitud para este Mac").font(.subheadline.bold())
             Text(work.command.title).font(.callout.bold())
             if let detail = controls.pendingDetails(work) {
-                Text(detail).font(.callout).textSelection(.enabled)
+                Text(detail).font(.callout).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             } else {
                 Text("La selección ya no coincide. Rechaza la operación y revisa el destino.").font(.callout)
             }
+            if work.command == .notification { noticePermission }
             Text("Vence a las \(work.expires.formatted(date: .omitted, time: .standard)).")
                 .font(.caption).foregroundStyle(.secondary)
             ViewThatFits(in: .horizontal) {
@@ -281,7 +337,8 @@ struct MacLocationPermissionView: View {
 
     @ViewBuilder private func decisionButtons(_ work: MacDeviceNodeWork) -> some View {
         Button("Autorizar en este Mac") { controls.decide(work, approve: true) }
-            .disabled(controls.busy || requestingPermission || controls.pendingDetails(work) == nil)
+            .disabled(controls.busy || requestingPermission || controls.pendingDetails(work) == nil
+                      || (work.command == .notification && noticeAccess != .allowed))
         Button("Rechazar") { controls.decide(work, approve: false) }
             .disabled(controls.busy)
     }

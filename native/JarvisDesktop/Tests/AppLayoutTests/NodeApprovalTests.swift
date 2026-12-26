@@ -66,6 +66,39 @@ private actor NodeApprovalWire {
 }
 
 final class NodeApprovalTests: XCTestCase {
+    @MainActor func testNoticePermissionFitsNarrowPanelAndRenderingDoesNotRequestAccess() async {
+        _ = NSApplication.shared
+        let states: [MacNoticeAccess?] = [nil, .unavailable, .notRequested, .denied, .alertsOff, .allowed]
+        for state in states {
+            for asking in [false, true] {
+                let panel = NSHostingView(rootView: MacNoticePermissionView(access: state, asking: asking,
+                    request: { XCTFail("El permiso requiere una decisión explícita") },
+                    refresh: { XCTFail("El panel no inicia consultas por sí solo") }).frame(width: 260))
+                XCTAssertEqual(panel.fittingSize.width, 260, accuracy: 1)
+                XCTAssertGreaterThan(panel.fittingSize.height, 10)
+            }
+        }
+    }
+
+    @MainActor func testNoticeOutcomeDistinguishesDeliveryFromExpiredOrUncertainReceipt() async throws {
+        var fields: [String: RPCValue] = [
+            "work_id": .string(NodeApprovalFixture.run), "node_id": .string(NodeApprovalFixture.node),
+            "session_id": .string("desk"), "command": .string("notification.show"),
+            "status": .string("reported"), "effect": .string("reported_unverified"),
+            "percent": .number(100), "result": .object(["delivered": .bool(true)])
+        ]
+        func message() throws -> String {
+            NodeOwnerControlsView.noticeOutcome(try NodeOwnerClient.Work(.object(fields)))
+        }
+        XCTAssertTrue(try message().contains("No se sabe si alguien lo leyó"))
+        fields["result"] = .null
+        XCTAssertTrue(try message().contains("ya no está disponible"))
+        fields["status"] = .string("unknown")
+        fields["effect"] = .string("unknown")
+        fields["percent"] = .number(0)
+        XCTAssertTrue(try message().contains("No se confirmó la entrega"))
+    }
+
     @MainActor func testLocationPermissionFitsNarrowPanelWithoutReadingOrRequesting() async {
         _ = NSApplication.shared
         let states: [MacLocationAccess?] = [nil, .notRequested, .restricted, .denied,

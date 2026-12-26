@@ -55,7 +55,8 @@ import UserNotifications
     }
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
-        if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
+        if response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+           response.notification.request.identifier.hasPrefix("jarvis.product.") {
             let id = response.notification.request.identifier
             Task { @MainActor [weak self] in await self?.onActivation?(id) }
         }
@@ -65,5 +66,35 @@ import UserNotifications
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         completionHandler([.banner, .list])
+    }
+}
+
+// Keep the same foreground delegate and isolate device notices from chat routes.
+extension MacProductNotificationCenter: MacDeviceNoticeCenter {
+    func noticeAccess() async -> MacNoticeAccess {
+        guard hasApplicationBundle else { return .unavailable }
+        let settings = await configuredCenter().notificationSettings()
+        return MacNoticeAccess(authorization: settings.authorizationStatus, alerts: settings.alertSetting)
+    }
+
+    func submitNotice(identifier: String, title: String, body: String) async throws {
+        guard hasApplicationBundle, identifier.hasPrefix(MacDeviceNotice.prefix)
+        else { throw RPCFailure.unavailable }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        try Task.checkCancellation()
+        try await configuredCenter().add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+    }
+
+    func deliveredNoticeIDs() async -> Set<String> {
+        guard hasApplicationBundle else { return [] }
+        let items = await configuredCenter().deliveredNotifications()
+        return Set(items.lazy.map { $0.request.identifier }.filter { $0.hasPrefix(MacDeviceNotice.prefix) })
+    }
+
+    func withdrawPendingNotice(identifier: String) {
+        guard hasApplicationBundle, identifier.hasPrefix(MacDeviceNotice.prefix) else { return }
+        configuredCenter().removePendingNotificationRequests(withIdentifiers: [identifier])
     }
 }

@@ -524,3 +524,66 @@ anfitrión remite al Mac receptor para el diagnóstico de un fallo.
   reemplaza y la incertidumbre impide continuar el turno con el proveedor.
 
 Estas pruebas usaron datos sintéticos. No solicitaron una ubicación real.
+
+## Avisos del nodo Mac y comprobación de entrega
+
+**A-52, punto 11, `node_notify`.** El recorrido que se amplía enlaza la
+aprobación del chat con la revisión en Dispositivo Mac. La lectura de
+los permisos del sistema es asíncrona. Antes de publicar, el Mac debe
+comprobar que siguen vigentes el trabajo firmado, su plazo, el permiso
+y la selección. Para reconocer una entrega debe encontrar el identificador
+exacto en los avisos entregados. Ante una cancelación o pérdida de autoridad
+posterior al despacho se conserva la incertidumbre y se evita repetirlo.
+Una entrega informada por el nodo no acredita la lectura del aviso.
+
+**Referencia OC-41C.** El [registro de REA](REA_COVERAGE.json) fija la
+revisión `1e3ff306abaff29f03e7668d53b01c07f10294ac`, las fuentes y las
+huellas del análisis estático. Las cuatro fuentes TypeScript muestran el
+identificador de comando, la resolución del nodo, validación del contenido,
+una clave por invocación y el control de comandos admitidos. El análisis
+dejó 1.454 incógnitas semánticas. Para el tramo nativo se contrastaron
+también estas fuentes Swift por lectura directa, fuera del recuento de REA.
+
+| Fuente Swift | Blob Git | SHA-256 |
+| --- | --- | --- |
+| `apps/macos/Sources/OpenClaw/NodeMode/MacNodeRuntime.swift` | `e852436c540f1a6d616f962ea105d542f76f38f5` | `c2bf33307430244d7f02d59e45bf5af90555f0bda3b8682ebae93ad85383d4ba` |
+| `apps/macos/Sources/OpenClaw/NotificationManager.swift` | `43f24be89095d8f772dea47a9f2e57f26546c83b` | `c41aaec76163c94f94b2ad9b3bae73e8ff57c8a3fbb1c56d0edbd33f64c50694` |
+| `apps/macos/Tests/OpenClawIPCTests/MacNodePermissionTests.swift` | `2d38929312c367cb5b20da4d87169e95fab2c860` | `886c77a376b231d8d991663924d9ccc56a04d88d1bde7ea8e67e688afe573548` |
+
+La referencia distingue una presentación superpuesta del aviso del sistema.
+En el segundo caso, comprueba el permiso sin pedirlo durante la invocación
+y reconoce la aceptación al encolar el aviso. Jarvis conserva la vía de
+macOS con permiso explícito del dueño y exige además comprobar la entrega.
+La superposición, sonido y prioridad quedan fuera de esta comprobación.
+No se ejecutó OpenClaw.
+
+### Implementación y pruebas de OC-41C
+
+El destino que devuelve `node_describe` para avisos está ligado al dueño,
+al chat y a la generación de la presencia. Retirar y volver a anunciar la
+sesión invalida el destino anterior. El Mac comprueba el permiso, solicita
+una comprobación firmada del trabajo y vuelve a consultar el permiso
+antes de enviar. El botón de permiso es independiente de la aprobación.
+La publicación usa un identificador nuevo con el prefijo `jarvis.device.`
+separado de los avisos que abren chats.
+
+El cliente busca el identificador en hasta diez consultas durante dos
+segundos y vuelve a comprobar el permiso al encontrarlo. Si la entrega
+queda sin confirmar, retira la solicitud pendiente y no vuelve a enviarla.
+El recibo conserva la incertidumbre si se pierde la autoridad tras el
+despacho. Los dos perfiles deben ejecutar la revisión actual para probar
+este comportamiento. Un receptor anterior no hace la comprobación nueva.
+
+Las selecciones supervisadas pasaron 136 casos Python, incluida una ruta
+firmada por TLS local, con una omisión de multidifusión específica de
+Ubuntu. Los 40 casos Swift incluyen permisos, cancelación, identificador
+ajeno, pérdida de permiso, rechazo de recibos y presentación del panel a
+260 puntos. El centro de avisos fue sintético. Falta comprobar la entrega
+y la revocación reales con el permiso del dueño.
+
+El supervisor interrumpió el primer intento de Swift por la variación
+global del espacio libre. Se comprobó que ya no había procesos usando el
+volumen y se desmontó sin forzar. Se conservó el recibo original y se
+retiró solo la imagen de esa ejecución. El segundo intento mantuvo la
+cuota de 2 GiB y el plazo de 600 segundos. Alcanzó 769.474.560 bytes de
+pico en la cuota y terminó con limpieza confirmada.

@@ -89,7 +89,7 @@ async def result(handle):
 
 
 def notification_args(app):
-    target = app.store.model_notification_targets(app.owner, app.node.client_id)[0]
+    [target] = app.store.model_notification_targets(app.owner, app.node.client_id, "chat")
     return {
         "node_id": app.node.client_id, **target,
         "title": "Título sintético", "body": "Contenido sintético",
@@ -341,6 +341,7 @@ async def test_notify_waits_for_both_approvals_and_returns_only_peer_report(setu
     with pytest.raises(DeviceNodeError, match="node_claim_invalid"):
         app.claim_request("finish", claimed, status="reported", result={"delivered": True})
     assert app.claim_request("authorize", claimed)["authorized"] is True
+    assert app.claim_request("check", claimed)["checked"] is True
     assert app.claim_request("finish", claimed, status="reported",
                              result={"delivered": True})["accepted"]
     settled = await result(handle)
@@ -349,6 +350,72 @@ async def test_notify_waits_for_both_approvals_and_returns_only_peer_report(setu
     payload = json.loads(receipt.output)
     assert payload["work_id"] == claimed["work_id"] and payload["node_reported_delivery"]
     assert payload["effect"] == "reported_unverified" and args["body"] not in receipt.output
+    assert app.claim_request("finish", claimed, status="reported",
+                             result={"delivered": True})["duplicate"]
+    assert app.poll() == []
+
+
+@pytest.mark.parametrize("change", ["chat", "owner", "capability", "session"])
+async def test_notification_target_is_private_to_its_chat_and_generation(setup, change):
+    app, service = setup
+    args = notification_args(app)
+    authority = ApprovalAuthority()
+    session = "chat-b" if change == "chat" else "chat"
+    owner = app.second_owner if change == "owner" else app.owner
+    handle = start(service, authority, "node_notify", args, owner=owner, session_id=session)
+    await eventually(lambda: authority.list_pending(session))
+    if change in {"capability", "session"}:
+        if change == "capability":
+            app.peer("presence", {"status": "ready", "capabilities": []})
+        else:
+            app.peer("sessions", {"sessions": []})
+        app.online(session_label="PRIVATE SESSION LABEL")
+    [target] = app.store.model_notification_targets(owner, app.node.client_id, session)
+    assert target["target"] != args["target"]
+    await approve(authority, session_id=session)
+    receipt = (await result(handle)).tool_results[0]
+    assert not receipt.succeeded and receipt.error == "node_model_target_changed"
+    assert app.poll() == []
+
+
+async def test_notification_revocation_after_authorize_blocks_check_and_late_success(setup):
+    app, service = setup
+    authority = ApprovalAuthority()
+    handle = start(service, authority, "node_notify", notification_args(app), owner=app.owner)
+    await approve(authority)
+    [claim] = await eventually(app.poll)
+    assert app.claim_request("authorize", claim)["authorized"]
+    assert app.claim_request("check", claim)["checked"]
+    authority.revoke("chat")
+    with pytest.raises(DeviceNodeError, match="node_model_authority_stale"):
+        app.claim_request("check", claim)
+    with pytest.raises(DeviceNodeError, match="node_model_authority_stale"):
+        app.claim_request("finish", claim, status="reported", result={"delivered": True})
+    receipt = (await result(handle)).tool_results[0]
+    assert not receipt.succeeded and receipt.effect_status == "unknown"
+    assert app.status(claim)["status"] == "unknown"
+    assert app.poll() == []
+
+
+@pytest.mark.parametrize("status", ["failed", "unknown"])
+async def test_notification_without_delivery_confirmation_does_not_replay(setup, status):
+    app, service = setup
+    authority = ApprovalAuthority()
+    args = notification_args(app)
+    handle = start(service, authority, "node_notify", args, owner=app.owner)
+    await approve(authority)
+    [claim] = await eventually(app.poll)
+    assert app.claim_request("authorize", claim)["authorized"]
+    assert app.claim_request("check", claim)["checked"]
+    assert app.claim_request("finish", claim, status=status, result={})["accepted"]
+    receipt = (await result(handle)).tool_results[0]
+    assert not receipt.succeeded and not receipt.verified and receipt.effect_status == "unknown"
+    payload = json.loads(receipt.output)
+    assert payload["status"] == status and payload["node_reported_delivery"] is False
+    assert payload["work_id"] == claim["work_id"]
+    assert args["body"] not in receipt.output and args["title"] not in receipt.output
+    with pytest.raises(DeviceNodeError, match="node_claim_invalid"):
+        app.claim_request("finish", claim, status="reported", result={"delivered": True})
     assert app.poll() == []
 
 
@@ -398,6 +465,8 @@ async def test_cancelled_after_dispatch_preserves_uncertainty_and_forbids_replay
     assert receipt.effect_status == "unknown" and not receipt.succeeded
     assert json.loads(receipt.output)["work_id"] == claimed["work_id"]
     assert app.status(claimed)["status"] == "unknown"
+    with pytest.raises(DeviceNodeError, match="node_claim_invalid"):
+        app.claim_request("check", claimed)
     with pytest.raises(DeviceNodeError, match="node_claim_invalid"):
         app.claim_request("finish", claimed, status="reported", result={"delivered": True})
     assert app.poll() == []

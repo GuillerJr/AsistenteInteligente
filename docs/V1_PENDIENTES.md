@@ -44,8 +44,10 @@ La [ampliación de `nodes`](rebuild/PHASE_A_REMOTE_NODES.md#cámara-pantalla-ubi
 expone desde el chat la foto de cámara, el fotograma de pantalla, la ubicación
 y la transferencia de archivos en ambos sentidos. Cada operación se revisa
 en el chat y en el nodo. El [diagnóstico local de ubicación](rebuild/PHASE_A_REMOTE_NODES.md#diagnóstico-de-ubicación-en-el-mac-que-recibe-la-solicitud)
-distingue permisos, vencimiento, muestra y errores de Core Location. Faltan
-una lectura positiva y el aviso nativo en un Mac, además de la comprobación
+distingue permisos, vencimiento, muestra y errores de Core Location.
+El [aviso del nodo](rebuild/PHASE_A_REMOTE_NODES.md#avisos-del-nodo-mac-y-comprobación-de-entrega)
+comprueba la vigencia del destino y busca su identificador en los avisos
+entregados. Faltan la posición y el aviso reales en un Mac, además de la comprobación
 física y de TCC entre dos Macs.
 
 El [Asistente del sistema](rebuild/PHASE_A_SYSTEM_ASSISTANT.md) orienta

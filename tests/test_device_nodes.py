@@ -291,7 +291,7 @@ def test_canvas_signed_effect_check_revalidates_model_guard_and_deadline(app, ch
     app.online()
     node_id = app.node.client_id
     [target] = app.store.model_targets(app.owner, node_id, CANVAS_COMMANDS)
-    [notification] = app.store.model_notification_targets(app.owner, node_id)
+    [notification] = app.store.model_notification_targets(app.owner, node_id, "chat")
     live = True
 
     def assert_current():
@@ -330,6 +330,73 @@ def test_canvas_signed_effect_check_revalidates_model_guard_and_deadline(app, ch
     assert app.poll() == []
 
 
+@pytest.mark.parametrize("change", ["session", "capability"])
+def test_reintroduced_notification_destination_invalidates_live_review_and_claim(app, change):
+    app.admit()
+    app.online()
+
+    def replace_destination():
+        if change == "session":
+            app.peer("sessions", {"sessions": []})
+        else:
+            app.online(commands=COMMANDS - {"notification.show"})
+        app.online()
+
+    review = app.review("invoke", app.work_args())
+    replace_destination()
+    with pytest.raises(DeviceNodeError, match="node_review_expired_or_changed"):
+        app.decide(review)
+    assert app.poll() == []
+
+    queued = app.commit("invoke", app.work_args("before-claim"))
+    replace_destination()
+    assert app.poll() == []
+    assert app.status(queued)["status"] == "expired"
+    for authorized in (False, True):
+        app.commit("queue", app.work_args(f"claimed-{authorized}"))
+        [claim] = app.poll()
+        if authorized:
+            assert app.claim_request("authorize", claim)["authorized"]
+            assert app.claim_request("check", claim)["checked"]
+        replace_destination()
+        with pytest.raises(DeviceNodeError, match="node_claim_invalid"):
+            app.claim_request("check" if authorized else "authorize", claim)
+        with pytest.raises(DeviceNodeError, match="node_claim_invalid"):
+            app.claim_request("finish", claim, status="reported", result={"delivered": True})
+        assert app.status(claim)["status"] == ("unknown" if authorized else "expired")
+        assert app.poll() == []
+
+
+@pytest.mark.parametrize("change", ["cancel", "deadline", "offline", "revoke"])
+def test_signed_notification_check_and_final_receipt_need_live_dispatch(app, change):
+    app.admit()
+    app.online()
+    job = app.commit("invoke", app.work_args(ttl=20))
+    [claim] = app.poll()
+    with pytest.raises(DeviceNodeError, match="node_claim_invalid"):
+        app.claim_request("check", claim)
+    assert app.claim_request("authorize", claim)["authorized"]
+    app.now = job["expires_at"] - 1
+    app.online()
+    assert app.claim_request("check", claim) == {"checked": True, "expires_at": job["expires_at"]}
+    if change == "deadline":
+        app.now += 1
+    elif change == "cancel":
+        app.commit("cancel", {"work_id": job["work_id"]})
+    elif change == "offline":
+        app.peer("presence", {"status": "offline", "capabilities": []})
+        app.online()
+    else:
+        app.commit("revoke", {"node_id": app.node.client_id})
+    reason = "node_not_paired" if change == "revoke" else "node_claim_invalid"
+    with pytest.raises(DeviceNodeError, match=reason):
+        app.claim_request("check", claim)
+    with pytest.raises(DeviceNodeError, match=reason):
+        app.claim_request("finish", claim, status="reported", result={"delivered": True})
+    receipt = app.status(job)
+    assert receipt["status"] == "unknown" and receipt["result"] is None
+
+
 def test_offline_queue_reconnects_to_exact_host_and_keeps_one_receipt(app):
     app.admit()
     app.admit(app.other)
@@ -364,6 +431,13 @@ def test_offline_queue_reconnects_to_exact_host_and_keeps_one_receipt(app):
     assert app.claim_request("authorize", claimed)["authorized"]
     with pytest.raises(DeviceNodeError, match="node_claim_invalid"):
         app.claim_request("authorize", claimed)
+    with pytest.raises(DeviceNodeError, match="node_claim_invalid"):
+        app.claim_request("check", claimed, identity=app.other)
+    assert app.claim_request("check", claimed)["checked"]
+    for invalid in ({"delivered": False}, {"delivered": 1}, {"accepted": True},
+                    {"delivered": True, "body": "not part of the receipt"}):
+        with pytest.raises(DeviceNodeError, match=r"node_(params|result)_invalid"):
+            app.claim_request("finish", claimed, status="reported", result=invalid)
     assert app.claim_request("progress", claimed, percent=50)["percent"] == 50
     with pytest.raises(DeviceNodeError, match="node_progress_invalid"):
         app.claim_request("progress", claimed, percent=49)
@@ -372,6 +446,8 @@ def test_offline_queue_reconnects_to_exact_host_and_keeps_one_receipt(app):
     again = app.claim_request("finish", claimed, status="reported", result=result)
     assert first == {"accepted": True, "duplicate": False, "status": "reported"}
     assert again == first | {"duplicate": True}
+    with pytest.raises(DeviceNodeError, match="node_claim_invalid"):
+        app.claim_request("check", claimed)
     assert app.poll() == []
     receipt = app.status(queued)
     assert receipt["effect"] == "reported_unverified"

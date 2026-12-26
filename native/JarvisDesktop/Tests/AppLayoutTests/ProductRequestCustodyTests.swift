@@ -65,6 +65,15 @@ final class ProductRequestCustodyTests: XCTestCase {
             throw XCTSkip("Este caso exige el ejecutor sin bundle de app; no solicita TCC en una app anfitriona.")
         }
         let center = MacProductNotificationCenter()
+        let noticeAccess = await center.noticeAccess()
+        XCTAssertEqual(noticeAccess, .unavailable)
+        let delivered = await center.deliveredNoticeIDs()
+        XCTAssertTrue(delivered.isEmpty)
+        do {
+            try await center.submitNotice(identifier: "jarvis.device.synthetic", title: "Aviso", body: "Prueba")
+            XCTFail("El ejecutor de pruebas no puede enviar avisos de dispositivo.")
+        } catch { XCTAssertEqual(error as? RPCFailure, .unavailable) }
+        center.withdrawPendingNotice(identifier: "jarvis.device.synthetic")
         let permission = try await center.requestPermission()
         let allowed = await center.canDeliver()
         let ids = await center.existingIdentifiers(namespace: String(repeating: "a", count: 64))

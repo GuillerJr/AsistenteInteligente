@@ -137,8 +137,9 @@ _CONTRACTS = {
          "attachment_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"}, "sha256": _HASH},
     ),
     "node_notify": (
-        "Solicita mostrar un aviso en una sesión del Mac elegido. Usa el destino vigente de "
-        "node_describe. El dueño debe aprobar en este chat y en el Mac destinatario.",
+        "Solicita mostrar un aviso en una sesión del Mac elegido. Usa notification_targets de "
+        "node_describe en este chat. El dueño aprueba aquí y en el Mac destinatario. El recibo "
+        "de entrega es un informe del Mac y no confirma que el dueño haya leído el aviso.",
         {**_DESTINATION, "title": {"type": "string", "minLength": 1, "maxLength": 80},
          "body": {"type": "string", "minLength": 1, "maxLength": 500}},
     ),
@@ -416,7 +417,7 @@ class DeviceModelTools:
                 params = {"node_id": data["node_id"]}
                 result = _node_view(device.store.owner_rpc(owner, "nodes.describe", params))
                 result["notification_targets"] = device.store.model_notification_targets(
-                    owner, data["node_id"])
+                    owner, data["node_id"], operation.session_id)
                 result["canvas_targets"] = device.store.model_targets(
                     owner, data["node_id"], CANVAS_COMMANDS)
                 result["device_targets"] = device.store.model_effect_targets(
@@ -514,6 +515,7 @@ class DeviceModelTools:
         else:
             work = {**{key: data[key] for key in _DESTINATION},
                     "command": "notification.show",
+                    "model_scope": operation.session_id,
                     "arguments": {key: data[key] for key in ("title", "body")}}
         check_tool_authority(name, arguments, commit=True)
 
