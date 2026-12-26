@@ -12,11 +12,13 @@ from jarvis_core.session_coordination_types import CoordinationError
 from jarvis_core.skills import (
     WORKSHOP_BASE64_LIMIT,
     WORKSHOP_BINARY_SUFFIXES,
+    WORKSHOP_SUPPORT_ROOTS,
     _resource,
     _text,
     skill_metadata,
     workshop_binary,
     workshop_binary_path,
+    workshop_new_path,
 )
 from jarvis_core.state import StateError
 from jarvis_core.tools import ToolError
@@ -29,6 +31,8 @@ _ACTIONS = {
     "list": set(), "create": {"text"}, "view": _SELECTOR,
     "versions": _SELECTOR, "patch": _SELECTOR | {"old_text", "new_text"},
     "edit_manifest": _SELECTOR | {"text"}, "archive": _SELECTOR, "restore": _SELECTOR,
+    "add_file": _SELECTOR | {"path", "text"},
+    "add_binary": _SELECTOR | {"path", "content_base64"},
     "write_file": _SELECTOR | {"path", "text", "expected_resource_sha256"},
     "write_binary": _SELECTOR | {"path", "content_base64", "expected_resource_sha256"},
     "remove_file": _SELECTOR | {"path", "expected_resource_sha256"},
@@ -68,11 +72,15 @@ WORKSHOP_DESCRIPTION = (
     "coincidencia literal de old_text por new_text (hasta 4000 bytes cada uno). Para "
     "un recurso de texto añade path y expected_resource_sha256 vigentes. Omite ambos para "
     "el manifiesto. El resultado admite 8000 bytes. "
-    "edit_manifest reemplaza el texto sin cambiar los recursos declarados. write_file guarda "
+    "edit_manifest reemplaza el texto sin cambiar los recursos declarados. "
+    "Para declarar y guardar una ruta nueva usa add_file con text o add_binary con "
+    f"content_base64. Indica path bajo {', '.join(WORKSHOP_SUPPORT_ROOTS)} y omite "
+    "expected_resource_sha256. El alta deshabilita la habilidad hasta que el dueño la active. "
+    "En rutas ya declaradas, write_file guarda "
     "texto UTF-8. write_binary guarda de 1 a 8192 bytes inertes en content_base64 canónico "
     f"para recursos declarados ({', '.join(WORKSHOP_BINARY_SUFFIXES)}). Si conoces la huella "
     "nueva aporta content_sha256. view omite los bytes binarios. remove_file retira un recurso. "
-    "Cambiar un binario deshabilita la habilidad. Para ambas escrituras y la retirada "
+    "Cambiar un binario deshabilita la habilidad. Para write_file, write_binary y remove_file "
     "usa expected_resource_sha256 de view y path. "
     "Usa null sólo para escribir un recurso declarado que aún no tiene contenido. archive "
     "conserva versiones y recursos, y restore deja la habilidad deshabilitada. Los recursos "
@@ -102,7 +110,8 @@ def validate_workshop(values):
         if action == "patch" and "path" in values:
             required |= {"path", "expected_resource_sha256"}
         optional = {"list": {"query", "offset", "limit"}, "view": {"path", "version"},
-                    "write_binary": {"content_sha256"}}.get(action, set())
+                    "write_binary": {"content_sha256"}, "add_binary": {"content_sha256"}
+                    }.get(action, set())
         if not required <= values.keys() <= required | optional:
             raise ToolError("skill_workshop_arguments_invalid")
         agent_identity(values["agent_id"])
@@ -113,20 +122,25 @@ def validate_workshop(values):
             if not before or before == after:
                 raise ToolError("skill_patch_invalid")
         if "text" in values:
-            _text(values["text"], 8000, empty=action == "write_file")
-            if action != "write_file":
+            is_resource = action in {"write_file", "add_file"}
+            _text(values["text"], 8000, empty=is_resource)
+            if not is_resource:
                 skill_metadata(values["text"])
         if "path" in values:
-            _resource(values["path"])
+            if action in {"add_file", "add_binary"}:
+                workshop_new_path(values["path"])
+            else:
+                _resource(values["path"])
             if values["path"].casefold() == "skill.md":
                 raise ToolError("skill_workshop_resource_required")
-            if action in {"write_file", "patch"} and workshop_binary_path(values["path"]):
+            if (action in {"add_file", "write_file", "patch"}
+                    and workshop_binary_path(values["path"])):
                 raise ToolError("skill_workshop_resource_binary")
         if "expected_resource_sha256" in values:
             digest = values["expected_resource_sha256"]
             if digest is not None or action not in {"write_file", "write_binary"}:
                 _match(digest, r"[a-f0-9]{64}")
-        if action == "write_binary":
+        if action in {"write_binary", "add_binary"}:
             if "content_sha256" in values:
                 _match(values["content_sha256"], r"[a-f0-9]{64}")
             workshop_binary(values["path"], values["content_base64"], values.get("content_sha256"))
@@ -243,6 +257,16 @@ class SkillWorkshop:
                 record = store.archive_workshop(agent_id, **selector, assert_current=current)
             elif action == "restore":
                 record = store.restore_workshop(agent_id, **selector, assert_current=current)
+            elif action in {"add_file", "add_binary"}:
+                payload = ({"text": values["text"]} if action == "add_file" else
+                           {"content_base64": values["content_base64"],
+                            "content_sha256": values.get("content_sha256")})
+                record, digest, size = store.add_workshop_file(
+                    agent_id, **selector, path=values["path"], **payload, assert_current=current,
+                )
+                return {"action": action, "resource_sha256": digest, "resource_bytes": size,
+                        "executed_code": False, "skill": _summary(record),
+                        "path": values["path"], "applies": "next_run"}
             else:
                 resource = {key: values[key] for key in ("path", "expected_resource_sha256")}
                 if action == "write_file":

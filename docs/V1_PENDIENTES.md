@@ -9,6 +9,12 @@ IDs base y los siete de runtime. Registra 49 recorridos disponibles, 17 parciale
 siete sujetos a decisión y uno aplazado. Cada fila indica qué hace Jarvis y qué
 falta para cubrir las variantes de la referencia.
 
+El [taller de habilidades](rebuild/PHASE_A_SKILL_WORKSHOP.md#alta-de-rutas-desde-el-taller)
+permite añadir un recurso de texto o un binario inerte en una ruta nueva.
+La aprobación cubre la declaración y los bytes. La habilidad queda
+deshabilitada y se puede volver a la versión anterior. Falta comprobar
+estas altas con Codex real.
+
 El [incremento de dashboard](rebuild/PHASE_A_PRODUCT_COORDINATION.md#pestañas-y-distribución-del-panel)
 añade pestañas, disposición de widgets e importación revisada de widgets
 declarativos de extensiones habilitadas. Los [temas](rebuild/PHASE_A_THEME.md)

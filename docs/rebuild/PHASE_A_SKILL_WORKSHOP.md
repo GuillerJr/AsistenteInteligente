@@ -2,7 +2,7 @@
 
 El punto 21 del [cruce de herramientas](OPENCLAW_TOOL_CROSSWALK.md)
 amplía `skill_workshop` con el ciclo local de una habilidad y la
-edición de sus recursos declarados. Las mutaciones siguen vinculadas
+edición y alta de recursos. Las mutaciones siguen vinculadas
 a una revisión nueva del dueño.
 
 ## Contratos observados con REA
@@ -63,6 +63,7 @@ sustitución exacta del manifiesto admitida antes de este incremento.
 | Archivar | Retira la habilidad de uso activo conservando sus bytes y su historial. La biblioteca nativa distingue el estado archivado. |
 | Restaurar | Recupera la habilidad archivada con los mismos recursos y la deja desactivada. El dueño conserva el control de la activación. |
 | Editar manifiesto | Sustituye el texto revisado y conserva las declaraciones de recursos. |
+| Añadir recurso | Declara una ruta de soporte nueva y su contenido en la misma revisión. Deshabilita la habilidad. |
 | Escribir o retirar recurso | Modifica una ruta declarada por revisión. El texto nuevo admite hasta 8.000 bytes UTF-8 y los binarios hasta 8 KiB decodificados. Se puede completar un recurso declarado como ausente. |
 
 Las versiones previas completas conservan la reversión existente
@@ -76,7 +77,7 @@ usar la red. Quedan abiertas otras bibliotecas y los workers remotos.
 OC-40T contrasta el [parche de coincidencia única](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/skills/workshop/library.ts#L485-L519)
 y la [lectura de una versión conservada](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/skills/workshop/library.ts#L432-L454).
 La referencia [valida las rutas de soporte](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/skills/lifecycle/workspace-skill-write.ts#L35-L72).
-Jarvis usa las rutas ya declaradas del manifiesto, incluso en subcarpetas.
+Los parches de Jarvis usan las rutas ya declaradas del manifiesto, incluso en subcarpetas.
 Los nombres identifican recursos de una instantánea privada. La herramienta
 no recorre directorios del Mac ni crea archivos en ellos.
 
@@ -209,3 +210,62 @@ con Codex tuvo un pico temporal de 29.364.224 bytes. Se confirmó la
 salida de sus procesos, la liberación del bloqueo y la ausencia del
 socket antes de desmontar y retirar el volumen.
 [Evidencia de los recibos](qa/skill-workshop-codex-ipc-20261116.json)
+
+## Alta de rutas desde el taller
+
+**A-45, punto 21.** El criterio de aceptación exige proponer una ruta
+que todavía no esté declarada, revisar la ruta y el contenido juntos y
+guardar ambos como una sola revisión. Una edición ordinaria con huella
+nula solo puede completar una declaración previa. Una propuesta obsoleta
+o rechazada debe conservar la versión, el estado y los bytes anteriores.
+El alta debe dejar la habilidad deshabilitada. Solo el dueño puede volver
+a habilitarla en una revisión independiente. La reversión debe recuperar
+tanto la cabecera del manifiesto como el conjunto exacto de archivos.
+
+**Referencia OC-41D.** REA analizó cuatro fuentes TypeScript de la misma
+revisión fijada, 28.685 bytes sin errores de análisis y 932 incógnitas
+semánticas. El esquema y la preparación de escrituras separan las rutas
+de soporte del manifiesto y delimitan sus raíces. Las pruebas de la
+referencia cubren los conflictos de rutas, los cambios externos y la
+reversión de versiones. El [registro REA](REA_COVERAGE.json) conserva
+rutas, huellas y vistas. No se ejecutó la referencia.
+
+### Uso y límites
+
+1. Consultar el agente del chat y la revisión actual de la habilidad
+   mediante `session_status` y `skill_workshop` con `list`. Conservar su
+   nombre, identificadores, revisiones y SHA-256 del manifiesto.
+2. Para texto, proponer `add_file` con `path` y `text` de hasta 8.000 bytes
+   UTF-8. Para datos binarios, usar `add_binary` con `content_base64` canónico
+   y, si se conoce, `content_sha256`. Se conservan las extensiones admitidas
+   y el límite de 1 a 8.192 bytes. En ambos casos omitir
+   `expected_resource_sha256`, incluso si su valor fuera nulo.
+3. La ruta nueva debe empezar por `assets/`, `examples/`, `references/`,
+   `scripts/` o `templates/`. Se rechazan las rutas privadas, ocultas o
+   ambiguas y los conflictos entre archivo y carpeta, incluso con cambios
+   de mayúsculas o formas Unicode equivalentes. El límite de 16 segmentos
+   y 512 bytes se aplica a la ruta completa. Cada manifiesto puede declarar
+   32 recursos y debe seguir siendo legible desde el taller tras el alta.
+4. La tarjeta nativa muestra la ruta que se añadirá a `SKILL.md` y los
+   datos revisados. El servicio comprueba de nuevo la autoridad antes
+   de guardar. Una sola publicación conserva la versión anterior, añade la
+   ruta y los datos y deja la habilidad deshabilitada. El recibo devuelve
+   la ruta, el tamaño y la huella de los datos junto con la revisión y la
+   huella nuevas de la habilidad. Los archivos importados quedan intactos.
+5. La biblioteca permite revertir el cambio recuperando la versión anterior.
+   Habilitar sigue siendo una decisión separada. Eliminar el contenido con
+   `remove_file` mantiene la declaración, por lo que la siguiente escritura
+   utiliza `write_file` o `write_binary`.
+
+### Evidencia de Jarvis
+
+Pasaron 64 casos focales del taller y 83 de biblioteca, versiones y cruce
+con el supervisor local. La primera selección conjunta excedía el máximo
+de 100 casos y se dividió antes de ejecutarla. Se corrigió un ejemplo de
+metadatos inválidos en la prueba de conservación de la cabecera. La prueba
+por IPC firmado usa un modelo sintético. Verifica el rechazo desde otro
+chat, la denegación, la revisión obsoleta, el recibo, la habilitación
+separada y la reversión. La prueba del almacén incluye revocación en la
+publicación, límites, relectura tras reiniciar y conservación del original.
+Las pruebas de Swift comprueban las dos tarjetas en 260 puntos y el rechazo
+de campos extra. La comprobación con Codex real sigue pendiente.

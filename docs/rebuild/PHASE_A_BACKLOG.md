@@ -91,7 +91,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 18 `sessions` | A-14 Catálogo de sesiones, A-17 Propiedad y colaboración | Codex real fijó y agrupó dos chats y asignó un responsable sin concederle acceso al historial. El grupo, la asignación y los recibos persistieron al reabrir. El lote y la asignación sobre una revisión obsoleta se rechazaron sin cambios parciales. [Prueba por IPC firmado](PHASE_A_SESSIONS.md#cualificación-con-codex-real-por-ipc-firmado) | Orden, fijación, carpeta y árbol Git existente por grupo implementados. No crea ramas ni traslada chats. | Falta Codex real para order, group_order, group_defaults, group_join, group_folders, group_workspace y group_start. |
 | 19 `sessions_send` | A-20 Coordinación, A-09/A-50 relacionadas | Inicio, guía de turno activo y continuación de un envío entre dos chats privados con recibos ligados a las ejecuciones. La integración sintética también acreditó la recuperación tras reabrir el perfil. [Envío entre sesiones](PHASE_A_SESSIONS_SEND.md#cualificación-entre-dos-chats-de-prueba) | Falta pausar el mismo turno del proveedor, condicionado a su soporte oficial. Los destinos externos tienen alcance propio. | Codex real inició un turno en B, lo reanudó una vez y rechazó la repetición. Los recibos de A y B confirmaron la aceptación de la guía para el turno activo exacto. Ese turno terminó con limpieza confirmada y devolvió el marcador indicado. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 20 `sessions_yield` | A-20 Coordinación, A-08/A-12 relacionadas | La integración acreditó cierre confirmado, contexto de A, autorización de B, rechazo desde C y reanudación única tras reabrir el perfil. [Cesión](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats) | Se añade la reanudación por un hijo de fondo específico. Falta acreditarla con Codex real. Retomar el mismo turno remoto depende de soporte oficial. | Codex real confirmó el cierre de A y la continuación única desde B. El sucesor recuperó el marcador de A y el punto de continuación. Se rechazaron el intento de C y la repetición de B. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
-| 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | Codex real creó, editó, archivó y restauró una habilidad por IPC firmado. La reversión recuperó los bytes de la primera versión. Sólo una solicitud separada del dueño habilitó el manifiesto para un chat nuevo. Swift verificó la confirmación de biblioteca. [Prueba](PHASE_A_SKILL_WORKSHOP.md#cualificación-con-codex-real-por-ipc-firmado) | Binarios inertes de hasta 8 KiB, [parches únicos y lectura de versiones](PHASE_A_SKILL_WORKSHOP.md#parches-de-texto-y-consulta-de-versiones) en rutas declaradas, incluidas subcarpetas. Quedan otros catálogos y el alta de rutas nuevas desde el taller. | Pendiente comprobar binarios, parches y lectura histórica con Codex real. |
+| 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | Codex real creó, editó, archivó y restauró una habilidad por IPC firmado. La reversión recuperó los bytes de la primera versión. Sólo una solicitud separada del dueño habilitó el manifiesto para un chat nuevo. Swift verificó la confirmación de biblioteca. [Prueba](PHASE_A_SKILL_WORKSHOP.md#cualificación-con-codex-real-por-ipc-firmado) | Binarios inertes de hasta 8 KiB, [parches únicos y lectura de versiones](PHASE_A_SKILL_WORKSHOP.md#parches-de-texto-y-consulta-de-versiones) en rutas declaradas, incluidas subcarpetas. El [alta de rutas nuevas](PHASE_A_SKILL_WORKSHOP.md#alta-de-rutas-desde-el-taller) crea el recurso y modifica el manifiesto en una sola revisión. Quedan otros catálogos. | Pendiente comprobar altas, binarios, parches y lectura histórica con Codex real. |
 | 22 `subagents` | A-20 Subagentes y objetivos, A-67 Workers remotos opcional | La integración firmada comprobó las dos generaciones locales, las aprobaciones desde el chat raíz, los recibos correlacionados tras reabrir y la cancelación en cascada. [Subagentes](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local) | Workers externos y swarm distribuido requieren elegir otro alcance. | Codex real delegó hasta el nieto con aprobaciones desde la raíz. Se verificaron los bytes y la huella del archivo aprobado. `list` y `wait` consultaron el hijo exacto y `stop` canceló al hijo y al nieto. El archivo del efecto cancelado quedó ausente. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 23 `theme` | A-61 Temas y dashboards | Codex real importó las dos paletas. Una ventana de Jarvis recuperó el modo oscuro, mostró ambas revisiones, aplicó claro y oscuro y conservó la configuración tras rechazar otra importación. [Temas](PHASE_A_THEME.md#cualificación-con-codex-real-y-ventana-nativa) | Importación desde JSON local, HTTPS público y extensiones habilitadas con revisión de huella y paletas. Quedan otros formatos. | Pendientes selector, URL real y tema de extensión en Ajustes. |
 | 24 `tts` | A-55 TTS y voz, A-58 Reproducción relacionada | Codex real generó el WAV en el chat. Jarvis abrió la vista previa y guardó una copia idéntica. El dueño confirmó que escuchó la frase completa. [Síntesis](PHASE_A_TTS.md#cualificación-del-wav-con-codex-real) | Entrega revisada del WAV como documento por Telegram. Otros canales y motores remotos requieren elección. | Recorrido local verificado. Falta el envío mediante el bot real. |
@@ -228,10 +228,24 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
     el dueño permita los avisos en el receptor. Aprobar un aviso de prueba,
     comprobar su entrega en ese Mac y cotejar el recibo. Revocar el permiso
     antes del siguiente envío y verificar que no se muestre otro aviso.
-12. El siguiente paso sin cuentas externas es el punto 21, A-45.
-    Contrastar con REA el alta de una ruta nueva en `skill_workshop`.
-    Revisar y aprobar el cambio de manifiesto junto con el contenido
-    inerte. Comprobar obsolescencia, reversión y habilitación separada.
+12. En el punto 21, A-45, usar Codex real en un perfil aislado.
+    Rechazar el alta de un archivo, añadirlo tras una revisión nueva y
+    repetir con un binario inerte. Comparar el SHA-256 y la ruta en cada
+    recibo. Comprobar la deshabilitación y revertir al manifiesto anterior
+    antes de probar la habilitación independiente.
+
+**Siguiente paso sin cuentas externas.** Al disponer de una compilación de
+CI validada, retomar el paso 6, la retirada de una versión antigua en A-71.
+Usar una instalación sintética separada y comprobar la identidad del
+paquete antes de abrirlo. La instalación personal queda fuera de la prueba.
+
+**Decimosexta tanda.** OC-41D lleva la cobertura a 150 lotes y 650 rutas
+TS/JS únicas. El taller incorpora `add_file` y `add_binary`. Pasaron
+147 casos Python en dos selecciones con limpieza confirmada. El límite
+de 100 casos por selección se mantuvo. Se añadieron tres pruebas nativas
+de aprobación para CI. La [ejecución de avisos](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/51908531781)
+ya pudo iniciar ambos trabajos. Verificar la CI del commit que incorpora
+el taller para comprobar los dos incrementos juntos.
 
 **Decimoquinta tanda.** OC-41C lleva la cobertura a 149 lotes y 649 rutas
 TS/JS únicas. [Avisos del nodo Mac](PHASE_A_REMOTE_NODES.md#avisos-del-nodo-mac-y-comprobación-de-entrega)

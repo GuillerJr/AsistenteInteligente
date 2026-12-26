@@ -1,4 +1,6 @@
+import AppKit
 import Foundation
+import SwiftUI
 import XCTest
 @testable import DesktopCore
 @testable import JarvisApp
@@ -314,6 +316,102 @@ final class SkillWorkshopApprovalTests: XCTestCase {
         await invalid.decide(invalidCard, allow: false)
         let denied = await transport.decisions
         XCTAssertEqual(denied, [invalidCard.decision(allow: false)])
+    }
+
+    @MainActor func testAddingResourceShowsTheManifestChangeAndRequiresFreshApproval() async throws {
+        _ = NSApplication.shared
+        var text = WorkshopFixture.args("add_file", WorkshopFixture.selection)
+        text["path"] = .string("references/guías/nueva.txt")
+        text["text"] = .string("Texto de prueba\u{202e}")
+        var binary = WorkshopFixture.args("add_binary", WorkshopFixture.selection)
+        let bytes = Data([0, 255, 13, 10])
+        binary["path"] = .string("assets/ejemplo.bin")
+        binary["content_base64"] = .string(bytes.base64EncodedString())
+        for args in [text, binary] {
+            let (store, wire, card) = try await fixture(WorkshopFixture.operation(args))
+            let review = try XCTUnwrap(card.skillWorkshopReview)
+            XCTAssertTrue(review.action.addsResource)
+            XCTAssertTrue(review.effect.contains("SKILL.md"))
+            XCTAssertTrue(review.effect.contains("sin ejecutarlo"))
+            XCTAssertTrue(review.effect.contains("deshabilitada"))
+            XCTAssertTrue(review.effect.contains("por separado"))
+            XCTAssertEqual(review.target?.hash, WorkshopFixture.hash)
+            XCTAssertEqual(review.displayPath, args["path"]?.string)
+            XCTAssertNil(review.resourceHash)
+            if args == text {
+                XCTAssertEqual(review.action, .addFile)
+                XCTAssertEqual(review.displayText, #"Texto de prueba\u{202e}"#)
+                XCTAssertNil(review.binary)
+            } else {
+                XCTAssertEqual(review.action, .addBinary)
+                XCTAssertNil(review.text)
+                XCTAssertEqual(review.binary?.bytes, bytes.count)
+                XCTAssertEqual(review.binary?.hash, MacDeviceFile.digest(bytes))
+            }
+            let panel = NSHostingView(rootView: SkillWorkshopApprovalDetails(review: review).frame(width: 260))
+            XCTAssertEqual(panel.fittingSize.width, 260, accuracy: 1)
+            XCTAssertGreaterThan(panel.fittingSize.height, 100)
+            XCTAssertTrue(store.mayApprove(card))
+            XCTAssertTrue(store.requiresFreshApproval(card))
+            await store.decide(card, allow: true, remember: "always")
+            let remembered = await wire.decisions
+            XCTAssertTrue(remembered.isEmpty)
+            await store.decide(card, allow: true)
+            let decisions = await wire.decisions
+            XCTAssertEqual(decisions, [card.decision(allow: true)])
+            let (unsigned, _, missing) = try await fixture(WorkshopFixture.operation(args, client: nil))
+            XCTAssertFalse(unsigned.mayApprove(missing))
+        }
+    }
+
+    func testNewResourceRequiresASafeNestedSupportPathAndBoundedData() throws {
+        var text = WorkshopFixture.args("add_file", WorkshopFixture.selection)
+        text["text"] = .string("")
+        for root in ["assets", "examples", "references", "scripts", "templates"] {
+            text["path"] = .string(root + "/archivo de prueba.txt")
+            XCTAssertEqual(WorkshopFixture.review(text)?.text, "")
+        }
+        for path in ["sin-carpeta.txt", "assets", "Assets/a", "assets//a", "assets/.carpeta/a",
+                     "assets/../a", "assets/Skill.MD", "references/auth.json", "otros/a",
+                     "scripts/ salir", "references/a /b", "templates/a\u{00a0}", "templates/a\u{202e}b",
+                     "templates/a\u{1f}b", "assets/a\u{2028}b", "assets/a\u{2029}b", "assets/a.bin",
+                     "assets/" + String(repeating: "a/", count: 15) + "b"] {
+            text["path"] = .string(path)
+            XCTAssertNil(WorkshopFixture.review(text), path)
+        }
+        text["path"] = .string("examples/nuevo.md")
+        text["text"] = .string(String(repeating: "á", count: 4000))
+        XCTAssertNotNil(WorkshopFixture.review(text))
+        text["text"] = .string(String(repeating: "á", count: 4001))
+        XCTAssertNil(WorkshopFixture.review(text))
+    }
+
+    func testResourceAdditionCannotOverwriteOrEnableAndChecksTheBinaryDigest() {
+        var text = WorkshopFixture.args("add_file", WorkshopFixture.selection)
+        text["path"] = .string("templates/nota.md")
+        text["text"] = .string("texto")
+        var binary = WorkshopFixture.args("add_binary", WorkshopFixture.selection)
+        binary["path"] = .string("assets/icono.png")
+        binary["content_base64"] = .string("YWJj")
+        binary["content_sha256"] = .string(ManagementValidation.digest("abc"))
+        for args in [text, binary] {
+            XCTAssertNotNil(WorkshopFixture.review(args))
+            for hash in [RPCValue.null, .string(WorkshopFixture.resourceHash)] {
+                var edit = args
+                edit["expected_resource_sha256"] = hash
+                XCTAssertNil(WorkshopFixture.review(edit))
+            }
+            var invalid = args
+            invalid["enabled"] = .bool(true)
+            XCTAssertNil(WorkshopFixture.review(invalid))
+            XCTAssertNil(WorkshopFixture.review(args.filter { $0.key != "expected_name" }))
+            XCTAssertNil(WorkshopFixture.review(args.filter { $0.key != "path" }))
+        }
+        binary["content_sha256"] = .string(WorkshopFixture.hash)
+        XCTAssertNil(WorkshopFixture.review(binary))
+        binary.removeValue(forKey: "content_sha256")
+        binary["path"] = .string("scripts/iniciar.sh")
+        XCTAssertNil(WorkshopFixture.review(binary))
     }
 
     @MainActor func testBinaryReviewBindsOpaqueBytesAndRequiresASeparateDecision() async throws {

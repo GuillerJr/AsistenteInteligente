@@ -5,9 +5,15 @@ public struct SkillWorkshopReview: Equatable, Sendable {
     public enum Action: String, Equatable, Sendable {
         case list, create, view, versions, patch, archive, restore
         case editManifest = "edit_manifest"
+        case addFile = "add_file"
+        case addBinary = "add_binary"
         case writeFile = "write_file"
         case writeBinary = "write_binary"
         case removeFile = "remove_file"
+
+        public var addsResource: Bool { self == .addFile || self == .addBinary }
+        public var writesTextResource: Bool { self == .writeFile || self == .addFile }
+        fileprivate var writesBinaryResource: Bool { self == .writeBinary || self == .addBinary }
 
         public var title: String {
             switch self {
@@ -19,6 +25,8 @@ public struct SkillWorkshopReview: Equatable, Sendable {
             case .editManifest: "Editar manifiesto de una habilidad"
             case .archive: "Archivar habilidad"
             case .restore: "Restaurar habilidad deshabilitada"
+            case .addFile: "Añadir un recurso de texto a la habilidad"
+            case .addBinary: "Añadir un recurso binario a la habilidad"
             case .writeFile: "Guardar recurso de una habilidad"
             case .writeBinary: "Guardar un recurso binario"
             case .removeFile: "Retirar recurso de una habilidad"
@@ -33,6 +41,8 @@ public struct SkillWorkshopReview: Equatable, Sendable {
             case .editManifest: "Guardar manifiesto"
             case .archive: "Archivar habilidad"
             case .restore: "Restaurar habilidad"
+            case .addFile: "Añadir recurso"
+            case .addBinary: "Añadir binario"
             case .writeFile: "Guardar recurso"
             case .writeBinary: "Guardar binario"
             case .removeFile: "Retirar recurso"
@@ -183,6 +193,9 @@ public struct SkillWorkshopReview: Equatable, Sendable {
             "Jarvis deshabilitará la habilidad y conservará su manifiesto, recursos e historial."
         case .restore:
             "Jarvis devolverá la habilidad al catálogo deshabilitada y conservará su historial."
+        case .addFile, .addBinary:
+            "Jarvis añadirá la ruta a SKILL.md y guardará el contenido sin ejecutarlo. "
+                + "La habilidad quedará deshabilitada. Para habilitarla tendrás que aprobarlo por separado."
         case .writeFile:
             "Jarvis guardará el texto en el recurso indicado y conservará la versión anterior."
         case .writeBinary:
@@ -268,10 +281,11 @@ public struct SkillWorkshopReview: Equatable, Sendable {
                 if arguments["path"] != nil { required.formUnion(["path", "expected_resource_sha256"]) }
             }
             if action == .editManifest { required.insert("text") }
-            if action == .writeFile || action == .writeBinary || action == .removeFile {
-                required.formUnion(["path", "expected_resource_sha256"])
-                if action == .writeFile { required.insert("text") }
-                if action == .writeBinary {
+            if action.writesTextResource || action.writesBinaryResource || action == .removeFile {
+                required.insert("path")
+                if !action.addsResource { required.insert("expected_resource_sha256") }
+                if action.writesTextResource { required.insert("text") }
+                if action.writesBinaryResource {
                     required.insert("content_base64")
                     if arguments["content_sha256"] != nil { required.insert("content_sha256") }
                 }
@@ -285,11 +299,13 @@ public struct SkillWorkshopReview: Equatable, Sendable {
                 historicalVersion = version
             }
             if action == .patch { replacement = try Patch(value) }
-            if let rawPath = arguments["path"] { path = try Self.checkedPath(rawPath) }
-            if action == .writeBinary, let path {
+            if let rawPath = arguments["path"] {
+                path = try Self.checkedPath(rawPath, adding: action.addsResource)
+            }
+            if action.writesBinaryResource, let path {
                 binaryResource = try Binary(value, path: path)
             }
-            if action == .writeFile || action == .patch, let path, Binary.acceptsPath(path) {
+            if action.writesTextResource || action == .patch, let path, Binary.acceptsPath(path) {
                 throw RPCFailure.invalidResponse
             }
             if let rawHash = arguments["expected_resource_sha256"] {
@@ -300,7 +316,7 @@ public struct SkillWorkshopReview: Equatable, Sendable {
                 }
             }
             if let rawText = arguments["text"] {
-                contents = try Self.boundedText(rawText, empty: action == .writeFile)
+                contents = try Self.boundedText(rawText, empty: action.writesTextResource)
             }
         }
         target = selected
@@ -321,19 +337,28 @@ public struct SkillWorkshopReview: Equatable, Sendable {
         return text
     }
 
-    private static func checkedPath(_ value: RPCValue) throws -> String {
-        let privateNames: Set<String> = ["auth.json", "history.json", "history.jsonl", "credentials.json", ".env"]
+    private static func checkedPath(_ value: RPCValue, adding: Bool) throws -> String {
+        var privateNames: Set<String> = ["auth.json", "history.json", "history.jsonl", "credentials.json", ".env"]
+        if adding { privateNames.insert("skill.md") }
         let forbidden = CharacterSet(charactersIn: "\\:\n\r")
         let locale = Locale(identifier: "en_US_POSIX")
         guard let path = value.string, ManagementValidation.text(path, limit: 512),
               path.folding(options: .caseInsensitive, locale: locale) != "skill.md",
               path.rangeOfCharacter(from: forbidden) == nil
         else { throw RPCFailure.invalidResponse }
-        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        let parts = path.components(separatedBy: "/")
         guard parts.count <= 16, parts.allSatisfy({ part in
-            !part.isEmpty && !part.hasPrefix(".")
-                && !privateNames.contains(String(part).folding(options: .caseInsensitive, locale: locale))
+            !part.isEmpty && part.unicodeScalars.first != "."
+                && !privateNames.contains(part.folding(options: .caseInsensitive, locale: locale))
         }) else { throw RPCFailure.invalidResponse }
+        if adding {
+            let roots = ["assets", "examples", "references", "scripts", "templates"]
+            guard parts.count >= 2, roots.contains(parts[0]),
+                  parts.allSatisfy({ $0 == $0.trimmingCharacters(in: .whitespacesAndNewlines) }),
+                  !path.unicodeScalars.contains(where: {
+                      [.control, .format, .lineSeparator, .paragraphSeparator].contains($0.properties.generalCategory)
+                  }) else { throw RPCFailure.invalidResponse }
+        }
         return path
     }
 }

@@ -347,6 +347,86 @@ async def test_workshop_binary_signed_lifecycle_omits_payload_and_requires_fresh
     assert service.skills.context("jarvis").records == ()
 
 
+def test_workshop_add_requires_a_new_path_and_excludes_replacement_fields():
+    selector = {**AGENT, "expected_name": "Taller", "skill_id": "skill_" + "a" * 32,
+                "expected_revision": 1, "expected_sha256": "b" * 64}
+    text = {"action": "add_file", **selector, "path": "examples/nueva.md", "text": ""}
+    binary = {"action": "add_binary", **selector, "path": "assets/nuevo.bin",
+              "content_base64": "YQ=="}
+    for request in (text, binary):
+        validate_workshop(request)
+        for change in ({"expected_resource_sha256": None}, {"expected_resource_sha256": "a" * 64},
+                       {"enabled": True}, {"path": "SKILL.md"}, {"path": "assets/../otro.bin"}):
+            with pytest.raises(ValueError):
+                validate_workshop({**request, **change})
+    validate_workshop({**text, "text": "é" * 4000})
+    for invalid in ({**text, "text": "é" * 4001}, {**text, "path": binary["path"]},
+                    {**binary, "path": text["path"]}, {**binary, "content_sha256": "0" * 64},
+                    {**binary, "text": ""}, {**text, "content_base64": "YQ=="}):
+        with pytest.raises(ValueError):
+            validate_workshop(invalid)
+
+
+@pytest.mark.parametrize(("action", "path", "raw"), [
+    ("add_file", "references/guias/nueva.md", "NOTA_PRIVADA_ÁMBAR_731".encode()),
+    ("add_binary", "assets/datos/prueba.bin", b"\x00\xffDATOS_PRIVADOS_731"),
+])
+async def test_workshop_signed_add_reviews_new_declaration_and_bytes_together(
+        product_connection, action, path, raw):
+    service, client, peer, *_ = product_connection
+    await initialize(client)
+    ref, other = await new_session(client), await new_session(client)
+    value, _ = await _apply(client, peer, ref, "create", text=MANIFEST)
+    created = model_tool_output(value)["skill"]
+    live = (await client.call("skills.enable", {
+        **_native_selector(created), "enabled": True,
+    }))["skill"]
+    assert live["enabled"]
+    before = await client.call("skills.versions", _native_selector(live))
+    digest = hashlib.sha256(raw).hexdigest()
+    encoded = base64.b64encode(raw).decode()
+    payload = ({"text": raw.decode()} if action == "add_file" else
+               {"content_base64": encoded, "content_sha256": digest})
+    fields = {**_selector(live), "path": path, **payload}
+    _, run, card = await _start(client, peer, ref, {"action": action, **AGENT, **fields})
+    assert not (await decide(client, other, card))["accepted"]
+    decision = {**ref, "approval_id": card["approval_id"], "digest": card["digest"]}
+    assert (await client.call("approvals.decide", {**decision, "allow": False}))["accepted"]
+    assert (await settle(client, ref, run))["error"] == "approval_denied"
+    assert not (await decide(client, ref, card))["accepted"]
+    assert await client.call("skills.versions", _native_selector(live)) == before
+    assert service.skills.get("jarvis", live["skill_id"]).text == MANIFEST
+
+    value, receipt = await _apply(client, peer, ref, action, **fields)
+    result = model_tool_output(value)
+    added = result["skill"]
+    assert added["revision"] == live["revision"] + 1 and added["sha256"] != live["sha256"]
+    assert not added["enabled"] and service.skills.context("jarvis").records == ()
+    assert result["action"] == action and result["path"] == path
+    assert result["resource_sha256"] == digest and result["resource_bytes"] == len(raw)
+    assert result["applies"] == "next_run" and not result["executed_code"]
+    assert digest in receipt["action_receipts"][0]["output"]
+    assert payload.get("text", encoded) not in json.dumps([receipt, value], ensure_ascii=False)
+    native = _native_selector(added)
+    resource = (await client.call("skills.resource", {**native, "path": path}))["resource"]
+    assert resource["content_base64"] == encoded and resource["sha256"] == digest
+    versions = await client.call("skills.versions", native)
+    stale, rejected = await _apply(client, peer, ref, action, **fields)
+    assert not stale["success"]
+    assert rejected["action_receipts"][0]["error"] == "scoped_tool_skill_changed"
+    assert await client.call("skills.versions", native) == versions
+
+    enabled = (await client.call("skills.enable", {**native, "enabled": True}))["skill"]
+    assert enabled["enabled"] and enabled["revision"] == added["revision"] + 1
+    rolled = (await client.call("skills.rollback", {
+        **_native_selector(enabled), "target_revision": live["revision"],
+    }))["skill"]
+    assert not rolled["enabled"] and rolled["sha256"] == live["sha256"]
+    assert service.skills.get("jarvis", rolled["skill_id"]).text == MANIFEST
+    with pytest.raises(RpcError):
+        await client.call("skills.resource", {**_native_selector(rolled), "path": path})
+
+
 def test_workshop_patch_and_version_selectors_reject_mixed_or_ambiguous_arguments():
     selector = {**AGENT, "expected_name": "Taller", "skill_id": "skill_" + "a" * 32,
                 "expected_revision": 3, "expected_sha256": "b" * 64}

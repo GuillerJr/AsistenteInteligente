@@ -14,6 +14,7 @@ import os
 import re
 import stat
 import time
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
@@ -26,6 +27,7 @@ _PRIVATE_NAMES = {"auth.json", "history.json", "history.jsonl", "credentials.jso
 _RESOURCE_BYTES = 65536
 _LIBRARY_BYTES = 131072
 _WORKSHOP_BYTES = 8192
+WORKSHOP_SUPPORT_ROOTS = ("assets", "examples", "references", "scripts", "templates")
 WORKSHOP_BASE64_LIMIT = 4 * ((_WORKSHOP_BYTES + 2) // 3)
 WORKSHOP_BINARY_SUFFIXES = (
     "bin", "dat", "gif", "ico", "jpeg", "jpg", "mp3", "ogg", "otf", "png", "ttf",
@@ -95,6 +97,16 @@ def _resource(value) -> str:
     ):
         raise SkillError("skill_resource_path_invalid")
     return value
+
+
+def workshop_new_path(path: str) -> str:
+    """Only additions use this policy. Existing declarations remain readable."""
+    parts = _resource(path).split("/")
+    if (len(parts) < 2 or parts[0] not in WORKSHOP_SUPPORT_ROOTS
+            or any(part != part.strip() or part.casefold() == "skill.md" for part in parts)
+            or any(unicodedata.category(ch) in {"Cc", "Cf", "Zl", "Zp"} for ch in path)):
+        raise SkillError("skill_resource_path_invalid")
+    return path
 
 
 @dataclass(frozen=True)
@@ -209,6 +221,37 @@ def _parse(text: str) -> tuple[str, str, str, tuple[str, ...]]:
     body = "".join(lines[closing + 1 :])
     _text(body, _MANIFEST_LIMIT)
     return name, description, body, resources
+
+
+def _declare_resource(text: str, path: str) -> str:
+    """Append a declaration without reformatting any existing manifest data."""
+    name, description, body, resources = _parse(text)
+
+    def components(value):
+        return unicodedata.normalize("NFC", value.casefold()).split("/")
+
+    new = components(path)
+    for existing in resources:
+        old = components(existing)
+        shared = min(len(old), len(new))
+        if old[:shared] == new[:shared]:
+            raise SkillError("skill_resource_path_conflict")
+
+    # ASCII escaping keeps even Unicode line separators out of the header.
+    literal = json.dumps(path, ensure_ascii=True)
+    lines = text.splitlines(keepends=True)
+    for index, line in enumerate(lines[1:], 1):
+        if line.startswith("resources:"):
+            closing = line.rindex("]")
+            lines[index] = line[:closing] + (", " if resources else "") + literal + line[closing:]
+            break
+        if line.rstrip("\r\n") == "---":
+            lines.insert(index, f"resources: [{literal}]" + lines[0][3:])
+            break
+    updated = _text("".join(lines), _WORKSHOP_BYTES)
+    if _parse(updated) != (name, description, body, (*resources, path)):
+        raise SkillError("skill_frontmatter_invalid")
+    return updated
 
 
 def _metadata(header):
@@ -805,6 +848,12 @@ class SkillsStore:
             expected_revision=expected_revision, expected_sha256=expected_sha256,
             assert_current=assert_current)
 
+    @staticmethod
+    def _check_manifest_identity(value, agent_id, skill_id, digest):
+        if any(key != skill_id and item["agent_id"] == agent_id and item["sha256"] == digest
+               for key, item in value["skills"].items()):
+            raise SkillError("skill_already_imported")
+
     def update(
         self,
         agent_id: str,
@@ -823,11 +872,7 @@ class SkillsStore:
             if row["text"] != text:
                 if preserve_resources and set(resources) != set(_parse(row["text"])[3]):
                     raise SkillError("skill_resource_change_requires_owner_editor")
-                if any(
-                    key != skill_id and item["agent_id"] == agent_id and item["sha256"] == digest
-                    for key, item in value["skills"].items()
-                ):
-                    raise SkillError("skill_already_imported")
+                self._check_manifest_identity(value, agent_id, skill_id, digest)
                 self._remember(row)
                 row["files"] = {key: value for key, value in row["files"].items()
                                 if key in resources}
@@ -910,10 +955,7 @@ class SkillsStore:
 
         def apply(value, row):
             target = self._historical_version(row, target_revision)
-            if any(key != skill_id and item["agent_id"] == agent_id
-                   and item["sha256"] == target["sha256"]
-                   for key, item in value["skills"].items()):
-                raise SkillError("skill_already_imported")
+            self._check_manifest_identity(value, agent_id, skill_id, target["sha256"])
             self._remember(row)
             row.update(text=target["text"], sha256=target["sha256"], files=dict(target["files"]),
                        enabled=False, revision=row["revision"] + 1,
@@ -1034,6 +1076,36 @@ class SkillsStore:
             expected_resource_sha256=expected_resource_sha256,
             assert_current=assert_current, **selector)
         return record, hashlib.sha256(patched.encode()).hexdigest()
+
+    def add_workshop_file(self, agent_id, skill_id, *, path, expected_revision, expected_sha256,
+                          assert_current, text=None, content_base64=None, content_sha256=None):
+        """Publish the declaration and inert content in the same disabled revision."""
+        workshop_new_path(path)
+        if content_base64 is not None:
+            if text is not None:
+                raise SkillError("skill_workshop_arguments_invalid")
+            raw = workshop_binary(path, content_base64, content_sha256)
+            entry = {"content_base64": content_base64, "sha256": hashlib.sha256(raw).hexdigest()}
+        else:
+            if content_sha256 is not None or workshop_binary_path(path):
+                raise SkillError("skill_workshop_resource_binary")
+            raw = _text(text, 8000, empty=True).encode()
+            entry = base64.b64encode(raw).decode("ascii")
+
+        def apply(value, row):
+            manifest = _declare_resource(row["text"], path)
+            digest = hashlib.sha256(manifest.encode()).hexdigest()
+            self._check_manifest_identity(value, agent_id, skill_id, digest)
+            self._remember(row)
+            row["files"][path] = entry
+            row.update(text=manifest, sha256=digest, enabled=False, revision=row["revision"] + 1,
+                       updated_ns=max(time.time_ns(), row["updated_ns"]),
+                       provenance="edited_snapshot")
+
+        result = self._change(agent_id, skill_id, expected_revision, expected_sha256, apply,
+                              assert_current)
+        record = self._record(skill_id, result["skills"][skill_id])
+        return record, hashlib.sha256(raw).hexdigest(), len(raw)
 
     def _change_workshop_resource(self, agent_id, skill_id, *, path, entry, expected_revision,
                                   expected_sha256, expected_resource_sha256, assert_current):

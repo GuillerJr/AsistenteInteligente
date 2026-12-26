@@ -386,6 +386,8 @@ def test_binary_publication_stays_within_library_budget(store, tmp_path):
     before = store.document.path.read_bytes()
     with pytest.raises(SkillError, match="skill_library_limit"):
         _write_binary(store, skill, b"\x00\x01", expected=hashlib.sha256(b"\x00").hexdigest())
+    with pytest.raises(SkillError, match="skill_library_limit"):
+        _add(store, skill, "assets/uno.bin", content_base64="AA==")
     assert store.document.path.read_bytes() == before
 
 
@@ -549,3 +551,130 @@ def test_patch_requires_live_authority_at_publication_and_rejects_archived(store
                                       **_revision(skill))
     with pytest.raises(SkillError, match="skill_archived"):
         _patch(store, archived, "local", "editado", path=path, digest=digest)
+
+
+def _add(store, skill, path, *, guard=lambda: None, **content):
+    return store.add_workshop_file(AGENT, skill.skill_id, path=path, assert_current=guard,
+                                    **content, **_revision(skill))
+
+
+def test_add_preserves_exact_manifest_history_and_file_bytes_across_restart(store):
+    original = ('---\r\n# Cabecera\r\nname: Taller\r\nversion: 2.0.1\r\n'
+                'description: "Datos locales"\r\nmetadata: {"tags":["ejemplo"]}\r\n---\r\n'
+                'resources: []\r\n---\r\nInstrucción idéntica.\r\n')
+    created = store.create_workshop(AGENT, skill_id="skill_" + uuid4().hex,
+                                    text=original, assert_current=lambda: None)
+    path = 'examples/niño/"uno".md'
+    first, digest, size = _add(store, created, path, text="")
+    expected = original.replace('---\r\nresources: []',
+                                f'resources: [{json.dumps(path)}]\r\n---\r\nresources: []')
+    assert digest == hashlib.sha256(b"").hexdigest() and size == 0
+    assert first.resources == (path,) and not first.enabled
+    assert first.sha256 == hashlib.sha256(expected.encode()).hexdigest()
+    assert store.get(AGENT, first.skill_id).text == expected
+    assert _view(store, first, path)["resource"]["text"] == ""
+    raw = b"\xff\x00" * 4096
+    payload = base64.b64encode(raw).decode()
+    second, digest, size = _add(store, first, BINARY, content_base64=payload)
+    assert digest == hashlib.sha256(raw).hexdigest() and size == 8192
+    assert second.revision == created.revision + 2 and second.resources == (path, BINARY)
+    assert len(store.versions(AGENT, first.skill_id)) == 3
+    reopened = SkillsStore(store.document.directory)
+    assert reopened.resource(AGENT, second.skill_id, BINARY,
+                             **_revision(second))["content_base64"] == payload
+    assert _view(reopened, second, BINARY)["resource"]["text"] is None
+    assert _view(reopened, second, path)["resource"]["text"] == ""
+    restored = reopened.rollback(AGENT, second.skill_id, target_revision=first.revision,
+                                 **_revision(second))
+    assert not restored.enabled and restored.resources == (path,)
+    assert restored.sha256 == first.sha256 and _view(reopened, restored)["text"] == expected
+    assert _view(reopened, restored, path)["resource"]["sha256"] == hashlib.sha256(b"").hexdigest()
+    with pytest.raises(SkillError, match="skill_resource_not_imported"):
+        reopened.resource(AGENT, restored.skill_id, BINARY, **_revision(restored))
+
+
+def test_add_preserves_original_import_and_pins_opaque_bytes(store, tmp_path):
+    source = tmp_path.resolve() / "source"
+    source.mkdir(mode=0o700)
+    manifest = _manifest(NOTE).replace('"]', '"  ]  ')
+    (source / "SKILL.md").write_text(manifest)
+    preview = store.inspect_directory(source)
+    skill = store.import_directory(AGENT, source, expected_sha256=preview.sha256, enabled=True)
+    updated, *_ = _add(store, skill, BINARY, content_base64="AA==")
+    assert not updated.enabled and updated.resources == (NOTE, BINARY)
+    assert not (source / "assets").exists()
+    assert (source / "SKILL.md").read_text() == manifest
+    persisted = recovery_json("skills", store.document.path.read_bytes())
+    row = persisted["skills"][skill.skill_id]
+    assert row["files"][BINARY]["sha256"] == hashlib.sha256(b"\x00").hexdigest()
+    assert row["history"][0]["text"] == manifest and row["history"][0]["files"] == {}
+
+
+def test_add_rejects_ambiguous_or_unsafe_paths_and_never_overwrites(store):
+    skill = _create(store, NOTE, "assets/Café.md", "examples/logo/a", "templates/banner")
+    original = store.document.path.read_bytes()
+    for path in (NOTE, "references/NOTAS.md", "assets/cafe\u0301.md", "examples/logo",
+                 "templates/banner/otro.txt", "references/notas.md/otro"):
+        with pytest.raises(SkillError, match="skill_resource_path_conflict"):
+            _add(store, skill, path, text="dato")
+    for path in ("other/nota.md", "assets", "Examples/data", "/assets/data", "examples//data",
+                 "assets/../a", "references/.dato", "examples/credEntials.json", "assets/SKILL.md",
+                 "templates/ file", "assets/a /b", "scripts/x\u202ey", "scripts/x\u2028y",
+                 "assets/x\ty", "assets/" + "á" * 253, "assets/" + "a/" * 15 + "z"):
+        with pytest.raises(SkillError, match=r"skill_resource_path_invalid|skill_text_invalid"):
+            _add(store, skill, path, text="dato")
+    for data in ({"text": "dato"}, {"content_base64": "YQ==", "text": "dato"},
+                 {"content_base64": "YQ==", "content_sha256": "a" * 64}):
+        with pytest.raises(SkillError):
+            _add(store, skill, BINARY, **data)
+    with pytest.raises(SkillError, match="skill_resource_not_declared"):
+        _write(store, skill, OTHER, "sin declarar")
+    assert store.document.path.read_bytes() == original
+
+
+def test_add_revalidates_approval_limits_and_expected_manifest_under_lock(store):
+    skill = _create(store)
+    before = store.document.path.read_bytes()
+    checks = 0
+
+    def revoke():
+        nonlocal checks
+        checks += 1
+        if checks == 3:
+            raise SkillError("revocada")
+
+    with pytest.raises(SkillError, match="revocada"):
+        _add(store, skill, NOTE, guard=revoke, text="dato")
+    assert checks == 3 and before == store.document.path.read_bytes()
+    full = _create(store, *(f"assets/{n}.txt" for n in range(32)))
+    duplicate = _create(store, NOTE)
+    with pytest.raises(SkillError, match="skill_resource_list_invalid"):
+        _add(store, full, NOTE, text="dato")
+    with pytest.raises(SkillError, match="skill_already_imported"):
+        _add(store, skill, NOTE, text="dato")
+    archived = store.archive_workshop(AGENT, duplicate.skill_id, **_revision(duplicate),
+                                      assert_current=lambda: None)
+    for target, reason in ((duplicate, "skill_revision_conflict"), (archived, "skill_archived")):
+        with pytest.raises(SkillError, match=reason):
+            _add(store, target, OTHER, text="dato")
+    first, *_ = _add(store, skill, OTHER, text="datos")
+    second, *_ = _add(store, first, "scripts/test.py", text="raise Exception")
+    third, *_ = _add(store, second, "examples/nota", text="otro")
+    after = store.document.path.read_bytes()
+    with pytest.raises(SkillError, match="skill_history_limit"):
+        _add(store, third, BINARY, content_base64="YQ==")
+    with pytest.raises(SkillError, match="skill_revision_conflict"):
+        _add(store, first, BINARY, content_base64="YQ==")
+    assert after == store.document.path.read_bytes()
+
+
+def test_add_cannot_make_a_manifest_unreadable_in_the_workshop(store):
+    prefix = _manifest(body="x")
+    text = prefix + "x" * (8192 - len(prefix.encode()))
+    skill = store.create_workshop(AGENT, skill_id="skill_" + uuid4().hex,
+                                  text=text, assert_current=lambda: None)
+    before = store.document.path.read_bytes()
+    with pytest.raises(SkillError, match="skill_text_invalid"):
+        _add(store, skill, NOTE, text="")
+    assert store.document.path.read_bytes() == before
+    assert _view(store, skill)["text"] == text

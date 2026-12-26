@@ -29,7 +29,12 @@ struct SkillWorkshopApprovalDetails: View {
             }
             if let path = review.displayPath {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Recurso · \(path)").fontWeight(.semibold)
+                    if review.action.addsResource {
+                        Text("Ruta nueva en SKILL.md").fontWeight(.semibold)
+                        Text(verbatim: path).monospaced().fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text("Recurso · \(path)").fontWeight(.semibold)
+                    }
                     if let hash = review.resourceHash {
                         Text("SHA-256 del recurso actual · \(hash)").monospaced()
                     } else if review.action == .writeFile || review.action == .writeBinary {
@@ -64,7 +69,7 @@ struct SkillWorkshopApprovalDetails: View {
             }
             if let text = review.displayText, let original = review.text {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(review.action == .writeFile ? "Contenido exacto del recurso" : "Manifiesto SKILL.md completo")
+                    Text(review.action.writesTextResource ? "Contenido exacto del recurso" : "Manifiesto SKILL.md completo")
                         .font(.caption.weight(.semibold))
                     Text("\(original.utf8.count) bytes · SHA-256 \(ManagementValidation.digest(original))")
                         .font(.caption.monospaced()).textSelection(.enabled)

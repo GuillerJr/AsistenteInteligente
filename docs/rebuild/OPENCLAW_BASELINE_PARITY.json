@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 149 lotes REA con 649 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 150 lotes REA con 650 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -2148,6 +2148,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Taller local con inventario de versiones, lectura histórica y parche de coincidencia única en el manifiesto o un recurso textual declarado. Se conserva la revisión de activación del dueño. Ver PHASE_A_SKILL_WORKSHOP.md."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "OC-41D. Alta explícita de recursos de texto y binarios inertes bajo una raíz de soporte. Una revisión añade la ruta al manifiesto y guarda el contenido con la habilidad deshabilitada. Habilitación separada y reversión de la instantánea completa."
         }
       ],
       "acceptance": {
@@ -2184,6 +2188,13 @@
           "parent_evidence_id": "ev_ccd49f14f1a034b79c248c066a3699adc80023ea09b73a2710b5e2d7ee4eb039",
           "summary_evidence_id": "ev_dedb8da882fe03602533fdebeeff55f9296480c1b5587fe81aa42c0b24335c2b",
           "scope": "Taller local con inventario de versiones, lectura histórica y parche de coincidencia única en el manifiesto o un recurso textual declarado. Se conserva la revisión de activación del dueño. Ver PHASE_A_SKILL_WORKSHOP.md."
+        },
+        {
+          "batch_id": "OC-41D",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_71aa2cdd7bf9a52ed8651baba639323d6bacde393661321e59f9568365ac71d7",
+          "summary_evidence_id": "ev_e52998f94237672800341a5a655c75d740811e090e5960d3615366727b10a575",
+          "scope": "Alta de una ruta de soporte, conflictos de árbol y restauración al cambiar el contenido."
         }
       ]
     },
@@ -16955,8 +16966,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 149,
-      "unique_typescript_paths_in_completed_batches": 644,
+      "static_batches": 150,
+      "unique_typescript_paths_in_completed_batches": 645,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -17109,10 +17120,11 @@
         "OC-40Z",
         "OC-41A",
         "OC-41B",
-        "OC-41C"
+        "OC-41C",
+        "OC-41D"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 649,
+      "unique_ts_js_paths_in_completed_batches": 650,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
