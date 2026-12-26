@@ -61,7 +61,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 
 | # y herramienta | Familias de la matriz | Implementado | Código o variantes abiertas | Prueba real pendiente y participación del dueño |
 | --- | --- | --- | --- | --- |
-| 1 `agents_wait` | A-20 Subagentes y objetivos | Espera acotada del objetivo exacto en el mismo chat privado. Reserva parcial del mensaje y asignación independiente de fondo con aprobación. [Contrato](PHASE_A_CORE_DELEGATION.md#delegación-en-segundo-plano-con-presupuesto) | La prueba con proveedor sintético cubre la relectura con saldo y el bloqueo por consumo desconocido. Falta el recorrido con Codex real. | Sin reparto, Codex real agotó un plazo de un segundo y cancelar una espera de 25 segundos dejó al hijo pendiente. Una consulta posterior recuperó el resultado y se verificó el archivo. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
+| 1 `agents_wait` | A-20 Subagentes y objetivos | Espera acotada del objetivo exacto en el mismo chat privado. Reserva parcial del mensaje y asignación independiente de fondo con aprobación. [Contrato](PHASE_A_CORE_DELEGATION.md#delegación-en-segundo-plano-con-presupuesto) | Con Codex real, la relectura recuperó el informe sin volver a cargar al hijo. El consumo incierto bloqueó otra petición facturable. [Presupuesto](PHASE_A_A20_NATIVE.md#presupuesto-y-cesión-al-hijo-con-codex) | Sin reparto, Codex real agotó un plazo de un segundo y cancelar una espera de 25 segundos dejó al hijo pendiente. Una consulta posterior recuperó el resultado y se verificó el archivo. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 2 `automations` | A-46 Automatizaciones, A-47 Flujos relacionada | Continuación única y rearme de la ocurrencia activa con aprobación y limpieza confirmada. Desde el chat permite consultar, programar, editar, pausar, reactivar, ejecutar y retirar tareas privadas. [Automatización](PHASE_A_AUTOMATION.md#continuaciones-y-rearme-desde-el-chat) | Incluye control de secuencias de hasta 16 pasos, con edición en pausa. | Falta QA real del control nuevo. Codex real acreditó la continuación al vencer el plazo, el rearme con aprobación nueva, la persistencia tras reiniciar y la ejecución única al reactivar el programador. [Evidencia](PHASE_A_AUTOMATION.md#cualificación-con-codex-real-por-ipc-firmado) |
 | 3 `browser` | A-34 Navegador administrado, A-35 Navegador existente | Cargas, diálogos principales y lotes revisados en WebKit y CDP. Relay de Chrome con invitación de un uso, una pestaña y un chat. La versión 0.2.0 añade navegación del mismo origen y descarga limitada. [Relay](PHASE_A_BROWSER_AUTOMATION.md#enlace-de-una-pestaña-con-la-extensión-de-chrome) | Fuera del relay actual: otras pestañas o perfiles, grupos, otros orígenes y diálogos de otros marcos. | Falta probar en real la 0.2.0. Codex real comprobó WebKit, Chrome por CDP directo y Chrome por extensión. En el relay, la segunda pestaña no recibió efectos y se rechazó la referencia desde otro chat y después de revocar. [Evidencia del relay](PHASE_A_BROWSER_AUTOMATION.md#cualificación-del-relay-con-codex-real) |
 | 4 `canvas` | A-52 Superficies del nodo, A-62 Portales y vistas, A-61 relacionada | Mostrar, navegar y ocultar HTTPS público en WebKit aislado, con doble revisión. [Canvas remoto](PHASE_A_REMOTE_NODES.md#canvas-remoto) | El recorrido elegido está completo en código. Queda abierta la variante de canvas interactivo con contenido propio y otros destinos. | El nodo nativo abrió dos páginas, mantuvo la identidad de la ventana al navegar y la cerró por orden y al revocar. En dos equipos físicos queda repetirlo por LAN y confirmar la ventana y el cierre en el Mac de destino. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
@@ -80,8 +80,8 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 12 `openclaw` | A-69 Asistente y Doctor, A-71/A-72 relacionadas | `jarvis_setup` orienta al dueño. El asistente revisa la carpeta predeterminada y Doctor remite a Recuperación. | El recorrido de Jarvis está implementado. Quedan otras reparaciones y asistentes de plataformas o proveedores por elegir. | En un bundle autocontenido y un perfil limpio pasaron el acceso oficial, el primer turno de Codex, la cancelación sin escritura y un nuevo turno. Se comprobó la revisión de carpeta en el bundle corregido y la restauración desarmada de una copia reparada. El informe de Doctor identificó la memoria dañada en un ensayo nativo adicional. [Evidencia](PHASE_A_SYSTEM_ASSISTANT.md#prueba-en-un-perfil-limpio-con-codex-real) |
 | 13 `pdf` | A-56 Documentos, A-58 Acceso a medios | Descarga HTTPS directa con URL y huella, y aprobación separada para inspeccionar. El caso Y ya acreditó PDF raster local y vídeo con Codex real. [PDF público](PHASE_A_PUBLIC_PDF.md) | El envío nativo a otros proveedores requiere elegirlos. | Con Codex real, la descarga de W3C conservó URL, bytes y SHA-256 y quedó aislada del otro chat. Otra aprobación autorizó la inspección de ese adjunto y la respuesta citó `page:1`. [Evidencia](PHASE_A_PUBLIC_PDF.md#verificación-con-un-pdf-público-y-codex-real) |
 | 14 `plugins` | A-42 Ciclo de vida, A-43 Catálogo e instalación | Catálogo HTTPS y paquetes declarativos con huellas. Instalación, actualización, configuración, reversión y retirada revisadas. [Catálogo](PHASE_A_PLUGIN_CATALOG.md) | ClawHub, npm y extensiones ejecutables requieren un contrato de admisión y una fuente elegida. | Pasaron en macOS las cinco operaciones con catálogo HTTPS público de QA y transporte de producción. Se confirmaron las huellas, la configuración conservada y la retirada de acceso al historial y al recurso. [Evidencia](PHASE_A_PLUGIN_CATALOG.md#verificación-con-https-público-y-transporte-de-producción) |
-| 15 `portal` | A-62 Portales y vistas | WebKit y un servicio HTTP de prueba acreditaron el GET exacto, el aislamiento por IPC firmado, el cierre y la caducidad a los 15 s. El cierre en curso corta los sockets sin detener el origen ni el portal del otro chat. [Portales](PHASE_A_PORTAL.md#cualificación-del-portal-local-con-navegador) | Admite hasta ocho rutas estáticas previamente aprobadas del mismo origen. Admite hasta cuatro redirecciones en el orden aprobado. Añade [texto en vivo](PHASE_A_PORTAL.md#texto-en-vivo) por WebSocket de solo lectura. Quedan las aplicaciones dinámicas y el canal bidireccional. LAN, ingress y nodos remotos requieren definir el alcance. | El recorrido local pedido está comprobado con navegador real y recursos de QA. La CI de 8e03ec23 aprobó WebKit con redirecciones, CSS e imagen. La [prueba local](PHASE_A_PORTAL.md#portales-con-el-mismo-destino) incluye tres enlaces al mismo servicio. Pendiente la emisión con Codex real. |
-| 16 `screen` | A-60 Sesiones y paneles, A-37 Superficies relacionada | La ventana nativa de QA acreditó dos paneles apilados, foco, navegación entre chats, cierre y acuse de la ventana exacta mediante IPC firmado. El secundario conserva sólo lectura. [Pantallas](PHASE_A_SCREEN.md#cualificación-de-la-ventana-nativa) | Se amplía a cuatro paneles y a las 19 vistas del inspector, con posición revisada. [Selección por ID](PHASE_A_SCREEN.md#selección-de-un-portal-del-chat) en Portales con acuse v4. | La CI de 8e03ec23 acreditó cuatro transcripciones en la ventana exacta. Se probó la selección del segundo enlace por IPC con un receptor sintético. Pendiente el uso ampliado con Codex real. |
+| 15 `portal` | A-62 Portales y vistas | WebKit y un servicio HTTP de prueba acreditaron el GET exacto, el aislamiento por IPC firmado, el cierre y la caducidad a los 15 s. El cierre en curso corta los sockets sin detener el origen ni el portal del otro chat. [Portales](PHASE_A_PORTAL.md#cualificación-del-portal-local-con-navegador) | Admite hasta ocho rutas estáticas previamente aprobadas del mismo origen. Admite hasta cuatro redirecciones en el orden aprobado. Añade [texto en vivo](PHASE_A_PORTAL.md#texto-en-vivo) por WebSocket de solo lectura. Quedan las aplicaciones dinámicas y el canal bidireccional. LAN, ingress y nodos remotos requieren definir el alcance. | El recorrido local pedido está comprobado con navegador real y recursos de QA. La CI de 8e03ec23 aprobó WebKit con redirecciones, CSS e imagen. La [prueba local](PHASE_A_PORTAL.md#portales-con-el-mismo-destino) incluye tres enlaces al mismo servicio. Codex seleccionó el segundo por ID con un receptor de ventana sintético. El cierre conservó la emisión de B. Falta combinarlo con la app nativa. |
+| 16 `screen` | A-60 Sesiones y paneles, A-37 Superficies relacionada | La ventana nativa de QA acreditó dos paneles apilados, foco, navegación entre chats, cierre y acuse de la ventana exacta mediante IPC firmado. El secundario conserva sólo lectura. [Pantallas](PHASE_A_SCREEN.md#cualificación-de-la-ventana-nativa) | Se amplía a cuatro paneles y a las 19 vistas del inspector, con posición revisada. [Selección por ID](PHASE_A_SCREEN.md#selección-de-un-portal-del-chat) en Portales con acuse v4. | La CI de 8e03ec23 acreditó cuatro transcripciones en la ventana exacta. Codex real seleccionó el segundo enlace por IPC con un receptor sintético. Falta probarlo junto con la ventana nativa y verificar las demás superficies. |
 | 17 `secrets` | A-38 Secretos | La prueba nativa acreditó el campo de desbloqueo protegido y el reinicio bloqueado. La integración de Tavily comprobó la revocación antes del siguiente despacho y los recibos sin valores secretos. [Bóveda](PHASE_A_SECRETS.md#cualificación-de-la-bóveda-local) · [Tavily](PHASE_A_WEB_SEARCH.md) | Quedan el Llavero de macOS, los orígenes `env`, `file` y `exec`, y la salida genérica. | Quedan por comprobar el alta, la rotación en la app y el uso de referencias con cuentas reales. El dueño escribe la frase de paso y las credenciales de esas cuentas. La revocación en el emisor es independiente. |
 
 ### Sesiones, herramientas del perfil y resultados
@@ -90,8 +90,8 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | --- | --- | --- | --- | --- |
 | 18 `sessions` | A-14 Catálogo de sesiones, A-17 Propiedad y colaboración | Codex real fijó y agrupó dos chats y asignó un responsable sin concederle acceso al historial. El grupo, la asignación y los recibos persistieron al reabrir. El lote y la asignación sobre una revisión obsoleta se rechazaron sin cambios parciales. [Prueba por IPC firmado](PHASE_A_SESSIONS.md#cualificación-con-codex-real-por-ipc-firmado) | Orden, fijación, carpeta y árbol Git existente por grupo implementados. No crea ramas ni traslada chats. | Falta Codex real para order, group_order, group_defaults, group_join, group_folders, group_workspace y group_start. |
 | 19 `sessions_send` | A-20 Coordinación, A-09/A-50 relacionadas | Inicio, guía de turno activo y continuación de un envío entre dos chats privados con recibos ligados a las ejecuciones. La integración sintética también acreditó la recuperación tras reabrir el perfil. [Envío entre sesiones](PHASE_A_SESSIONS_SEND.md#cualificación-entre-dos-chats-de-prueba) | Falta pausar el mismo turno del proveedor, condicionado a su soporte oficial. Los destinos externos tienen alcance propio. | Codex real inició un turno en B, lo reanudó una vez y rechazó la repetición. Los recibos de A y B confirmaron la aceptación de la guía para el turno activo exacto. Ese turno terminó con limpieza confirmada y devolvió el marcador indicado. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
-| 20 `sessions_yield` | A-20 Coordinación, A-08/A-12 relacionadas | La integración acreditó cierre confirmado, contexto de A, autorización de B, rechazo desde C y reanudación única tras reabrir el perfil. [Cesión](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats) | Se probó con proveedor sintético la cesión al hijo exacto con una escritura pendiente y la invalidación de su tarjeta al cancelar. Falta acreditarla con Codex real. Retomar el mismo turno remoto depende de soporte oficial. | Codex real confirmó el cierre de A y la continuación única desde B. El sucesor recuperó el marcador de A y el punto de continuación. Se rechazaron el intento de C y la repetición de B. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
-| 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | Codex real creó, editó, archivó y restauró una habilidad por IPC firmado. La reversión recuperó los bytes de la primera versión. Sólo una solicitud separada del dueño habilitó el manifiesto para un chat nuevo. Swift verificó la confirmación de biblioteca. [Prueba](PHASE_A_SKILL_WORKSHOP.md#cualificación-con-codex-real-por-ipc-firmado) | Binarios inertes de hasta 8 KiB, [parches únicos y lectura de versiones](PHASE_A_SKILL_WORKSHOP.md#parches-de-texto-y-consulta-de-versiones) en rutas declaradas, incluidas subcarpetas. El [alta de rutas nuevas](PHASE_A_SKILL_WORKSHOP.md#alta-de-rutas-desde-el-taller) crea el recurso y modifica el manifiesto en una sola revisión. El [recibo del taller](PHASE_A_SKILL_WORKSHOP.md#recibos-de-recursos-con-rutas-largas) conserva rutas de 512 bytes. Quedan otros catálogos. | Pendiente comprobar altas, binarios, parches y lectura histórica con Codex real. |
+| 20 `sessions_yield` | A-20 Coordinación, A-08/A-12 relacionadas | La integración acreditó cierre confirmado, contexto de A, autorización de B, rechazo desde C y reanudación única tras reabrir el perfil. [Cesión](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats) | Codex real acreditó la [cesión al hijo](PHASE_A_A20_NATIVE.md#cesión-y-cancelación) y la cancelación sin archivo ni sucesor. El rechazo de la tarjeta invalidada se comprobó con proveedor sintético. Retomar el mismo turno remoto depende de soporte oficial. | Codex real confirmó el cierre de A y la continuación única desde B. El sucesor recuperó el marcador de A y el punto de continuación. Se rechazaron el intento de C y la repetición de B. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
+| 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | Codex real creó, editó, archivó y restauró una habilidad por IPC firmado. La reversión recuperó los bytes de la primera versión. Sólo una solicitud separada del dueño habilitó el manifiesto para un chat nuevo. Swift verificó la confirmación de biblioteca. [Prueba](PHASE_A_SKILL_WORKSHOP.md#cualificación-con-codex-real-por-ipc-firmado) | Binarios inertes de hasta 8 KiB, [parches únicos y lectura de versiones](PHASE_A_SKILL_WORKSHOP.md#parches-de-texto-y-consulta-de-versiones) en rutas declaradas, incluidas subcarpetas. El [alta de rutas nuevas](PHASE_A_SKILL_WORKSHOP.md#alta-de-rutas-desde-el-taller) crea el recurso y modifica el manifiesto en una sola revisión. El [recibo del taller](PHASE_A_SKILL_WORKSHOP.md#recibos-de-recursos-con-rutas-largas) conserva rutas de 512 bytes. Quedan otros catálogos. | [Con Codex](PHASE_A_SKILL_WORKSHOP.md#altas-y-parches-con-codex) se comprobaron rechazo y alta de texto y binario, rutas de 512 bytes, parche, consulta histórica y reversión. La habilitación se hizo por separado desde el controlador de QA. |
 | 22 `subagents` | A-20 Subagentes y objetivos, A-67 Workers remotos opcional | La integración firmada comprobó las dos generaciones locales, las aprobaciones desde el chat raíz, los recibos correlacionados tras reabrir y la cancelación en cascada. [Subagentes](PHASE_A_SUBAGENTS.md#cualificación-de-la-delegación-recursiva-local) | Workers externos y swarm distribuido requieren elegir otro alcance. | Codex real delegó hasta el nieto con aprobaciones desde la raíz. Se verificaron los bytes y la huella del archivo aprobado. `list` y `wait` consultaron el hijo exacto y `stop` canceló al hijo y al nieto. El archivo del efecto cancelado quedó ausente. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 23 `theme` | A-61 Temas y dashboards | Codex real importó las dos paletas. Una ventana de Jarvis recuperó el modo oscuro, mostró ambas revisiones, aplicó claro y oscuro y conservó la configuración tras rechazar otra importación. [Temas](PHASE_A_THEME.md#cualificación-con-codex-real-y-ventana-nativa) | Importación desde JSON local, HTTPS público y extensiones habilitadas con revisión de huella y paletas. Quedan otros formatos. | Pendientes selector, URL real y tema de extensión en Ajustes. |
 | 24 `tts` | A-55 TTS y voz, A-58 Reproducción relacionada | Codex real generó el WAV en el chat. Jarvis abrió la vista previa y guardó una copia idéntica. El dueño confirmó que escuchó la frase completa. [Síntesis](PHASE_A_TTS.md#cualificación-del-wav-con-codex-real) | Entrega revisada del WAV como documento por Telegram. Otros canales y motores remotos requieren elección. | Recorrido local verificado. Falta el envío mediante el bot real. |
@@ -133,7 +133,7 @@ comparación completa. Adoptarlas requiere ampliar el alcance.
 | A-78 | Importadores y migración desde sistemas externos. |
 
 Fuera del catálogo de herramientas, la matriz conserva pendientes concretos
-como compactación de conversaciones por el modelo (A-12), guardado automático
+como agotamiento de la ventana real del proveedor (A-12), guardado automático
 de memoria desde conversaciones y cifrado integral (A-24 a A-28), prueba
 nativa de parches binarios y permisos (A-29), ejecución multiproceso (A-30 y A-31),
 variantes de MCP (A-39 a A-41), voz en segundo plano (A-54 y A-55), y
@@ -176,28 +176,27 @@ La matriz mantiene 66 familias parciales. Estos cambios añaden variantes a
 herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
 7 sujetas a decisión y 1 aplazada del cruce de herramientas.
 
-1. En un solo Mac, con un perfil sintético y el acceso oficial del dueño,
-   empezar por 1 y 20 (A-20). Probar `agents_wait` con reserva de presupuesto
-   y `yield_child` con Codex real. Cotejar la identidad del hijo, el saldo, el
-   resultado y el único sucesor del padre. Repetir con cancelación.
-2. En el mismo perfil, comprobar las nuevas variantes de tareas y flujos,
-   paneles, sesiones, temas, habilidades, portal y parches. Verificar las
-   descargas del relay en Chrome aislado. Reservar GitHub y la entrega del
-   WAV por Telegram para sus cuentas y destinos de prueba autorizados.
-3. En ese perfil, probar [A-12 con Codex real](PHASE_A_CORE_SESSIONS.md#síntesis-opcional-y-presupuesto-del-turno).
-   Crear un chat privado largo con un marcador inicial, una decisión y un
-   recibo sintético. Reducir la cola de mensajes. Cancelar antes del envío,
-   descartar una propuesta y aplicar otra tras revisarla. Reiniciar y pedir
-   que continúe la tarea. Verificar qué recuerda, que no repite la acción
-   y que conserva los originales. Comprobar el límite de entrada cuando el
-   proveedor informe su ventana. No publicar contenido privado en el acta.
-4. Repetir [el recorrido local](qa/a60-a62-portales-20261226.json) de los puntos 15 y 16 con Codex real y la ventana nativa. Crear dos portales del mismo destino en A,
-   elegir uno con `portal_list` y pedir a Codex que lo destaque con `screen`.
-   Comprobar que el origen continúa sin conexiones. Abrir el enlace, cerrar
-   durante la emisión y comprobar que B conserva su propio portal.
-5. En A-45, comprobar con Codex real una sustitución única en un recurso
-   de texto anidado. Consultar la revisión anterior sin restaurarla,
-   verificar que sigue deshabilitada y rechazar un segundo parche obsoleto.
+1. **Comprobado por IPC con Codex real.** Los puntos 1 y 20 de A-20
+   cubren el [reparto de presupuesto, la relectura, la cesión al hijo y la cancelación](PHASE_A_A20_NATIVE.md#presupuesto-y-cesión-al-hijo-con-codex).
+   La pausa de un turno remoto sigue dependiendo del proveedor.
+2. En un perfil de prueba, comprobar las nuevas variantes de tareas y flujos,
+   paneles, sesiones, temas y parches. Verificar las descargas del relay en
+   Chrome aislado. Reservar GitHub y la entrega del WAV por Telegram para
+   sus cuentas y destinos de prueba autorizados.
+3. **Comprobado por IPC con Codex real.** En [A-12](PHASE_A_CORE_SESSIONS.md#síntesis-con-codex-y-reinicio-del-servicio)
+   se verificaron cancelación, descarte, rechazo de huella errónea, aplicación
+   y recuperación tras reiniciar el servicio. Quedan la revisión visual y el
+   agotamiento de la ventana real. La prueba usó una entrada admisible y
+   verificó el rechazo previo de un mensaje de 32.001 bytes.
+4. **Pendiente combinar Codex y la ventana nativa.** En los puntos 15 y 16
+   ya se verificó con [Codex y receptor sintético](PHASE_A_PORTAL.md#portales-con-el-mismo-destino)
+   la selección del segundo portal de A por ID, sin conexiones previas al
+   origen, y la continuidad de B al cerrar el elegido. En la app confirmar
+   la marca visible del segundo, abrirlo, cerrar durante la emisión y
+   comprobar el otro chat.
+5. **Comprobado con Codex real.** En [A-45](PHASE_A_SKILL_WORKSHOP.md#altas-y-parches-con-codex)
+   se sustituyó una coincidencia en un recurso anidado. Leer la versión
+   anterior y rechazar un parche obsoleto preservaron la versión actual.
 6. [Retirada local comprobada en la app](PHASE_A_REMOTE_NODES.md#comprobación-nativa-de-la-retirada)
    del punto 8 (A-71). Se observaron el rechazo y la retirada de v1,
    la protección de v3 y v2, la interrupción en otra carpeta y el arranque
@@ -228,25 +227,33 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
     el dueño permita los avisos en el receptor. Aprobar un aviso de prueba,
     comprobar su entrega en ese Mac y cotejar el recibo. Revocar el permiso
     antes del siguiente envío y verificar que no se muestre otro aviso.
-12. En el punto 21, A-45, usar Codex real en un perfil aislado.
-    Rechazar el alta de un archivo, añadirlo tras una revisión nueva y
-    repetir con un binario inerte. Comparar el SHA-256 y la ruta en cada
-    recibo. Comprobar la deshabilitación y revertir al manifiesto anterior
-    antes de probar la habilitación independiente.
+12. **Comprobado por IPC con Codex real.** En el punto 21, A-45, se
+    rechazaron y aprobaron altas independientes de texto y binario inerte.
+    Se verificaron ruta, tamaño, huella, reversión y deshabilitación.
+    Una petición de gestión separada habilitó el manifiesto de prueba y
+    otra lo deshabilitó.
 
-**Siguiente paso.** Retomar el paso 1 (A-20) cuando el dueño pueda
-completar el acceso oficial en un perfil nuevo. Usar el mismo perfil para
-los pasos 5 y 12 (A-45). Comprobar antes la CI de la revisión elegida.
-El enlace del intento anterior caducó. La parte local del paso 4 ya
-tiene cobertura conjunta de selección y cierre. Reservar para la sesión
-conectada el recorrido completo por Codex. Si el acceso sigue pendiente,
-preparar la comprobación de las variantes de descarga del relay del paso 2
-en un perfil de Chrome aislado, con archivos de QA.
+**Siguiente paso.** Retomar el paso 2 por el punto 2, A-46/A-47.
+Con Codex en un perfil aislado, probar el [control de secuencias](PHASE_A_AUTOMATION.md)
+en un flujo privado de QA. Comparar la definición antes y después de editar
+en pausa, comprobar el rechazo de una revisión antigua y verificar la
+persistencia al reabrir. Después comprobar la [descarga del relay 0.2.0](PHASE_A_BROWSER_AUTOMATION.md#navegación-y-descarga-en-el-relay-020)
+en Chrome aislado. El perfil de la prueba del 26 de diciembre ya se retiró.
 
 La [regresión visual de A-71](PHASE_A_REMOTE_NODES.md#repetición-con-la-app-corregida)
 pasó en el artefacto corregido. Para el paso 8, crear el respaldo después
 de abrir el chat sintético y terminar el turno. Verificarlo en Mantenimiento.
 Una copia anterior puede estar íntegra y carecer de recursos del perfil actual.
+
+**Vigésima tanda.** El acceso oficial se completó en un perfil nuevo.
+El [acta de Codex](qa/fase-a-codex-20261226.json) de `f37787b6` reúne los
+pasos 1, 3, 5 y 12 y la parte por IPC del paso 4. Incluye los casos
+rechazados, las reservas de consumo y el reinicio de Jarvis y Codex.
+El pico temporal del volumen fue de 27,8 MiB y su retirada quedó confirmada.
+La [CI de la revisión](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52001556977)
+terminó después de la comprobación local. Pasaron 5.633 pruebas Python
+en Ubuntu (48 omitidas), 5.680 en macOS (una omitida), 11 del relay
+y 1.023 de Swift. También pasaron el bundle y la instalación aislada.
 
 **Decimonovena tanda.** Se reprodujo el corte de `portal_list` en el
 byte 512. Tras la corrección pasaron 78 casos focales con cierre y

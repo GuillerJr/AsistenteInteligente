@@ -221,7 +221,17 @@ entradas con las rutas y etiquetas máximas.
 
 El [acta local](qa/a60-a62-portales-20261226.json) corresponde al servicio
 de Jarvis, IPC firmado y sockets locales. El controlador de ventana y
-el modelo fueron sintéticos. Falta el recorrido integrado con Codex real.
+el modelo fueron sintéticos.
+
+En una [segunda comprobación con Codex real](qa/fase-a-codex-20261226.json),
+el listado íntegro midió 547 bytes y solo contenía las dos entradas de A.
+Codex consultó el estado de la ventana y solicitó mostrar la segunda.
+El receptor de ventana de prueba cotejó los argumentos y la huella y
+devolvió el acuse v4. Hasta ese momento hubo cero conexiones al origen.
+Dos clientes de prueba abrieron las emisiones. El cierre cruzado fue
+rechazado. Al cerrar la seleccionada terminaron ambos extremos, la primera
+de A quedó disponible y B recibió otro mensaje en la misma conexión.
+Falta reunir Codex y la ventana nativa en un único recorrido.
 
 ## Cualificación del portal local con navegador
 

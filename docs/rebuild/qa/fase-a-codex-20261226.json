@@ -1,0 +1,476 @@
+{
+  "date": "2026-12-26",
+  "capabilities": [
+    "A-12",
+    "A-20",
+    "A-45",
+    "A-60",
+    "A-62"
+  ],
+  "commit": "f37787b65a3bec9a94e5abbacf3b004d1cdf59d4",
+  "ci": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52001556977",
+  "reference": {
+    "commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+    "partitions": [
+      "OC-40A",
+      "OC-40N",
+      "OC-40Q",
+      "OC-40R",
+      "OC-40S",
+      "OC-40T",
+      "OC-41D"
+    ],
+    "sources": [
+      "../REA_COVERAGE.json",
+      "a20-a45-20261226.json",
+      "a60-a62-portales-20261226.json"
+    ],
+    "new_partitions": 0,
+    "executed": false
+  },
+  "method": {
+    "provider": "codex_chatgpt",
+    "client_version": "0.163.0",
+    "transport": "LocalRpcClient + JarvisService, IPC firmado en macOS",
+    "data": "Perfil aislado, chats y archivos sintéticos. El dueño completó el acceso oficial en el perfil nuevo. Las aprobaciones de QA se limitaron a esos recursos.",
+    "window": "Receptor de screen sintético. Los sockets de loopback, la emisión local y los turnos de Codex fueron reales. AppKit se comprueba por separado en CI.",
+    "incident": "Tras un intervalo sin actividad se cerró IPC al iniciar el caso de cancelación. Se reconectó el cliente antes de iniciar un escenario nuevo. No se repitió ninguna aprobación."
+  },
+  "agents_wait": {
+    "joined": {
+      "mode": "join",
+      "same_child_approval": true,
+      "background_status": "completed",
+      "wait_status": "completed",
+      "wait_cleanup": true,
+      "file_sha256": "7bdbdf521043c3479d0a1713db410c2019c4beb8c6ca26227b97406969d9590c",
+      "child_answer_sha256": "cd49f04c8f847899bff9714d4b0a0fc9ffd24606e1c5bc2d5b4aaab7befafaba",
+      "limit": 600000,
+      "each_reservation": 120000,
+      "committed_child_pending": 161193,
+      "committed_waiting": 281193,
+      "launch": 41193,
+      "background_direct": 0,
+      "child": 31768,
+      "child_write_verified": true,
+      "wait": {
+        "status": "settled",
+        "usage_known": true,
+        "actual_tokens": 42115
+      },
+      "report_sha256": "efc47c4bdac814775ffd49353580121be9165fa48eef98f31cb688acdef37ede",
+      "final": {
+        "actual_tokens": 115076,
+        "committed_tokens": 115076,
+        "remaining_tokens": 484924
+      }
+    },
+    "cancelled": {
+      "mode": "cancel",
+      "same_child_approval": true,
+      "background_status": "completed",
+      "wait_status": "cancelled",
+      "wait_cleanup": true,
+      "file_sha256": "b43809afe2f63860f67578a136a097459dda800fc6bb34f37a241d6c5209008a",
+      "child_answer_sha256": "b9b617aeb9b5cbb8d709241339535346c17d4029ae6e449046ce0d467e1f8ec0",
+      "limit": 600000,
+      "each_reservation": 120000,
+      "committed_child_pending": 161120,
+      "committed_waiting": 281120,
+      "launch": 41120,
+      "background_direct": 0,
+      "child": 31736,
+      "child_write_verified": true,
+      "wait": {
+        "status": "unknown",
+        "usage_known": false,
+        "actual_tokens": null
+      },
+      "report_sha256": null,
+      "final": {
+        "actual_tokens": null,
+        "committed_tokens": 192856,
+        "remaining_tokens": 407144
+      }
+    },
+    "later_turn": {
+      "blocked": {
+        "code": -32012,
+        "same_balance": true
+      },
+      "recovered": {
+        "extra_charge": 42406,
+        "report_sha256": "efc47c4bdac814775ffd49353580121be9165fa48eef98f31cb688acdef37ede",
+        "response_matches": true,
+        "run_sha256": "00ea378efc15307b363b217cdbc58a399023261a7909fde1643b848940dd5e44",
+        "total": 157482
+      },
+      "unchanged_child_reservations": true,
+      "unchanged_jobs": true
+    }
+  },
+  "yield_child": {
+    "resume": {
+      "approvals": [
+        "agents_delegate",
+        "inspect",
+        "yield_child",
+        "workspace_write"
+      ],
+      "case": "resume",
+      "checkpoint_and_child_answer_recovered": true,
+      "child_status": "completed",
+      "cleanup_confirmed": true,
+      "file_bytes": 14,
+      "file_created": true,
+      "file_sha256": "1d70d115ffd05f93770349ea339d89b90072c9141dcd06751cf812265e4834cd",
+      "goal_status": "completed",
+      "handoff_before_child": true,
+      "inbound_matches_claim_and_child_hash": true,
+      "parent_status": "completed",
+      "rpc_redacted": true,
+      "successor_actions": 0,
+      "successor_count": 1,
+      "successor_status": "completed",
+      "claims": 1
+    },
+    "cancel_goal": {
+      "approvals": [
+        "agents_delegate",
+        "inspect",
+        "yield_child"
+      ],
+      "case": "cancel",
+      "child_status": "cancelled",
+      "cleanup_confirmed": true,
+      "file_created": false,
+      "goal_status": "cancelled",
+      "handoff_before_child": true,
+      "parent_status": "completed",
+      "rpc_redacted": true,
+      "successor_count": 0,
+      "claims": 0
+    }
+  },
+  "skill_workshop": {
+    "admission": {
+      "activation_attempted": false,
+      "disabled_throughout": true,
+      "manifest_v1_sha256": "b4073c2fddbc87f64ec9c6aa9f22f5b22b2a9f0f7aba9e2c884b47253cbbebe8",
+      "manifest_v2_sha256": "ba3b73b82f63f29c4210e11bab9ef7d87d83eb30749ac7570b08472e7e13bd36",
+      "manifest_v3_sha256": "460ec2b32962e3d49c17bbd67da103862eb1e2651e2b2e3645df41d80521dad5",
+      "resources_absent": true,
+      "restored_exactly": true,
+      "rollback_revision": 4,
+      "rollback_target": 1,
+      "steps": [
+        {
+          "action": "create",
+          "allowed": true,
+          "cleanup_confirmed": true,
+          "output_sha256": "140576ba063e900f8643e2b5f7da4713f8409f1bfa09b29719045cfb73747678",
+          "status": "completed"
+        },
+        {
+          "action": "add_file",
+          "allowed": false,
+          "cleanup_confirmed": true,
+          "error": "approval_denied",
+          "status": "failed",
+          "unchanged": true
+        },
+        {
+          "action": "add_file",
+          "allowed": true,
+          "bytes_verified": 23,
+          "cleanup_confirmed": true,
+          "output_sha256": "9bc4cd11a68942be2dff679cba90fbf65fe7be18c4a14d07b0693d8348498a1f",
+          "path_matches": true,
+          "resource_sha256": "0cdbbee0cd49ab5c9b97b31406caec9c889951ef56ff8cacf66d4136ed04a666",
+          "revision": 2,
+          "status": "completed"
+        },
+        {
+          "action": "add_binary",
+          "allowed": false,
+          "cleanup_confirmed": true,
+          "error": "approval_denied",
+          "status": "failed",
+          "unchanged": true
+        },
+        {
+          "action": "add_binary",
+          "allowed": true,
+          "bytes_verified": 7,
+          "cleanup_confirmed": true,
+          "output_sha256": "1ec540a3900cbdab7c9d33443e223ffefb1b50e5cf7bf3d88b7dfdb3c40243bb",
+          "path_matches": true,
+          "resource_sha256": "82d338eba9608562260d1b054d2dbdcb947ec5beec6afbe3ea88d9941fafeda3",
+          "revision": 3,
+          "status": "completed"
+        }
+      ]
+    },
+    "history": {
+      "activation_attempted": false,
+      "current_bytes_verified": true,
+      "current_revision": 3,
+      "disabled_throughout": true,
+      "historical_read": 2,
+      "manifest_v1_sha256": "9bc50173a6960eb358f8be2e23b97935dd45d461fe2b189bb8abcdfab53b311e",
+      "manifest_v2_sha256": "cccf7b3e161f39114fb91aa320f2b6c055e3f426604366b850cb9119af987e15",
+      "revisions": [
+        3,
+        2,
+        1
+      ],
+      "stale_unchanged": true,
+      "unique_match": true,
+      "steps": [
+        {
+          "action": "create",
+          "allowed": true,
+          "cleanup_confirmed": true,
+          "output_sha256": "da71c532435d6bc3ee92663880cf60b9651558873a16c9571b7321661f90e411",
+          "status": "completed"
+        },
+        {
+          "action": "add_file",
+          "allowed": true,
+          "bytes_verified": 23,
+          "cleanup_confirmed": true,
+          "output_sha256": "c55e105e15fb0b85a5680a10be1709e1598e1da354a5780402a9afcf38486c7b",
+          "path_matches": true,
+          "resource_sha256": "13d2df4c732331510cea339afeffcda0a7e048f8af0d03bb409ec4f3a53f23b8",
+          "revision": 2,
+          "status": "completed"
+        },
+        {
+          "action": "patch",
+          "allowed": true,
+          "cleanup_confirmed": true,
+          "output_sha256": "fdfb1da2716b77216b8d8b43ca817916e56603cce094052fc7ea1287eac3d84e",
+          "resource_sha256": "3593078d8e462f4d8a2d21c00dab65bb935f411bc0e819c2b4170d883de87280",
+          "status": "completed"
+        },
+        {
+          "action": "versions",
+          "allowed": true,
+          "cleanup_confirmed": true,
+          "output_sha256": "045f2808e0f0c45d4a1c077f194b3e2efab61eb1c94283dd64b68e08ab92f77a",
+          "status": "completed"
+        },
+        {
+          "action": "view",
+          "allowed": true,
+          "cleanup_confirmed": true,
+          "output_sha256": "a66465338e04292e6631cf557933f32b96a2f57aac6c3170eadf686a15867a50",
+          "resource_sha256": "13d2df4c732331510cea339afeffcda0a7e048f8af0d03bb409ec4f3a53f23b8",
+          "status": "completed"
+        },
+        {
+          "action": "patch",
+          "allowed": true,
+          "cleanup_confirmed": true,
+          "error": "scoped_tool_skill_changed",
+          "status": "completed"
+        }
+      ]
+    },
+    "max_paths": {
+      "activation_attempted": true,
+      "disabled_again_revision": 6,
+      "disabled_through_rollback": true,
+      "disabled_throughout": false,
+      "independent_enable_revision": 5,
+      "manifest_v1_sha256": "da5017a6bfadad90ea8643c82e2e858b0fd2f99de27e18d3ef7da87049dc222f",
+      "manifest_v2_sha256": "e1c351b9878a99e7ec3acf9a28616562170c97aa56ec60fd57dcfb7ad520865c",
+      "manifest_v3_sha256": "22f02938e46d20012f733a7f1cb15c1486d35a19906565c54d6d527034f1d04d",
+      "resources_absent": true,
+      "restored_exactly": true,
+      "rollback_revision": 4,
+      "rollback_target": 1,
+      "steps": [
+        {
+          "action": "create",
+          "allowed": true,
+          "cleanup_confirmed": true,
+          "output_sha256": "f6d9eae375250bb8e98038b829c950905e5b0e189258ec5fa7f8cf555cf5a4f7",
+          "receipt_bytes": 266,
+          "status": "completed"
+        },
+        {
+          "action": "add_file",
+          "allowed": true,
+          "bytes_verified": 23,
+          "cleanup_confirmed": true,
+          "output_sha256": "9b699b5913c7fa3db1477fa7c248bfc779db0d96114a5c0d05968595309fb15c",
+          "path_bytes": 512,
+          "path_matches": true,
+          "path_sha256": "e45f93d102642d1b6808c564186e51f174a5fd7c055f94b355be245f67dbdc80",
+          "receipt_bytes": 895,
+          "resource_sha256": "3336a72c19d7ed0a8ba9f581f76edce9c9fafb190806e74da8862ac20cc2df94",
+          "revision": 2,
+          "same_event": true,
+          "status": "completed"
+        },
+        {
+          "action": "view",
+          "allowed": true,
+          "cleanup_confirmed": true,
+          "output_sha256": "95f2c61c095b973972fb04433479c343c3192ef519c6e21e9430101f31e57ea4",
+          "path_bytes": 512,
+          "path_sha256": "e45f93d102642d1b6808c564186e51f174a5fd7c055f94b355be245f67dbdc80",
+          "receipt_bytes": 843,
+          "same_event": true,
+          "status": "completed"
+        },
+        {
+          "action": "add_binary",
+          "allowed": true,
+          "bytes_verified": 7,
+          "cleanup_confirmed": true,
+          "output_sha256": "255538bf53ca6d4b3721fbb40d446b3ddd1b4060e0b13a1837955a15435f1143",
+          "path_bytes": 512,
+          "path_matches": true,
+          "path_sha256": "3c887127bf20daa32aa91c7d15f2188b98d8c57dff1ab2627f4f06bb370b5879",
+          "receipt_bytes": 896,
+          "resource_sha256": "82d338eba9608562260d1b054d2dbdcb947ec5beec6afbe3ea88d9941fafeda3",
+          "revision": 3,
+          "same_event": true,
+          "status": "completed"
+        },
+        {
+          "action": "view",
+          "allowed": true,
+          "cleanup_confirmed": true,
+          "output_sha256": "0fc219bfba782f33ea0a13679efbd5bb58cef94182abade498be1dcfffa24dfa",
+          "path_bytes": 512,
+          "path_sha256": "3c887127bf20daa32aa91c7d15f2188b98d8c57dff1ab2627f4f06bb370b5879",
+          "receipt_bytes": 856,
+          "same_event": true,
+          "status": "completed"
+        }
+      ]
+    },
+    "separate_management": "La reversión y el cambio de habilitación se solicitaron por IPC firmado desde el controlador de QA. Codex solo intervino en las operaciones del taller."
+  },
+  "portal_screen": {
+    "a_other_retained": true,
+    "a_selected_eof_both_ends": true,
+    "ack_and_output_digests_match": true,
+    "b_received_marker_after_a_closed": true,
+    "cleanup_confirmed": true,
+    "foreign_close_blocked": true,
+    "listing_bytes": 547,
+    "listing_full": true,
+    "model_tools": [
+      "portal_list",
+      "screen.status",
+      "screen.show_surface"
+    ],
+    "origin_connections_after_open": 2,
+    "origin_connections_before_open": 0,
+    "portals_per_chat": [
+      2,
+      1
+    ],
+    "same_target": true,
+    "schemas": [
+      "jarvis.screen.v3",
+      "jarvis.screen.v4"
+    ],
+    "screen_approvals": 2,
+    "selected_ordinal": 2,
+    "transport": "signed_ipc_loopback_websocket",
+    "worker": "synthetic_screen_only"
+  },
+  "summary": {
+    "accepted_capsule_bytes": 2832,
+    "applied_summary_bytes": 339,
+    "cancelled_operations_rejected": true,
+    "cancelled_stages": [
+      "pre_send",
+      "discard"
+    ],
+    "checkpoints": 1,
+    "decision_recalled": true,
+    "digest_mismatch_rejected": true,
+    "initial_recalled": true,
+    "keep_recent": 1,
+    "local_32001_bytes_rejected_before_run": true,
+    "new_provider_thread": true,
+    "original_messages": 6,
+    "originals_preserved": true,
+    "private_chat": true,
+    "provider_process_restarted": true,
+    "provider_window": {
+      "capacity": 475000,
+      "overflow_exercised": false,
+      "pending_message_bytes": 17530,
+      "previous_tokens": 20038,
+      "reported": true,
+      "response_reserve": 4096
+    },
+    "receipts_preserved": 3,
+    "replay_authorized": false,
+    "resumed_tool_calls": 0,
+    "service_restarted": true,
+    "signed_ipc_reconnected": true,
+    "source_bytes": 18286,
+    "summary_historical_only": true,
+    "summary_only_recalled": true,
+    "summary_source_messages": 4,
+    "supervisor_process_restarted": false,
+    "synthetic_turns": 3,
+    "workspace_write_once": true
+  },
+  "resources": {
+    "start_utc": "2026-12-26T20:28:35+00:00",
+    "end_utc": "2026-12-26T20:35:28+00:00",
+    "budget_mib": 768,
+    "capacity_mib": 1024,
+    "deadline": 1200,
+    "elapsed_seconds": 411.676,
+    "peak_temporary_bytes": 29118464,
+    "measurement_mode": "apfs_volume_used",
+    "process_group_exited": true,
+    "unchanged": true,
+    "exit_code": 0,
+    "cleanup": "confirmed",
+    "allocated_bytes": 72355840,
+    "socket_absent": true,
+    "lock_free": true
+  },
+  "evidence_sha256": {
+    "join": "211cad82a1ebbc9b696b68334abf306e14b1492f2c33054aedd778405ef55374",
+    "cancel_wait": "8a19f0fabecc5813261e54357ec1b26786487ddfbf89e636711df3ad9fe9e3e6",
+    "handoff": "c7621c0def0fae36083a11dff7718af2ba88de185483deef364acb4f02e34dff",
+    "cancel_goal": "2cd395277f9233b6f1dd8bb7a6f910095f68411c39cf7f29ac90f3c2f6324159",
+    "admission": "33c334a9691c2b3e1e8c2fac6193b1929cf6e0d292e966a676a7caf8cde22b4a",
+    "patch": "c754c954c94d1c13abd03f507e33a09bd9cbda34b1c9a8845ad9f5c870a08984",
+    "reread": "a28e70a04876895d79d893c833fc9184b795f575dca26f3b6a9f380bdd3ff6d4",
+    "portal": "fbd947ef9da277e855a14b022c53c7a778c8e39829a5ea94104da04e2a65c4d0",
+    "long_paths": "66f0a34121dd86a1301db5d201c5c2d4114f5088d0184a23ed38bc7ac2f181b9",
+    "summary": "0e6cd2484c143e01e24be221e1a5567dac03be16fd2d6a0ea4f5e70ad1611f23"
+  },
+  "ci_results": {
+    "ubuntu": {
+      "job": 160782914208,
+      "python_passed": 5633,
+      "python_skipped": 48,
+      "relay_passed": 11
+    },
+    "macos": {
+      "job": 160782913797,
+      "python_passed": 5680,
+      "python_skipped": 1,
+      "swift_passed": 1023,
+      "native_bundle": "success",
+      "native_screen": "success",
+      "portal_browser": "success"
+    },
+    "isolated_installation_both": "success",
+    "completed_after_live_check": true
+  }
+}

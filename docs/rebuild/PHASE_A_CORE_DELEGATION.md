@@ -109,8 +109,7 @@ de procesar la solicitud.
 - Ambas selecciones usaron perfiles sintéticos y volúmenes APFS con cuota y
   limpieza confirmada. Las suites completas y el empaquetado corresponden a
   GitHub Actions para el SHA publicado. La [prueba anterior con Codex](PHASE_A_A20_NATIVE.md)
-  verificó la espera sin este reparto. Queda probar el recorrido anterior con
-  el cliente oficial en macOS y cotejar ambas reservas y el recibo del hijo.
+  verificó la espera sin este reparto.
 - En la [selección del 26 de diciembre](qa/a20-a45-20261226.json), la
   relectura desde otro turno consumió únicamente el coste en tokens de
   esa consulta. El hijo conservó su único cargo. Tras cancelar la espera
@@ -118,6 +117,10 @@ de procesar la solicitud.
   resultado por IPC. Un nuevo despacho se rechazó pese al saldo disponible.
   Se empleó un proveedor sintético. El inicio de sesión de Codex caducó
   antes de ejecutar los turnos reales.
+- En un perfil nuevo, el [recorrido con Codex](PHASE_A_A20_NATIVE.md#presupuesto-y-cesión-al-hijo-con-codex)
+  confirmó el cargo único del hijo, la misma huella del informe en una
+  relectura y el rechazo de otra petición facturable si el uso de la espera
+  cancelada quedaba sin confirmar.
 
 ## Presupuesto y cierre
 

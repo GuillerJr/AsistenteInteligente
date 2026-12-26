@@ -139,8 +139,31 @@ el borrado y los nuevos turnos del chat afectado.
 [Cancelación antes y después del envío](../../tests/test_codex_predispatch.py) ·
 [Flujo de la app](../../native/JarvisDesktop/Tests/AppLayoutTests/SessionContextSummaryTests.swift) ·
 [IPC firmado y reinicio](../../native/JarvisDesktop/Tests/DesktopCoreTests/SessionCoreIntegrationTests.swift).
-El proveedor de las pruebas es sintético. Sigue pendiente verificar con Codex
-real la conservación de los datos esenciales y la calidad de la síntesis.
+Los contratos anteriores usan un proveedor sintético.
+
+### Síntesis con Codex y reinicio del servicio
+
+En `f37787b6`, un chat de QA por IPC firmado conservó seis mensajes
+originales y tres recibos. Se probaron por separado la cancelación previa
+al envío, el descarte de una propuesta y el rechazo de una huella incorrecta.
+Ninguna de esas decisiones publicó el resumen. La revisión aceptada abarcó
+cuatro mensajes (18.286 bytes serializados). El resumen ocupó 339 bytes
+y el contexto publicado, 2.832 del presupuesto de 10.000 bytes.
+
+Se cerraron el servicio y el proceso oficial de Codex. Tras comprobar el
+bloqueo libre y la ausencia del socket, el controlador de QA abrió una
+instancia nueva en el mismo perfil. El hilo nuevo devolvió los tres
+marcadores exactos de la petición inicial, la referencia intermedia
+presente solo en el resumen y la decisión conservada aparte. El recibo
+histórico no habilitó una repetición. Se comprobó el único archivo y
+el último turno no usó herramientas.
+
+El límite local rechazó 32.001 bytes antes de crear una ejecución. Codex
+declaró una ventana de 475.000 tokens y un consumo previo de 20.038.
+La entrada admitida midió 17.530 bytes con una reserva de respuesta de
+4.096 tokens. El recorrido cubre un ejemplo concreto de recuperación.
+Quedan el desbordamiento de la ventana real y la revisión visual de este
+flujo con la cuenta conectada. [Acta](qa/fase-a-codex-20261226.json)
 
 ## Continuación desde un punto
 

@@ -187,6 +187,13 @@ puerto y ruta. Comprueba los dos identificadores del listado y la marca
 visible del segundo. La [prueba de emisión](PHASE_A_PORTAL.md#portales-con-el-mismo-destino)
 coteja por separado el acuse v4 con el objetivo seleccionado y comprueba
 la continuidad de otro chat al cerrar la conexión.
+Codex eligió el segundo identificador del listado en [la prueba por IPC](qa/fase-a-codex-20261226.json).
+Las dos aprobaciones de `status` y `show_surface` se vincularon a la misma
+sesión. El receptor sintético comprobó la revisión y el ID antes de
+confirmar la selección. En la [CI de macOS de la misma revisión](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52001556977),
+AppKit verificó por separado la marca en la ventana exacta. WebKit
+comprobó la apertura explícita y la presentación de los mensajes como
+texto inerte.
 
 [Pruebas de autorización y acuse](../../tests/test_screen_tools.py) ·
 [Portales y límites](PHASE_A_PORTAL.md#texto-en-vivo)
@@ -222,6 +229,6 @@ aprobó las 925 pruebas Swift. El caso de la ventana exacta tardó 5,343 s y
 verificó las cuatro transcripciones con los rectángulos de SwiftUI de cada
 panel asociados a la ventana activa. Se probaron foco, navegación y cierre,
 además de los cambios de tamaño y de posición del inspector de memoria.
-Quedan el recorrido con Codex real y las comprobaciones visuales de todas
+Quedan la combinación de AppKit con Codex real y las comprobaciones visuales de todas
 las superficies del inspector.
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)

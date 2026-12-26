@@ -109,7 +109,7 @@ huellas sin los fragmentos ni el texto histórico. Se conserva la reversión
 desde la biblioteca nativa. Las pruebas usan [datos sintéticos](../../tests/test_skill_workshop_store.py),
 [IPC firmado](../../tests/test_skill_workshop_service.py) y
 [tarjetas nativas](../../native/JarvisDesktop/Tests/AppLayoutTests/SkillWorkshopApprovalTests.swift).
-Queda la comprobación con Codex real de estas ampliaciones.
+La [prueba del 26 de diciembre](#altas-y-parches-con-codex) cubre el parche y la lectura histórica.
 
 ## Recursos binarios inertes (A-45)
 
@@ -155,8 +155,8 @@ de recursos por versión, tres revisiones previas y 4 MiB de registro.
 Las pruebas cubren la [conservación y reversión de bytes](../../tests/test_skill_workshop_store.py),
 la [aprobación mediante IPC firmado](../../tests/test_skill_workshop_service.py)
 y la [revisión nativa](../../native/JarvisDesktop/Tests/AppLayoutTests/SkillWorkshopApprovalTests.swift).
-La prueba con Codex real descrita más abajo usó un archivo de texto.
-El nuevo recorrido binario con Codex real queda por verificar.
+La primera prueba con Codex usó un archivo de texto. La [segunda](#altas-y-parches-con-codex)
+incluyó un binario inerte de siete bytes.
 
 ## Cualificación del ciclo y la habilitación
 
@@ -268,7 +268,7 @@ chat, la denegación, la revisión obsoleta, el recibo, la habilitación
 separada y la reversión. La prueba del almacén incluye revocación en la
 publicación, límites, relectura tras reiniciar y conservación del original.
 Las pruebas de Swift comprueban las dos tarjetas en 260 puntos y el rechazo
-de campos extra. La comprobación con Codex real sigue pendiente.
+de campos extra. Más abajo se detalla la comprobación con Codex real.
 
 ## Recibos de recursos con rutas largas
 
@@ -286,5 +286,28 @@ al modelo. `output_truncated` también señala que se resumió el contenido.
 El límite del resumen es de 4.096 bytes para dar cabida al escape JSON
 de rutas heredadas. Se cotejaron evento y recibo por IPC firmado con un
 proveedor sintético. Se comprobó además la serialización de 32 recibos
-en un turno. El modelo real queda pendiente.
+en un turno. Ese caso de carga se comprobó solo con el modelo sintético.
 [Acta de pruebas](qa/a20-a45-20261226.json)
+
+## Altas y parches con Codex
+
+El 26 de diciembre de 2026 se usaron tres habilidades de prueba y el
+cliente oficial por IPC firmado. [Acta](qa/fase-a-codex-20261226.json)
+
+- En la primera, denegar el alta de texto y después la de un binario
+  conservó las versiones y los archivos en cada caso. Cada alta posterior
+  exigió otra aprobación. Se cotejaron la ruta, la huella y los bytes con
+  la lectura de biblioteca. Revertir a la primera versión produjo la
+  revisión 4, con el manifiesto original, sin recursos y deshabilitada.
+- En la segunda, un parche sustituyó una sola coincidencia en un recurso
+  anidado. Se enumeraron las versiones 3, 2 y 1. Leer la 2 dejó vigente
+  la 3. Aunque el turno de Codex terminó, el recibo de un parche basado
+  en la 2 registró `scoped_tool_skill_changed`. Se cotejaron el historial
+  y los bytes actuales para comprobar que nada cambió.
+- La tercera usó dos rutas de 512 bytes. Los recibos de alta midieron
+  895 y 896 bytes y los de consulta, 843 y 856. Los cuatro fueron JSON
+  legible y coincidieron con el evento. Se comprobó la reversión y el
+  estado deshabilitado. El controlador hizo una solicitud independiente
+  a `skills.enable` para el manifiesto sintético ya sin archivos.
+  La revisión 5 lo habilitó y la 6 lo deshabilitó. La prueba de la
+  confirmación visual de biblioteca se mantiene separada.

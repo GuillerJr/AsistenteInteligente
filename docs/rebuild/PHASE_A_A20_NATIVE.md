@@ -20,5 +20,46 @@ separado la salida del árbol observado, el bloqueo libre y la ausencia
 del socket antes de desmontar y retirar el volumen. Su pico fue de 261 MiB.
 
 La evidencia cubre la coordinación local elegida. En la matriz de A-20
-siguen abiertas las variantes de coordinación distribuida, despertar
-automático del padre y pausa del mismo turno en el proveedor.
+quedan la coordinación distribuida, otros mecanismos de despertar y
+la pausa del mismo turno en el proveedor.
+
+## Presupuesto y cesión al hijo con Codex
+
+El 26 de diciembre de 2026 se usó el servicio de Jarvis de `f37787b6`,
+el cliente oficial 0.163.0 y un controlador de pruebas por IPC firmado en
+un perfil nuevo del Mac. Este recorrido cubre el servicio, sin interfaz
+gráfica. [Acta de los turnos](qa/fase-a-codex-20261226.json)
+
+### Esperar y consultar de nuevo
+
+En cada chat se fijó un límite de 600.000 tokens. El lanzamiento, el
+objetivo de fondo y la espera tuvieron reservas distintas de 120.000.
+Mientras el hijo esperaba permiso, se inició otro turno en el chat padre.
+En ambos casos se cotejó la identidad de la solicitud de escritura antes y
+después de iniciar la espera. Se comprobaron los bytes y el recibo del hijo.
+
+| Estado | Espera completada | Espera cancelada |
+| --- | ---: | ---: |
+| Lanzamiento | 41.193 | 41.120 |
+| Consumo directo del coordinador de fondo | 0 | 0 |
+| Consumo del hijo | 31.768 | 31.736 |
+| Espera | 42.115 | Sin confirmar, 120.000 reservados |
+| Total comprometido al terminar el hijo y la espera | 115.076 | 192.856 |
+| Saldo en ese momento | 484.924 | 407.144 |
+
+Con uso confirmado, otro turno recuperó exactamente el mismo informe.
+Se comparó la huella completa porque el recibo visible de `agents_wait`
+es una vista parcial. La consulta sumó 42.406 tokens y el total ascendió
+a 157.482. El cargo del hijo se mantuvo idéntico. Con uso incierto, el
+resultado siguió disponible por IPC y el siguiente intento facturable
+recibió `-32012`. El saldo y la reserva del hijo quedaron intactos.
+Las cifras describen la contabilidad de Jarvis en estas ejecuciones.
+
+### Cesión y cancelación
+
+El padre terminó antes de que el hijo recibiera autorización para escribir.
+Tras aprobarla, hubo una sola continuación. La respuesta recuperó el
+punto de continuación y el resultado exacto del hijo sin llamar herramientas.
+En otro objetivo se canceló la delegación con la tarjeta pendiente.
+El hijo quedó cancelado, sin archivo y sin sucesor. La prueba de rechazo
+explícito de la tarjeta caducada se conserva en los contratos sintéticos.

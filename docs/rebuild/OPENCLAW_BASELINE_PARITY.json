@@ -637,6 +637,10 @@
         {
           "progress_id": "P-CORE-SESSIONS",
           "scope": "Presupuesto de turno con entrada pendiente y herramientas. Síntesis opcional mediante Codex en hilo temporal, revisión previa del envío y del resultado, cancelación, revocación y vencimiento. Falta validar en la app con cuenta real."
+        },
+        {
+          "progress_id": "P-CORE-SESSIONS",
+          "scope": "OC-40Q. Codex real por IPC firmado. Cancelación, descarte, rechazo de huella incorrecta y síntesis revisada. Después de reiniciar el servicio y el cliente, un hilo nuevo recuperó tres marcadores sin repetir la escritura. Ventana declarada con entrada admisible. Falta agotar la ventana real y revisar el flujo en pantalla. Ver qa/fase-a-codex-20261226.json."
         }
       ],
       "acceptance": {
@@ -1178,6 +1182,10 @@
         {
           "progress_id": "P-CORE-DELEGATION",
           "scope": "OC-40A y OC-40N. IPC firmado con proveedor sintético. La relectura con saldo conserva el cargo único del hijo. El consumo pendiente bloquea nuevos despachos. La cancelación de la delegación con una escritura pendiente invalida la aprobación y evita el sucesor. Falta la comprobación con Codex real de estas variantes. Ver qa/a20-a45-20261226.json."
+        },
+        {
+          "progress_id": "P-CORE-DELEGATION",
+          "scope": "OC-40A y OC-40N. Codex real por IPC firmado. Cargo único del hijo y relectura del mismo informe. El consumo incierto de una espera cancelada bloqueó otra petición facturable. Cesión con un solo sucesor o cancelación sin escritura ni sucesor. Ver qa/fase-a-codex-20261226.json."
         }
       ],
       "acceptance": {
@@ -2160,6 +2168,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-40T y OC-41D. Recibos de alta y consulta de recursos con ruta completa de 512 bytes, revisión y huellas de manifiesto y recurso. Pruebas con texto, binario inerte y rutas heredadas. Falta la comprobación con Codex real de estas variantes. Ver qa/a20-a45-20261226.json."
+        },
+        {
+          "progress_id": "P-SKILL-WORKSHOP-QA",
+          "scope": "OC-40T y OC-41D. Codex real por IPC firmado. Rechazar y aprobar altas de texto y binario, cotejar recibos con rutas de 512 bytes, consultar versiones y rechazar un parche obsoleto sin cambios. Reversión y habilitación independiente desde el controlador de prueba. Ver qa/fase-a-codex-20261226.json."
         }
       ],
       "acceptance": {
@@ -2981,6 +2993,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-40S. La selección del segundo de dos portales idénticos se coteja por ID con el acuse v4 sin contactar al servicio. IPC firmado y receptor sintético. Falta la comprobación conjunta con Codex real. Ver qa/a60-a62-portales-20261226.json."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "OC-40S. Codex real por IPC firmado eligió el segundo portal homónimo por identificador. Acuse v4 con receptor sintético sin abrir el enlace. Falta el recorrido combinado con AppKit. Ver qa/fase-a-codex-20261226.json."
         }
       ],
       "acceptance": {
@@ -3156,6 +3172,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-40R. El listado conserva todos los identificadores incluso cuando requiere resumen. Tres portales homónimos en dos chats, cierre del segundo de A en plena emisión y continuidad del flujo de B sobre el mismo socket. Falta la comprobación conjunta con Codex real. Ver qa/a60-a62-portales-20261226.json."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "OC-40R. Codex real recibió el listado de A sin datos de B. Emisión WebSocket de loopback, rechazo del cierre cruzado y continuidad de B al cerrar el segundo de A. Receptor de ventana sintético. Falta combinar Codex y ventana nativa. Ver qa/fase-a-codex-20261226.json."
         }
       ],
       "acceptance": {

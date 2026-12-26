@@ -105,9 +105,10 @@ confirmación de cierre o reiniciar el servicio impide la entrega pendiente.
 El servicio conserva el recibo original y no reintenta un despacho dudoso.
 La suspensión del mismo turno remoto depende de soporte del proveedor.
 Los [casos de integración](../../tests/test_session_yield_child.py) usan
-IPC firmado y un proveedor sintético. Falta probar este nuevo modo con
-Codex real. La [cualificación anterior](PHASE_A_A20_NATIVE.md) corresponde
-a la continuación explícita entre chats.
+IPC firmado y un proveedor sintético. La [prueba con Codex](PHASE_A_A20_NATIVE.md#cesión-y-cancelación)
+verificó la cesión al hijo, un único sucesor con contexto y el caso
+cancelado sin archivo ni continuación. La prueba anterior de noviembre
+corresponde a la continuación explícita entre chats.
 
 La [prueba de la tarjeta pendiente](qa/a20-a45-20261226.json) conserva
 la solicitud de escritura del hijo hasta que se confirma el cierre del
