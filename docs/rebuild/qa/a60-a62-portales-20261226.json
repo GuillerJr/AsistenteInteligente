@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-26",
+  "base_commit": "e87f4b3400296fef4f3e4b80c1f4a9b17f035c5d",
+  "capabilities": [
+    "A-60",
+    "A-62"
+  ],
+  "reference": {
+    "revision": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+    "executed": false,
+    "new_partitions": 0,
+    "inventory": "../REA_COVERAGE.json",
+    "reviewed_again": [
+      {
+        "id": "OC-40R",
+        "partition_sha256": "c0dfeccf467e41f513a4f15d48eba6c3b21b593e101d7e7fbc887f624c1b521f",
+        "parent_evidence_id": "ev_c62cba26d01c496a6ad50762d9a99ee0247c6f5daa1041b8c9f9b85cee1e7ff7",
+        "summary_evidence_id": "ev_8a4a7360c96274fa1f8372468105ce425aaa7be5b05f939b036646707405109c",
+        "files": 4,
+        "parse_failures": 0
+      },
+      {
+        "id": "OC-40S",
+        "partition_sha256": "b06126885ea820385b4fa906b63ef40cbd50c57510f8adde8954b034daaf33b4",
+        "parent_evidence_id": "ev_1b61e90da4b9d5c2843d89a2b8d6b4d02b323d56a8dd3b15c7b1f385c0ed84ec",
+        "summary_evidence_id": "ev_8f4360519fda9e2f6e12bef2423a732b8a2e9eeb2dec98d61e65fa5f42eb133b",
+        "files": 5,
+        "parse_failures": 0
+      }
+    ]
+  },
+  "local_checks": {
+    "transport": "IPC firmado y conexiones HTTP a un servicio WebSocket de prueba en loopback",
+    "model": "synthetic",
+    "window_worker": "synthetic",
+    "private_urls_in_model_or_receipts": false,
+    "portals_by_session_before": [
+      2,
+      1
+    ],
+    "identical_destination_and_label": true,
+    "selected_index_one_based": 2,
+    "window_acknowledgement": "jarvis.screen.v4",
+    "upstream_requests_before_navigation": 0,
+    "upstream_requests_after_navigation": 2,
+    "cross_chat_close_denied": true,
+    "selected_connection_closed": true,
+    "portals_by_session_after": [
+      1,
+      1
+    ],
+    "other_session_received_another_frame_on_same_connection": true,
+    "maximum_list_entries": 4,
+    "large_list_all_ids_in_order": true,
+    "full_output_digest_checked": true
+  },
+  "runs": [
+    {
+      "note": "Listado ilegible por corte en el byte 512.",
+      "selection": "tests/test_screen_tools.py::test_select_second_identical_portal_then_close_only_its_live_stream",
+      "source_fingerprint": "ce310f235398a0b7b8a6be7b21e1026fcd4a908c29f9c74b207ed42a7ac016b6",
+      "log_sha256": "c14553af1970f2f2361729b2a05af35cd84d33e04c1ea787f2e4ce8d32be1562",
+      "passed": 0,
+      "failed": 1,
+      "cleanup": "confirmed",
+      "peak_temporary_bytes": 3473408
+    },
+    {
+      "note": "Selección y aislamiento del flujo más el límite del listado.",
+      "selection": "tests/test_screen_tools.py::test_select_second_identical_portal_then_close_only_its_live_stream tests/test_session_portals.py::test_maximum_portals_keep_all_ids_and_the_exact_full_list_hash tests/test_session_portals.py::test_closing_one_stream_preserves_the_other_chat_on_the_same_endpoint",
+      "source_fingerprint": "0054b7b78863ddc100c9a5d64e13250dbe77f6d8ebef4ee28cb243230fc1f5d1",
+      "log_sha256": "cf426ab35f3b06fccef8290fde5325d90af130a79da1d1752031518df77c4236",
+      "passed": 3,
+      "failed": 0,
+      "cleanup": "confirmed",
+      "peak_temporary_bytes": 3633152
+    },
+    {
+      "note": "Selección final de portales, acuse de pantalla y cruce de herramientas.",
+      "selection": "tests/test_session_portals.py tests/test_screen_tools.py::test_select_second_identical_portal_then_close_only_its_live_stream tests/test_screen_tools.py::test_screen_requires_the_exact_live_portal_at_ack tests/test_screen_tools.py::test_screen_rechecks_portal_before_window_work tests/test_tool_crosswalk.py::test_tool_crosswalk_covers_every_pinned_id_with_traceable_evidence",
+      "source_fingerprint": "b327726300bac8dae073fa1d3ffc22441a4cef76de993116e1c05b8d94bb7249",
+      "log_sha256": "ac495f87c93297f7a6b6576302f0c026457a444008c68b065caf82d3eed780d0",
+      "passed": 78,
+      "failed": 0,
+      "cleanup": "confirmed",
+      "peak_temporary_bytes": 3895296
+    }
+  ],
+  "limits": [
+    "Los casos locales emplean clientes HTTP de prueba. La prueba de AppKit se ejecuta en la CI de macOS.",
+    "Queda repetir la selección y el cierre con Codex real y la ventana nativa en el mismo recorrido."
+  ]
+}

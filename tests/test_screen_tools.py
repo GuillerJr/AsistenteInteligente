@@ -11,7 +11,7 @@ from test_pdf_tools import choice, pending
 from test_service import session, settled
 from test_service_media import admit
 from test_service_media import media_service as media_service
-from test_session_portals import decide, link, opened, review
+from test_session_portals import check_stream_close, decide, link, opened, review, shared_streams
 
 from jarvis_core.client_identity import ClientIdentity
 from jarvis_core.protocol import LocalRpcClient, RpcError
@@ -287,6 +287,44 @@ async def test_screen_requires_the_exact_live_portal_at_ack(screen_service, faul
     assert path not in json.dumps([card, action, model.replies])
     assert other["portal_id"] not in json.dumps(model.replies)
     assert not (await client.call("automation.poll", {"host_id": HOST}))["tasks"]
+
+
+async def test_select_second_identical_portal_then_close_only_its_live_stream(screen_service):
+    _, client, model, _ = screen_service
+    ref, other = await session(client), await session(client)
+    async with shared_streams() as (port, requests, sockets, ended):
+        args = {"websocket": True, "label": "Emisión local compartida de prueba"}
+        first = await opened(client, ref, port, **args)
+        second = await opened(client, ref, port, **args)
+        third = await opened(client, other, port, **args)
+        message = "Identificar el segundo portal de este chat"
+        model.plans[message] = [("portal_list", {})]
+        run = (await client.call("runs.start", {**ref, "message": message}))["run_id"]
+        [listing] = (await settled(client, ref, run))["action_receipts"]
+        listed = json.loads(model.replies[-1]["contentItems"][0]["text"])["output"]
+        rows = json.loads(listed)["portals"]
+        assert rows == [first, second]
+        assert listing["output_bytes"] > 512 and not listing["output_truncated"]
+        assert listing["output"] == listed
+        selected = rows[1]["portal_id"]
+        args = change("show_surface", surface="portal", portal_id=selected, placement="down")
+        run, card = await begin(client, model, ref, args)
+        params = await dispatch(client, ref, card)
+        state = layout(ref, revision=2, additional_panes={}, surface="portal", placement="down",
+                       portal_id=selected)
+        result = {**receipt(args, state), "schema": "jarvis.screen.v4", "pane": None}
+        action = await complete(client, ref, run, params, result)
+        reply = json.loads(model.replies[-1]["contentItems"][0]["text"])["output"]
+        assert action["verified"] and json.loads(reply)["screen"]["portal_id"] == selected
+        assert action["output_sha256"] == hashlib.sha256(reply.encode()).hexdigest()
+        assert json.loads(action["output"]) == {"action": "show_surface"}
+        a, b = await link(client, ref, second), await link(client, other, third)
+        assert not requests
+        visible = json.dumps([listing, card, action, model.replies])
+        assert all(s not in visible for s in (a[1], b[1], third["portal_id"]))
+        await check_stream_close(client, ref, other, [second, third], sockets, ended,
+                                 remaining=[first])
+        assert len(requests) == 2 and all(r.startswith(b"GET /vista HTTP/1.1") for r in requests)
 
 
 @pytest.mark.parametrize("fault", ["other_chat", "closed", "before_claim"])

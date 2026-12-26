@@ -80,8 +80,8 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 12 `openclaw` | A-69 Asistente y Doctor, A-71/A-72 relacionadas | `jarvis_setup` orienta al dueño. El asistente revisa la carpeta predeterminada y Doctor remite a Recuperación. | El recorrido de Jarvis está implementado. Quedan otras reparaciones y asistentes de plataformas o proveedores por elegir. | En un bundle autocontenido y un perfil limpio pasaron el acceso oficial, el primer turno de Codex, la cancelación sin escritura y un nuevo turno. Se comprobó la revisión de carpeta en el bundle corregido y la restauración desarmada de una copia reparada. El informe de Doctor identificó la memoria dañada en un ensayo nativo adicional. [Evidencia](PHASE_A_SYSTEM_ASSISTANT.md#prueba-en-un-perfil-limpio-con-codex-real) |
 | 13 `pdf` | A-56 Documentos, A-58 Acceso a medios | Descarga HTTPS directa con URL y huella, y aprobación separada para inspeccionar. El caso Y ya acreditó PDF raster local y vídeo con Codex real. [PDF público](PHASE_A_PUBLIC_PDF.md) | El envío nativo a otros proveedores requiere elegirlos. | Con Codex real, la descarga de W3C conservó URL, bytes y SHA-256 y quedó aislada del otro chat. Otra aprobación autorizó la inspección de ese adjunto y la respuesta citó `page:1`. [Evidencia](PHASE_A_PUBLIC_PDF.md#verificación-con-un-pdf-público-y-codex-real) |
 | 14 `plugins` | A-42 Ciclo de vida, A-43 Catálogo e instalación | Catálogo HTTPS y paquetes declarativos con huellas. Instalación, actualización, configuración, reversión y retirada revisadas. [Catálogo](PHASE_A_PLUGIN_CATALOG.md) | ClawHub, npm y extensiones ejecutables requieren un contrato de admisión y una fuente elegida. | Pasaron en macOS las cinco operaciones con catálogo HTTPS público de QA y transporte de producción. Se confirmaron las huellas, la configuración conservada y la retirada de acceso al historial y al recurso. [Evidencia](PHASE_A_PLUGIN_CATALOG.md#verificación-con-https-público-y-transporte-de-producción) |
-| 15 `portal` | A-62 Portales y vistas | WebKit y un servicio HTTP de prueba acreditaron el GET exacto, el aislamiento por IPC firmado, el cierre y la caducidad a los 15 s. El cierre en curso corta los sockets sin detener el origen ni el portal del otro chat. [Portales](PHASE_A_PORTAL.md#cualificación-del-portal-local-con-navegador) | Admite hasta ocho rutas estáticas previamente aprobadas del mismo origen. Admite hasta cuatro redirecciones en el orden aprobado. Añade [texto en vivo](PHASE_A_PORTAL.md#texto-en-vivo) por WebSocket de solo lectura. Quedan las aplicaciones dinámicas y el canal bidireccional. LAN, ingress y nodos remotos requieren definir el alcance. | El recorrido local pedido está comprobado con navegador real y recursos de QA. La CI de 8e03ec23 aprobó WebKit con redirecciones, CSS e imagen. Pendiente la emisión con Codex real. |
-| 16 `screen` | A-60 Sesiones y paneles, A-37 Superficies relacionada | La ventana nativa de QA acreditó dos paneles apilados, foco, navegación entre chats, cierre y acuse de la ventana exacta mediante IPC firmado. El secundario conserva sólo lectura. [Pantallas](PHASE_A_SCREEN.md#cualificación-de-la-ventana-nativa) | Se amplía a cuatro paneles y a las 19 vistas del inspector, con posición revisada. [Selección por ID](PHASE_A_SCREEN.md#selección-de-un-portal-del-chat) en Portales con acuse v4. | La CI de 8e03ec23 acreditó cuatro transcripciones en la ventana exacta. Pendiente el uso ampliado con Codex real. |
+| 15 `portal` | A-62 Portales y vistas | WebKit y un servicio HTTP de prueba acreditaron el GET exacto, el aislamiento por IPC firmado, el cierre y la caducidad a los 15 s. El cierre en curso corta los sockets sin detener el origen ni el portal del otro chat. [Portales](PHASE_A_PORTAL.md#cualificación-del-portal-local-con-navegador) | Admite hasta ocho rutas estáticas previamente aprobadas del mismo origen. Admite hasta cuatro redirecciones en el orden aprobado. Añade [texto en vivo](PHASE_A_PORTAL.md#texto-en-vivo) por WebSocket de solo lectura. Quedan las aplicaciones dinámicas y el canal bidireccional. LAN, ingress y nodos remotos requieren definir el alcance. | El recorrido local pedido está comprobado con navegador real y recursos de QA. La CI de 8e03ec23 aprobó WebKit con redirecciones, CSS e imagen. La [prueba local](PHASE_A_PORTAL.md#portales-con-el-mismo-destino) incluye tres enlaces al mismo servicio. Pendiente la emisión con Codex real. |
+| 16 `screen` | A-60 Sesiones y paneles, A-37 Superficies relacionada | La ventana nativa de QA acreditó dos paneles apilados, foco, navegación entre chats, cierre y acuse de la ventana exacta mediante IPC firmado. El secundario conserva sólo lectura. [Pantallas](PHASE_A_SCREEN.md#cualificación-de-la-ventana-nativa) | Se amplía a cuatro paneles y a las 19 vistas del inspector, con posición revisada. [Selección por ID](PHASE_A_SCREEN.md#selección-de-un-portal-del-chat) en Portales con acuse v4. | La CI de 8e03ec23 acreditó cuatro transcripciones en la ventana exacta. Se probó la selección del segundo enlace por IPC con un receptor sintético. Pendiente el uso ampliado con Codex real. |
 | 17 `secrets` | A-38 Secretos | La prueba nativa acreditó el campo de desbloqueo protegido y el reinicio bloqueado. La integración de Tavily comprobó la revocación antes del siguiente despacho y los recibos sin valores secretos. [Bóveda](PHASE_A_SECRETS.md#cualificación-de-la-bóveda-local) · [Tavily](PHASE_A_WEB_SEARCH.md) | Quedan el Llavero de macOS, los orígenes `env`, `file` y `exec`, y la salida genérica. | Quedan por comprobar el alta, la rotación en la app y el uso de referencias con cuentas reales. El dueño escribe la frase de paso y las credenciales de esas cuentas. La revocación en el emisor es independiente. |
 
 ### Sesiones, herramientas del perfil y resultados
@@ -191,7 +191,7 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
    que continúe la tarea. Verificar qué recuerda, que no repite la acción
    y que conserva los originales. Comprobar el límite de entrada cuando el
    proveedor informe su ventana. No publicar contenido privado en el acta.
-4. Para los puntos 15 y 16, crear dos portales del mismo destino en A,
+4. Repetir [el recorrido local](qa/a60-a62-portales-20261226.json) de los puntos 15 y 16 con Codex real y la ventana nativa. Crear dos portales del mismo destino en A,
    elegir uno con `portal_list` y pedir a Codex que lo destaque con `screen`.
    Comprobar que el origen continúa sin conexiones. Abrir el enlace, cerrar
    durante la emisión y comprobar que B conserva su propio portal.
@@ -237,14 +237,32 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
 **Siguiente paso.** Retomar el paso 1 (A-20) cuando el dueño pueda
 completar el acceso oficial en un perfil nuevo. Usar el mismo perfil para
 los pasos 5 y 12 (A-45). Comprobar antes la CI de la revisión elegida.
-El enlace del intento anterior caducó. Si el acceso sigue pendiente,
-avanzar en la parte local del paso 4 con dos portales de QA y un servicio
-de prueba. Reservar la selección por Codex para la sesión conectada.
+El enlace del intento anterior caducó. La parte local del paso 4 ya
+tiene cobertura conjunta de selección y cierre. Reservar para la sesión
+conectada el recorrido completo por Codex. Si el acceso sigue pendiente,
+preparar la comprobación de las variantes de descarga del relay del paso 2
+en un perfil de Chrome aislado, con archivos de QA.
 
 La [regresión visual de A-71](PHASE_A_REMOTE_NODES.md#repetición-con-la-app-corregida)
 pasó en el artefacto corregido. Para el paso 8, crear el respaldo después
 de abrir el chat sintético y terminar el turno. Verificarlo en Mantenimiento.
 Una copia anterior puede estar íntegra y carecer de recursos del perfil actual.
+
+**Decimonovena tanda.** Se reprodujo el corte de `portal_list` en el
+byte 512. Tras la corrección pasaron 78 casos focales con cierre y
+limpieza confirmados. El [acta](qa/a60-a62-portales-20261226.json)
+distingue el servicio y las conexiones locales reales del modelo y el
+receptor de ventana sintéticos. La prueba de AppKit en CI ahora exige
+dos destinos WebSocket idénticos y la marca del segundo ID.
+
+**Criterio local de A-60/A-62, puntos 15 y 16.** En el paso 4, dos
+portales de A y otro de B deben poder compartir etiqueta, ruta y puerto.
+El listado de A debe conservar ambos identificadores sin filtrar el de B
+ni la URL privada. Destacar el segundo por su ID con acuse de ventana
+debe dejar el origen sin conexiones. Abrirlo y cerrarlo durante la emisión
+debe conservar el primero y el flujo de B. La selección por Codex real
+requiere la cuenta. Se revisaron con REA las selecciones OC-40R y OC-40S
+de OpenClaw `1e3ff306abaff29f03e7668d53b01c07f10294ac`.
 
 **Decimoctava tanda.** El acceso oficial de A-20 caducó sin conexión
 confirmada y se retiró el perfil aislado. Se avanzó en los pasos 5 y 12

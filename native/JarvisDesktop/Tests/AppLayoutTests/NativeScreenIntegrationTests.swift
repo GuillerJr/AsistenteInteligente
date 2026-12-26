@@ -128,17 +128,22 @@ final class NativeScreenIntegrationTests: XCTestCase {
     private func exercisePortalSelection(_ client: LocalRPCClient, store: ChatStore, hosting: NSView,
                                          source: SessionScope) async throws {
         let portals = PortalClient(transport: client)
+        // Both reviews describe the same WebSocket endpoint. Select the second by its ID.
+        let target = try XCTUnwrap(PortalTarget(label: "Portal QA", port: 8181, path: "/qa",
+                                                lifetimeSeconds: 120, websocket: true))
         var opened: [PortalDescriptor] = []
-        for path in ["/primero", "/segundo"] {
-            // Same label and port: only the reviewed ID identifies the intended row.
-            let target = try XCTUnwrap(PortalTarget(label: "Portal QA", port: 8181, path: path, lifetimeSeconds: 120))
+        for _ in 0..<2 {
             let review = try await portals.review(scope: source, action: .open(target))
             guard case .opened(let row) = try await portals.decide(review, allow: true) else {
                 return XCTFail("No se pudo crear el portal de prueba.")
             }
             opened.append(row)
         }
+        let listed = try await portals.list(scope: source)
+        XCTAssertEqual(listed, opened)
+        let first = try XCTUnwrap(opened.first)
         let selected = try XCTUnwrap(opened.last)
+        XCTAssertNotEqual(first.id, selected.id)
         let args = try command("show_surface", screen: store.screen, fields: [
             "surface": .string("portal"), "portal_id": .string(selected.id), "placement": .string("right")
         ])

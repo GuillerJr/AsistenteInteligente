@@ -202,6 +202,27 @@ en una selección independiente con limpieza confirmada.
 [Controles por sesión](../../tests/test_session_portals.py) ·
 [WebKit en macOS con servidor local sintético](../../native/JarvisDesktop/Tests/DesktopCoreTests/PortalBrowserIntegrationTests.swift)
 
+## Portales con el mismo destino
+
+Se abrieron dos portales en A y otro en B con la misma etiqueta, ruta,
+puerto y modo WebSocket. El modelo sintético recibió solo los de A.
+El listado original se cortaba en el byte 512 del recibo persistente.
+Ahora las operaciones de portal conservan hasta 4.096 bytes. Si el
+listado supera ese tamaño, el recibo contiene `portal_ids` en el orden
+original y marca `output_truncated`. La huella y el tamaño corresponden
+al listado completo que recibe el modelo. Ninguno incluye la URL privada.
+
+El acuse de `screen` confirmó el segundo ID. Hasta entonces no hubo tráfico
+al origen. Después, dos clientes HTTP abrieron la emisión elegida y la de B.
+Se rechazó un intento de cierre cruzado. El cierre aprobado en A cortó
+su conexión, mantuvo disponible el otro enlace de A y permitió recibir otro
+mensaje en B sin reconectar. La prueba también comprobó el caso de cuatro
+entradas con las rutas y etiquetas máximas.
+
+El [acta local](qa/a60-a62-portales-20261226.json) corresponde al servicio
+de Jarvis, IPC firmado y sockets locales. El controlador de ventana y
+el modelo fueron sintéticos. Falta el recorrido integrado con Codex real.
+
 ## Cualificación del portal local con navegador
 
 La prueba de `56dda52e29d87518b68c47c5fff0cec6d179ce52` ejecutó

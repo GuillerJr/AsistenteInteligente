@@ -31,6 +31,8 @@ from jarvis_core.tools import (
 PORTAL_TOOL = "portal"
 PORTAL_LIST_TOOL = "portal_list"
 PORTAL_MODEL_TOOLS = frozenset({PORTAL_TOOL, PORTAL_LIST_TOOL})
+# Fits one complete descriptor with all reviewed paths and an escaped label.
+PORTAL_RECEIPT_BYTES = 4096
 
 
 def portal_tools_allowed(service, run_id):

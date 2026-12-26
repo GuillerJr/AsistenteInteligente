@@ -182,6 +182,12 @@ sola etiqueta visible en la ventana activa, con el texto y el identificador
 del segundo de dos portales homónimos. Cualquier petición de la URL privada
 desde la vista durante esa selección hace fallar el caso.
 
+El caso de AppKit exige ahora dos portales WebSocket de igual etiqueta,
+puerto y ruta. Comprueba los dos identificadores del listado y la marca
+visible del segundo. La [prueba de emisión](PHASE_A_PORTAL.md#portales-con-el-mismo-destino)
+coteja por separado el acuse v4 con el objetivo seleccionado y comprueba
+la continuidad de otro chat al cerrar la conexión.
+
 [Pruebas de autorización y acuse](../../tests/test_screen_tools.py) ·
 [Portales y límites](PHASE_A_PORTAL.md#texto-en-vivo)
 

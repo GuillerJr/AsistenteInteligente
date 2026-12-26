@@ -2977,6 +2977,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Selección de un portal vigente del chat por portal_id, con revisión, comprobación de vigencia y acuse dirigido v4 sin URL. Ver PHASE_A_SCREEN.md."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "OC-40S. La selección del segundo de dos portales idénticos se coteja por ID con el acuse v4 sin contactar al servicio. IPC firmado y receptor sintético. Falta la comprobación conjunta con Codex real. Ver qa/a60-a62-portales-20261226.json."
         }
       ],
       "acceptance": {
@@ -3148,6 +3152,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Portal local de texto en vivo con WebSocket de solo lectura, aprobación independiente del modo HTTP y cierre acotado. Quedan sesiones interactivas y destinos remotos. Ver PHASE_A_PORTAL.md."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "OC-40R. El listado conserva todos los identificadores incluso cuando requiere resumen. Tres portales homónimos en dos chats, cierre del segundo de A en plena emisión y continuidad del flujo de B sobre el mismo socket. Falta la comprobación conjunta con Codex real. Ver qa/a60-a62-portales-20261226.json."
         }
       ],
       "acceptance": {

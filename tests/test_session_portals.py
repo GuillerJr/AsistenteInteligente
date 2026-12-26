@@ -1,7 +1,9 @@
 """Signed IPC and model approvals over actual synthetic loopback HTTP services."""
 
 import asyncio
+import hashlib
 import json
+from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
 import pytest
@@ -15,6 +17,7 @@ from test_service_media import media_service as media_service
 
 from jarvis_core import session_portals
 from jarvis_core.client_identity import ClientIdentity
+from jarvis_core.portal_tools import PORTAL_RECEIPT_BYTES
 from jarvis_core.portal_transport import PortalListener, PortalTransportError
 from jarvis_core.protocol import LocalRpcClient, RpcError
 from jarvis_core.workspace import WorkspaceError
@@ -155,10 +158,8 @@ async def test_websocket_requires_its_own_review_and_never_downgrades_to_http(me
         assert (await decide(client, ref, ticket))["closed"]
 
 
-async def test_closing_one_stream_preserves_the_other_chat_on_the_same_endpoint(media_service):
-    _, client, _, _ = media_service
-    await client.call("product.initialize", {})
-    first, second = await session(client), await session(client)
+@asynccontextmanager
+async def shared_streams():
     sockets = []
     ended = [asyncio.Event(), asyncio.Event()]
 
@@ -171,34 +172,47 @@ async def test_closing_one_stream_preserves_the_other_chat_on_the_same_endpoint(
             ended[index].set()
 
     async with upstream(stream) as (port, requests), asyncio.timeout(8):
-        rows, readers, writers = [], [], []
-        try:
-            for ref, marker in ((first, b"A\n"), (second, b"B\n")):
-                row = await opened(client, ref, port, websocket=True)
-                rows.append(row)
-                local, path = await link(client, ref, row)
-                reader, writer = await asyncio.open_connection("127.0.0.1", local)
-                readers.append(reader)
-                writers.append(writer)
-                writer.write(request(local, route=path))
-                await writer.drain()
-                assert b"200 OK" in await reader.readuntil(b"\r\n\r\n")
-                assert await reader.readline() == marker
-            close = {"action": "close", "portal_id": rows[0]["portal_id"]}
-            with pytest.raises(RpcError):
-                await review(client, second, close)
-            assert (await decide(client, first, await review(client, first, close)))["closed"]
-            await ended[0].wait()
-            assert await readers[0].read() == b"" and not ended[1].is_set()
-            sockets[1].write(b"\x81\x05SIGUE")
-            await sockets[1].drain()
-            assert await readers[1].readline() == b"SIGUE\n"
-            assert (await client.call("portal.list", second))["portals"] == [rows[1]]
-            assert len(requests) == 2
-        finally:
-            for writer in writers:
-                writer.close()
-                await writer.wait_closed()
+        yield port, requests, sockets, ended
+
+
+async def check_stream_close(client, first, second, rows, sockets, ended, *, remaining=None):
+    readers, writers = [], []
+    try:
+        for ref, row, marker in zip((first, second), rows, (b"A\n", b"B\n"), strict=True):
+            local, path = await link(client, ref, row)
+            reader, writer = await asyncio.open_connection("127.0.0.1", local)
+            readers.append(reader)
+            writers.append(writer)
+            writer.write(request(local, route=path))
+            await writer.drain()
+            assert b"200 OK" in await reader.readuntil(b"\r\n\r\n")
+            assert await reader.readline() == marker
+        close = {"action": "close", "portal_id": rows[0]["portal_id"]}
+        with pytest.raises(RpcError):
+            await review(client, second, close)
+        assert (await decide(client, first, await review(client, first, close)))["closed"]
+        await ended[0].wait()
+        assert await readers[0].read() == b"" and not ended[1].is_set()
+        sockets[1].write(b"\x81\x05SIGUE")
+        await sockets[1].drain()
+        assert await readers[1].readline() == b"SIGUE\n"
+        assert (await client.call("portal.list", first))["portals"] == (remaining or [])
+        assert (await client.call("portal.list", second))["portals"] == [rows[1]]
+    finally:
+        for writer in writers:
+            writer.close()
+            await writer.wait_closed()
+
+
+async def test_closing_one_stream_preserves_the_other_chat_on_the_same_endpoint(media_service):
+    _, client, _, _ = media_service
+    await client.call("product.initialize", {})
+    first, second = await session(client), await session(client)
+    async with shared_streams() as (port, requests, sockets, ended):
+        rows = [await opened(client, ref, port, websocket=True) for ref in (first, second)]
+        assert not requests
+        await check_stream_close(client, first, second, rows, sockets, ended)
+        assert len(requests) == 2
 
 
 async def test_asset_review_rejects_changes_denial_and_other_chat(media_service):
@@ -496,6 +510,37 @@ async def test_model_needs_fresh_approval_and_never_receives_the_link(media_serv
         assert json.loads(receipt["output"]) == {"closed": True, "portal_id": row["portal_id"]}
         with pytest.raises(OSError):
             await read_portal(address)
+
+
+async def test_maximum_portals_keep_all_ids_and_the_exact_full_list_hash(media_service):
+    _, client, model, _ = media_service
+    ref = await session(client)
+    async with upstream(response()) as (port, requests):
+        options = {
+            "label": "🟢" * 30, "path": "/" + "a" * 1023,
+            "redirects": [f"/{n}" + "r" * 158 for n in range(4)],
+            "subresources": [f"/{n}" + "x" * 154 + ".css" for n in range(8)],
+        }
+        run, card = await pending(client, model, ref, "portal", open_args(port, **options),
+                                  "Abrir un destino con todos los recursos")
+        assert (await client.call("approvals.decide", choice(ref, card)))["accepted"]
+        [opening] = (await settled(client, ref, run))["action_receipts"]
+        assert opening["succeeded"] and not opening["output_truncated"]
+        first = json.loads(opening["output"])["portal"]
+        assert all(first[key] == value for key, value in options.items())
+        rows = [first] + [await opened(client, ref, port, **options) for _ in range(3)]
+        message = "Revisar los cuatro destinos"
+        model.plans[message] = [("portal_list", {})]
+        run = (await client.call("runs.start", {**ref, "message": message}))["run_id"]
+        [listing] = (await settled(client, ref, run))["action_receipts"]
+        raw = json.loads(model.replies[-1]["contentItems"][0]["text"])["output"].encode()
+        assert json.loads(raw) == {"portals": rows}
+        assert listing["output_bytes"] == len(raw) > PORTAL_RECEIPT_BYTES
+        assert listing["output_sha256"] == hashlib.sha256(raw).hexdigest()
+        assert listing["output_truncated"]
+        assert len(listing["output"].encode()) <= PORTAL_RECEIPT_BYTES
+        assert json.loads(listing["output"]) == {"portal_ids": [row["portal_id"] for row in rows]}
+        assert not requests
 
 
 @pytest.mark.parametrize("redirect", [False, True])

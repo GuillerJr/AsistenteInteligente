@@ -81,7 +81,9 @@ from jarvis_core.pdf_tools import PDF_TOOL, PdfTools, pdf_download_allowed
 from jarvis_core.plugin_packages import PluginError
 from jarvis_core.plugins import PluginsStore
 from jarvis_core.portal_tools import (
+    PORTAL_LIST_TOOL,
     PORTAL_MODEL_TOOLS,
+    PORTAL_RECEIPT_BYTES,
     PORTAL_TOOL,
     PortalTools,
     portal_tools_allowed,
@@ -778,6 +780,11 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if result.tool_name == SKILL_WORKSHOP_TOOL and raw:
             summary = workshop_receipt_summary(json.loads(raw))
             preview = json.dumps(summary, ensure_ascii=False, separators=(",", ":")).encode()
+        if result.tool_name == PORTAL_LIST_TOOL and len(raw) > PORTAL_RECEIPT_BYTES:
+            # A list of up to four full manifests can exceed the preview budget.
+            # Preserve every ID in order, without producing a partial descriptor.
+            ids = [row["portal_id"] for row in json.loads(raw)["portals"]]
+            preview = json.dumps({"portal_ids": ids}, separators=(",", ":")).encode()
         private_field = {"desktop_sequence": "plan", TURN_NAME: "reply_text",
                          SCREEN_TOOL: "screen", SECRETS_TOOL: "references"}.get(result.tool_name)
         if private_field is not None and raw:
@@ -794,6 +801,8 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         limit = {
             NODES_TOOL: 768,
             PDF_TOOL: 3072,
+            PORTAL_TOOL: PORTAL_RECEIPT_BYTES,
+            PORTAL_LIST_TOOL: PORTAL_RECEIPT_BYTES,
             SKILL_WORKSHOP_TOOL: WORKSHOP_RECEIPT_BYTES,
             WEB_SEARCH_TOOL: WEB_SEARCH_RECEIPT_BYTES,
         }.get(result.tool_name, 1536 if result.tool_name in BROWSER_FRESH_APPROVALS else 512)
