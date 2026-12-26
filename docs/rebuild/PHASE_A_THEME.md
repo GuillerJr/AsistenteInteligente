@@ -198,6 +198,14 @@ y reabrir el perfil. El recibo distingue el tema consultado de la selección
 activa. Conserva la revisión y el SHA-256 de la respuesta íntegra sin
 duplicar nombres, descripciones ni paletas en el registro.
 
+En el [perfil con Codex](qa/paso-2-codex-20261226.json), el controlador
+de prueba revisó la importación por IPC firmado. Rechazó la URL antes de
+descargar e instaló un tema claro desde JSON local. Desactivar la extensión
+invalidó su propuesta. Tras habilitarla de nuevo se aplicó el tema oscuro
+con otra revisión. Codex hizo tres consultas `theme.get`. El tema oscuro
+conservó la misma huella tras retirar la extensión y reiniciar. Faltan la
+descarga HTTPS real y el recorrido de estas fuentes en Ajustes.
+
 ## Temas incluidos en una extensión
 
 El catálogo de la referencia estudiado en OC-39N también aporta temas

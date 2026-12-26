@@ -803,6 +803,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "qa/paso-2-20261226.json. IPC firmado con proveedor sintético. Orden de grupos y chats, fijación predeterminada y adhesión denegada y aprobada. Estado recuperado al reiniciar."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "0d30b121, CI 52015665956. qa/paso-2-codex-20261226.json. Codex por IPC verificó el orden de chats y grupos, la fijación y la adhesión con denegación y aprobación por separado. Persistencia tras reiniciar."
         }
       ],
       "acceptance": {
@@ -950,6 +954,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "qa/paso-2-20261226.json. IPC firmado con proveedor sintético. Chat sin permisos heredados en otra carpeta. El árbol Git sin registrar y la revisión anterior a cambiar HEAD se rechazaron. La nueva revisión permitió abrir el chat."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "0d30b121, CI 52015665956. qa/paso-2-codex-20261226.json. Codex abrió un chat vacío en otra carpeta sin heredar permisos. Se rechazaron el árbol Git sin registrar y la revisión previa al cambio de HEAD. Una revisión nueva permitió abrir el chat sin crear ramas."
         }
       ],
       "acceptance": {
@@ -1562,6 +1570,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "qa/paso-2-20261226.json. IPC firmado con proveedor sintético. Alta y reemplazo binario por rango, SHA obsoleto rechazado, denegación y cambios 0600 a 0700 a 0600. Bytes e inodo comprobados sin ejecutar el archivo."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "0d30b121, CI 52015665956. qa/paso-2-codex-20261226.json. Codex verificó alta y edición por rango de un binario inerte. Rechazo de SHA anterior, cambio de modo denegado y permisos 0600 a 0700 a 0600. Persistencia de bytes e inodo."
         }
       ],
       "acceptance": {
@@ -1781,6 +1793,10 @@
         {
           "progress_id": "P-BROWSER-AUTOMATION",
           "scope": "qa/paso-2-20261226.json. BrowserRelayChromeTests en macOS exige Chrome aislado con la extensión 0.2.0, cambio de documento, aislamiento, revocación y SHA-256 de la única descarga. Falta Codex con escritura en el espacio de trabajo."
+        },
+        {
+          "progress_id": "P-BROWSER-AUTOMATION",
+          "scope": "0d30b121, CI 52015665956. qa/paso-2-codex-20261226.json. Chrome real en Swift, extensión 0.2.0. Se confirmó el SHA-256 de la única descarga de 28 bytes en el registro de CI. Falta el recorrido con Codex y publicación en el espacio de trabajo."
         }
       ],
       "acceptance": {
@@ -2268,6 +2284,10 @@
         {
           "progress_id": "P-SCHEDULER",
           "scope": "qa/paso-2-20261226.json. IPC firmado con proveedor sintético. Programación, revisión, rechazo, aislamiento, pausa, edición y retirada. Una ejecución anticipada consumió su vencimiento original. El recibo excluye títulos e instrucciones."
+        },
+        {
+          "progress_id": "P-SCHEDULER",
+          "scope": "0d30b121, CI 52015665956. qa/paso-2-codex-20261226.json. Codex confirmó gestión y aislamiento de la tarea periódica, retiro obsoleto bloqueado y adelanto de la tarea única. El historial confirmó una sola ejecución con su marcador."
         }
       ],
       "acceptance": {
@@ -2315,6 +2335,10 @@
         {
           "progress_id": "P-AUTOMATION-EVENTS",
           "scope": "qa/paso-2-20261226.json. IPC firmado con proveedor sintético. Edición tras el primer paso, persistencia del cursor y recibo, rechazo de revisión antigua, cancelación y reanudación sin repetir pasos completados."
+        },
+        {
+          "progress_id": "P-AUTOMATION-EVENTS",
+          "scope": "0d30b121, CI 52015665956. qa/paso-2-codex-20261226.json. Codex confirmó cancelación y edición en pausa con prefijo protegido, cursor persistente, denegación sin cambios y dos pasos ejecutados una vez cada uno."
         }
       ],
       "acceptance": {
@@ -3109,6 +3133,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "qa/paso-2-20261226.json. IPC firmado con proveedor sintético. Widget con procedencia conservada tras desactivar y reabrir. Tema de JSON local en claro y de extensión en oscuro. Se invalidó la revisión al deshabilitar. Recibos sin texto de propuestas ni paletas."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "0d30b121, CI 52015665956. qa/paso-2-codex-20261226.json. Codex importó un widget tras denegación y comprobó el rechazo del duplicado. La copia persistió al desactivar la extensión. Temas importados por IPC con consultas de Codex en claro, oscuro y tras reiniciar. Quedan la interfaz y HTTPS real."
         }
       ],
       "acceptance": {

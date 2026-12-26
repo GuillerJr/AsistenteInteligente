@@ -336,6 +336,13 @@ propuestas y su condición externa. El de importación conserva el widget y
 las huellas de paquete y recurso. Ambos omiten los textos de las propuestas
 y conservan el tamaño y la huella del resultado completo.
 
+En la [repetición con Codex](qa/paso-2-codex-20261226.json), la huella
+de `dashboard_read` coincidió con la propuesta completa. Denegarla dejó el
+panel intacto. Una aprobación nueva agregó un solo widget con la procedencia
+esperada. La herramienta devolvió `product_dashboard_widget_exists` al
+repetir la importación. La copia persistió al desactivar la extensión y
+reiniciar. Falta observar esta importación en la ventana nativa.
+
 ### Cualificación del dashboard con Codex real
 
 El 16 de noviembre de 2026, en un perfil sintético de macOS, Codex oficial

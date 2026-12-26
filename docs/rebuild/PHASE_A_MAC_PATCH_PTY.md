@@ -98,7 +98,12 @@ solicitó crear y modificar por rango un archivo binario inerte. Se rechazó
 una huella obsoleta. Se denegó el cambio de permisos y después se revisaron
 por separado las transiciones `0600` → `0700` → `0600`. Persistieron
 el contenido esperado y el inodo tras los cambios de modo y el reinicio.
-Queda la prueba en la ventana nativa con Codex real.
+
+El [recorrido con Codex por IPC](qa/paso-2-codex-20261226.json) confirmó
+los permisos, los recibos de alta y edición y el rechazo por versión
+obsoleta. El archivo de seis bytes conservó su huella y su inodo al
+alternar los permisos y reabrir el perfil. Nunca se ejecutó. Queda
+comprobar la presentación de las tarjetas en la ventana de Jarvis.
 
 El modo Git se calcula con el bit de ejecución del dueño. Tanto `0641`
 como `0650` corresponden a `100644`. Los parches binarios y la publicación

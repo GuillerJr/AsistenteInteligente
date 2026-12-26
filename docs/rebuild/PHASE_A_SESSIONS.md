@@ -154,7 +154,14 @@ se rechazó el árbol sin registrar. Al cambiar HEAD, la revisión anterior
 no pudo abrir un chat. Una revisión nueva lo abrió sin ramas adicionales,
 permisos heredados ni mensajes.
 
-Queda por comprobar el nuevo recorrido con Codex real.
+La [prueba con Codex](qa/paso-2-codex-20261226.json) cubrió `order`,
+`group_order`, `group_defaults`, `group_join`, `group_folders`,
+`group_workspace` y `group_start`. Denegar la adhesión dejó el catálogo
+intacto. El chat nuevo quedó fijado en su carpeta, vacío y sin permisos
+heredados. El árbol Git sin registrar fue rechazado. Cambiar HEAD tras el
+registro invalidó la revisión. Una nueva aprobación permitió abrir el chat
+sin modificar HEAD ni crear ramas. Se verificó la persistencia tras
+reiniciar en ambos casos. Queda la comprobación visual en la app.
 
 ## Cualificación del lote y la responsabilidad
 

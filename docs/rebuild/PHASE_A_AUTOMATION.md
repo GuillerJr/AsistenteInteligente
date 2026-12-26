@@ -184,8 +184,8 @@ tarea existente requieren su identificador, revisión y título exactos.
 Pruebas en `test_model_automations.py`, `test_scheduler.py`,
 `test_recovery_sqlite.py`, `ManagementModelsTests` y
 `ScheduleActionReviewTests`. El recorrido anterior con Codex acredita sólo
-la continuación única y su rearme. Queda la verificación real de las
-acciones nuevas.
+la continuación única y su rearme. La [prueba del 26 de diciembre](#recibos-y-reanudación-después-del-reinicio)
+amplía esa comprobación a tareas periódicas y ejecuciones anticipadas.
 
 ## Secuencias de pasos en el chat privado
 
@@ -229,8 +229,8 @@ estos datos antes de cada paso y de las acciones que solicite.
   Una restauración conserva el historial y desactiva el trabajo pendiente.
 
 Se añadieron [pruebas de IPC y persistencia](../../tests/test_model_automation_flows.py)
-y pruebas nativas de la revisión en `ScheduleActionReviewTests`. Quedan
-pendientes el recorrido con Codex real y la revisión visual en macOS.
+y pruebas nativas de la revisión en `ScheduleActionReviewTests`. Queda
+la revisión visual de estas tarjetas en macOS.
 
 ### Recibos y reanudación después del reinicio
 
@@ -245,6 +245,21 @@ solo el paso pendiente. El final bloqueó otra reanudación.
 La tarea periódica pasó de 30 a 60 días sin dispararse. Se rechazó una
 retirada con revisión antigua. Una tarea distinta de una sola ejecución
 adelantó su turno con aprobación y consumió la fecha prevista.
+
+En el [perfil conectado a Codex](qa/paso-2-codex-20261226.json), la
+secuencia en pausa conservó el cursor y el recibo del primer paso al
+reiniciar el servicio y el proveedor. El intento de editar el primer
+paso, la revisión obsoleta y la reanudación denegada conservaron
+su resultado. La reanudación aprobada ejecutó solo el segundo paso editado.
+Se recuperaron ambos marcadores y se rechazó otra reanudación. En otro
+chat, la lista estaba vacía y se rechazó la lectura directa. Se verificó
+también la cancelación de una secuencia antes de ejecutar ningún paso.
+
+La tarea periódica de prueba pasó de 30 a 60 días y se retiró sin generar
+ocurrencias. Se comprobaron las fechas registradas sin esperar esos plazos.
+Para la tarea única se denegó el primer adelanto. La autorización siguiente
+produjo una ejecución ligada al chat de origen y consumió el vencimiento.
+El historial y el marcador del turno lo confirmaron. Se bloqueó la repetición.
 
 El servicio conserva el tamaño y el SHA-256 del resultado íntegro. El
 recibo incluye un resumen JSON de hasta 4.096 bytes con las identidades,

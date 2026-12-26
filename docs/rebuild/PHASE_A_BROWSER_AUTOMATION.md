@@ -443,6 +443,13 @@ entrega los bytes sin escribirlos. Queda probar la escritura desde el chat
 con Codex y la extensión 0.2.0. La prueba histórica siguiente cubre la
 versión anterior.
 
+La [CI de `0d30b121`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52015665956)
+confirmó el marcador de Chrome real en la suite Swift. La huella del
+contenido recibido fue
+`af8367f1183107d6d4dec5e99bcadcb7957ccb330455996cb42f75471cc83e6a`.
+El [acta](qa/paso-2-codex-20261226.json) separa esta ejecución de los
+nueve escenarios con el proveedor oficial.
+
 ## Cualificación del relay con Codex real
 
 El 12 de noviembre de 2026 se usó el bundle firmado de desarrollo de
