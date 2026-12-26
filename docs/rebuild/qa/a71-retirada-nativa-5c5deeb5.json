@@ -1,0 +1,175 @@
+{
+  "capability": "A-71",
+  "step": 6,
+  "date_utc": "2026-12-26",
+  "source_commit": "5c5deeb5f9e90f62bca858dbc0224f75e770405d",
+  "ci_run": 51909174036,
+  "artifact": {
+    "id": 17896933022,
+    "bytes": 11735922,
+    "zip_sha256": "b4f24d8994b26073a1144639ebb2791ab8973f5245786f151b33fdb45f40085f",
+    "executable_sha256": "65c40c128b2edf898b89d07b89693771ba47b65b2993c0c5ec69fc8b19aea0db",
+    "codesign_deep_strict": true,
+    "arch": "arm64",
+    "channel": "development"
+  },
+  "scope": "Aprobaciones delegadas en un perfil sintético sin cuentas. Mismo ejecutable y fuentes en tres paquetes distintos. Instalación inicial mediante el coordinador local, decisiones en la app nativa y arranque con JarvisQALauncher.",
+  "reference_batches": [
+    "OC-40U",
+    "OC-40V"
+  ],
+  "rea_jarvis": [
+    {
+      "id": "ev_7ad1bf740b2a099219f10a04b5e7bafb1ad3ddeff1f5ad994d1bad6a6a14dcaf",
+      "window": 3414,
+      "observation": "Chat sintético al abrir v3"
+    },
+    {
+      "id": "ev_846b2f3392185a4be9a815eb7efe03e95bde249ded8efb3660c1ec49d4754c56",
+      "window": 3427,
+      "observation": "Recibo de v2 y lecturas de v3 en la misma ventana de Recuperación"
+    },
+    {
+      "id": "ev_d0db239924604d6878e2862d66765ed921e00d5eb14933fe0ad6a28e611581d1",
+      "window": 3465,
+      "observation": "Mismo chat sintético al abrir v2"
+    }
+  ],
+  "manifests_sha256": {
+    "v1": "79251d4f34145c215d88d4be45d4af17b22c982291cc9b6ec82e66ab5b0f210b",
+    "v2": "2dc63c0d512cc68b5e1f07733e508118f3b461799d8613cf03e8586cf3e02815",
+    "v3": "3dc52a4c8fc8515681656bf69d0d1d022b28acfde1500998ffa6af9bbfe8b81a"
+  },
+  "payload_per_release": {
+    "files": 173,
+    "bytes": 48317958
+  },
+  "backup_live_manifest_sha256": "04aaa4ef2610630f0ec91618e0256c6c09587ec500642ee2c336f786a4b6a222",
+  "installation": [
+    {
+      "stage": "prepared",
+      "operation_id": null,
+      "current": "v3",
+      "protected_previous": "v2",
+      "current_sha256": "9339361e6cbaf5a85792effadbc16b456e010a3a3a076b5dbc4be9aff4283458",
+      "candidates": [
+        "v1"
+      ],
+      "original_receipts_intact": 3,
+      "original_backup_intact": true,
+      "additional_receipts": []
+    },
+    {
+      "stage": "denied",
+      "operation_id": "8db64c4ccc2e415ea530fa658e7b6da9",
+      "current": "v3",
+      "protected_previous": "v2",
+      "current_sha256": "9339361e6cbaf5a85792effadbc16b456e010a3a3a076b5dbc4be9aff4283458",
+      "candidates": [
+        "v1"
+      ],
+      "original_receipts_intact": 3,
+      "original_backup_intact": true,
+      "additional_receipts": []
+    },
+    {
+      "stage": "retired",
+      "operation_id": "f700594e84554e409416555b5855ff91",
+      "current": "v3",
+      "protected_previous": "v2",
+      "current_sha256": "9339361e6cbaf5a85792effadbc16b456e010a3a3a076b5dbc4be9aff4283458",
+      "candidates": [],
+      "original_receipts_intact": 3,
+      "original_backup_intact": true,
+      "additional_receipts": [
+        [
+          "release.retire",
+          "v1",
+          "retired"
+        ]
+      ]
+    },
+    {
+      "stage": "rolled-back",
+      "operation_id": "4b337506b8994de3824d47c04c40a769",
+      "current": "v2",
+      "protected_previous": "v3",
+      "current_sha256": "3c951dc14c6a5a78d22dda1340bbbff542240d0d69234c0e31b75ac3d7c39b23",
+      "candidates": [],
+      "original_receipts_intact": 3,
+      "original_backup_intact": true,
+      "additional_receipts": [
+        [
+          "release.rollback",
+          "v2",
+          "current_selected"
+        ],
+        [
+          "release.retire",
+          "v1",
+          "retired"
+        ]
+      ]
+    }
+  ],
+  "separate_installation": {
+    "injected_fault": "after_retire",
+    "receipt": "uncertain",
+    "current": "v3",
+    "protected_previous": "v2",
+    "current_unchanged": true,
+    "prior_receipts_unchanged": true,
+    "interrupted": 1,
+    "staged_payload_intact": true,
+    "candidates": [],
+    "automatic_replay": false,
+    "rollback_review": "v2"
+  },
+  "limits": [
+    "El primer intento de revisión tras verificar el respaldo anterior al arranque devolvió un error genérico. No se capturó su código.",
+    "El plan obsoleto se observó antes de la corrección. Este registro corresponde al artefacto identificado arriba.",
+    "No se probaron cambios de esquema, propuestas desde el chat ni distribución remota."
+  ],
+  "native_launches": [
+    {
+      "launched": true,
+      "version": "v3",
+      "active": true,
+      "closed": true,
+      "observed": 3,
+      "quit_requested": false,
+      "sha256": "65c40c128b2edf898b89d07b89693771ba47b65b2993c0c5ec69fc8b19aea0db",
+      "elapsed": 370.956
+    },
+    {
+      "launched": true,
+      "version": "v2",
+      "active": true,
+      "closed": true,
+      "observed": 3,
+      "quit_requested": false,
+      "sha256": "65c40c128b2edf898b89d07b89693771ba47b65b2993c0c5ec69fc8b19aea0db",
+      "elapsed": 116.528
+    }
+  ],
+  "supervisor": {
+    "capacity_mib": 2048,
+    "cleanup": "confirmed",
+    "deadline": 900,
+    "end": 1798269022.9198542,
+    "identity": {
+      "files": 1181,
+      "fingerprint": "ec83bd645cfee19fd1b6ad594f57546cbcc234f37554e5946cbf98364d0a73fe",
+      "head": "5c5deeb5f9e90f62bca858dbc0224f75e770405d",
+      "index_sha256": "ba861ddd17dcd58828b3d0c184d30e2326e5d63d240eb96a689715ca5f794a50",
+      "source_bytes": 21857746,
+      "worktree_sha256": "e89ee2a9cb6fec536b0bfd4d6c74a254c4e94b8b4bab1c7e546b7933f4308d5e"
+    },
+    "kind": "qa-native-A71",
+    "peak": 676823040,
+    "samples": 1357,
+    "start": 1798268336.503644,
+    "stop_reason": "normal",
+    "unchanged": true
+  }
+}

@@ -40,7 +40,17 @@ import Observation
     private var proposalSelection = 0
     private var readSequence = 0
     private var visibleViews = Set<UUID>()
-    private var currentScope: MaintenanceScope?
+    // A late reply still needs settlement even when the selection has changed.
+    // These counters affect presentation only, never the RPC or its approval.
+    @ObservationIgnored private var releaseSelection = 0
+    @ObservationIgnored private var launchSelection = 0
+    private var currentScope: MaintenanceScope? {
+        didSet {
+            // A read may already start in a new generation. Only its final
+            // scope determines whether that result is still current.
+            if currentScope != oldValue { clearReleaseReadings() }
+        }
+    }
     private var hostResourcesPending = false
     private struct UnconfirmedRead {
         let kind: String
@@ -76,14 +86,31 @@ import Observation
         preview = nil; effectReview = nil; operation = nil; readOperation = nil; approval = nil; launchPlan = nil; installationNotice = nil; errorMessage = nil
         currentScope = nil; unconfirmedRead = nil; hostResourcesPending = false; responseUnconfirmed = false; readAwaitingSettlement = false; isRequesting = false; isRefreshing = false; pollingPaused = false
     }
+    public func discardLaunchPlan() {
+        launchSelection += 1
+        launchPlan = nil
+    }
+    private func clearReleaseReadings() {
+        installationNotice = nil
+        retainedReleases = nil
+        launchPlan = nil
+    }
+    public func discardReleaseReadings() {
+        releaseSelection += 1
+        clearReleaseReadings()
+    }
     public func close() async {
-        epoch += 1; polling?.cancel(); preview = nil; approval = nil; retainedReleases = nil
+        epoch += 1; polling?.cancel(); preview = nil; approval = nil
+        discardReleaseReadings()
         proposal = nil; proposalNotice = nil; proposalContext = nil
         let old = client; client = nil; await old?.close()
     }
     public func setVisible(_ id: UUID, visible: Bool) {
         if visible { visibleViews.insert(id) }
-        else if visibleViews.remove(id) != nil, visibleViews.isEmpty { proposalSelection += 1 }
+        else if visibleViews.remove(id) != nil, visibleViews.isEmpty {
+            proposalSelection += 1
+            discardReleaseReadings()
+        }
         discardHiddenPreview()
     }
     public func discardPreview() { guard mayPrepare else { return }; preview = nil }
@@ -120,13 +147,17 @@ import Observation
         readOperation = nil
         guard row.success else { throw RPCFailure.remote(-32040, row.errorCode ?? "recovery_review_failed") }
         let latest = try await client.status(); try check(version)
-        guard latest.scope.profileID == before.scope.profileID else { throw RPCFailure.invalidResponse }
+        guard latest.scope.profileID == before.scope.profileID else {
+            discardReleaseReadings()
+            throw RPCFailure.invalidResponse
+        }
         if currentScope != latest.scope { proposal = nil; proposalNotice = nil }
         currentScope = latest.scope; hostResourcesPending = latest.operations.contains { $0.resourcesPending }; return row
     }
     private func prepare(kind: String, _ request: (RecoveryExtensionClient) async throws -> MaintenanceOperation, validate: (RecoveryExtensionReview) throws -> Void) async {
         guard mayPrepare else { return }; let version = epoch; isRequesting = true; readSequence += 1; preview = nil
-        retainedReleases = nil
+        if kind.hasPrefix("release.") { discardReleaseReadings() }
+        else { retainedReleases = nil }
         defer { if epoch == version { isRequesting = false; discardHiddenPreview() } }
         do {
             let row = try await runRead(kind: kind, request); try check(version)
@@ -196,7 +227,6 @@ import Observation
             let snapshot = try await client.status(); try current()
             guard !snapshot.closing, !snapshot.operations.contains(where: { $0.resourcesPending })
             else { throw RPCFailure.configuration }
-            if currentScope != snapshot.scope { retainedReleases = nil }
             currentScope = snapshot.scope
             if let dismissing {
                 guard snapshot.scope == dismissing.scope, context.matches(dismissing)
@@ -254,19 +284,35 @@ import Observation
                   release.installRoot.utf8.elementsEqual(installation.utf8) else { throw RPCFailure.invalidResponse }
         }
     }
-    public func loadRetained(installation: String) async {
-        guard mayPrepare, preview == nil else { return }
-        let version = epoch
-        isRequesting = true; readSequence += 1; retainedReleases = nil
+    private func readInstallation(
+        kind: String, request: (RecoveryExtensionClient) async throws -> MaintenanceOperation,
+        publish: (MaintenanceOperation) throws -> Void
+    ) async {
+        guard mayPrepare else { return }
+        discardReleaseReadings()
+        let version = epoch, selection = releaseSelection, plan = launchSelection
+        func stillSelected() -> Bool {
+            epoch == version && selection == releaseSelection
+                && (kind != "release.resolve_launch" || plan == launchSelection)
+        }
+        isRequesting = true; readSequence += 1; errorMessage = nil
         defer { if epoch == version { isRequesting = false; discardHiddenPreview() } }
         do {
-            let row = try await runRead(kind: "release.retained") { try await $0.retained(installation: installation) }
+            let row = try await runRead(kind: kind, request)
             try check(version)
+            guard stillSelected(), row.scope == currentScope else { return }
+            try publish(row)
+        } catch {
+            if stillSelected() { errorMessage = RecoveryExtensionPresentation.error(error) }
+        }
+    }
+    public func loadRetained(installation: String) async {
+        guard preview == nil else { return }
+        await readInstallation(kind: "release.retained", request: { try await $0.retained(installation: installation) }) { row in
             let inventory = try RecoveryRetainedReleases(row.result)
             guard inventory.installRoot.utf8.elementsEqual(installation.utf8) else { throw RPCFailure.invalidResponse }
             retainedReleases = inventory
-            errorMessage = nil
-        } catch { if epoch == version { errorMessage = RecoveryExtensionPresentation.error(error) } }
+        }
     }
     public func prepareRetirement(_ candidate: RecoveryRetainedReleases.Candidate,
                                   installation: String, verificationID: String) async {
@@ -279,19 +325,24 @@ import Observation
         }
     }
     public func inspectRelease(installation: String) async {
-        guard mayPrepare else { return }; let version = epoch; isRequesting = true; readSequence += 1
-        defer { if epoch == version { isRequesting = false } }
-        do { let row = try await runRead(kind: "release.inspect") { try await $0.inspect(installation: installation) }; try check(version); installationNotice = try RecoveryInstallationSummary(row.result).notice; errorMessage = nil }
-        catch { if epoch == version { errorMessage = RecoveryExtensionPresentation.error(error) } }
+        await readInstallation(kind: "release.inspect", request: { try await $0.inspect(installation: installation) }) { row in
+            installationNotice = try RecoveryInstallationSummary(row.result).notice
+        }
     }
     public func resolveLaunch(installation: String, verificationID: String, expectedCurrent: String) async {
-        guard mayPrepare else { return }; let version = epoch; isRequesting = true; readSequence += 1; launchPlan = nil
-        defer { if epoch == version { isRequesting = false } }
-        do { let row = try await runRead(kind: "release.resolve_launch") { try await $0.launchPlan(installation: installation, verificationID: verificationID, expectedCurrent: expectedCurrent.isEmpty ? nil : expectedCurrent) }; try check(version); launchPlan = try RecoveryLaunchPlan(row.result); errorMessage = nil }
-        catch { if epoch == version { errorMessage = RecoveryExtensionPresentation.error(error) } }
+        await readInstallation(kind: "release.resolve_launch", request: {
+            try await $0.launchPlan(installation: installation, verificationID: verificationID,
+                                    expectedCurrent: expectedCurrent.isEmpty ? nil : expectedCurrent)
+        }) { row in
+            let plan = try RecoveryLaunchPlan(row.result)
+            guard plan.installRoot.utf8.elementsEqual(installation.utf8), plan.scope == row.scope,
+                  expectedCurrent.isEmpty || expectedCurrent == plan.currentSHA else { throw RPCFailure.invalidResponse }
+            launchPlan = plan
+        }
     }
     public func submit() async {
         guard let client, let review = preview, maySubmit else { return }; let version = epoch
+        if review.release != nil { discardReleaseReadings() }
         isRequesting = true; readSequence += 1; effectReview = review; preview = nil; operation = nil; approval = nil
         defer { if epoch == version { isRequesting = false; discardHiddenPreview() } }
         do { let row = try await client.submit(review); try check(version); operation = row; errorMessage = nil; beginPolling() }
@@ -304,8 +355,11 @@ import Observation
         do {
             let snapshot = try await client.status(); try current()
             let pending = try await client.pending(); try current()
-            guard snapshot.scope == pending.scope else { throw RPCFailure.invalidResponse }
-            if currentScope != snapshot.scope { retainedReleases = nil; proposal = nil; proposalNotice = nil }
+            guard snapshot.scope == pending.scope else {
+                discardReleaseReadings()
+                throw RPCFailure.invalidResponse
+            }
+            if currentScope != snapshot.scope { proposal = nil; proposalNotice = nil }
             currentScope = snapshot.scope; hostResourcesPending = snapshot.operations.contains { $0.resourcesPending }
             if let expected = unconfirmedRead, readOperation == nil {
                 let candidates = snapshot.operations.filter {

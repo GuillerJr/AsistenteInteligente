@@ -240,10 +240,20 @@ final class RecoveryExtensionIntegrationTests: XCTestCase {
             XCTAssertTrue(FileManager.default.fileExists(atPath: parent + "/v1/release.json"))
             let snapshot = try await transport.call("maintenance.status", params: ["operation_id": .string(result.id)])
             try Self.checkRetirementReceipt(snapshot, review: reviewed)
-            let rollback = try await self.reviewed(client, client.rollback(installation: install, verificationID: verification))
+            await store.resolveLaunch(installation: install, verificationID: verification, expectedCurrent: "")
+            let oldPlan = try XCTUnwrap(store.launchPlan, store.errorMessage ?? "")
+            XCTAssertEqual(oldPlan.versionKey, "v3")
+            await store.prepareRollback(installation: install, verificationID: verification)
+            let rollback = try XCTUnwrap(store.preview, store.errorMessage ?? "")
             XCTAssertEqual(rollback.release?.versionKey, "v2")
+            XCTAssertNil(store.launchPlan)
             let rolledBack = try await self.perform(client, rollback)
             XCTAssertTrue(rolledBack.success)
+            store.discardPreview()
+            await store.resolveLaunch(installation: install, verificationID: verification, expectedCurrent: "")
+            let selected = try XCTUnwrap(store.launchPlan, store.errorMessage ?? "")
+            XCTAssertEqual(selected.versionKey, "v2")
+            XCTAssertNotEqual(selected.currentSHA, oldPlan.currentSHA)
         }
     }
 

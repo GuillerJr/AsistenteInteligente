@@ -26,6 +26,9 @@ añade consultas públicas por ruta, reinicio aprobado del listener TLS y
 limpieza aprobada de sus recursos de red retenidos. La actualización local
 usa mantenimiento firmado del dueño. Recuperación permite retirar una versión
 antigua tras una aprobación separada y protege la activa y la de reversión.
+La [prueba nativa con tres paquetes](rebuild/PHASE_A_REMOTE_NODES.md#comprobación-nativa-de-la-retirada)
+comprobó el rechazo, la retirada, la interrupción y el arranque tras volver
+a v2. Se corrigió la persistencia en pantalla del plan anterior.
 El [reinicio del servicio](rebuild/PHASE_A_REMOTE_NODES.md#reinicio-del-servicio-local-desde-el-chat)
 se solicita desde un chat y requiere confirmación final del supervisor nativo.
 Desde el chat ya se puede [proponer una actualización o reversión](rebuild/PHASE_A_REMOTE_NODES.md#propuestas-de-versión-local-desde-el-chat).

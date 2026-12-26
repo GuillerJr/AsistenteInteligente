@@ -89,6 +89,8 @@ public struct RecoveryReleaseDetails: Sendable {
 }
 
 public struct RecoveryLaunchPlan: Sendable {
+    let installRoot: String
+    let scope: MaintenanceScope
     public let nativeExecutable: String
     public let pythonSource: String
     public let currentSHA: String
@@ -101,13 +103,13 @@ public struct RecoveryLaunchPlan: Sendable {
         try MaintenanceValidation.keys(row, ["install_root", "release_root", "version_key", "manifest_sha256", "current_sha256", "native_executable", "python_source", "profile_pin", "maintenance_purposes", "payload_verified", "same_release_source_and_native", "release_authenticity", "channel", "external_python_required", "external_official_codex_required", "launch_performed", "restored_profile_activation_requires_owner"])
         guard ["payload_verified", "same_release_source_and_native", "external_python_required", "external_official_codex_required", "restored_profile_activation_requires_owner"].allSatisfy({ row[$0] == .bool(true) }), row["launch_performed"] == .bool(false), row["release_authenticity"] == .string("not_established"), row["channel"] == .string("development") else { throw RPCFailure.invalidResponse }
         let root = try RecoveryExtensionValidation.path(row["release_root"])
-        let install = try RecoveryExtensionValidation.path(row["install_root"])
+        installRoot = try RecoveryExtensionValidation.path(row["install_root"])
         versionKey = try RecoveryReleaseDetails.key(row["version_key"])
-        guard root == install + "/releases/" + versionKey else { throw RPCFailure.invalidResponse }
+        guard root == installRoot + "/releases/" + versionKey else { throw RPCFailure.invalidResponse }
         nativeExecutable = try RecoveryExtensionValidation.path(row["native_executable"]); pythonSource = try RecoveryExtensionValidation.path(row["python_source"])
         guard nativeExecutable == root + "/app/Jarvis.app/Contents/MacOS/Jarvis", pythonSource == root + "/python" else { throw RPCFailure.invalidResponse }
         currentSHA = try RecoveryExtensionValidation.hash(row["current_sha256"]); manifestSHA = try RecoveryExtensionValidation.hash(row["manifest_sha256"])
-        try RecoveryReleaseDetails.profilePin(row["profile_pin"])
+        scope = try RecoveryReleaseDetails.profilePin(row["profile_pin"])
         maintenancePurposes = try RecoveryReleaseDetails.maintenancePurposes(row["maintenance_purposes"])
         let required = try RecoveryReleaseDetails.maintenancePurposes(row["profile_pin"]["maintenance_purposes"])
         guard Set(required).isSubset(of: Set(maintenancePurposes)) else { throw RPCFailure.invalidResponse }

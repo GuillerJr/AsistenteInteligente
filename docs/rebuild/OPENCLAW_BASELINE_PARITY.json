@@ -3576,6 +3576,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Vinculación de la revisión al turno, cliente, propuesta y acción, con nueva aprobación para ejecutar. Se recupera también el almacén vacío de interacciones tras una primera notificación desactivada. Faltan el recorrido con Codex real y la distribución remota firmada."
+        },
+        {
+          "progress_id": "P-RECOVERY",
+          "scope": "Punto 8, paso 6. Rechazo, retirada de una copia, corte simulado y reversión con arranque nativo en macOS. La app mostró un plan anterior tras la reversión. Se añade invalidación y cobertura de regresión. Ver qa/a71-retirada-nativa-5c5deeb5.json."
         }
       ],
       "acceptance": {

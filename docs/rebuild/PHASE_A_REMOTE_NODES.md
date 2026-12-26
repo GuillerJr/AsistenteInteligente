@@ -255,8 +255,46 @@ original. Quedan fuera la autenticación del editor y la detección de otros
 procesos que estén usando esa instalación.
 
 La cobertura automatizada usa paquetes sintéticos, IPC firmado y decisiones
-de prueba. Queda la comprobación visual en una app de desarrollo aislada.
+de prueba.
 [Recuperación y límites](PHASE_A_RECOVERY_COMPLETION.md)
+
+### Comprobación nativa de la retirada
+
+El paso 6 de A-71 contrasta OC-40U/V en la app de desarrollo para macOS del
+[commit `5c5deeb5`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/51909174036).
+El [acta de la prueba](qa/a71-retirada-nativa-5c5deeb5.json) identifica el
+artefacto, las lecturas de REA sobre Jarvis y los recibos. Las tres versiones
+tienen manifiestos distintos, el mismo ejecutable y las mismas fuentes.
+Se usaron un perfil sintético sin cuentas, una carpeta de instalación vacía
+y otra para la interrupción. El núcleo preparó los paquetes y se usó la
+ventana de Recuperación para las decisiones de la instalación principal.
+
+Con v3 abierta y v2 protegida solo apareció v1. La primera revisión falló
+con un mensaje genérico tras verificar el respaldo previo al arranque.
+Se creó y verificó otra copia desde Mantenimiento. El rechazo conservó v1,
+los tres recibos previos y `CURRENT`. Una revisión nueva permitió retirar
+v1 una vez. La huella de `CURRENT` siguió intacta. En la otra instalación
+se simuló un corte después de apartar v1 y antes de borrar archivos.
+Jarvis contó una retirada interrumpida, sin ofrecer otra vez el paquete.
+
+La reversión seleccionó v2 y dejó v3 protegida. El recibo y el selector en
+disco coincidían, pero el resumen y el plan de arranque mostraban v3 incluso
+tras actualizar el estado. Inspeccionar corrigió el resumen y hubo que pedir
+otro plan para ver v2. Tras cerrar v3, el lanzador de QA abrió la app y el
+núcleo de v2 con el mismo chat. Esta prueba cubre la selección y el arranque
+local. Siguen pendientes las propuestas desde Codex real, la migración entre
+binarios distintos y la distribución remota firmada.
+
+La corrección posterior descarta el resumen, el inventario y el plan cuando
+cambia la instalación o se revisa una versión. Cambiar la huella esperada o
+el respaldo invalida el plan. Las respuestas desplazadas se siguen hasta su
+cierre sin volver a mostrarlas. Si el núcleo detecta que el respaldo ya no
+coincide con el perfil, el aviso indica cómo renovarlo. El código del primer
+error del ensayo anterior no se registró, por lo que no se le atribuye
+esa causa. Las pruebas de `RecoveryReleaseProposalTests` cubren cambios de
+selección y generación, respuestas tardías y el diagnóstico. El caso
+`testGatewayRetiresOneReviewedVersionWithoutLosingRollback` exige por IPC
+que el nuevo plan seleccione v2 con otra huella.
 
 ## Reinicio del servicio local desde el chat
 

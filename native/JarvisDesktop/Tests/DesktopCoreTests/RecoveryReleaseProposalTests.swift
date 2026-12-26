@@ -78,6 +78,40 @@ private enum ProposalFixture {
         return .object(row)
     }
 
+    static func readRelease(plan: Bool, generation: Double) throws -> RPCValue {
+        let kind = plan ? "release.resolve_launch" : "release.inspect"
+        let review = try self.review(proposal: nil)
+        let pin = review["metadata"]["profile_pin"]
+        var row = try XCTUnwrap(RecoveryFixture.operation(kind: kind, phase: "complete", review: review).object)
+        row["scope"] = .object(["profile_id": .string(profile), "generation": .number(generation)])
+        if plan {
+            let root = installation + "/releases/v1"
+            let launch: RPCValue = .object([
+                "release_root": .string(root), "install_root": .string(installation),
+                "version_key": .string("v1"), "current_sha256": .string(hash), "manifest_sha256": .string(hash),
+                "native_executable": .string(root + "/app/Jarvis.app/Contents/MacOS/Jarvis"),
+                "python_source": .string(root + "/python"), "profile_pin": pin,
+                "maintenance_purposes": pin["maintenance_purposes"],
+                "payload_verified": .bool(true), "same_release_source_and_native": .bool(true),
+                "release_authenticity": .string("not_established"), "channel": .string("development"),
+                "external_python_required": .bool(true), "external_official_codex_required": .bool(true),
+                "launch_performed": .bool(false), "restored_profile_activation_requires_owner": .bool(true)
+            ])
+            row["result"] = .object(["release_launch": launch])
+        } else {
+            let summary: RPCValue = .object([
+                "installation": .null, "installation_sha256": .null, "current": .null, "current_sha256": .null,
+                "pending": .null, "pending_sha256": .null, "temporary_current_files": .array([]),
+                "root_identity": RecoveryFixture.identity, "mutation_performed": .bool(false),
+                "launch_performed": .bool(false), "automatic_replay": .bool(false),
+                "prior_publication_durability": .string("not_established"),
+                "release_payload_verification": .string("not_performed_by_control_readback")
+            ])
+            row["result"] = .object(["release_installation": summary])
+        }
+        return .object(row)
+    }
+
     static func approval(_ review: RPCValue) throws -> RPCValue {
         let args = try MaintenanceValidation.canonical(.object([
             "review_id": review["review_id"], "review_digest": review["review_digest"], "review": review["metadata"]
@@ -100,6 +134,8 @@ private actor ProposalWire {
     let review: RPCValue
     var submitted: RPCValue?
     var dismissed = false
+    private var generation = 7.0
+    func advanceGeneration() { generation += 1 }
     var calls: [(String, [String: RPCValue])] = []
 
     init(rollback: Bool = false, omitTicketInReview: Bool = false) throws {
@@ -116,8 +152,10 @@ private actor ProposalWire {
         calls.append((name, params))
         switch name {
         case "maintenance.status":
-            return .object(["profile_id": .string(F.profile), "generation": .number(7), "closing": .bool(false),
+            return .object(["profile_id": .string(F.profile), "generation": .number(generation), "closing": .bool(false),
                             "operations": .array(submitted.map { [$0] } ?? []), "previous_operations": .array([])])
+        case "maintenance.release.inspect", "maintenance.release.resolve_launch":
+            return try F.readRelease(plan: name == "maintenance.release.resolve_launch", generation: generation)
         case "gateway.update.proposal.status":
             return .object(["proposal": dismissed ? .null : ticket])
         case "gateway.update.proposal.dismiss":
@@ -132,7 +170,7 @@ private actor ProposalWire {
             return op
         case "maintenance.pending":
             let tickets = submitted != nil ? [try F.approval(review)] : []
-            return .object(["profile_id": .string(F.profile), "generation": .number(7), "pending": .array(tickets)])
+            return .object(["profile_id": .string(F.profile), "generation": .number(generation), "pending": .array(tickets)])
         case "maintenance.decide":
             return .object(["accepted": .bool(true)])
         default:
@@ -155,6 +193,106 @@ final class RecoveryReleaseProposalTests: XCTestCase {
         store.configure(RecoveryExtensionClient(runtime: runtime) { try await wire.request($0, $1) })
         store.setVisible(UUID(), visible: true)
         return store
+    }
+
+    @MainActor func testReleaseReadingsBelongToInstallationHashAndProfileGeneration() async throws {
+        let wire = try ProposalWire()
+        let store = makeStore(wire)
+        await store.inspectRelease(installation: F.installation)
+        XCTAssertNotNil(store.installationNotice, store.errorMessage ?? "")
+        store.discardLaunchPlan()
+        XCTAssertNotNil(store.installationNotice, "A change to the expected hash only affects the launch plan")
+        store.discardReleaseReadings()
+        XCTAssertNil(store.installationNotice)
+        await store.inspectRelease(installation: F.installation)
+        await store.inspectRelease(installation: "relative")
+        XCTAssertNil(store.installationNotice)
+        XCTAssertNotNil(store.errorMessage)
+
+        await store.resolveLaunch(installation: F.installation, verificationID: F.verificationID, expectedCurrent: F.hash)
+        XCTAssertEqual(store.launchPlan?.versionKey, "v1", store.errorMessage ?? "")
+        store.discardLaunchPlan()
+        XCTAssertNil(store.launchPlan)
+        for (root, hash) in [(F.installation + "-other", F.hash), (F.installation, String(repeating: "d", count: 64))] {
+            await store.resolveLaunch(installation: root, verificationID: F.verificationID, expectedCurrent: hash)
+            XCTAssertNil(store.launchPlan)
+            XCTAssertNotNil(store.errorMessage)
+        }
+        await store.resolveLaunch(installation: F.installation, verificationID: F.verificationID, expectedCurrent: "")
+        XCTAssertNotNil(store.launchPlan, store.errorMessage ?? "")
+        await store.refresh()
+        XCTAssertNotNil(store.launchPlan)
+        await wire.advanceGeneration()
+        await store.refresh()
+        XCTAssertNil(store.launchPlan)
+        await store.close()
+    }
+
+    @MainActor func testFreshInspectionInNewGenerationSucceedsButOldPlanPinFails() async throws {
+        let wire = try ProposalWire()
+        let store = makeStore(wire)
+        await store.refresh()
+        await wire.advanceGeneration()
+        await store.inspectRelease(installation: F.installation)
+        XCTAssertNotNil(store.installationNotice, store.errorMessage ?? "")
+        // The reply envelope belongs to generation 8, but the plan still pins generation 7.
+        await store.resolveLaunch(installation: F.installation, verificationID: F.verificationID, expectedCurrent: "")
+        XCTAssertNil(store.installationNotice)
+        XCTAssertNil(store.launchPlan)
+        XCTAssertNotNil(store.errorMessage)
+        XCTAssertFalse(store.blocksInteraction)
+        await store.close()
+    }
+
+    func testMismatchedProfileBackupPointsToMaintenance() {
+        let error = RPCFailure.remote(-32040, "release_recovery_copy_does_not_match_current_profile")
+        let message = RecoveryExtensionPresentation.error(error)
+        XCTAssertTrue(message.contains("perfil actual"))
+        XCTAssertTrue(message.contains("Mantenimiento"))
+    }
+
+    @MainActor func testSupersededReleaseReadSettlesWithoutRestoringItsResult() async throws {
+        for change in ["installation", "hash", "profile"] {
+            let wire = try ProposalWire()
+            let runtime = ProfileRuntimeGuard()
+            let store = RecoveryExtensionStore(runtime: runtime)
+            store.configure(RecoveryExtensionClient(runtime: runtime) { [weak store] method, params in
+                let result = try await wire.request(method, params)
+                if method == "maintenance.release.inspect" {
+                    await store?.discardReleaseReadings()
+                } else if method == "maintenance.release.resolve_launch" {
+                    switch change {
+                    case "installation": await store?.discardReleaseReadings()
+                    case "hash": await store?.discardLaunchPlan()
+                    default: await wire.advanceGeneration()
+                    }
+                }
+                return result
+            })
+            store.setVisible(UUID(), visible: true)
+            await store.inspectRelease(installation: F.installation)
+            XCTAssertNil(store.installationNotice)
+            await store.resolveLaunch(installation: F.installation, verificationID: F.verificationID, expectedCurrent: F.hash)
+            XCTAssertNil(store.launchPlan)
+            XCTAssertNil(store.errorMessage)
+            XCTAssertFalse(store.blocksInteraction)
+            let checks = await wire.requests("maintenance.release.resolve_launch")
+            XCTAssertEqual(checks.count, 1)
+            await store.close()
+        }
+    }
+
+    @MainActor func testVersionReviewClearsInspectionAndDoesNotAuthorizeChanges() async throws {
+        let wire = try ProposalWire(omitTicketInReview: true)
+        let store = makeStore(wire)
+        await store.inspectRelease(installation: F.installation)
+        XCTAssertNotNil(store.installationNotice, store.errorMessage ?? "")
+        await store.prepareRelease(artifact: F.package, installation: F.installation, verificationID: F.verificationID)
+        XCTAssertEqual(store.preview?.kind, "release.update.apply", store.errorMessage ?? "")
+        XCTAssertNil(store.installationNotice)
+        let writes = await wire.requests("gateway.update.apply")
+        XCTAssertTrue(writes.isEmpty)
+        await store.close()
     }
 
     func testStrictProposalAndReleaseBindingRejectUnknownKeysAndWrongCopy() throws {

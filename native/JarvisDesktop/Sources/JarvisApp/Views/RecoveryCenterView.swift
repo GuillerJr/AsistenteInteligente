@@ -36,7 +36,15 @@ import SwiftUI
                 }
             }
             if let error = recovery.errorMessage { Section { Text(error).foregroundStyle(.red).textSelection(.enabled) } }
-            if recovery.readAwaitingSettlement { Section { Text("La lectura no tiene cierre confirmado. Consulta el estado o completa su limpieza; no se repetirá.").foregroundStyle(.orange) } }
+            if recovery.readAwaitingSettlement {
+                Section {
+                    if recovery.isRequesting {
+                        Text("Comprobando la operación…").foregroundStyle(.secondary)
+                    } else {
+                        Text("Falta confirmar el cierre de la lectura. Actualiza el estado o completa la limpieza. Jarvis no repetirá la operación.").foregroundStyle(.orange)
+                    }
+                }
+            }
             if recovery.responseUnconfirmed {
                 Section("Solicitud sin confirmar") {
                     Text("El efecto anterior no se reenviará. La ausencia de un registro no demuestra que se deshiciera.").foregroundStyle(.orange)
@@ -169,7 +177,12 @@ import SwiftUI
             }
         }
         .disabled(!enabled || recovery.preview != nil)
-        .onChange(of: installation) { selectedRelease = nil }
+        .onChange(of: Array(installation.utf8)) {
+            selectedRelease = nil
+            recovery.discardReleaseReadings()
+        }
+        .onChange(of: expectedCurrent) { recovery.discardLaunchPlan() }
+        .onChange(of: verificationID) { recovery.discardLaunchPlan() }
         .onChange(of: recovery.retainedReleases) { selectedRelease = nil }
     }
     @ViewBuilder private func retirementPicker(_ inventory: RecoveryRetainedReleases) -> some View {

@@ -10,7 +10,9 @@ public enum RecoveryExtensionPresentation {
         case "workspace_recovery_private_path", "workspace_recovery_source_forbidden": return "La selección incluye un nombre o raíz privada protegida. No se copiarán credenciales ni estado privado."
         case "workspace_recovery_source_changed", "workspace_recovery_archive_review_changed": return "El origen cambió después de revisarlo. Descarta esta revisión y prepara otra; no se repetirá el efecto."
         case "workspace_recovery_destination_exists", "recovery_destination_exists": return "El destino ya existe. Elige un nombre nuevo; no se sobrescribirá."
-        case "release_recovery_copy_stale", "release_recovery_copy_source_mismatch": return "El respaldo verificado ya no coincide con el perfil actual. Prepara y verifica una copia nueva en Mantenimiento."
+        case "release_recovery_copy_stale", "release_recovery_copy_source_mismatch",
+             "release_recovery_copy_does_not_match_current_profile":
+            return "El respaldo verificado ya no coincide con el perfil actual. Prepara y verifica una copia nueva en Mantenimiento."
         case "release_proposal_stale":
             return "La propuesta caducó o cambió el perfil. Vuelve a consultar el turno de origen antes de continuar."
         case "release_pending_requires_reconciliation": return "La instalación conserva una publicación sin resolver. Inspecciona su estado; no repitas la actualización ni el rollback."
