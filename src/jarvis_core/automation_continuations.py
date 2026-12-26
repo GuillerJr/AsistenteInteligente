@@ -26,6 +26,8 @@ from jarvis_core.state import StateError
 from jarvis_core.tools import ToolError, ToolSpec, check_tool_authority
 
 AUTOMATIONS_TOOL = "automations"
+# One page contains up to eight plans or ten occurrence records.
+AUTOMATION_RECEIPT_BYTES = 4096
 _SCHEDULE = "schedule_continuation"
 _REARM = "next_check"
 _READ = {"status", "list", "get", "runs", "flow_list", "flow_get"}
@@ -144,6 +146,33 @@ def _summary(row, *, detail=False):
 
 def _result(**payload):
     return ToolResult(AUTOMATIONS_TOOL, True, True, output=json.dumps(payload, ensure_ascii=False))
+
+
+def automation_receipt_summary(payload: dict) -> dict:
+    """Keep plan identity and progress without persisting titles or step instructions."""
+    result = {key: payload[key] for key in (
+        "runner_active", "next_offset", "active", "total", "enabled", "removed",
+        "occurrence_id", "schedule_id", "status", "permits_replay", "delay_seconds",
+    ) if key in payload}
+
+    def project(row, fields):
+        return {key: row[key] for key in fields if key in row}
+
+    for kind, fields in (
+        ("flow", ("flow_id", "revision", "status", "outcome", "cursor", "step_count",
+                  "expires_at", "error_code")),
+        ("schedule", ("schedule_id", "revision", "enabled", "next_at")),
+    ):
+        if kind in payload:
+            result[kind] = project(payload[kind], fields)
+        page = kind + "s"
+        if page in payload:
+            result[page] = [project(row, fields) for row in payload[page]]
+    if "runs" in payload:
+        fields = ("occurrence_id", "schedule_revision", "scheduled_at", "status",
+                  "outcome", "error_code", "run_id")
+        result["runs"] = [project(row, fields) for row in payload["runs"]]
+    return result
 
 
 @dataclass

@@ -3,7 +3,6 @@
 import asyncio
 import hmac
 import json
-import sys
 import tempfile
 import time
 from pathlib import Path
@@ -275,8 +274,7 @@ async def test_authenticated_webhook_via_rpc_enqueues_once_and_uses_same_runtime
 
 
 async def test_revoked_activation_client_cannot_start_another_step_or_effect():
-    base = "/private/tmp" if sys.platform == "darwin" else tempfile.gettempdir()
-    with tempfile.TemporaryDirectory(prefix="jvs-flow-rev-", dir=base) as value:
+    with tempfile.TemporaryDirectory(prefix="jvs-flow-rev-") as value:
         profile = Path(value) / "profile"
         owner, operator = ClientIdentity.generate(), ClientIdentity.generate()
         peer = ManagementPeer()
@@ -317,8 +315,7 @@ async def test_revoked_activation_client_cannot_start_another_step_or_effect():
 
 
 async def test_revoking_webhook_owner_closes_admission_and_does_not_borrow_another_owner():
-    base = "/private/tmp" if sys.platform == "darwin" else tempfile.gettempdir()
-    with tempfile.TemporaryDirectory(prefix="jvs-hook-rev-", dir=base) as value:
+    with tempfile.TemporaryDirectory(prefix="jvs-hook-rev-") as value:
         profile = Path(value) / "profile"
         owner, operator = ClientIdentity.generate(), ClientIdentity.generate()
         peer = ManagementPeer()

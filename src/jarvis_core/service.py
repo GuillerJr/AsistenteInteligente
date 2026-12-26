@@ -21,7 +21,12 @@ from dataclasses import asdict, replace
 from pathlib import Path
 from uuid import uuid4
 
-from jarvis_core.automation_continuations import AUTOMATIONS_TOOL, AutomationContinuationTools
+from jarvis_core.automation_continuations import (
+    AUTOMATION_RECEIPT_BYTES,
+    AUTOMATIONS_TOOL,
+    AutomationContinuationTools,
+    automation_receipt_summary,
+)
 from jarvis_core.automation_events import AutomationEventsAPI
 from jarvis_core.automation_flows import AutomationFlowError
 from jarvis_core.automation_management import AutomationAPI
@@ -767,6 +772,11 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     def _receipt(result: ToolResult) -> dict:
         raw = result.output.encode()
         preview = raw
+        if result.tool_name == AUTOMATIONS_TOOL and raw:
+            details = json.loads(raw)
+            summary = automation_receipt_summary(details)
+            if summary != details or len(raw) > AUTOMATION_RECEIPT_BYTES:
+                preview = json.dumps(summary, ensure_ascii=False, separators=(",", ":")).encode()
         if result.tool_name == SESSIONS_TOOL and raw:
             details = json.loads(raw)
             preview = json.dumps({"action": details["action"],
@@ -799,6 +809,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 preview = json.dumps(metadata, ensure_ascii=False, separators=(",", ":")).encode()
         # Retain the exact work and attachment identities in the durable log.
         limit = {
+            AUTOMATIONS_TOOL: AUTOMATION_RECEIPT_BYTES,
             NODES_TOOL: 768,
             PDF_TOOL: 3072,
             PORTAL_TOOL: PORTAL_RECEIPT_BYTES,

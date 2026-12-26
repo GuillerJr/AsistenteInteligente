@@ -466,6 +466,29 @@ def test_policy_blocks_writes_and_chmod_outside_private_volume(tmp_path):
     assert '(remote ip "localhost:*")' in value
 
 
+@pytest.mark.parametrize("destination,allowed", [
+    ("/private/var/db/timezone/tz/2026f.1.0/zoneinfo", True),
+    ("/private/var/db/timezone/tz/2026f.1.0", False),
+    ("/Users/jarvis-fixture/zoneinfo", False),
+])
+def test_policy_limits_read_access_to_versioned_zoneinfo(
+    tmp_path, monkeypatch, destination, allowed,
+):
+    resolve = Path.resolve
+
+    def real_database(path, *args, **kwargs):
+        if path == Path("/usr/share/zoneinfo"):
+            return Path(destination)
+        return resolve(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "resolve", real_database)
+    policy = guard.sandbox_policy(tmp_path / "source", tmp_path / "control", tmp_path / "volume")
+    read = next(line for line in policy.splitlines() if line.startswith("(allow file-read* "))
+    assert (f'(subpath "{destination}")' in read) == allowed
+    assert '(subpath "/private/var/db/timezone/tz")' not in read
+    assert not any(destination in line for line in policy.splitlines() if "file-write" in line)
+
+
 def test_native_media_policy_adds_only_named_services_and_private_read_extensions(tmp_path):
     source, control, volume = (tmp_path / name for name in ("source", "control", "volume"))
     default = guard.sandbox_policy(source, control, volume)

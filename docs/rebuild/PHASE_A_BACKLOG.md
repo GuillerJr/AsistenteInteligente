@@ -245,6 +245,20 @@ pasó en el artefacto corregido. Para el paso 8, crear el respaldo después
 de abrir el chat sintético y terminar el turno. Verificarlo en Mantenimiento.
 Una copia anterior puede estar íntegra y carecer de recursos del perfil actual.
 
+**Criterios para el paso 2.** Se retomaron las selecciones de OpenClaw
+`1e3ff306` con REA sin ejecutar la referencia.
+
+- A-46/A-47, OC-40L. Los recibos de `automations` deben conservar en
+  JSON la identidad y la revisión de la secuencia o tarea, incluso al
+  superar 512 bytes. Para una secuencia comprobar estado, cursor y
+  número de pasos. Excluir títulos e instrucciones de la vista durable.
+  Cotejar evento, recibo y huella de la respuesta íntegra del modelo.
+  Verificar edición en pausa, rechazo obsoleto y persistencia.
+- A-35, OC-40C. En una pestaña aislada con la extensión 0.2.0, comprobar
+  que la navegación cambia el documento, invalida las referencias viejas
+  y permite descargar solo los bytes revisados del mismo origen de QA.
+  Mantener separado el uso de Chrome real del uso de Codex real.
+
 **Vigésima tanda.** El acceso oficial se completó en un perfil nuevo.
 El [acta de Codex](qa/fase-a-codex-20261226.json) de `f37787b6` reúne los
 pasos 1, 3, 5 y 12 y la parte por IPC del paso 4. Incluye los casos

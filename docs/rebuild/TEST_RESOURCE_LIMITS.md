@@ -28,6 +28,12 @@ esa suite completa en el Mac para validar el nuevo supervisor.
 
 ## Contrato del supervisor
 
+Los perfiles sintéticos del programador y sus hooks deben usar el
+temporal del supervisor. Las pruebas con zonas horarias necesitan leer
+la base pública de zonas del sistema incluso si macOS enlaza la ruta
+de `/usr/share` a una versión de `zoneinfo` en otro directorio. El
+permiso debe limitarse a esa base y conservar la cuota de escritura.
+
 `script/test_resource_guard.py` es el punto de entrada. Distingue `local` y `ci`;
 una ejecución local exige selección y rechaza la suite completa. La admisión de
 pytest se comprueba antes de crear fixtures. CI exige el checkout y SHA del job;

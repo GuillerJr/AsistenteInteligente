@@ -413,6 +413,11 @@ def sandbox_policy(source: Path, control: Path, mount: Path, *, extra_reads=(),
     reads.extend(apple_frameworks / name for name in (
         "DeviceInterface.framework", "DeviceLink.framework", "Mercury.framework",
         "MobileDevice.framework"))
+    # On macOS /usr/share/zoneinfo points outside /usr. Admit only the
+    # versioned public database, never its parent or an arbitrary symlink.
+    zones = Path("/usr/share/zoneinfo").resolve()
+    if zones.parent.parent == Path("/private/var/db/timezone/tz") and zones.name == "zoneinfo":
+        reads.append(zones)
     reads.extend(extra_reads)
     # Descriptor-based custody walks from '/' without following symlinks.
     # Opening each ancestor needs read-data for that directory itself. Literal

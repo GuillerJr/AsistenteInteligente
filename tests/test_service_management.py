@@ -3,7 +3,6 @@
 import asyncio
 import json
 import shutil
-import sys
 import tempfile
 import time
 from pathlib import Path
@@ -45,8 +44,7 @@ class ManagementPeer:
 
 @pytest.fixture
 async def management():
-    parent = "/private/tmp" if sys.platform == "darwin" else tempfile.gettempdir()
-    root = Path(tempfile.mkdtemp(prefix="jv-mgmt-", dir=parent)).resolve()
+    root = Path(tempfile.mkdtemp(prefix="jv-mgmt-")).resolve()
     peer = ManagementPeer()
     service = JarvisService(root / "p", peer)
     client = LocalRpcClient(root / "p", max_frame_bytes=1024 * 1024)
