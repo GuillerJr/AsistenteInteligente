@@ -438,10 +438,10 @@ retirada antes de descargar, una sola petición HTTP y el cierre del enlace.
 La suite completa de macOS exige el SHA-256 de los 28 bytes sintéticos.
 Tras el éxito de Swift, el marcador `BrowserRelayChromeTests Chrome real SHA-256`
 debe coincidir con el [acta](qa/paso-2-20261226.json). El diagnóstico focal
-de medios usa otro filtro y queda fuera de este requisito. El ejecutor
-entrega los bytes sin escribirlos. Queda probar la escritura desde el chat
-con Codex y la extensión 0.2.0. La prueba histórica siguiente cubre la
-versión anterior.
+de medios usa otro filtro y queda fuera de este requisito. En este caso
+el ejecutor entrega los bytes sin escribirlos. La [prueba local del relay
+0.2.0](#relay-020-con-codex-y-escritura-en-el-espacio-de-trabajo) comprueba
+también la publicación desde el chat.
 
 La [CI de `0d30b121`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52015665956)
 confirmó el marcador de Chrome real en la suite Swift. La huella del
@@ -449,6 +449,15 @@ contenido recibido fue
 `af8367f1183107d6d4dec5e99bcadcb7957ccb330455996cb42f75471cc83e6a`.
 El [acta](qa/paso-2-codex-20261226.json) separa esta ejecución de los
 nueve escenarios con el proveedor oficial.
+
+La prueba integrada de `NativeAutomationIntegrationTests` añade el servicio
+Python, el host nativo por IPC firmado y un proveedor sintético. Verifica
+el rechazo de una acción individual sobre un documento anterior. Un acuse
+ausente o contradictorio deja el efecto incierto. La denegación no puede
+producir una petición de descarga. Se exige una aprobación nueva para
+publicar. El control de la suite completa requiere dos huellas independientes,
+`chrome-relay.sha256` y `chrome-workspace.sha256`. La segunda se calcula
+leyendo el archivo del espacio de trabajo tras cerrar el servicio.
 
 ## Cualificación del relay con Codex real
 
@@ -483,3 +492,25 @@ Jarvis invalidó la referencia; el nuevo volumen temporal también se eliminó.
 El diagnóstico de Swift de esa ejecución aisló un fallo del cliente
 sintético al enviar. La prueba posterior usa una negociación WebSocket
 explícita y distingue el rechazo del par de un timeout del cliente.
+
+### Relay 0.2.0 con Codex y escritura en el espacio de trabajo
+
+El 26 de diciembre de 2026 se usó la base `2fde21fc` con Chrome
+159.0.8154.113 aislado y Codex con ChatGPT. El [acta de siete turnos](qa/relay-portales-reinicio-20261226.json)
+registra las decisiones, las huellas de los recibos y la limpieza de cada
+turno. Se cotejaron los efectos con Chrome, el servidor de prueba y el archivo.
+
+1. A enlazó la pestaña de `/batch`. El intento de observarla desde B
+   devolvió `browser_tab_unavailable`. A navegó a `/other` en el mismo origen.
+   Cambió el identificador del documento y la pestaña de control siguió intacta.
+2. Un lote de un paso con la referencia anterior recibió
+   `browser_snapshot_stale` con efecto `known`. La llamada real fue
+   `browser_action_batch`. Queda comprobar por separado el mismo rechazo
+   con la acción individual `browser_action` y Codex real.
+3. Denegar la primera descarga evitó tanto la petición al servidor como la
+   creación del archivo. Con una aprobación nueva hubo un único GET a
+   `/download`. Los 28 bytes escritos en el espacio de trabajo coincidieron
+   con el recibo verificado y con el SHA-256
+   `af8367f1183107d6d4dec5e99bcadcb7957ccb330455996cb42f75471cc83e6a`.
+4. Tras revocar desde la ventana emergente de la extensión, A recibió
+   `browser_tab_unavailable` al observar de nuevo. No hubo otra descarga.

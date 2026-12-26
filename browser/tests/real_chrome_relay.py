@@ -241,7 +241,8 @@ def main():
         expected = pair(chrome, extension, origin, invitation)
         (root / "paired").touch()
         # EOF indicates that the Swift test completed or the parent closed.
-        if not select.select([sys.stdin.buffer], [], [], 60)[0] or sys.stdin.buffer.read(1):
+        # The signed service scenario allows four turns of up to 18 seconds.
+        if not select.select([sys.stdin.buffer], [], [], 90)[0] or sys.stdin.buffer.read(1):
             raise TimeoutError("controller")
         for target, url in expected.items():
             info = chrome.call("Target.getTargetInfo", {"targetId": target}, timeout=1)

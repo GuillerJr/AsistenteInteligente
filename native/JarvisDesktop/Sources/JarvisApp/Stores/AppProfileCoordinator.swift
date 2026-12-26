@@ -27,7 +27,7 @@ struct ServiceRestartReview: Equatable {
             : """
               Se cerrará el servicio local de este perfil. Jarvis iniciará otro en la misma carpeta solo si confirma el cierre del anterior.
 
-              Se perderán las conexiones y credenciales en memoria. Tendrás que volver a conectar las cuentas. Se conservarán los borradores de chats guardados y no se reenviarán mensajes.
+              Se cerrarán las conexiones y se borrarán las credenciales en memoria. La sesión de Codex puede seguir guardada. Se conservarán los borradores de chats guardados y no se reenviarán mensajes.
               """
         return """
         \(effect)
@@ -183,7 +183,7 @@ final class AppProfileCoordinator {
             guard !terminating, active !== old, let snapshot = pendingRestartDrafts else { throw CancellationError() }
             try await active.store.finishServiceRestart(origin: review.source, snapshot: snapshot)
             pendingRestartDrafts = nil
-            restartNotice = "Servicio reiniciado. Tus borradores siguen disponibles. Conecta ChatGPT en General para continuar."
+            restartNotice = "Servicio reiniciado. Tus borradores siguen disponibles. Para continuar en la app, revisa la conexión con ChatGPT en General."
         } catch RPCFailure.remote(-32037, "profile_not_quiescent") where claiming && active === old {
             restartNotice = "El servicio aún tiene trabajo pendiente. Espera a que termine y vuelve a consultar."
         } catch RPCFailure.remote(-32041, _) where active === old && pendingRestartDrafts == nil {

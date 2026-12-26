@@ -135,6 +135,8 @@ final class ServiceRestartReviewTests: XCTestCase {
         let review = try XCTUnwrap(ServiceRestartReview(source: selected, request: ticket))
         XCTAssertTrue(review.detail(dismissing: false).contains(run))
         XCTAssertTrue(review.detail(dismissing: false).contains("5551"))
+        XCTAssertTrue(review.detail(dismissing: false).contains("La sesión de Codex puede seguir guardada"))
+        XCTAssertFalse(review.detail(dismissing: true).contains("credenciales"))
         XCTAssertTrue(review.detail(dismissing: true).contains("seguirá en ejecución"))
         XCTAssertTrue(selected.matches(try status(8), consulting: true))
         XCTAssertFalse(selected.matches(try status(8), consulting: false))

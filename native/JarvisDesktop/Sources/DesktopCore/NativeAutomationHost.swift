@@ -365,6 +365,13 @@ private extension RPCValue {
     private static func settledBrowserFailure(_ error: Error, command: String) -> String? {
         guard let issue = error as? BrowserAutomationError else { return nil }
         if command.hasPrefix("browser_"), case .unknownTab = issue { return "browser_tab_unavailable" }
+        if command == "browser_action" {
+            switch issue {
+            case .staleSnapshot: return "browser_snapshot_stale"
+            case .unsupported: return "browser_control_unsupported"
+            default: return nil
+            }
+        }
         guard reviewedBrowserCommands.contains(command) || command == "browser_attach_relay" else { return nil }
         switch issue {
         case .invalidArguments: return "browser_arguments_invalid"

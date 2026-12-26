@@ -47,6 +47,28 @@ final class BrowserAutomationTests: XCTestCase {
         await executor.reset()
     }
 
+    func testActionReplyDistinguishesExplicitRejectionFromMissingAcknowledgement() async throws {
+        for (code, error) in [("stale", BrowserAutomationError.staleSnapshot), ("unsupported", .unsupported)] {
+            XCTAssertThrowsError(try BrowserAutomationExecutor.validateActionReply(.object(["error": .string(code)]))) {
+                XCTAssertEqual($0 as? BrowserAutomationError, error)
+            }
+        }
+        let malformed: [RPCValue] = [
+            .null, .object([:]), .object(["dispatched": .bool(true)]),
+            .object(["error": .string("unknown")]),
+            .object(["dispatched": .bool(true), "verified": .bool(true), "value_matches": .bool(false)]),
+            .object(["error": .string("stale"), "dispatched": .bool(true), "verified": .bool(false)]),
+            .object(["dispatched": .bool(false), "verified": .bool(true)])
+        ]
+        for reply in malformed {
+            XCTAssertThrowsError(try BrowserAutomationExecutor.validateActionReply(reply)) {
+                XCTAssertEqual($0 as? BrowserAutomationError, .uncertainEffect)
+            }
+        }
+        XCTAssertNoThrow(try BrowserAutomationExecutor.validateActionReply(
+            .object(["dispatched": .bool(true), "verified": .bool(false)])))
+    }
+
     func testManagedRealDOMActionsLiteralInputAndStaleRefs() async throws {
         let fixture = try BrowserAutomationFixture()
         let executor = BrowserAutomationExecutor(testOrigins: [fixture.origin], showWindows: false)

@@ -754,7 +754,7 @@ final class ChatStore {
         try await refreshSessions()
         try await refreshSelectedConversation()
         ready = true; connected = false
-        statusText = "Servicio recuperado · cuentas desconectadas · revisa los resultados anteriores"
+        statusText = "Servicio recuperado · chat en pausa · revisa la conexión en General"
     }
 
     func readLocalStatus() async throws -> LocalProfileStatus {

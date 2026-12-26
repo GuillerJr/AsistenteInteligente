@@ -54,7 +54,7 @@ import SwiftUI
                 LabeledContent("Chat", value: review.request.sessionID)
                 LabeledContent("Turno", value: review.request.runID)
                 LabeledContent("Servicio local", value: "PID \(review.source.owner.processIdentifier)")
-                Text("Se cerrarán las conexiones y perderás las credenciales en memoria. Los borradores de chats guardados se conservarán sin enviarse.")
+                Text("Se cerrarán las conexiones y se borrarán las credenciales en memoria. La sesión de Codex puede seguir guardada. Los borradores de chats guardados se conservarán sin enviarse.")
                     .font(.callout)
                 HStack {
                     Button("Revisar reinicio…") {

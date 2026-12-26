@@ -360,10 +360,27 @@ vigencia. El texto de la respuesta carece de autoridad.
    de servicio nueva y la misma raíz. La solicitud es volátil y no se
    reconstruye desde el historial.
 
-La cualificación de procesos usa un perfil de prueba y un proveedor sintético.
-Falta probar las pantallas con Codex real en un bundle aislado, incluida
-la recuperación del borrador y la negativa por trabajo en curso. Este
-circuito cubre únicamente el servicio local administrado por la app.
+La cualificación inicial de procesos usó un perfil de prueba y un proveedor
+sintético. El 26 de diciembre de 2026, el [recorrido en la app nativa](qa/relay-portales-reinicio-20261226.json)
+con la base `2fde21fc` registró cinco solicitudes con Codex real. En las
+cinco se revisó la generación exacta. El servicio siguió siendo el mismo al
+terminar el turno, la solicitud coincidió con el recibo y el otro chat no
+pudo consultarla.
+
+- Se descartó una solicitud y otra quedó sin confirmar. Ninguna cuenta
+  como reinicio.
+- La confirmación posterior en la app produjo dos reinicios. En el segundo
+  cambiaron el PID y la generación del perfil, con la misma carpeta raíz.
+  Se conservaron los mensajes y turnos de ambos chats y no quedaron solicitudes.
+  Se comprobó con una edición real que el borrador seguía intacto y no se
+  había enviado de nuevo.
+- Un portal activo en otro chat impidió el reinicio restante. La app avisó
+  de la ocupación y conservó la solicitud, el portal y el borrador. No se
+  observó tráfico al destino.
+
+El aviso de pausa en la app no acredita que se haya revocado la sesión de
+Codex. Este circuito cubre el servicio local administrado por la app. La
+actualización y la reversión desde el chat requieren sus propias pruebas.
 
 ## Propuestas de versión local desde el chat
 

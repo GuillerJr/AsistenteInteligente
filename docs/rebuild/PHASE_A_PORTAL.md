@@ -231,7 +231,21 @@ devolvió el acuse v4. Hasta ese momento hubo cero conexiones al origen.
 Dos clientes de prueba abrieron las emisiones. El cierre cruzado fue
 rechazado. Al cerrar la seleccionada terminaron ambos extremos, la primera
 de A quedó disponible y B recibió otro mensaje en la misma conexión.
-Falta reunir Codex y la ventana nativa en un único recorrido.
+
+El 26 de diciembre de 2026 se [repitió con Codex real y la ventana nativa](qa/relay-portales-reinicio-20261226.json)
+sobre `2fde21fc`. La vista de accesibilidad mostró dos enlaces homónimos en
+A y uno en B. El listado de A midió 557 bytes. Codex consultó el estado y
+seleccionó el segundo. La ventana confirmó el ID con el
+[acuse v4](PHASE_A_SCREEN.md#selección-de-un-portal-del-chat). Hasta ese
+momento el origen seguía sin conexiones.
+
+Dos lectores de prueba obtuvieron por IPC firmado las URL privadas del
+segundo enlace de A y del de B. Las abrieron por HTTP local, sin usar
+el navegador predeterminado ni registrar las URL. El origen recibió dos
+conexiones con el GET y la negociación WebSocket previstos. Jarvis rechazó
+el cierre desde otro chat. El cierre autorizado del segundo enlace de A
+cortó ambos extremos de su emisión. El primero quedó disponible y B recibió
+otro marcador en su conexión. Al terminar se cerraron los tres enlaces.
 
 ## Cualificación del portal local con navegador
 

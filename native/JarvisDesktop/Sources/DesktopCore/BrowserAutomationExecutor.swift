@@ -511,10 +511,20 @@ public final class BrowserAutomationExecutor {
             catch { tab.snapshotID = nil; throw BrowserAutomationError.uncertainEffect }
         }
         if !keepSnapshot { tab.snapshotID = nil }
-        guard result["error"] == .null, result["dispatched"].bool == true else {
-            throw BrowserAutomationError.staleSnapshot
-        }
+        try Self.validateActionReply(result)
         return result
+    }
+
+    static func validateActionReply(_ result: RPCValue) throws {
+        // The isolated script returns these exact objects only before dispatch.
+        // A missing or contradictory acknowledgement cannot rule out an effect.
+        if result == .object(["error": .string("stale")]) { throw BrowserAutomationError.staleSnapshot }
+        if result == .object(["error": .string("unsupported")]) { throw BrowserAutomationError.unsupported }
+        guard let reply = result.object, reply["error"] == nil, reply["dispatched"] == .bool(true),
+              let verified = reply["verified"]?.bool,
+              reply["value_matches"] == nil || reply["value_matches"] == .bool(verified) else {
+            throw BrowserAutomationError.uncertainEffect
+        }
     }
 
     private func performAttachedDialogClick(_ payload: [String: RPCValue], tab: BrowserAutomationTab,

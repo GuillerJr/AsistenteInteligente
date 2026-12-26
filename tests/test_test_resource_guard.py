@@ -771,13 +771,23 @@ def wrapper_fixture(tmp_path, wrapper):
 
 @pytest.mark.parametrize("fixture,swift_status,expected", [
     ("correct", 0, 0), ("missing", 0, 1), ("wrong", 0, 1), ("link", 0, 1),
+    ("workspace_missing", 0, 1), ("workspace_wrong", 0, 1), ("workspace_link", 0, 1),
     ("correct", 37, 37), ("media_only", 0, 0),
 ])
 def test_ci_requires_chrome_download_after_successful_swift(
         tmp_path, fixture, swift_status, expected):
     selected = wrapper_fixture(tmp_path, "test_desktop.sh")
     digest = hashlib.sha256(b"DESCARGA JARVIS SINTETICA 42").hexdigest()
-    receipt = tmp_path / "chrome-relay.sha256"
+    relay = tmp_path / "chrome-relay.sha256"
+    workspace = tmp_path / "chrome-workspace.sha256"
+    if fixture.startswith("workspace_"):
+        relay.write_text(digest)
+        receipt = workspace
+        fixture = fixture.removeprefix("workspace_")
+    else:
+        receipt = relay
+        if fixture != "media_only":
+            workspace.write_text(digest)
     if fixture == "link":
         other = tmp_path / "other"
         other.write_text(digest)
@@ -803,7 +813,7 @@ def test_ci_requires_chrome_download_after_successful_swift(
                          "JARVIS_TEST_GUARD_RUN_ROOT": str(tmp_path)},
     )
     assert result.returncode == expected
-    assert (digest in result.stdout) is (expected == 0 and fixture == "correct")
+    assert result.stdout.count(digest) == (2 if expected == 0 and fixture == "correct" else 0)
 
 
 @pytest.mark.parametrize("wrapper,arguments,full", [

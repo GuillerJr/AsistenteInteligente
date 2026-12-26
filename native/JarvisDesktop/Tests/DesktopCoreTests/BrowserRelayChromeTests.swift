@@ -4,36 +4,35 @@ import XCTest
 @testable import DesktopCore
 
 @MainActor
-final class BrowserRelayChromeTests: XCTestCase {
-    func testLinkedTabNavigationAndVerifiedDownloadInRealChrome() async throws {
+enum ChromeRelayFixture {
+    static func requireCI() throws {
         let env = ProcessInfo.processInfo.environment
         guard env["GITHUB_ACTIONS"] == "true", env["JARVIS_TEST_GUARD_PROFILE"] == "ci" else {
             throw XCTSkip("La prueba de Chrome real requiere el runner aislado de macOS.")
         }
+    }
+
+    static func withTab(directory: URL, origin: String, relay: BrowserExtensionRelay,
+                        exercise: @MainActor (String) async throws -> Void) async throws {
+        try requireCI()
+        let env = ProcessInfo.processInfo.environment
         let source = try XCTUnwrap(env["JARVIS_DESKTOP_SOURCE"])
         let script = URL(fileURLWithPath: source).deletingLastPathComponent()
             .appendingPathComponent("browser/tests/real_chrome_relay.py")
         let process = Process(), input = Pipe()
         process.executableURL = URL(fileURLWithPath: try XCTUnwrap(env["JARVIS_DESKTOP_PYTHON"]))
-        let fixture = try BrowserAutomationFixture()
-        process.currentDirectoryURL = fixture.directory
-        process.arguments = ["-I", "-B", "-u", script.path, fixture.origin]
-        process.environment = ["JARVIS_RELAY_FIXTURE": "ci", "HOME": fixture.directory.path,
-            "TMPDIR": fixture.directory.path, "PATH": "/usr/bin:/bin", "LANG": "en_US.UTF-8"]
+        process.currentDirectoryURL = directory
+        process.arguments = ["-I", "-B", "-u", script.path, origin]
+        process.environment = ["JARVIS_RELAY_FIXTURE": "ci", "HOME": directory.path,
+            "TMPDIR": directory.path, "PATH": "/usr/bin:/bin", "LANG": "en_US.UTF-8"]
         process.standardInput = input
         process.standardOutput = FileHandle.nullDevice
         let child = FixtureProcess(process)
-        let relay = BrowserExtensionRelay()
-        let browser = BrowserAutomationExecutor(testOrigins: [fixture.origin], showWindows: false,
-                                                canvasOnly: false, extensionRelay: relay)
-        let owner = String(repeating: "1", count: 32)
         func marker(_ name: String) -> Bool {
-            FileManager.default.fileExists(atPath: fixture.directory.appendingPathComponent(name).path)
+            FileManager.default.fileExists(atPath: directory.appendingPathComponent(name).path)
         }
         var failure: (any Error)?
-        var verifiedDigest: String?
         do {
-            try await browser.beginExtensionLink(sessionID: owner)
             let port = try XCTUnwrap(relay.port)
             let code = try XCTUnwrap(relay.code)
             var payload = try JSONSerialization.data(withJSONObject: ["port": port, "code": code] as [String: Any])
@@ -49,10 +48,9 @@ final class BrowserRelayChromeTests: XCTestCase {
             guard marker("paired") else { throw BrowserAutomationError.unavailable }
             XCTAssertTrue(relay.code == nil)
             let target = try XCTUnwrap(relay.targetID)
-            verifiedDigest = try await exercise(browser, fixture: fixture, owner: owner, target: target)
+            try await exercise(target)
         } catch { failure = error }
 
-        await browser.reset()
         try? input.fileHandleForWriting.close()
         let deadline = ProcessInfo.processInfo.systemUptime + 13
         while !marker("chrome-stopped"), process.isRunning, ProcessInfo.processInfo.systemUptime < deadline {
@@ -62,6 +60,29 @@ final class BrowserRelayChromeTests: XCTestCase {
         XCTAssertEqual(stopped, .stopped)
         XCTAssertTrue(marker("chrome-stopped"), "El navegador debe cerrar antes de retirar el perfil.")
         XCTAssertTrue(marker("checked"), "Comprueba el destino y la pestaña de control desde Chrome.")
+        if let failure { throw failure }
+    }
+}
+
+@MainActor
+final class BrowserRelayChromeTests: XCTestCase {
+    func testLinkedTabNavigationAndVerifiedDownloadInRealChrome() async throws {
+        try ChromeRelayFixture.requireCI()
+        let env = ProcessInfo.processInfo.environment
+        let fixture = try BrowserAutomationFixture()
+        let relay = BrowserExtensionRelay()
+        let browser = BrowserAutomationExecutor(testOrigins: [fixture.origin], showWindows: false,
+                                                canvasOnly: false, extensionRelay: relay)
+        let owner = String(repeating: "1", count: 32)
+        var failure: (any Error)?
+        var verifiedDigest: String?
+        do {
+            try await browser.beginExtensionLink(sessionID: owner)
+            try await ChromeRelayFixture.withTab(directory: fixture.directory, origin: fixture.origin, relay: relay) { target in
+                verifiedDigest = try await exercise(browser, fixture: fixture, owner: owner, target: target)
+            }
+        } catch { failure = error }
+        await browser.reset()
         let server = await fixture.stop()
         XCTAssertEqual(server, .stopped)
         if let failure { throw failure }

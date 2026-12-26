@@ -1,0 +1,607 @@
+{
+  "date": "2026-12-26",
+  "capabilities": [
+    "A-35",
+    "A-60",
+    "A-62",
+    "A-01",
+    "A-02"
+  ],
+  "commit": "2fde21fc56ff42a7488f742c98a0b8ea0f91d692",
+  "ci": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52020134748",
+  "artifacts": [
+    {
+      "name": "jarvis-native-qa-2fde21fc56ff42a7488f742c98a0b8ea0f91d692",
+      "id": 17940895066,
+      "sha256": "867f3ab61579f20e5a60d427f8a4da037cc085b9c46ef4f96c054bed8ca06ce6"
+    },
+    {
+      "name": "jarvis-chrome-extension-2fde21fc56ff42a7488f742c98a0b8ea0f91d692",
+      "id": 17940146927,
+      "sha256": "acb4571b644a2e55df20a35a8bfa3f29618b410fbf6a4e2f33315b0a56917549"
+    }
+  ],
+  "native_binary_sha256": "6549cf103560b4e5cc178e603571cb6fc89e386fa6f9b81e73e5971c838aad8f",
+  "reference": {
+    "commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+    "method": "Relectura estática por REA de cinco selecciones de REA_COVERAGE.json y del relay propio. Sin ejecutar OpenClaw ni ampliar el inventario. Los recuentos de hallazgos y dudas corresponden al análisis estático.",
+    "batches": [
+      {
+        "set": "OC-40C",
+        "sha256": "64f9f58ae943ba8adfe72c04e6ff170d0cf3ddd8615a5c6eaa25a97d05d23283",
+        "evidence_id": "ev_93e0ea949c0becab01be8db68fdfaa2a94564ff26c8da27f18faf29a35849513",
+        "parent_evidence_id": "ev_2287ebe724bd79a8e158755df94ee458aeb2206123f6d34b4c4c23386552f882",
+        "statistics": {
+          "relevant_files": 5,
+          "nested_asar_containers": 0,
+          "text_bytes_read": 38361,
+          "invalid_utf8_files": 0,
+          "parsed_javascript_files": 5,
+          "skipped_javascript_files": 0,
+          "visited_ast_nodes": 5109,
+          "findings": 48,
+          "modules": 0,
+          "parse_failures": 0
+        },
+        "semantic_unknowns": 1123,
+        "source_paths": [
+          "extensions/browser/chrome-extension/modules/tab-access-events.js",
+          "extensions/browser/chrome-extension/modules/tab-access-command-scope.js",
+          "extensions/browser/chrome-extension/modules/tab-document-provenance.js",
+          "extensions/browser/chrome-extension/modules/tab-access-events.navigation.test.ts",
+          "extensions/browser/src/browser/navigation-guard.ts"
+        ]
+      },
+      {
+        "set": "OC-40R",
+        "sha256": "c0dfeccf467e41f513a4f15d48eba6c3b21b593e101d7e7fbc887f624c1b521f",
+        "evidence_id": "ev_76b0ff9e3def7ba41e7d3eb3b97dbafd43f814a8fbf2b2c7200ca6721ba91329",
+        "parent_evidence_id": "ev_fcdfd06cc8684622f2089e31f3feccfdf937ba01f365fb8c6d142f12e0e034e8",
+        "statistics": {
+          "relevant_files": 4,
+          "nested_asar_containers": 0,
+          "text_bytes_read": 53541,
+          "invalid_utf8_files": 0,
+          "parsed_javascript_files": 4,
+          "skipped_javascript_files": 0,
+          "visited_ast_nodes": 7876,
+          "findings": 94,
+          "modules": 0,
+          "parse_failures": 0
+        },
+        "semantic_unknowns": 1889,
+        "source_paths": [
+          "src/gateway/portals/portal-http-proxy.ts",
+          "src/gateway/portals/portal-http-proxy.test.ts",
+          "src/gateway/portals/portal.test-support.ts",
+          "src/gateway/server-runtime-state.portals.test.ts"
+        ]
+      },
+      {
+        "set": "OC-40S",
+        "sha256": "b06126885ea820385b4fa906b63ef40cbd50c57510f8adde8954b034daaf33b4",
+        "evidence_id": "ev_ceac894a1c2002f4ab741ee16fec97bde7a33a62772ebf738e3084af5463624e",
+        "parent_evidence_id": "ev_8da12e9c25458541691b00f5333ee3196956d32da9c70c8120a0861d84e9964f",
+        "statistics": {
+          "relevant_files": 5,
+          "nested_asar_containers": 0,
+          "text_bytes_read": 41234,
+          "invalid_utf8_files": 0,
+          "parsed_javascript_files": 5,
+          "skipped_javascript_files": 0,
+          "visited_ast_nodes": 5067,
+          "findings": 109,
+          "modules": 0,
+          "parse_failures": 0
+        },
+        "semantic_unknowns": 888,
+        "source_paths": [
+          "src/agents/tools/screen-tool.ts",
+          "src/agents/tools/screen-tool.test.ts",
+          "src/gateway/server-methods/ui-command.ts",
+          "ui/src/pages/portals/portal-reachability.ts",
+          "ui/src/pages/portals/portals-state.ts"
+        ]
+      },
+      {
+        "set": "jarvis-relay-extension-0.2.0",
+        "sha256": "2cd9a280dbed3fc42d8731fdfea0e77763ef5d58dba169db51d330361e9597ca",
+        "evidence_id": "ev_518b6c5a46516ec6cd12dd7e2ee7616d4e74e0363ecf131aeaa766e49356ff43",
+        "parent_evidence_id": "ev_fa68c45ff7f688a9bf5129de9e63036c3917c1d927b9b10e89147de857be46e2",
+        "statistics": {
+          "relevant_files": 5,
+          "nested_asar_containers": 0,
+          "text_bytes_read": 30106,
+          "invalid_utf8_files": 0,
+          "parsed_javascript_files": 3,
+          "skipped_javascript_files": 0,
+          "visited_ast_nodes": 4583,
+          "findings": 43,
+          "modules": 0,
+          "parse_failures": 0
+        },
+        "semantic_unknowns": 866
+      },
+      {
+        "set": "OC-40W",
+        "sha256": "72f59c4afd9cfd8957930e9838e773d557dc7938ed7b1843117b672dc682b414",
+        "evidence_id": "ev_4ab9d8afda691d6cd5b83584abe50a74646526004671d13486f48f72d3d95562",
+        "parent_evidence_id": "ev_238f51a64c48ac6e464210cd8b4b75ad35e8a1def74cddeaba878cda4a8ed7b1",
+        "statistics": {
+          "relevant_files": 5,
+          "nested_asar_containers": 0,
+          "text_bytes_read": 28967,
+          "invalid_utf8_files": 0,
+          "parsed_javascript_files": 5,
+          "skipped_javascript_files": 0,
+          "visited_ast_nodes": 3433,
+          "findings": 96,
+          "modules": 0,
+          "parse_failures": 0
+        },
+        "semantic_unknowns": 714,
+        "source_paths": [
+          "src/gateway/server-methods/restart.ts",
+          "src/gateway/server-methods/restart-request.ts",
+          "src/gateway/server-methods/restart-owner.test.ts",
+          "src/gateway/server-methods/restart.test.ts",
+          "src/infra/restart-handoff-contract.ts"
+        ]
+      },
+      {
+        "set": "OC-40X",
+        "sha256": "c4c8b34a24bc2a9e4c7addce3d28a5a1de0375a3aecedb7f3156fc251af56f3f",
+        "evidence_id": "ev_275cf9519cb74b1f796c0f851e6bbe7faa088b5874ec2378e5258db88d0078fa",
+        "parent_evidence_id": "ev_2ecc71cd1d2ead6760dda3f52d3ad2f42d1c8394bf1e80556817dec2ae0e9830",
+        "statistics": {
+          "relevant_files": 4,
+          "nested_asar_containers": 0,
+          "text_bytes_read": 27776,
+          "invalid_utf8_files": 0,
+          "parsed_javascript_files": 4,
+          "skipped_javascript_files": 0,
+          "visited_ast_nodes": 3644,
+          "findings": 94,
+          "modules": 0,
+          "parse_failures": 0
+        },
+        "semantic_unknowns": 657,
+        "source_paths": [
+          "src/infra/restart-coordinator.ts",
+          "src/infra/restart-handoff.ts",
+          "src/infra/restart-request.ts",
+          "src/infra/restart-coordinator.test.ts"
+        ]
+      }
+    ]
+  },
+  "method": {
+    "provider": "codex_chatgpt",
+    "scope": "Un perfil nuevo y dos chats sintéticos en macOS. Acceso oficial confirmado por el dueño. Cliente de control por IPC firmado. Se revisaron las operaciones y se autorizaron por separado en QA.",
+    "native": "App de desarrollo con firma ad hoc comprobada y Python externo. Origen HTTP de loopback de QA. Controles de extensión en Chrome aislado, host nativo y comprobación de la ventana mediante Accesibilidad.",
+    "limits": "La evidencia corresponde al commit indicado. La acción individual obsoleta y el aviso revisado se cubren por separado en los cambios posteriores. El caso real usó un lote de un paso. No acredita una distribución autónoma, el arranque al iniciar sesión ni toda la paridad."
+  },
+  "chrome": {
+    "provider": "codex_chatgpt",
+    "chats": 2,
+    "turns": [
+      {
+        "step": "attach",
+        "chat": "A",
+        "tool": "browser_attach_relay",
+        "run_sha256": "751635a2f37288d6d89f1ab7e140330a6e1373f05f1a0454faa961b450da525e",
+        "decision_sha256": "0bd4f116ed2f5036576e77b9b88d56b9b4e4f4267450a2f2f64bf4616e88a4b1",
+        "allowed": true,
+        "cleanup_confirmed": true,
+        "output_bytes": 629,
+        "output_sha256": "3d30f8b89bcf28e42b86ac377c2e3954226c08913bb31b844fe5596333b68061",
+        "effect_status": "known",
+        "error": null,
+        "verified": false,
+        "succeeded": true,
+        "event_matches": true,
+        "decision_matches_operation": true
+      },
+      {
+        "step": "other_chat",
+        "chat": "B",
+        "tool": "browser_observe",
+        "run_sha256": "8954f7205927be0a61f2357b63f1da9bacecc893224ccb40929b0131773ede7f",
+        "decision_sha256": "658ab6d677e04fd589f6dc552fff09c0371fd89ea63810b444b1c0fbf70b98ba",
+        "allowed": true,
+        "cleanup_confirmed": true,
+        "output_bytes": 123,
+        "output_sha256": "3860e77dedbebc5c8b181b83458b0e5ab4b119adf1bb117c34a6b69c430cbc8f",
+        "effect_status": "known",
+        "error": "browser_tab_unavailable",
+        "verified": false,
+        "succeeded": false,
+        "event_matches": true,
+        "decision_matches_operation": true
+      },
+      {
+        "step": "navigate",
+        "chat": "A",
+        "tool": "browser_navigate",
+        "run_sha256": "a6a1e52eb7b964ec1bfff1706db1dd36841359b1148e3bd9dae6c25399e6afd3",
+        "decision_sha256": "584f7800dc557459139ae3d179ad29efedf255ccbe9900a3c166794633140209",
+        "allowed": true,
+        "cleanup_confirmed": true,
+        "output_bytes": 483,
+        "output_sha256": "cbb07e679a69ad5bedfc2b490ea997f568dd02ed385e703fba509fd000d1bcf6",
+        "effect_status": "known",
+        "error": null,
+        "verified": false,
+        "succeeded": true,
+        "event_matches": true,
+        "decision_matches_operation": true
+      },
+      {
+        "step": "stale_document",
+        "chat": "A",
+        "tool": "browser_action_batch",
+        "run_sha256": "e9eebec7d6e8489aec7fc21cfe323e3407aa100a697b825a10912c27833faae7",
+        "decision_sha256": "afe46bfbf143867d560f626376da1669dfb2d96665471fc99995627e4ff1b09d",
+        "allowed": true,
+        "cleanup_confirmed": true,
+        "output_bytes": 267,
+        "output_sha256": "b52cbef3d7579b89d23bb004d1f7a8da08f5c1315173d3d83b45e7b92fd08063",
+        "effect_status": "known",
+        "error": "browser_snapshot_stale",
+        "verified": false,
+        "succeeded": false,
+        "event_matches": true,
+        "decision_matches_operation": true
+      },
+      {
+        "step": "deny_download",
+        "chat": "A",
+        "tool": "browser_download",
+        "run_sha256": "5675021b2ef2dca3f655ab3aa7dde2fe8de7f8b5b1cfb10e5e503431963e7690",
+        "decision_sha256": "12ff721477be7428ccacbabfb832386cc9e359478333dfdbd5584696bcf0aff6",
+        "allowed": false,
+        "cleanup_confirmed": true,
+        "error": "approval_denied"
+      },
+      {
+        "step": "download",
+        "chat": "A",
+        "tool": "browser_download",
+        "run_sha256": "dab84684f0cd0f75d60d96c948952c9affda4652ead85c3c2e7a9484fad2483e",
+        "decision_sha256": "fbf7a38276f863a8b34875a4e4caa8eaad4246f47e2fc46fae9fb14c231b7bfe",
+        "allowed": true,
+        "cleanup_confirmed": true,
+        "output_bytes": 465,
+        "output_sha256": "c98a5a8ceac4b47be30b884c6f8a0f601af32576fb110a79d61b5d9882e364a0",
+        "effect_status": "known",
+        "error": null,
+        "verified": true,
+        "succeeded": true,
+        "event_matches": true,
+        "decision_matches_operation": true
+      },
+      {
+        "step": "revoked",
+        "chat": "A",
+        "tool": "browser_observe",
+        "run_sha256": "3f79a59c59367ba209bb8ea26ad8e28f805f83f2d24bac9a382e93388fb04d96",
+        "decision_sha256": "55bcf1cd1e8d6ea2ac32d3eeced546f74bcbeea60689edb76ae88254b69e47a6",
+        "allowed": true,
+        "cleanup_confirmed": true,
+        "output_bytes": 123,
+        "output_sha256": "c1e33bd0659879028640564a043b4c918ec66a005adbb776003897e0f0e64e58",
+        "effect_status": "known",
+        "error": "browser_tab_unavailable",
+        "verified": false,
+        "succeeded": false,
+        "event_matches": true,
+        "decision_matches_operation": true
+      }
+    ],
+    "missing_calls": [],
+    "changed_snapshot": true,
+    "stale_reference_rejected": true,
+    "other_chat_rejected": true,
+    "denial_no_request": true,
+    "denial_no_file": true,
+    "downloads": 1,
+    "bytes": 28,
+    "sha256": "af8367f1183107d6d4dec5e99bcadcb7957ccb330455996cb42f75471cc83e6a",
+    "file_receipt_matches_disk": true,
+    "revocation_rejected": true,
+    "unchanged_after_revocation": true,
+    "separate_approvals": true,
+    "initial": {
+      "version": "Chrome/159.0.8154.113",
+      "selected": "/batch",
+      "marker": "INICIO JARVIS",
+      "control": "CONTROL JARVIS",
+      "control_unchanged": true,
+      "requests": [
+        "/other?unlinked",
+        "/batch"
+      ],
+      "downloads": 0,
+      "revoked_in_popup": false
+    },
+    "final": {
+      "version": "Chrome/159.0.8154.113",
+      "selected": "/other",
+      "marker": "OTRA PAGINA",
+      "control": "CONTROL JARVIS",
+      "control_unchanged": true,
+      "requests": [
+        "/other?unlinked",
+        "/batch",
+        "/other",
+        "/download"
+      ],
+      "downloads": 1,
+      "revoked_in_popup": true
+    },
+    "driver_sha256": "9489821cb3e818304ea61d3eca3a34df0349dcb4fc61a116d625929f1cd536cf"
+  },
+  "portals": {
+    "provider": "codex_chatgpt",
+    "worker": "native_window",
+    "transport": "signed_ipc_loopback_websocket",
+    "turns": [
+      {
+        "step": "list",
+        "run_sha256": "ea7c7c25f0772add0a6926077d712a8af83c02ff8045ee9a0a981addcf357051",
+        "decision_sha256": null,
+        "output_sha256": "d390a04e27dac5eae71549db75235e10063f57a4052a965c195622112a26f7e8",
+        "output_bytes": 557,
+        "verified": true,
+        "event_matches": true,
+        "cleanup_confirmed": true
+      },
+      {
+        "step": "status",
+        "run_sha256": "c2f48e12b105738a4408c05ed633b90af1e13aad37d87a3d0a35c356d2ad1d06",
+        "decision_sha256": "bbf2c430ae47fdf5f19a4db7e3cc338037c1823d69cc3826ac1b77f80d1a222f",
+        "output_sha256": "206a434996dea0596be97527134fc46659fee48388ad2785b8e27eb047cdccc3",
+        "output_bytes": 308,
+        "verified": true,
+        "event_matches": true,
+        "cleanup_confirmed": true
+      },
+      {
+        "step": "show_second",
+        "run_sha256": "2eeb96888ad2f50f4a08ed72dbfb8dfc24be482b877be81068d5e33c63727235",
+        "decision_sha256": "a60b9d1407b57b4f8846304d49a30eadb8e8d58aca2142c1bc481bf1dc36e01e",
+        "output_sha256": "5c52b0f717489aff170c4bb835009c817174802eda30ae100d4e78f53f2e0886",
+        "output_bytes": 361,
+        "verified": true,
+        "event_matches": true,
+        "cleanup_confirmed": true
+      }
+    ],
+    "incomplete": [],
+    "reviews": [
+      {
+        "action": "open",
+        "decision_sha256": "17b780553151b060e1f3c1a0ad0df65d76be86167e4a04ef519ff7a5b790c975",
+        "chat": "A"
+      },
+      {
+        "action": "open",
+        "decision_sha256": "396331cd7473c1d77020963d2c711b21cd816cc52171b92f0ba59cb0873be62c",
+        "chat": "A"
+      },
+      {
+        "action": "open",
+        "decision_sha256": "d215c0d7f592bd50cf3869e002154fedeae4183cc93a678c429022e85e3badae",
+        "chat": "B"
+      },
+      {
+        "action": "close",
+        "decision_sha256": "dc15c53dad9e8d980e9c31fee3772c0b02d58285b383b055a95dadcf8f6b1335",
+        "chat": "A"
+      },
+      {
+        "action": "close",
+        "decision_sha256": "1bc76fca8ff29946ae0f2428e45188ed560c7a09882d5f72ef3b997b7a481376",
+        "chat": "B"
+      },
+      {
+        "action": "close",
+        "decision_sha256": "f3d19c3c0f29ac50f2bd9b5f65c24a3cd3e95bbf4a60b3c2a7c6e1fa164c7cd5",
+        "chat": "A"
+      }
+    ],
+    "portals_per_chat": [
+      2,
+      1
+    ],
+    "selected_ordinal": 2,
+    "selected_sha256": "dfaaa20aa5013e0c718686865c324a2cbf90e0927e9ba69d18ef1d06e783a1f5",
+    "visible_selection": true,
+    "origin_connections_before_open": 0,
+    "same_target": true,
+    "placement": "expanded",
+    "verified_directed_ack": "jarvis.screen.v4",
+    "view_binding_sha256": "4e3d69e29c41c9f64507c40566f261387406faa5a733514c4880726880be24d1",
+    "reviewed_revision": 6,
+    "worksheet": "two_chats_one_origin",
+    "foreign_close_blocked": true,
+    "origin_connections_after_open": 2,
+    "exact_get_and_upgrade": true,
+    "private_urls_logged": false,
+    "reader": "loopback_http",
+    "a_selected_eof_both_ends": true,
+    "a_other_retained": true,
+    "b_received_marker_after_a_closed": true,
+    "all_links_closed": true,
+    "driver_sha256": "606eefde55fe8fb414ad135bc10944315263d987ffbf40ec721737808b4bf78e",
+    "scope": "La ventana mostró una sola selección entre dos portales homónimos de A. Se obtuvieron los enlaces privados por IPC y se abrieron dos lectores HTTP con cambio a WebSocket de texto. El navegador predeterminado no intervino.",
+    "excluded": "El primer controlador falló al registrar la selección antes de abrir lectores. Se cerraron sus tres enlaces y se repitió con origen e identificadores nuevos."
+  },
+  "restart": {
+    "requests": [
+      {
+        "run_sha256": "c7210ef744a3208eb1719cf6e1d933a801f34059b587b88ff375d0c153285c48",
+        "profile_sha256": "da3e64e98cc205ff5a097088af30c9de867d561fa3d68c6643e1e28ae893ee43",
+        "approval_sha256": "511808b7ab17edbf21e6fa52354f40c2f89ab647bae751490f93f2f559d07cfc",
+        "configuration_sha256": "b6af2204f54d6699de00e293798c9ddd7218c43f7f1c2c0c73153109fd670de1",
+        "reviewed_exact_generation": true,
+        "status": "completed",
+        "cleanup_confirmed": true,
+        "provider": "codex_chatgpt",
+        "scheduled": true,
+        "expires_in_seconds": 300,
+        "confirmation_required": true,
+        "request_sha256": "700812837d408e8a20d233fa54aaf3655cd5588e7b7e761523a6767a63ea05b3",
+        "output_sha256": "629d4eaab641880c13364929cc1fe7ea130e92aea7cdeca160dda0609beb4b57",
+        "event_matches": true,
+        "ticket_sha256": "9691e25a106e70736a1fdfe2f1a6222208f36071c6b531d5e1686a7b49508307",
+        "ticket_identity_verified": true,
+        "foreign_chat_no_ticket": true,
+        "same_service": true,
+        "pending_at_issue": true,
+        "restarted_by_tool": false,
+        "native_outcome": "dismissed"
+      },
+      {
+        "run_sha256": "724de922ab5b66a60ec877f0aca8ae67e58d682b842989b6d31655dd5285304c",
+        "profile_sha256": "da3e64e98cc205ff5a097088af30c9de867d561fa3d68c6643e1e28ae893ee43",
+        "approval_sha256": "02d5d9f03b02990925445951e15aff202c3f3583ece6448761d292d535e0d9b5",
+        "configuration_sha256": "2ce75aae947c80421beec8093280b0a75d2752a3e77c3e42d43610853aa099c6",
+        "reviewed_exact_generation": true,
+        "status": "completed",
+        "cleanup_confirmed": true,
+        "provider": "codex_chatgpt",
+        "scheduled": true,
+        "expires_in_seconds": 300,
+        "confirmation_required": true,
+        "request_sha256": "32d927f1972f9ab86267b729a484acc60ab2750469f57ccab84bde82a4f7188e",
+        "output_sha256": "e381ae35ec7f80a9f68edebd9efdb2f80f21d055e183f6cd4c1a502bc8600cd9",
+        "event_matches": true,
+        "ticket_sha256": "ee3e488d5b61202965a451028d403725cd5b47915d431a295fee9ba4b7b4f53b",
+        "ticket_identity_verified": true,
+        "foreign_chat_no_ticket": true,
+        "same_service": true,
+        "pending_at_issue": true,
+        "restarted_by_tool": false,
+        "native_outcome": "restarted"
+      },
+      {
+        "run_sha256": "07c1cd527cd15009f78a45685809970b60e269d999b4bb0540e5f5ce516cfe4f",
+        "profile_sha256": "a134d1515c657e75e772d753c32ac7b02bb4e8076a1e3cb4df10a35861e1c340",
+        "approval_sha256": "68bb4528350b89bc2a66aad4320df55df9bd850a995519eddd2203d15f85d339",
+        "configuration_sha256": "9015da2be4a611c83b0af19477e1208e98c5a96ca1ae88f36030bb8ed4256a6a",
+        "reviewed_exact_generation": true,
+        "status": "completed",
+        "cleanup_confirmed": true,
+        "provider": "codex_chatgpt",
+        "scheduled": true,
+        "expires_in_seconds": 300,
+        "confirmation_required": true,
+        "request_sha256": "7115c63e22419a45ad03ae59ae319c759da542445bcd09962e6f4e8befb35d77",
+        "output_sha256": "9b057313936617f6d798387ef33942b0f7db1e524db9ce243e7e477a5990111a",
+        "event_matches": true,
+        "ticket_sha256": "a888b575d10a86b072fd21dfe65c79e62eaf8b028a9da4b840cd3b7a6d23e71e",
+        "ticket_identity_verified": true,
+        "foreign_chat_no_ticket": true,
+        "same_service": true,
+        "pending_at_issue": true,
+        "restarted_by_tool": false,
+        "native_outcome": "restarted_with_draft"
+      },
+      {
+        "run_sha256": "9e88ecbc86349aa71f27174530ac343e699c0cf6c551775c61d56b312d9f3277",
+        "profile_sha256": "7d7ac70144fc30dc459063d8eb632f51e70de2edcd51101b3131089232243023",
+        "approval_sha256": "4cc066041acf93f1fcf386ced19c097a1fa0e0ad9ddf16a7099927d57517c714",
+        "configuration_sha256": "e212ac6f5c41e5e91d92f3c0ead2cb93bd51ff88b04459694fa1f126647114a5",
+        "reviewed_exact_generation": true,
+        "status": "completed",
+        "cleanup_confirmed": true,
+        "provider": "codex_chatgpt",
+        "scheduled": true,
+        "expires_in_seconds": 300,
+        "confirmation_required": true,
+        "request_sha256": "9b9f9a9b3aa954d89b27ce39d6345797b70ce9845266df222c5ac9993f18e056",
+        "output_sha256": "36e685d041aa38b20f69b042b03efdd52387a57caaf7fce793d5effcd7d7d6a9",
+        "event_matches": true,
+        "ticket_sha256": "0f87ddfe92d73257704ff3b07cf8558b0da9c51b46e151bb2d9075afa2c09725",
+        "ticket_identity_verified": true,
+        "foreign_chat_no_ticket": true,
+        "same_service": true,
+        "pending_at_issue": true,
+        "restarted_by_tool": false,
+        "native_outcome": "not_confirmed"
+      },
+      {
+        "run_sha256": "1d774d91a0a4fcd807647d51ab6c79a35c5b50b5654a21161497e332c083e680",
+        "profile_sha256": "7d7ac70144fc30dc459063d8eb632f51e70de2edcd51101b3131089232243023",
+        "approval_sha256": "6053033e85e60bf098ee348858dd27e0f7e15203a843633911e6150105cabae1",
+        "configuration_sha256": "2476bffec5fcedabc9a85e3baa03890a75403072a78dc48c121557cbadd067ad",
+        "reviewed_exact_generation": true,
+        "status": "completed",
+        "cleanup_confirmed": true,
+        "provider": "codex_chatgpt",
+        "scheduled": true,
+        "expires_in_seconds": 300,
+        "confirmation_required": true,
+        "request_sha256": "3a4b94c8888812608c244a98cddd7faa38848aef5fffcf1c722b9da9e70e9745",
+        "output_sha256": "90fe2f90d020da226872a29cc67f2da8170fcb8b9b1d83470578665b4c3354f9",
+        "event_matches": true,
+        "ticket_sha256": "e89cf9983d4dfc1f5d5b855dbe256906558118ae33c7904249292a75e683d3cf",
+        "ticket_identity_verified": true,
+        "foreign_chat_no_ticket": true,
+        "same_service": true,
+        "pending_at_issue": true,
+        "restarted_by_tool": false,
+        "native_outcome": "blocked_by_portal"
+      }
+    ],
+    "second_restart": {
+      "pid_changed": true,
+      "profile_epoch_changed": true,
+      "root_unchanged": true,
+      "both_messages_intact": true,
+      "both_runs_intact": true,
+      "tickets_absent": true,
+      "draft_unchanged": true,
+      "service_notice": true
+    },
+    "busy": {
+      "busy_notice": true,
+      "pending_unchanged": true,
+      "portal_intact": true,
+      "no_traffic": true,
+      "draft_retained": true
+    },
+    "control": "Cada turno propuso el reinicio tras consultar la generación vigente. El recibo inicial sólo programó la solicitud. Las decisiones posteriores se realizaron desde Ajustes → Servicio. El descarte conservó el proceso.",
+    "draft": "Asignar AXValue solo mostraba texto, que se perdió incluso al cambiar de chat. En el segundo reinicio se editó la selección del campo enfocado y se comprobó A → B vacío → A antes del reinicio. Se conservaron el borrador y las huellas de mensajes y turnos de ambos chats, sin reenvío.",
+    "busy_control": "En el cuarto intento no se verificó a tiempo la identidad del turno en la ventana y no se confirmó. En el quinto intento, con la revisión exacta y un portal de B, el servicio siguió en ejecución. El cierre posterior del portal invalidó la solicitud.",
+    "provider_state": "La interfaz pausó los envíos. El cliente firmado volvió a consultar el estado y usó Codex en el mismo perfil autorizado. La pausa por sí sola no demuestra revocación de la sesión."
+  },
+  "guard": {
+    "allocated_bytes": 106958848,
+    "budget_mib": 768,
+    "capacity_mib": 1024,
+    "cleanup": "confirmed",
+    "custody_scope": "owned_process_group_only",
+    "deadline": 1740,
+    "elapsed_seconds": 1228.258,
+    "end": 1798328063.264398,
+    "exit_code": 0,
+    "interrupted": false,
+    "kind": "a35-native",
+    "measurement_mode": "apfs_volume_used",
+    "peak_temporary_bytes": 76349440,
+    "process_group_exited": true,
+    "source": {
+      "files": 1191,
+      "fingerprint": "bfd83ae08edba196770fcfc6c4194d5bec5065d7f8a0280373719058818b2c9e",
+      "head": "2fde21fc56ff42a7488f742c98a0b8ea0f91d692",
+      "index_sha256": "e9254f7bb9aea65d70522d3457bfe6221adff8faf69404c7da0292402981b468",
+      "source_bytes": 22053279,
+      "worktree_sha256": "840fec09a479f25818c17066c46318b27f30a1a0e29c7c4de10348ea628e3130"
+    },
+    "start": 1798326833.615818,
+    "stop_reason": null,
+    "unchanged": true
+  }
+}

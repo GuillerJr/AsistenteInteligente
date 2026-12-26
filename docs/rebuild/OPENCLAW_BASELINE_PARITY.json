@@ -110,6 +110,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Coordinación con el propietario nativo del hijo. Reserva breve con perfil libre, comprobación de parada, raíz física y nuevo servicio. No incluye reinicio del Mac ni de procesos externos."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "2fde21fc. qa/relay-portales-reinicio-20261226.json. OC-40W/X. El supervisor nativo descartó una solicitud y completó dos reinicios. Se comprobó cambio de proceso, misma raíz y conservación de chats y borrador sin reenvío. La pausa de la app no acredita revocación de la cuenta."
         }
       ],
       "acceptance": {
@@ -164,6 +168,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Punto 8. Solicitud de reinicio del servicio local en gateway. Solo se ofrece al mismo dueño en el chat originario tras el recibo durable y la limpieza del turno. Control firmado de estado, descarte y reserva única por perfil, proceso y generación."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "2fde21fc. qa/relay-portales-reinicio-20261226.json. OC-40W/X. Cinco propuestas con Codex real y generación verificada. Se comprobó separación de turnos y bloqueo por portal activo de otro chat, sin perder la solicitud, el enlace ni el borrador."
         }
       ],
       "acceptance": {
@@ -1797,6 +1805,10 @@
         {
           "progress_id": "P-BROWSER-AUTOMATION",
           "scope": "0d30b121, CI 52015665956. qa/paso-2-codex-20261226.json. Chrome real en Swift, extensión 0.2.0. Se confirmó el SHA-256 de la única descarga de 28 bytes en el registro de CI. Falta el recorrido con Codex y publicación en el espacio de trabajo."
+        },
+        {
+          "progress_id": "P-BROWSER-AUTOMATION",
+          "scope": "2fde21fc. qa/relay-portales-reinicio-20261226.json. OC-40C. Chrome aislado, relay 0.2.0 y Codex real. Se rechazaron el lote obsoleto y la observación cruzada y tras revocar. Denegación sin GET y una escritura aprobada de 28 bytes con SHA-256 cotejado. El caso individual se prueba aparte con proveedor sintético."
         }
       ],
       "acceptance": {
@@ -3045,6 +3057,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-40S. Codex real por IPC firmado eligió el segundo portal homónimo por identificador. Acuse v4 con receptor sintético sin abrir el enlace. Falta el recorrido combinado con AppKit. Ver qa/fase-a-codex-20261226.json."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "2fde21fc. qa/relay-portales-reinicio-20261226.json. OC-40S. Codex real y ventana nativa. Se cotejaron ID, revisión, acuse v4 y marca visible del segundo portal homónimo de A antes de abrir conexiones."
         }
       ],
       "acceptance": {
@@ -3232,6 +3248,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-40R. Codex real recibió el listado de A sin datos de B. Emisión WebSocket de loopback, rechazo del cierre cruzado y continuidad de B al cerrar el segundo de A. Receptor de ventana sintético. Falta combinar Codex y ventana nativa. Ver qa/fase-a-codex-20261226.json."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "2fde21fc. qa/relay-portales-reinicio-20261226.json. OC-40R. Tres portales en dos chats, selección nativa con Codex real, dos lectores HTTP y WebSocket locales. Rechazo de cierre cruzado, corte de la emisión elegida y continuidad de B sin reconexión."
         }
       ],
       "acceptance": {

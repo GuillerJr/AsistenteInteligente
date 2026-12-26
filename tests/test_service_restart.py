@@ -6,6 +6,7 @@ import re
 from uuid import uuid4
 
 import pytest
+import test_session_portals as portals
 from test_product_service import (
     decide,
     initialize,
@@ -180,6 +181,33 @@ async def test_existing_temporary_chat_blocks_claim_even_if_native_list_is_stale
         await client.call(_CLAIM, ticket)
     assert not service.profile_gate.draining_for_restart
     assert await client.call(_DISMISS, ticket) == {"dismissed": True}
+
+
+async def test_other_chat_live_portal_blocks_restart_and_closing_stales_ticket(product_connection):
+    service, client, peer, *_ = product_connection
+    origin = await new_session(client)
+    other = await new_session(client)
+    async with portals.upstream(portals.response()) as (port, requests):
+        link = await portals.opened(client, other, port)
+        ticket = await _ready(service, client, peer, origin)
+        assert await _status(client, other) is None
+        with pytest.raises(RpcError, match="profile_not_quiescent"):
+            await client.call(_CLAIM, ticket)
+        assert not service.profile_gate.draining_for_restart
+        assert await _status(client, origin) == ticket
+        assert (await client.call("portal.list", other))["portals"] == [link]
+        assert not (await client.call("portal.list", origin))["portals"]
+
+        close = await portals.review(client, other, {
+            "action": "close", "portal_id": link["portal_id"],
+        })
+        assert (await portals.decide(client, other, close))["closed"]
+        assert not requests and not service.portals.blockers
+        assert service.profile_lease.scope.generation != ticket["generation"]
+        assert await _status(client, origin) is None
+        with pytest.raises(RpcError):
+            await client.call(_CLAIM, ticket)
+        assert not service.profile_gate.draining_for_restart
 
 
 @pytest.mark.parametrize("action", ["deny", "cancel", "stale"])

@@ -50,7 +50,8 @@ final class NativeAutomationIntegrationTests: XCTestCase {
     }
 
     @MainActor
-    private func run(_ client: LocalRPCClient, scope: SessionScope) async throws -> RPCValue {
+    private func run(_ client: LocalRPCClient, scope: SessionScope,
+                     decide: (RPCValue) throws -> Bool = { _ in true }) async throws -> RPCValue {
         var args = scope.params; args["message"] = .string("PRUEBA BOMBA NATIVA")
         let started = try await client.call("runs.start", params: args)
         let id = try XCTUnwrap(started["run_id"].string)
@@ -61,8 +62,9 @@ final class NativeAutomationIntegrationTests: XCTestCase {
             for approval in pending["approvals"].array ?? [] {
                 var decision = scope.params
                 decision["approval_id"] = approval["approval_id"]; decision["digest"] = approval["digest"]
-                decision["allow"] = .bool(true)
-                _ = try await client.call("approvals.decide", params: decision)
+                decision["allow"] = .bool(try decide(approval))
+                let response = try await client.call("approvals.decide", params: decision)
+                XCTAssertEqual(response["accepted"], .bool(true))
             }
             let result = try await client.call("runs.get", params: query)
             if ["completed", "failed", "cancelled", "interrupted"].contains(result["run"]["status"].string ?? "") { return result["run"] }
@@ -126,6 +128,92 @@ final class NativeAutomationIntegrationTests: XCTestCase {
         } catch {
             _ = await host.stop(); await client.close(); _ = await first.stop(); throw error
         }
+    }
+
+    @MainActor
+    func testChromeRelaySignedHostRejectsStaleActionAndPublishesOnlyAfterFreshApproval() async throws {
+        try ChromeRelayFixture.requireCI()
+        let root = "/private/tmp/jarvis-browser-http-" + UUID().uuidString.prefix(8)
+        try FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: false,
+            attributes: [.posixPermissions: 0o700])
+        addTeardownBlock { try FileManager.default.removeItem(atPath: root) }
+        let process = try await start(root, mode: "relay")
+        let client = LocalRPCClient(stateDirectory: root + "/profile")
+        let host = NativeAutomationHost()
+        do {
+            let info = try await client.call("fixture.native.info")
+            let origin = try XCTUnwrap(info["origin"].string)
+            let sessionID = try XCTUnwrap(info["session_id"].string)
+            let scope = SessionScope(sessionID: sessionID, temporary: false)
+            host.configure(LocalRPCClient(stateDirectory: root + "/profile"), testOrigins: [origin])
+            await host.start()
+            XCTAssertTrue(host.connected)
+            await host.beginBrowserExtensionLink(sessionID: sessionID)
+            try await ChromeRelayFixture.withTab(directory: URL(fileURLWithPath: root),
+                                                origin: origin, relay: host.extensionRelay) { target in
+                _ = try await client.call("fixture.native.target", params: ["target": .string(target)])
+                let first = try await run(client, scope: scope)
+                let receipts = try XCTUnwrap(first["action_receipts"].array)
+                XCTAssertEqual(receipts.compactMap { $0["tool_name"].string },
+                               ["browser_attach_relay", "browser_navigate", "browser_action"])
+                XCTAssertTrue(receipts.prefix(2).allSatisfy { $0["succeeded"].bool == true })
+                let rejected = try XCTUnwrap(receipts.last)
+                XCTAssertEqual(rejected["succeeded"].bool, false)
+                XCTAssertEqual(rejected["error"].string, "browser_snapshot_stale")
+                XCTAssertEqual(rejected["effect_status"].string, "known")
+                let path = root + "/profile/workspace/broker-descarga.txt"
+                var approvals: Set<String> = []
+                for allow in [false, true] {
+                    let result = try await run(client, scope: scope) { card in
+                        guard card["tool_name"].string == "browser_download",
+                              card["requires_fresh_approval"].bool == true,
+                              card["arguments"]["url"].string == origin + "/download",
+                              card["arguments"]["path"].string == "broker-descarga.txt",
+                              let digest = card["digest"].string, approvals.insert(digest).inserted,
+                              !FileManager.default.fileExists(atPath: path) else { throw RPCFailure.invalidResponse }
+                        return allow
+                    }
+                    let trace = try await client.call("fixture.native.trace")
+                    XCTAssertEqual(trace["downloads"].integer, allow ? 1 : 0)
+                    XCTAssertEqual(trace["claims"].integer, allow ? 4 : 3)
+                    XCTAssertEqual(trace["completions"], trace["claims"])
+                    XCTAssertEqual(trace["unresolved"].integer, 0)
+                    if !allow {
+                        XCTAssertEqual(result["error"].string, "approval_denied")
+                        XCTAssertEqual(result["action_receipts"].array?.count, 0)
+                        XCTAssertFalse(FileManager.default.fileExists(atPath: path))
+                        continue
+                    }
+                    XCTAssertEqual(result["status"].string, "completed")
+                    let downloads = try XCTUnwrap(result["action_receipts"].array)
+                    XCTAssertEqual(downloads.count, 1)
+                    let receipt = try XCTUnwrap(downloads.first)
+                    XCTAssertEqual(receipt["verified"].bool, true)
+                    XCTAssertEqual(receipt["output_truncated"].bool, false)
+                    let raw = try XCTUnwrap(receipt["output"].string)
+                    let output = try JSONDecoder().decode(RPCValue.self, from: Data(raw.utf8))
+                    let data = try Data(contentsOf: URL(fileURLWithPath: path))
+                    XCTAssertEqual(data, Data("DESCARGA JARVIS SINTETICA 42".utf8))
+                    XCTAssertEqual(output["file"]["sha256"].string, SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined())
+                    XCTAssertEqual(output["file"]["bytes"].integer, data.count)
+                    XCTAssertEqual(output["written_to_workspace"].bool, true)
+                    XCTAssertNil(output.object?["bytes_base64"])
+                }
+                XCTAssertEqual(approvals.count, 2)
+                host.endBrowserExtensionLink()
+                let after = try await run(client, scope: scope)
+                XCTAssertEqual(after["action_receipts"].array?.first?["error"].string, "browser_tab_unavailable")
+                let trace = try await client.call("fixture.native.trace")
+                XCTAssertEqual(trace["downloads"].integer, 1)
+            }
+            let closed = await host.stop(); XCTAssertTrue(closed)
+            await client.close(); let stopped = await process.stop(); XCTAssertEqual(stopped, .stopped)
+            let runRoot = try XCTUnwrap(ProcessInfo.processInfo.environment["JARVIS_TEST_GUARD_RUN_ROOT"])
+            let published = try Data(contentsOf: URL(fileURLWithPath: root + "/profile/workspace/broker-descarga.txt"))
+            let digest = SHA256.hash(data: published).map { String(format: "%02x", $0) }.joined()
+            try Data(digest.utf8).write(to: URL(fileURLWithPath: runRoot)
+                .appendingPathComponent("chrome-workspace.sha256"), options: .withoutOverwriting)
+        } catch { _ = await host.stop(); await client.close(); _ = await process.stop(); throw error }
     }
 
     @MainActor
@@ -205,7 +293,10 @@ if resolver_probe!='normal':
 class HTTP(http.server.BaseHTTPRequestHandler):
  def do_GET(self):
   with (root/'requests.jsonl').open('a') as f:f.write(json.dumps(self.path)+'\n')
-  if self.path=='/download':body=b'DESCARGA BROKER JARVIS 7319';kind='application/octet-stream'
+  if mode=='relay' and self.path=='/download':body=b'DESCARGA JARVIS SINTETICA 42';kind='application/octet-stream'
+  elif mode=='relay' and self.path=='/batch':body=b'<html><body><input aria-label="Primer campo del lote"></body></html>';kind='text/html'
+  elif mode=='relay':body=b'<html><body>OTRA PAGINA</body></html>';kind='text/html'
+  elif self.path=='/download':body=b'DESCARGA BROKER JARVIS 7319';kind='application/octet-stream'
   else:body=b'''<html><body><h1>PRUEBA HOST JARVIS</h1><input aria-label="Entrada integracion"><button onclick="fetch('/effect',{method:'POST',body:document.querySelector('input').value})">Aplicar</button></body></html>''';kind='text/html'
   self.send_response(200);self.send_header('Content-Type',kind);self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
  def do_POST(self):
@@ -224,6 +315,19 @@ class Peer:
    reply=await on_tool_call(name,args);receipt=json.loads(reply['contentItems'][0]['text'])
    if not receipt['succeeded']:raise RuntimeError('synthetic_tool_failed')
    return json.loads(receipt['output'])
+  if mode=='relay':
+   if self.calls==1:
+    opened=await tool('browser_attach_relay',{'target_id':self.target,'expected_origin':origin})
+    self.base={'tab_id':opened['tab_id'],'expected_origin':origin}
+    field=next(x for x in opened['elements'] if x['label']=='Primer campo del lote')
+    moved=await tool('browser_navigate',{**self.base,'url':origin+'/other'})
+    assert moved['snapshot_id']!=opened['snapshot_id'] and moved['url']==origin+'/other'
+    await on_tool_call('browser_action',{**self.base,'snapshot_id':opened['snapshot_id'],'ref':field['ref'],'action':'fill','text':'NO ESCRIBIR'})
+   elif self.calls in (2,3):
+    await tool('browser_download',{**self.base,'url':origin+'/download','path':'broker-descarga.txt'})
+   else:
+    await on_tool_call('browser_observe',self.base)
+   return {'answer':'Turno sintético de Chrome terminado.'}
   opened=await tool('browser_open',{'url':origin+'/'})
   tab=opened['tab_id'];base={'tab_id':tab,'expected_origin':origin}
   observed=await tool('browser_observe',base)
@@ -251,10 +355,18 @@ async def main():
  async def trace(value):
   effects=[json.loads(x) for x in (root/'effects.jsonl').read_text().splitlines()] if (root/'effects.jsonl').exists() else []
   target=root/'profile/workspace/broker-descarga.txt'
+  paths=root/'requests.jsonl'
   return {'model_calls':peer.calls,'claims':counts['automation.claim'],'checks':counts['automation.check'],'completions':counts['automation.complete'],
+   'downloads':sum(json.loads(line)=='/download' for line in paths.read_text().splitlines()) if paths.exists() else 0,
    'requests':len((root/'requests.jsonl').read_text().splitlines()) if (root/'requests.jsonl').exists() else 0,
    'effects':len(effects),'effect_text':effects[-1] if effects else None,'unresolved':sum(x.unresolved for x in service.native_broker.work.values()),
    'download_sha256':hashlib.sha256(target.read_bytes()).hexdigest() if target.exists() else None}
+ if mode=='relay':
+  async def target(value):
+   assert not hasattr(peer,'target') and set(value)=={'target'}
+   peer.target=value['target']
+   return {}
+  service.server._handlers['fixture.native.target']=target
  service.server._handlers.update({'fixture.native.info':info,'fixture.native.trace':trace})
  done=asyncio.Event();asyncio.get_running_loop().add_signal_handler(signal.SIGTERM,done.set)
  try:await service.start();await done.wait()

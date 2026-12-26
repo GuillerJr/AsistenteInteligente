@@ -150,7 +150,7 @@ operaciones antiguas. Una posición cambiada, un destino distinto, campos
 adicionales o el uso de un acuse antiguo para una operación nueva dejan
 el efecto sin confirmar. Se añadieron casos por IPC, pruebas de selección
 y revisión en Swift y una prueba de la ventana con el inspector de memoria.
-La comprobación manual con Codex real sigue pendiente.
+La comprobación manual del inspector de memoria con Codex real sigue pendiente.
 
 ## Selección de un portal del chat
 
@@ -195,6 +195,17 @@ AppKit verificó por separado la marca en la ventana exacta. WebKit
 comprobó la apertura explícita y la presentación de los mensajes como
 texto inerte.
 
+El [recorrido local del 26 de diciembre de 2026](qa/relay-portales-reinicio-20261226.json)
+reunió Codex con ChatGPT y el controlador nativo en `2fde21fc`. En la vista
+de accesibilidad se distinguieron dos portales de igual destino en A y uno
+en B. Codex listó los de A, consultó `status` y solicitó `show_surface`
+para el segundo. Las dos operaciones de ventana recibieron aprobaciones
+distintas. La revisión 6 y el enlace de la ventana coincidieron con el
+acuse dirigido `jarvis.screen.v4`. En el inspector expandido solo el segundo
+portal de A quedó destacado. El foco no abrió el navegador ni contactó al
+origen. La [lectura de las emisiones](PHASE_A_PORTAL.md#portales-con-el-mismo-destino)
+se hizo después, con clientes locales de prueba.
+
 [Pruebas de autorización y acuse](../../tests/test_screen_tools.py) ·
 [Portales y límites](PHASE_A_PORTAL.md#texto-en-vivo)
 
@@ -229,6 +240,6 @@ aprobó las 925 pruebas Swift. El caso de la ventana exacta tardó 5,343 s y
 verificó las cuatro transcripciones con los rectángulos de SwiftUI de cada
 panel asociados a la ventana activa. Se probaron foco, navegación y cierre,
 además de los cambios de tamaño y de posición del inspector de memoria.
-Quedan la combinación de AppKit con Codex real y las comprobaciones visuales de todas
-las superficies del inspector.
+Queda repetir la disposición de cuatro paneles con AppKit y Codex real y
+completar las comprobaciones visuales de las demás superficies del inspector.
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)
