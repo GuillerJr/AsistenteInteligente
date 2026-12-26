@@ -235,19 +235,23 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
     antes de probar la habilitación independiente.
 
 **Siguiente paso.** Con el acceso oficial en un perfil de prueba, continuar
-por el paso 1 (A-20). Para la regresión visual sin cuenta de A-71, usar
-el artefacto corregido de CI. Verificar en Recuperación que cambiar la
-carpeta o la huella invalide el plan y que, después de la reversión,
-solo se muestre la selección nueva al volver a consultarla. Crear el
-respaldo después de abrir el chat sintético y verificarlo en Mantenimiento.
+por el paso 1 (A-20). La [regresión visual de A-71](PHASE_A_REMOTE_NODES.md#repetición-con-la-app-corregida)
+pasó en el artefacto corregido. Para el paso 8, crear el respaldo después
+de abrir el chat sintético y terminar el turno. Verificarlo en Mantenimiento.
+Una copia anterior puede estar íntegra y carecer de recursos del perfil actual.
 
 **Decimoséptima tanda.** La [CI del taller](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/51909174036)
 aprobó ambos trabajos. Con su app se comprobó el paso 6 en macOS.
 El [acta de A-71](qa/a71-retirada-nativa-5c5deeb5.json) recoge el
 selector, las huellas y los recibos. El cambio posterior descarta los
 resultados anteriores de Recuperación e incorpora pruebas de regresión
-Swift e integración por IPC. Las tres observaciones REA corresponden a
-Jarvis y mantienen el recuento de 150 lotes y 650 rutas de OpenClaw.
+Swift e integración por IPC. La [CI del cambio](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/51913976290)
+aprobó 5.624 pruebas Python en Ubuntu con 48 omisiones, 5.671 en macOS
+con una omisión, 1.023 Swift y 11 del relay. Pasaron la compilación
+autocontenida y la instalación sin red. El [segundo recorrido](qa/a71-regresion-nativa-70680698.json)
+confirmó el cambio de plan y el diagnóstico del respaldo anterior.
+Las observaciones de REA sobre Jarvis mantienen el recuento de 150 lotes
+y 650 rutas de OpenClaw.
 
 **Decimosexta tanda.** OC-41D lleva la cobertura a 150 lotes y 650 rutas
 TS/JS únicas. El taller incorpora `add_file` y `add_binary`. Pasaron

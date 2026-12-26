@@ -1,0 +1,143 @@
+{
+  "capability": "A-71",
+  "step": 6,
+  "source_commit": "70680698738a3359edfc1af2027020a4f18d68a0",
+  "ci_run": 51913976290,
+  "date_utc": "2026-12-26",
+  "previous_record": "a71-retirada-nativa-5c5deeb5.json",
+  "artifact": {
+    "id": 17899186715,
+    "zip_sha256": "e93676ca697a8279ad985f9c3495f7932e7272f8697d4df06898ad5e19382c64",
+    "bytes": 11738681,
+    "executable_sha256": "5ad5981a36fd948e9377bd87e7d245454f50e3ab8c213a8ea3c34e3066b1f85a",
+    "codesign_deep_strict": true,
+    "arch": "arm64",
+    "channel": "development"
+  },
+  "ci": {
+    "ubuntu": {
+      "passed": 5624,
+      "skipped": 48,
+      "chrome_relay_passed": 11
+    },
+    "macos": {
+      "passed": 5671,
+      "skipped": 1,
+      "swift": 1023,
+      "swift_failures": 0
+    },
+    "self_contained_bundle": true,
+    "offline_installation": true
+  },
+  "scope": "Perfil nuevo sin cuentas. Tres paquetes sintéticos con ejecutable y fuentes idénticos, instalación separada para el corte. La prueba de rechazo está en el registro anterior.",
+  "rea_jarvis": [
+    {
+      "id": "ev_d9646b41c1993800f6682f192e141f2c5d8f213b7e6349c3b801ec7b6c240c8a",
+      "window": 3491,
+      "observation": "Reversión completada sin plan anterior en pantalla"
+    },
+    {
+      "id": "ev_bb81f640ab227ed378d6c6722d746139a98c849956a729008464650a53fe1cb1",
+      "window": 3491,
+      "observation": "Plan vuelto a consultar con ejecutable y fuentes de v2 y SHA-256 de CURRENT coincidente"
+    },
+    {
+      "id": "ev_f899eddf2b21cf555088ebed2de21c7f7e019c0aac84817a25002f747c75d9ac",
+      "window": 3529,
+      "observation": "Nuevo arranque de v2 con el mismo chat sin cuentas"
+    }
+  ],
+  "backup": {
+    "before_launch_manifest_sha256": "eb06af21a74370f45c5bbe90675a621df96cc17bb470a05306d4071d53b31306",
+    "after_launch_operation": "a867698651c7421a9dc78a18ad50c288",
+    "after_launch_manifest_sha256": "e7a95c860d939befe38f986f84781b9844f01d82f074641b285f9f8650794a9c",
+    "additional_roles": [
+      "product",
+      "schedules"
+    ],
+    "old_copy_integrity_valid": true,
+    "old_copy_allowed_launch_plan": false,
+    "renewal_advice_displayed": true
+  },
+  "installation": {
+    "payload_per_release": {
+      "files": 173,
+      "bytes": 48352982
+    },
+    "manifests_sha256": {
+      "v1": "f62ce7edff3932b7a7b082973ab76d7f2f58d4955c17d842c9e864ab9bc81345",
+      "v2": "d5dcc35c92c9b62925bbce926af08b61f7665e2474f02562bc020f5deac9e24e",
+      "v3": "844e48b766abf2a5eeefcac9d10ce2471df72c55ca17baaa8a08f6dddb62ac91"
+    },
+    "sole_candidate": "v1",
+    "retire_operation": "61db8b0ad4ab4d8db06e0de9c5696d82",
+    "rollback_operation": "12222710b4ec4be39ce021eed68a7863",
+    "current_sha256_before": "2f175c7ff1fdbd14b20976a5759418139674efbac6efff06c12b039601e6927b",
+    "current_sha256_after_retirement": "2f175c7ff1fdbd14b20976a5759418139674efbac6efff06c12b039601e6927b",
+    "current_sha256_after_rollback": "30fc28448f56b0c8f0758eea351cade31ff07c88936a46de0ac56388d776addd",
+    "current": "v2",
+    "protected_previous": "v3",
+    "original_receipts_intact": 3,
+    "additional_receipts": [
+      [
+        "release.rollback",
+        "v2",
+        "current_selected"
+      ],
+      [
+        "release.retire",
+        "v1",
+        "retired"
+      ]
+    ],
+    "interrupted_separate_installation": 1,
+    "stale_plan_cleared_on": [
+      "expected_current_sha256",
+      "install_root",
+      "rollback_review",
+      "verification_change"
+    ]
+  },
+  "native_launches": [
+    {
+      "launched": true,
+      "version": "v3",
+      "active": true,
+      "closed": true,
+      "observed": 3,
+      "quit_requested": false,
+      "sha256": "5ad5981a36fd948e9377bd87e7d245454f50e3ab8c213a8ea3c34e3066b1f85a",
+      "elapsed": 358.291
+    },
+    {
+      "launched": true,
+      "version": "v2",
+      "active": true,
+      "closed": true,
+      "observed": 3,
+      "quit_requested": false,
+      "sha256": "5ad5981a36fd948e9377bd87e7d245454f50e3ab8c213a8ea3c34e3066b1f85a",
+      "elapsed": 33.804
+    }
+  ],
+  "supervisor": {
+    "capacity_mib": 2048,
+    "cleanup": "confirmed",
+    "deadline": 900,
+    "end": 1798270708.405208,
+    "identity": {
+      "files": 1182,
+      "fingerprint": "1c6781cd94eca6c8be0e6d215e327590a4099b66aa7edb18269c7260265fb36e",
+      "head": "70680698738a3359edfc1af2027020a4f18d68a0",
+      "index_sha256": "a44598e664ef5e9ff2953bfc92905c6452603f75bc729a8481897f22b888c52f",
+      "source_bytes": 21877903,
+      "worktree_sha256": "e1f280234959ced20edfc7799ae64677380b4c7784a7a5449174e06f2d81fa9f"
+    },
+    "kind": "qa-native-A71",
+    "peak": 677249024,
+    "samples": 1120,
+    "start": 1798270141.376575,
+    "stop_reason": "normal",
+    "unchanged": true
+  }
+}

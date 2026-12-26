@@ -3579,7 +3579,7 @@
         },
         {
           "progress_id": "P-RECOVERY",
-          "scope": "Punto 8, paso 6. Rechazo, retirada de una copia, corte simulado y reversión con arranque nativo en macOS. La app mostró un plan anterior tras la reversión. Se añade invalidación y cobertura de regresión. Ver qa/a71-retirada-nativa-5c5deeb5.json."
+          "scope": "Punto 8, paso 6. Rechazo, retirada de una copia, corte simulado y reversión con arranque nativo en macOS. La app mostró un plan anterior tras la reversión. La repetición con 70680698 confirmó la invalidación y el diagnóstico del respaldo desactualizado. Ver qa/a71-retirada-nativa-5c5deeb5.json y qa/a71-regresion-nativa-70680698.json."
         }
       ],
       "acceptance": {

@@ -296,6 +296,27 @@ selección y generación, respuestas tardías y el diagnóstico. El caso
 `testGatewayRetiresOneReviewedVersionWithoutLosingRollback` exige por IPC
 que el nuevo plan seleccione v2 con otra huella.
 
+### Repetición con la app corregida
+
+En [`70680698`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/51913976290)
+pasaron los cinco casos Swift nuevos y la integración ampliada. En una
+segunda [prueba nativa](qa/a71-regresion-nativa-70680698.json) se abrió
+v3 con otro perfil sin cuentas. Al editar la huella se retiró el plan.
+Al cambiar a la carpeta con el corte desapareció el plan y el inventario
+mostró una sola interrupción. Al regresar se descartó ese inventario.
+
+Con el respaldo nuevo se retiró v1 y se consultó el plan de v3. Al revisar
+la reversión desapareció ese plan. Tras aprobarla, la ventana mostró el
+recibo de v2 sin lecturas antiguas. La inspección y el plan coincidieron en
+v2. Su huella de `CURRENT` coincidió con el archivo en disco y el arranque
+recuperó el chat. Las tres observaciones de REA se refieren a Jarvis.
+
+La copia previa al primer arranque de esta segunda prueba carecía de
+`schedules` y `product`, presentes en la creada desde la ventana. Ambas
+pasaron la verificación de integridad. Seleccionar la primera invalidó
+el plan y la siguiente consulta mostró que el perfil había cambiado e
+indicó cómo renovar el respaldo. El selector y los recibos se conservaron.
+
 ## Reinicio del servicio local desde el chat
 
 OC-40W contrasta cinco fuentes TS de la revisión fijada, entre ellas
