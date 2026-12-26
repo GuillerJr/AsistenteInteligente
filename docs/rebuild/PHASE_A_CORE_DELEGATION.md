@@ -111,6 +111,13 @@ de procesar la solicitud.
   GitHub Actions para el SHA publicado. La [prueba anterior con Codex](PHASE_A_A20_NATIVE.md)
   verificó la espera sin este reparto. Queda probar el recorrido anterior con
   el cliente oficial en macOS y cotejar ambas reservas y el recibo del hijo.
+- En la [selección del 26 de diciembre](qa/a20-a45-20261226.json), la
+  relectura desde otro turno consumió únicamente el coste en tokens de
+  esa consulta. El hijo conservó su único cargo. Tras cancelar la espera
+  sin consumo confirmado, el hijo terminó y el cliente pudo leer el
+  resultado por IPC. Un nuevo despacho se rechazó pese al saldo disponible.
+  Se empleó un proveedor sintético. El inicio de sesión de Codex caducó
+  antes de ejecutar los turnos reales.
 
 ## Presupuesto y cierre
 

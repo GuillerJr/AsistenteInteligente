@@ -269,3 +269,22 @@ separada y la reversión. La prueba del almacén incluye revocación en la
 publicación, límites, relectura tras reiniciar y conservación del original.
 Las pruebas de Swift comprueban las dos tarjetas en 260 puntos y el rechazo
 de campos extra. La comprobación con Codex real sigue pendiente.
+
+## Recibos de recursos con rutas largas
+
+La selección del 26 de diciembre reprodujo dos fallos de lectura del
+recibo de alta. Con una ruta UTF-8 válida de 512 bytes, el corte genérico
+de la salida dejaba el JSON incompleto tanto para texto como para binarios.
+
+El registro de `skill_workshop` conserva solo campos de auditoría. En el
+alta y la consulta del recurso vigente incluye la ruta, los bytes, las
+huellas del recurso y del manifiesto y la revisión. Omite el nombre y la
+descripción de la habilidad, el cuerpo y los datos del recurso. La huella
+y el tamaño de la salida se calculan sobre la respuesta íntegra entregada
+al modelo. `output_truncated` también señala que se resumió el contenido.
+
+El límite del resumen es de 4.096 bytes para dar cabida al escape JSON
+de rutas heredadas. Se cotejaron evento y recibo por IPC firmado con un
+proveedor sintético. Se comprobó además la serialización de 32 recibos
+en un turno. El modelo real queda pendiente.
+[Acta de pruebas](qa/a20-a45-20261226.json)

@@ -464,3 +464,60 @@ async def test_background_cancellation_blocks_admission_during_child_cleanup(pro
     receipt = await settle(client, ref, target)
     assert receipt["status"] == "cancelled" and receipt["cleanup_confirmed"]
     assert len(peer.calls) == 2
+
+
+@pytest.mark.parametrize("cancel", [False, True])
+async def test_budgeted_join_admits_a_later_read_only_with_reconciled_usage(
+        product_connection, cancel):
+    _, client, peer, *_ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    await coordinate(client, ref, "budget.configure", {"token_limit": 12})
+    _metered_peer(peer)
+    started = await _start_held_goal(client, peer, ref,
+        reservation={"reservation_tokens": 4}, allocation={"background_tokens": 6})
+    target = started["parent_run_id"]
+    allocation = {"expected_budget_revision": 1, "reservation_tokens": 2}
+    waiter = await _start_wait(client, peer, ref, started, "Primera espera", **allocation)
+    try:
+        await _wait_requested(client, ref, waiter)
+        if cancel:
+            assert (await client.call("runs.cancel", {**ref, "run_id": waiter}))["accepted"]
+            stopped = await settle(client, ref, waiter)
+            assert stopped["status"] == "cancelled" and stopped["cleanup_confirmed"]
+        assert not (await job_snapshot(client, ref, started))["settled"]
+    finally:
+        peer.hold_release.set()
+    assert (await settle(client, ref, target))["status"] == "completed"
+    assert (await settle(client, ref, waiter))["status"] == ("cancelled" if cancel else "completed")
+    finished = await job_snapshot(client, ref, started)
+    [child] = finished["children"]
+    assert finished["settled"] and child["answer"] == _CHILD_ANSWER
+    child_ref = {"session_id": child["session_id"], "temporary": False}
+    child_budget = await budget(client, child_ref)
+    [charge] = child_budget["reservations"]
+    before = await budget(client, ref)
+    rows = {r["run_id"]: r for r in before["reservations"]}
+    assert charge["parent_reservation_id"] == rows[target]["reservation_id"]
+    assert rows[target]["actual_tokens"] == 0 and charge["actual_tokens"] == 2
+    assert before["committed_tokens"] == (5 if cancel else 4)
+    later = "Consultar el mismo resultado"
+    if cancel:
+        # Unreported usage retains custody even with spare balance and a settled child.
+        assert rows[waiter]["status"] == "unknown" and not rows[waiter]["usage_known"]
+        with pytest.raises(RpcError, match="saldo y las reservas pendientes") as blocked:
+            await _start_wait(client, peer, ref, started, later, timeout=0, **allocation)
+        assert blocked.value.code == -32012
+        assert await budget(client, ref) == before
+        assert not any(call["message"] == later for call in peer.calls)
+    else:
+        read = await _start_wait(client, peer, ref, started, later, timeout=0, **allocation)
+        assert (await settle(client, ref, read))["status"] == "completed"
+        report = model_tool_output(peer.scoped_outputs[later][0])
+        assert report == model_tool_output(peer.scoped_outputs["Primera espera"][0])
+        assert not report["permits_replay"] and report["goal"]["children"] == [child]
+        after = await budget(client, ref)
+        assert after["committed_tokens"] == after["actual_tokens"] == 5
+    assert (await job_snapshot(client, ref, started)) == finished
+    assert await budget(client, child_ref) == child_budget
+    assert [call["message"] for call in peer.calls].count("hold") == 1

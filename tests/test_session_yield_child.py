@@ -239,3 +239,64 @@ async def test_provider_revocation_after_claim_prevents_dispatch_under_a_new_acc
     await service.session_yields.after_settlement(source, data["goal"])
     assert not service.session_yields.successor_history and not service.session_yields.child_waits
     assert successor not in service._automation_run_guards and data["successors"] == []
+
+
+@pytest.mark.parametrize("cancel", [False, True])
+async def test_child_handoff_with_pending_write_consumes_only_the_reviewed_result(
+        product_connection, monkeypatch, cancel):
+    service, client, peer, *_ = product_connection
+    original = peer.chat
+    args = {"path": "a20-verificacion.txt", "text": "A20-SOLO-ESTE-HIJO"}
+    target = service.directory / "workspace" / args["path"]
+
+    async def request_write(message, **options):
+        reply = await original(message, **options)
+        if message == "hold":
+            await options["on_tool_call"]("workspace_write", args)
+        return reply
+
+    peer.chat = request_write
+    ref, parent, data = await _start(product_connection, monkeypatch)
+    source = SessionRef(ref["session_id"])
+    child, goal = data["child"], data["goal"]
+    child_ref = {"session_id": child["session_id"], "temporary": False}
+    peer.hold_release.set()
+    try:
+        card = await pending_approval(client, child_ref, child["run_id"])
+        assert card["tool_name"] == "workspace_write" and card["arguments"] == args
+    finally:
+        data["release"].set()
+    closed = await _settled(service, client, ref, parent)
+    assert closed["turn_handoff"]["child_run_id"] == child["run_id"]
+    assert closed["status"] == "completed" and closed["cleanup_confirmed"]
+    assert not data["successors"] and not target.exists()
+    assert service.store.session_yield_record(source, parent, data["yield_id"])["status"] == "ready"
+    if cancel:
+        result = await client.call("delegations.cancel", {**ref, "parent_run_id": goal,
+                                                          "goal_id": goal})
+        assert result["accepted"]
+    else:
+        assert (await decide(client, child_ref, card))["accepted"]
+    coordinator = await _settled(service, client, ref, goal)
+    leaf = await _settled(service, client, child_ref, child["run_id"])
+    assert coordinator["status"] == leaf["status"] == ("cancelled" if cancel else "completed")
+    assert coordinator["cleanup_confirmed"] and leaf["cleanup_confirmed"]
+    assert not (await client.call("approvals.list", child_ref))["approvals"]
+    record = service.store.session_yield_record(source, parent, data["yield_id"])
+    if cancel:
+        assert not target.exists() and record["claim"] is None
+        assert not data["successors"]
+        assert not (await decide(client, child_ref, card))["accepted"]
+        assert not target.exists()
+    else:
+        assert target.read_bytes() == args["text"].encode()
+        [action] = leaf["action_receipts"]
+        assert action["tool_name"] == "workspace_write" and action["verified"]
+        claim = record["claim"]
+        assert claim["controller_run_id"] == child["run_id"] and claim["goal_id"] == goal
+        successor = await _settled(service, client, ref, claim["successor_run_id"])
+        assert successor["status"] == "completed" and not successor["action_receipts"]
+        [options] = data["successors"]
+        assert not options["tool_specs"]
+        history = json.dumps(options["history"], ensure_ascii=False)
+        assert _ANSWER in history and _CHECKPOINT in history and args["text"] not in history

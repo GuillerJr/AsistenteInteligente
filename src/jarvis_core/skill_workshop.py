@@ -24,6 +24,9 @@ from jarvis_core.state import StateError
 from jarvis_core.tools import ToolError
 
 SKILL_WORKSHOP_TOOL = "skill_workshop"
+# A declared path is at most 512 UTF-8 bytes. Older manifests can include
+# characters that require six bytes each when escaped in the JSON receipt.
+WORKSHOP_RECEIPT_BYTES = 4096
 _COMMON = {"action", "agent_id", "expected_agent_revision"}
 _SELECTOR = {"skill_id", "expected_name", "expected_revision", "expected_sha256"}
 _LEGACY = (_SELECTOR - {"expected_name"}) | {"text"}
@@ -158,6 +161,40 @@ def validate_workshop(values):
         _integer(values["expected_revision"])
         if "version" in values:
             _integer(values["version"], maximum=values["expected_revision"] - 1)
+
+
+def workshop_receipt_summary(details: dict) -> dict:
+    """Keep reviewable identities without persisting manifest or resource bodies."""
+    action = details["action"]
+    if action == "list":
+        return {"action": action, "skill_count": len(details["skills"])}
+    skill = details["skill"]
+    if action in {"versions", "patch"} or "version" in details:
+        summary = {"action": action, "skill_id": skill["skill_id"],
+                   "revision": skill["revision"], "sha256": skill["sha256"]}
+        if "versions" in details:
+            summary["revisions"] = [item["revision"] for item in details["versions"]]
+        if "version" in details:
+            summary["read_revision"] = details["version"]["revision"]
+            summary["read_sha256"] = details["version"]["sha256"]
+        if "resource" in details:
+            summary["resource_sha256"] = details["resource"]["sha256"]
+        elif "resource_sha256" in details:
+            summary["resource_sha256"] = details["resource_sha256"]
+        return summary
+
+    summary = {key: details[key] for key in (
+        "action", "path", "resource_bytes", "resource_sha256", "applies", "executed_code"
+    ) if key in details}
+    summary["skill"] = {key: skill[key] for key in (
+        "skill_id", "agent_id", "revision", "sha256", "enabled", "archived"
+    )}
+    if "resource" in details:
+        resource = details["resource"]
+        summary["resource"] = {key: resource[key] for key in (
+            "path", "bytes", "sha256", "binary"
+        ) if key in resource}
+    return summary
 
 
 def _summary(record):

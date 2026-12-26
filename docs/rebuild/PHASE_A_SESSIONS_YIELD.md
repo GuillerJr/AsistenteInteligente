@@ -109,6 +109,13 @@ IPC firmado y un proveedor sintético. Falta probar este nuevo modo con
 Codex real. La [cualificación anterior](PHASE_A_A20_NATIVE.md) corresponde
 a la continuación explícita entre chats.
 
+La [prueba de la tarjeta pendiente](qa/a20-a45-20261226.json) conserva
+la solicitud de escritura del hijo hasta que se confirma el cierre del
+padre. En el caso aprobado se cotejaron el archivo, el sucesor y su
+contexto sin herramientas. Al cancelar el objetivo, la tarjeta anterior
+dejó de ser válida y se verificó la ausencia de archivo y sucesor.
+Estos casos usan el proveedor sintético.
+
 ## Cualificación de la cesión entre chats
 
 El caso de `03b8ccf631d72fb370180e644d4154be7f41fb44` usa el

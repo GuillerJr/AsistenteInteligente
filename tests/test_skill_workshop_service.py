@@ -21,6 +21,7 @@ from test_product_service import (
 from jarvis_core.client_identity import ClientIdentity
 from jarvis_core.private_json import PrivateJsonError
 from jarvis_core.protocol import LocalRpcClient, RpcError
+from jarvis_core.runtime import ToolResult
 from jarvis_core.service import JarvisService
 from jarvis_core.skill_workshop import validate_workshop
 
@@ -639,3 +640,76 @@ async def test_workshop_versions_and_patch_are_bound_to_approval_chat_and_curren
         assert not stale["success"]
     await _check_resource(client, {**second, "revision": 3}, "NUEVO")
     assert service.skills.context("jarvis").records == ()
+
+
+@pytest.mark.parametrize("binary", [False, True])
+async def test_workshop_receipts_retain_a_maximum_path_and_both_hashes_without_payloads(
+        product_connection, binary):
+    _, client, peer, *_ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    description = "DESCRIPCION_PRIVADA_" + "á" * 140
+    manifest = MANIFEST.replace("Prueba de cambios locales", description)
+    created, _ = await _apply(client, peer, ref, "create", text=manifest)
+    first = model_tool_output(created)["skill"]
+    prefix = 'assets/prueba/"' if binary else 'references/guía/"'
+    suffix = '".bin' if binary else '".txt'
+    prefix += "ñ/" * 12
+    path = prefix + "x" * (512 - len((prefix + suffix).encode())) + suffix
+    assert len(path.encode()) == 512
+    raw = b"\x00\xffDATO_PRIVADO" if binary else b"CONTENIDO_PRIVADO"
+    digest = hashlib.sha256(raw).hexdigest()
+    encoded = base64.b64encode(raw).decode()
+    value = ({"content_base64": encoded, "content_sha256": digest}
+             if binary else {"text": raw.decode()})
+    action = "add_binary" if binary else "add_file"
+    added, run = await _apply(client, peer, ref, action, **_selector(first), path=path, **value)
+    second = model_tool_output(added)["skill"]
+    assert second["revision"] == 2 and not second["enabled"]
+    viewed, read = await _apply(client, peer, ref, "view", **_selector(second), path=path)
+    assert model_tool_output(viewed)["resource"]["sha256"] == digest
+    for operation, row, reply in ((action, run, added), ("view", read, viewed)):
+        [receipt] = row["action_receipts"]
+        raw_output = json.loads(reply["contentItems"][0]["text"])["output"].encode()
+        assert receipt["output_sha256"] == hashlib.sha256(raw_output).hexdigest()
+        assert receipt["output_bytes"] == len(raw_output)
+        assert receipt["verified"] and receipt["output_truncated"]
+        assert len(receipt["output"].encode()) <= 4096
+        assert "DESCRIPCION_PRIVADA" not in receipt["output"] and "PRIVADO" not in receipt["output"]
+        assert encoded not in receipt["output"]
+        audit = json.loads(receipt["output"])
+        assert audit["action"] == operation
+        assert audit["skill"]["skill_id"] == first["skill_id"]
+        assert audit["skill"]["revision"] == 2 and audit["skill"]["sha256"] == second["sha256"]
+        if operation == "view":
+            assert audit["resource"]["path"] == path and audit["resource"]["sha256"] == digest
+            assert audit["resource"]["bytes"] == len(raw) and "text" not in audit["resource"]
+        else:
+            assert audit["path"] == path and audit["resource_sha256"] == digest
+            assert audit["resource_bytes"] == len(raw) and not audit["executed_code"]
+        events = (await client.call("events.poll", {**ref, "run_id": row["run_id"]}))["events"]
+        completed = [e["payload"]["receipt"] for e in events if e["kind"] == "tool.completed"]
+        assert completed == [receipt]
+
+
+async def test_legacy_workshop_receipt_survives_json_escaping_and_a_full_turn(product_connection):
+    service, *_ = product_connection
+    # A previously declared path may use characters excluded from new additions.
+    path = "assets/" + "\x01" * 500 + "a.txt"
+    assert len(path.encode()) == 512
+    payload = {
+        "action": "view",
+        "skill": {"skill_id": "skill_" + "a" * 32, "agent_id": "jarvis",
+                  "revision": 2, "sha256": "b" * 64, "enabled": False, "archived": False,
+                  "name": "NOMBRE_PRIVADO", "description": "DESCRIPCION_PRIVADA"},
+        "resource": {"path": path, "sha256": "c" * 64, "bytes": 7, "text": "PRIVADO"},
+    }
+    receipts = [
+        service._receipt(ToolResult("skill_workshop", True, True, output=json.dumps(payload),
+                                    operation_id=uuid4().hex))
+        for _ in range(32)
+    ]
+    snapshot = service.store._json({"action_receipts": receipts})
+    assert "PRIVAD" not in snapshot
+    for receipt in json.loads(snapshot)["action_receipts"]:
+        assert json.loads(receipt["output"])["resource"]["path"] == path

@@ -149,7 +149,12 @@ from jarvis_core.session_summary import SessionSummaries
 from jarvis_core.session_yield import SESSIONS_YIELD_TOOL, SessionYieldTools
 from jarvis_core.setup_assistant import SETUP_RPCS, SetupAssistant, setup_tool_allowed
 from jarvis_core.setup_assistant import TOOL as SETUP_TOOL
-from jarvis_core.skill_workshop import SKILL_WORKSHOP_TOOL, workshop_allowed
+from jarvis_core.skill_workshop import (
+    SKILL_WORKSHOP_TOOL,
+    WORKSHOP_RECEIPT_BYTES,
+    workshop_allowed,
+    workshop_receipt_summary,
+)
 from jarvis_core.skills import SkillError, SkillsStore
 from jarvis_core.state import (
     SessionRecord,
@@ -771,29 +776,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                                   if key not in {"reply", "target"}},
                                  separators=(",", ":")).encode()
         if result.tool_name == SKILL_WORKSHOP_TOOL and raw:
-            details = json.loads(raw)
-            if details["action"] == "list":
-                summary = {"action": "list", "skill_count": len(details["skills"])}
-            elif details["action"] in {"versions", "patch"} or "version" in details:
-                # Historical text, the updated description and literal patch fragments
-                # are private to the review and the approved tool exchange.
-                skill = details["skill"]
-                summary = {"action": details["action"], "skill_id": skill["skill_id"],
-                           "revision": skill["revision"], "sha256": skill["sha256"]}
-                if "versions" in details:
-                    summary["revisions"] = [item["revision"] for item in details["versions"]]
-                if "version" in details:
-                    summary["read_revision"] = details["version"]["revision"]
-                    summary["read_sha256"] = details["version"]["sha256"]
-                if "resource" in details:
-                    summary["resource_sha256"] = details["resource"]["sha256"]
-                elif "resource_sha256" in details:
-                    summary["resource_sha256"] = details["resource_sha256"]
-            else:
-                summary = {key: value for key, value in details.items() if key != "text"}
-                if "resource" in summary:
-                    summary["resource"] = {key: value for key, value in summary["resource"].items()
-                                           if key != "text"}
+            summary = workshop_receipt_summary(json.loads(raw))
             preview = json.dumps(summary, ensure_ascii=False, separators=(",", ":")).encode()
         private_field = {"desktop_sequence": "plan", TURN_NAME: "reply_text",
                          SCREEN_TOOL: "screen", SECRETS_TOOL: "references"}.get(result.tool_name)
@@ -808,8 +791,12 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 metadata.pop(private_field)
                 preview = json.dumps(metadata, ensure_ascii=False, separators=(",", ":")).encode()
         # Retain the exact work and attachment identities in the durable log.
-        limit = {NODES_TOOL: 768, PDF_TOOL: 3072, WEB_SEARCH_TOOL: WEB_SEARCH_RECEIPT_BYTES}.get(
-            result.tool_name, 1536 if result.tool_name in BROWSER_FRESH_APPROVALS else 512)
+        limit = {
+            NODES_TOOL: 768,
+            PDF_TOOL: 3072,
+            SKILL_WORKSHOP_TOOL: WORKSHOP_RECEIPT_BYTES,
+            WEB_SEARCH_TOOL: WEB_SEARCH_RECEIPT_BYTES,
+        }.get(result.tool_name, 1536 if result.tool_name in BROWSER_FRESH_APPROVALS else 512)
         return {
             **asdict(result),
             "output": preview[:limit].decode("utf-8", errors="ignore"),

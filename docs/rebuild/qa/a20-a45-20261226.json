@@ -1,0 +1,101 @@
+{
+  "date": "2026-12-26",
+  "capabilities": [
+    "A-20",
+    "A-45"
+  ],
+  "base_commit": "ee1ebfcb70ff0fce28a2176f22f54521664afab3",
+  "base_ci": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/51916985796",
+  "reference": {
+    "revision": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+    "executed": false,
+    "new_partitions": 0,
+    "inventory": "../REA_COVERAGE.json",
+    "reviewed_again": [
+      {
+        "id": "OC-40A",
+        "partition_sha256": "7486fea5245e440fc1e67d33fd1394d6a847162f898e3945add0fa8f30d2364a",
+        "parent_evidence_id": "ev_4c1d3494ef1bdf9373f974e1d46aae63b0ec3d41d690c3ecbcdcb6c8c6756e6a",
+        "summary_evidence_id": "ev_ad9d5888ffba8a9f4b94cc01f273c758d77277fde6c697b49136eb2b34fd56fd",
+        "files": 5,
+        "parse_failures": 0
+      },
+      {
+        "id": "OC-40N",
+        "partition_sha256": "134df47853676b7f288e7261845797e8f67334e54eb509ea562ef3e888edd9e1",
+        "parent_evidence_id": "ev_5bed2ba70eb9b3413facaf47b08429bc49da0899029cdca77948a5d1f3b8da55",
+        "summary_evidence_id": "ev_3281616025ba7336371481b6eabfa9e4e8deb96fe551dccd807cb6fb425efce3",
+        "files": 7,
+        "parse_failures": 0
+      },
+      {
+        "id": "OC-40T",
+        "partition_sha256": "5c7108bac07064f6feb15a451d82c946807959ce3fad53094c57b426e51b1201",
+        "parent_evidence_id": "ev_29c7f70fc94c39a039896855ba1dc2253321f1ec02cf253dce234f870e79e97d",
+        "summary_evidence_id": "ev_0314fc50e2fd008e9c6370d4b2a8ac0279c5b0d5727eb91e88ff872fd3bad037",
+        "files": 5,
+        "parse_failures": 0
+      },
+      {
+        "id": "OC-41D",
+        "partition_sha256": "f49d9e3c33d2a8cc057baa4b018617761a23526ab213a14ac0dfd01da9be6f59",
+        "parent_evidence_id": "ev_bdff114e2e8bcebe37ea1da596f743c3ffe50ca8ee7dfc49cee0a37db7925d7d",
+        "summary_evidence_id": "ev_675929b2aa084b07409b47dbc9c2e2bf614877187e4cc68d2e4aa356738a1d76",
+        "files": 4,
+        "parse_failures": 0
+      }
+    ]
+  },
+  "codex": {
+    "client_version": "0.163.0",
+    "signed_ipc": true,
+    "browser_opened": true,
+    "connected": false,
+    "result": "login_timeout",
+    "login_deadline_seconds": 365,
+    "model_turns": 0,
+    "socket_absent": true,
+    "lock_free": true,
+    "peak_temporary_bytes": 12402688,
+    "process_group_exited": true,
+    "cleanup": "confirmed",
+    "allocated_bytes": 20975616
+  },
+  "supervised_synthetic_tests": [
+    {
+      "note": "Reproducción previa al cambio de recibos. Ambas altas dejaron un JSON incompleto.",
+      "selection": "tests/test_agents_wait.py::test_budgeted_join_admits_a_later_read_only_with_reconciled_usage tests/test_session_yield_child.py::test_child_handoff_with_pending_write_consumes_only_the_reviewed_result tests/test_skill_workshop_service.py::test_workshop_receipts_retain_a_maximum_path_and_both_hashes_without_payloads",
+      "source_fingerprint": "2df08afd11e37e8e286383cbdffe2fe77e89101acd9a576e1e91f3356a5cda22",
+      "log_sha256": "369e0138e3a62d70072d6cd785fda68b9fcda84ea267e5547666cb1b97354e4e",
+      "passed": 4,
+      "failed": 2,
+      "cleanup": "confirmed",
+      "peak_temporary_bytes": 3731456
+    },
+    {
+      "note": "Corrección del recibo del taller.",
+      "selection": "tests/test_agents_wait.py tests/test_session_yield_child.py tests/test_skill_workshop_service.py",
+      "source_fingerprint": "5cbeb26e757b69e8aebcebada184043b6cd4572a8a06853d8721218ae64f2cd0",
+      "log_sha256": "6e88d7552c7d0f69ef9dd94f2f03455134c26c337f91efc46162eecf0ee3a909",
+      "passed": 64,
+      "failed": 0,
+      "cleanup": "confirmed",
+      "peak_temporary_bytes": 4087808
+    },
+    {
+      "note": "Selección definitiva con una prueba adicional de 32 recibos y rutas heredadas.",
+      "selection": "tests/test_agents_wait.py tests/test_session_yield_child.py tests/test_skill_workshop_service.py",
+      "source_fingerprint": "5de5fd4c5f9b8e14b965de0c3f1db614282758144c0b8499e02e446b892a056c",
+      "log_sha256": "55c823246eb78aa7433a1726dc60eafc4b2d57bcf5526ee5a7307de2bfb3651b",
+      "passed": 65,
+      "failed": 0,
+      "cleanup": "confirmed",
+      "peak_temporary_bytes": 4087808
+    }
+  ],
+  "limits": [
+    "Sin acceso confirmado a ChatGPT en el perfil nuevo.",
+    "No se probaron estos incrementos con Codex real ni con la interfaz nativa en esta tanda.",
+    "La CI de la base corresponde al commit previo. Las pruebas focales identifican sus propios árboles."
+  ]
+}

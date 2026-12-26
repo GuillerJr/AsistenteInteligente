@@ -1174,6 +1174,10 @@
         {
           "progress_id": "P-CORE-DELEGATION",
           "scope": "sessions_yield en modo yield_child permite un único turno sucesor del padre, con contexto y destino vinculados al objetivo e hijo de fondo. Requiere autorización, vencimiento vigente y resultado confirmado. No reanuda el mismo turno del proveedor."
+        },
+        {
+          "progress_id": "P-CORE-DELEGATION",
+          "scope": "OC-40A y OC-40N. IPC firmado con proveedor sintético. La relectura con saldo conserva el cargo único del hijo. El consumo pendiente bloquea nuevos despachos. La cancelación de la delegación con una escritura pendiente invalida la aprobación y evita el sucesor. Falta la comprobación con Codex real de estas variantes. Ver qa/a20-a45-20261226.json."
         }
       ],
       "acceptance": {
@@ -2152,6 +2156,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-41D. Alta explícita de recursos de texto y binarios inertes bajo una raíz de soporte. Una revisión añade la ruta al manifiesto y guarda el contenido con la habilidad deshabilitada. Habilitación separada y reversión de la instantánea completa."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "OC-40T y OC-41D. Recibos de alta y consulta de recursos con ruta completa de 512 bytes, revisión y huellas de manifiesto y recurso. Pruebas con texto, binario inerte y rutas heredadas. Falta la comprobación con Codex real de estas variantes. Ver qa/a20-a45-20261226.json."
         }
       ],
       "acceptance": {
