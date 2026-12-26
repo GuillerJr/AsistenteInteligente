@@ -328,6 +328,14 @@ identidad. Falta verificar esta importación con Codex real en la ventana
 nativa. La cualificación siguiente corresponde a la distribución de los
 widgets del panel.
 
+El [ensayo de widgets por IPC](qa/paso-2-20261226.json) usó un ZIP de
+prueba y un proveedor sintético. Se denegó una propuesta y se aceptó otra.
+El duplicado no alteró el panel. La copia mantuvo su origen al desactivar la
+extensión y reabrir el perfil. El recibo de lectura conserva el número de
+propuestas y su condición externa. El de importación conserva el widget y
+las huellas de paquete y recurso. Ambos omiten los textos de las propuestas
+y conservan el tamaño y la huella del resultado completo.
+
 ### Cualificación del dashboard con Codex real
 
 El 16 de noviembre de 2026, en un perfil sintético de macOS, Codex oficial

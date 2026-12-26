@@ -799,6 +799,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Sesiones con carpeta propia registrada, control de árbol Git existente y alta independiente de un chat privado vacío. SQLite v4 y restauración inerte. Pendiente la comprobación con Codex real."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "qa/paso-2-20261226.json. IPC firmado con proveedor sintético. Orden de grupos y chats, fijación predeterminada y adhesión denegada y aprobada. Estado recuperado al reiniciar."
         }
       ],
       "acceptance": {
@@ -942,6 +946,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Sesiones con carpeta propia registrada, control de árbol Git existente y alta independiente de un chat privado vacío. SQLite v4 y restauración inerte. Pendiente la comprobación con Codex real."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "qa/paso-2-20261226.json. IPC firmado con proveedor sintético. Chat sin permisos heredados en otra carpeta. El árbol Git sin registrar y la revisión anterior a cambiar HEAD se rechazaron. La nueva revisión permitió abrir el chat."
         }
       ],
       "acceptance": {
@@ -1550,6 +1558,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "workspace_read con metadata_only y workspace_patch con inserción o sustitución de bytes y cambio de modo Git independiente. SHA-256, permisos, rango, límite de 32.000 bytes y aprobación nueva. El diff de referencia se limita a texto. Ver PHASE_A_MAC_PATCH_PTY.md."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "qa/paso-2-20261226.json. IPC firmado con proveedor sintético. Alta y reemplazo binario por rango, SHA obsoleto rechazado, denegación y cambios 0600 a 0700 a 0600. Bytes e inodo comprobados sin ejecutar el archivo."
         }
       ],
       "acceptance": {
@@ -1765,6 +1777,10 @@
         {
           "progress_id": "P-BROWSER-AUTOMATION",
           "scope": "Extensión 0.2.0 con navegación al mismo origen y descarga acotada por el proxy nativo. Falta comprobar ambas con Chrome y Codex reales."
+        },
+        {
+          "progress_id": "P-BROWSER-AUTOMATION",
+          "scope": "qa/paso-2-20261226.json. BrowserRelayChromeTests en macOS exige Chrome aislado con la extensión 0.2.0, cambio de documento, aislamiento, revocación y SHA-256 de la única descarga. Falta Codex con escritura en el espacio de trabajo."
         }
       ],
       "acceptance": {
@@ -2248,6 +2264,10 @@
         {
           "progress_id": "P-SCHEDULER",
           "scope": "Gestión de tareas privadas desde automations con revisiones, reglas únicas y periódicas, ejecución anticipada, pausa por incertidumbre y protección de recibos. Falta Codex real en las acciones nuevas."
+        },
+        {
+          "progress_id": "P-SCHEDULER",
+          "scope": "qa/paso-2-20261226.json. IPC firmado con proveedor sintético. Programación, revisión, rechazo, aislamiento, pausa, edición y retirada. Una ejecución anticipada consumió su vencimiento original. El recibo excluye títulos e instrucciones."
         }
       ],
       "acceptance": {
@@ -2291,6 +2311,10 @@
         {
           "progress_id": "P-AUTOMATION-EVENTS",
           "scope": "Secuencias privadas de 2 a 16 pasos desde automations. Inicio, edición en pausa, consulta, pausa, reanudación y cancelación por identidad y revisión. Requieren motores activos del dueño para ejecutar y no exponen hooks ajenos."
+        },
+        {
+          "progress_id": "P-AUTOMATION-EVENTS",
+          "scope": "qa/paso-2-20261226.json. IPC firmado con proveedor sintético. Edición tras el primer paso, persistencia del cursor y recibo, rechazo de revisión antigua, cancelación y reanudación sin repetir pasos completados."
         }
       ],
       "acceptance": {
@@ -3081,6 +3105,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Temas desde extensiones en Ajustes. Se revisan ambas paletas, la identidad, revisión y huellas del paquete habilitado y del recurso themes/*.json. Se guarda una copia independiente tras aprobación. Ver PHASE_A_THEME.md y OC-39N."
+        },
+        {
+          "progress_id": "P-TOOL-CROSSWALK",
+          "scope": "qa/paso-2-20261226.json. IPC firmado con proveedor sintético. Widget con procedencia conservada tras desactivar y reabrir. Tema de JSON local en claro y de extensión en oscuro. Se invalidó la revisión al deshabilitar. Recibos sin texto de propuestas ni paletas."
         }
       ],
       "acceptance": {

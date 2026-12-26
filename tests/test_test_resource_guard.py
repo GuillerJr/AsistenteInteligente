@@ -769,6 +769,43 @@ def wrapper_fixture(tmp_path, wrapper):
     return selected
 
 
+@pytest.mark.parametrize("fixture,swift_status,expected", [
+    ("correct", 0, 0), ("missing", 0, 1), ("wrong", 0, 1), ("link", 0, 1),
+    ("correct", 37, 37), ("media_only", 0, 0),
+])
+def test_ci_requires_chrome_download_after_successful_swift(
+        tmp_path, fixture, swift_status, expected):
+    selected = wrapper_fixture(tmp_path, "test_desktop.sh")
+    digest = hashlib.sha256(b"DESCARGA JARVIS SINTETICA 42").hexdigest()
+    receipt = tmp_path / "chrome-relay.sha256"
+    if fixture == "link":
+        other = tmp_path / "other"
+        other.write_text(digest)
+        receipt.symlink_to(other)
+    elif fixture not in {"missing", "media_only"}:
+        receipt.write_text(digest if fixture == "correct" else "f" * 64)
+    # Only a stub can be invoked, including on a host with a real Swift install.
+    commands = tmp_path / "commands"
+    commands.mkdir()
+    for name in ("dirname", "cmp"):
+        (commands / name).symlink_to("/usr/bin/" + name)
+    swift = commands / "swift"
+    swift.write_text(f"#!/bin/bash\nexit {swift_status}\n")
+    swift.chmod(0o700)
+    selection = guard.NATIVE_MEDIA_SELECTION if fixture == "media_only" else "tests"
+    args = ["--filter", selection] if fixture == "media_only" else []
+    result = subprocess.run(
+        ["/bin/bash", str(selected), "--guard-child", *args], capture_output=True, text=True,
+        timeout=10, env={"PATH": str(commands), "JARVIS_TEST_GUARD_PROFILE": "ci",
+                         "JARVIS_TEST_GUARD_SELECTION": selection,
+                         "JARVIS_TEST_GUARD_NONCE": "qa", "JARVIS_TEST_GUARD_CHILD_CHECKED": "qa",
+                         "JARVIS_TEST_GUARD_ADMISSION": "qa",
+                         "JARVIS_TEST_GUARD_RUN_ROOT": str(tmp_path)},
+    )
+    assert result.returncode == expected
+    assert (digest in result.stdout) is (expected == 0 and fixture == "correct")
+
+
 @pytest.mark.parametrize("wrapper,arguments,full", [
     ("test_desktop.sh", ["--filter", "OwnFixtureTests", "--budget-mib", "32"], False),
     ("test_desktop.sh", ["--full"], True),

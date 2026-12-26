@@ -1,0 +1,255 @@
+{
+  "date": "2026-12-26",
+  "reference": {
+    "commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+    "inventory": "../REA_COVERAGE.json",
+    "method": "REA estático por selección, con contraste del SHA-256 de cada partición.",
+    "distinct_files": 41,
+    "entries": 43,
+    "new_partitions": 0,
+    "executed": false,
+    "partitions": [
+      {
+        "id": "OC-40C",
+        "partition_sha256": "64f9f58ae943ba8adfe72c04e6ff170d0cf3ddd8615a5c6eaa25a97d05d23283",
+        "summary_evidence_id": "ev_9a8f795dad7e313a6e10c76ff8a7fd7955eba106c639bfcf812d5b325d0785b2",
+        "parent_evidence_id": "ev_353d593e17c4c9a6769bbbbff18df9b6960910d7ec6d43b2f900d72521eed1f1",
+        "files": 5,
+        "bytes": 38361,
+        "parse_failures": 0,
+        "semantic_unknowns": 1123,
+        "focus": "Identidad del documento y pérdida de referencias al navegar o revocar la pestaña."
+      },
+      {
+        "id": "OC-40L",
+        "partition_sha256": "74118087c3b29aac55b5fb416206ccfae93f845c822c0f7d88d46f6c8ed9996b",
+        "summary_evidence_id": "ev_6225afac138c179bbcd5c7e7e65538d7a4a128db35b2400ef8c6d232984e4f9a",
+        "parent_evidence_id": "ev_51b98a99cb54177a555db84d8646ea259fece6bf7286219b71fb7bbc1174c58f",
+        "files": 6,
+        "bytes": 35857,
+        "parse_failures": 0,
+        "semantic_unknowns": 869,
+        "focus": "Separación entre reanudación, cancelación y consulta de automatizaciones por sesión."
+      },
+      {
+        "id": "OC-40D",
+        "partition_sha256": "7ebaa45d8e6eeba1728121c7c20c9626a7ce412405f52626932115b5cc0a17b6",
+        "summary_evidence_id": "ev_4765eda51b6078b7843b1ac693b8b12c3305375fd4dc3c92ba01571e49069e23",
+        "parent_evidence_id": "ev_e3ae723b66ea87203e771c3e57c41f8a4f271dd7d8c9136f7e9389845a63af5d",
+        "files": 5,
+        "bytes": 38844,
+        "parse_failures": 0,
+        "semantic_unknowns": 1042,
+        "focus": "Orden de catálogo y preferencias predeterminadas del grupo."
+      },
+      {
+        "id": "OC-40O",
+        "partition_sha256": "64a0bde6ece091e4ba0c65c2ddf26b232b7c23922026f2fa41eb713f30f9a808",
+        "summary_evidence_id": "ev_318bc7b9d7f27b2e4fe70b1db2652788a699ce54b01b5c7b83e974ee2dc0ef3d",
+        "parent_evidence_id": "ev_4fcb944bd6f89e7a13446e4e94ffdab591f6f1f1040b5532968dd28e450a9519",
+        "files": 6,
+        "bytes": 97291,
+        "parse_failures": 0,
+        "semantic_unknowns": 2917,
+        "focus": "Carpeta del grupo y elección de árbol Git al iniciar una sesión."
+      },
+      {
+        "id": "OC-40K",
+        "partition_sha256": "7a6f94c562db3bd47413e2b056b5104d0ff6f9749f46884b1a3b28d5107eb384",
+        "summary_evidence_id": "ev_d0031a411c65f77a878c4875b18f1704ac8c4b8d198fe11725df23268ef11539",
+        "parent_evidence_id": "ev_15b4343166f90b11ce02073b6de4e6a1f6f1c5d03ed4f020a38676d7329d6bf0",
+        "files": 5,
+        "bytes": 40383,
+        "parse_failures": 0,
+        "semantic_unknowns": 1010,
+        "focus": "Origen de widgets y separación de capacidades de los presentadores."
+      },
+      {
+        "id": "OC-40H",
+        "partition_sha256": "7a1637597d79046dc70105b6c7d7063f87d159cdefa5bc3a3b0b523c65916757",
+        "summary_evidence_id": "ev_9d3adb530a1adc16a9c39a37b5d680dca7f881a1f4b0b5ea141ac80fda9b2770",
+        "parent_evidence_id": "ev_1ccf21413042718fa327835ca6e4f7e054507a37ee58e61c60044e3b4873b692",
+        "files": 4,
+        "bytes": 28078,
+        "parse_failures": 0,
+        "semantic_unknowns": 986,
+        "focus": "Titular de la revisión de tema y control de la importación en curso."
+      },
+      {
+        "id": "OC-40I",
+        "partition_sha256": "db863d7e4047b4992011646b449e7ba740cb6ad1c384954be9425ad97b9f3c21",
+        "summary_evidence_id": "ev_20315a2bb5714ab3da29a5ff06e94adaa1a730559b181ff5cd983db05f466cce",
+        "parent_evidence_id": "ev_3b22de5903303f97d8e0581fd7a5cde59b586a7fbaed2f983913eeac68d4c2e7",
+        "files": 6,
+        "bytes": 68923,
+        "parse_failures": 0,
+        "semantic_unknowns": 1911,
+        "focus": "Comprobación previa de destinos de los parches. La prueba binaria describe solo a Jarvis."
+      },
+      {
+        "id": "OC-40B",
+        "partition_sha256": "ae970c5ed589559c104f94b176288a1c3f587af4bfcbc2959853cab9ed24c476",
+        "summary_evidence_id": "ev_78cdeb2f8bc7e3a5412b51033ffa6e8372c0b912e968d35f19a765240f18a7f4",
+        "parent_evidence_id": "ev_b68fd96606b27ba71add8a16b6aadf93a3ab81fe784a387e1a69bac2372e3add",
+        "files": 6,
+        "bytes": 68680,
+        "parse_failures": 0,
+        "semantic_unknowns": 1265,
+        "focus": "Visibilidad de tareas privadas del chat y revisión previa al control de una tarea."
+      }
+    ]
+  },
+  "first_ci": {
+    "commit": "9cfa158da7da980af842c621751f61dc24e75ed2",
+    "url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52010888091",
+    "status": "success",
+    "macos": {
+      "swift_passed": 1024,
+      "python_passed": 5689,
+      "python_skipped": 1,
+      "self_contained_bundle": true,
+      "swift_diagnostic_sha256": "a378580513d183790238afdd305169a65eb3aee7aef07e72fe5c882262fa63dc"
+    },
+    "ubuntu": {
+      "extension_passed": 11,
+      "python_passed": 5642,
+      "python_skipped": 48
+    },
+    "limit": "Este SHA contiene la primera corrección de automations y la prueba de Chrome. El diagnóstico conserva solo la cola de Swift. Las mejoras posteriores requieren comprobar el SHA que contiene esta acta."
+  },
+  "chrome": {
+    "case": "BrowserRelayChromeTests.testLinkedTabNavigationAndVerifiedDownloadInRealChrome",
+    "extension": "0.2.0",
+    "expected_download_bytes": 28,
+    "expected_sha256": "af8367f1183107d6d4dec5e99bcadcb7957ccb330455996cb42f75471cc83e6a",
+    "requirement": "Exigir la línea BrowserRelayChromeTests Chrome real SHA-256 con esta huella en el registro de la suite completa de macOS. Entorno aislado y origen HTTP de prueba. No acredita Codex junto con el relay ni la escritura en el espacio de trabajo."
+  },
+  "login": {
+    "client_version": "0.163.0",
+    "result": "timeout",
+    "connected": false,
+    "model_turns": 0,
+    "socket_absent": true,
+    "lock_free": true,
+    "cleanup": "confirmed",
+    "allocated_bytes_released": 24121344
+  },
+  "focused_checks": [
+    {
+      "selection": [
+        "test_automation_receipts",
+        "test_model_automation_flows",
+        "test_model_automations",
+        "test_service_automation_events",
+        "test_test_resource_guard::test_policy_limits_read_access_to_versioned_zoneinfo",
+        "test_service_management::test_service_restart_never_autostarts_or_replays_completed_task",
+        "test_service_management::test_due_schedule_creates_own_agent_session_and_dispatches_once"
+      ],
+      "passed": 56,
+      "peak_bytes": 3993600,
+      "cleanup": "confirmed"
+    },
+    {
+      "selection": [
+        "test_automation_receipts",
+        "test_test_resource_guard::test_ci_requires_chrome_download_after_successful_swift",
+        "test_test_resource_guard::test_wrappers_forward_empty_optional_arrays_on_system_bash",
+        "test_profile_themes",
+        "test_dashboard_plugins",
+        "test_dashboard_tools",
+        "test_theme_imports"
+      ],
+      "passed": 73,
+      "peak_bytes": 4358144,
+      "cleanup": "confirmed"
+    }
+  ],
+  "diagnosis": "Antes de corregir automations fallaron cuatro casos con JSON incompleto. El temporal y el acceso a las zonas horarias del entorno restringido se corrigieron aparte. Una prueba del cierre MCP con un proceso bajo doble sandbox falló localmente y se dejó para CI. Hay solapamiento entre selecciones focales.",
+  "integration": {
+    "provider": "ProductPeer sintético",
+    "service": "JarvisService, IPC local firmado y almacenamiento real en macOS",
+    "turns": 73,
+    "decisions": 53,
+    "denials": 8,
+    "count_scope": "Turnos de control y decisiones sobre herramientas. No incluye las revisiones directas por IPC ni los pasos ejecutados por los motores.",
+    "peak_bytes": 4313088,
+    "cleanup": "confirmed",
+    "log_sha256": "2c5a27d88766c68fcb470bf793758278ec9115c27a9c32b92169ac9be43756a9",
+    "source_fingerprint_with_temporary_harness": "cde23a25b69953c76e6671954cabf4b4d8731fad4eabce2b3db35632f584dba4",
+    "cases": [
+      {
+        "capability": "A-47",
+        "scope": "Secuencia pausada con título largo, edición aprobada y denegada, aislamiento, reinicio y cancelación con revisión correcta. Ningún paso ejecutado.",
+        "turns": 14,
+        "decisions": 8,
+        "denials": 2,
+        "report_sha256": "e377b748a02b9b40f10e2079bca0f0fa08ac0fe1456e3f1204679afb8e048f01"
+      },
+      {
+        "capability": "A-47",
+        "scope": "Dos pasos. Rechazo de la edición del paso completado, sustitución del segundo, persistencia del cursor y del primer recibo al reabrir. Reanudación denegada y luego aprobada, sin repetir el primero ni ejecutar el segundo antiguo. Rechazo al reanudar el flujo terminado.",
+        "turns": 9,
+        "decisions": 7,
+        "denials": 1,
+        "report_sha256": "4e921be34686101820856f1984f9eb9404cee29c0c60b4f9246991ce9e71f94c"
+      },
+      {
+        "capability": "A-46",
+        "scope": "Tarea periódica privada. Alta, consulta desde dos chats, pausa denegada y aceptada, rechazo de retirada obsoleta, cambio de 30 a 60 días, reactivación y retirada sin vencimientos.",
+        "turns": 13,
+        "decisions": 7,
+        "denials": 1,
+        "report_sha256": "80a09a30e8532cfac8fa9f8cd66df918046a11f0ae14578e0d91b770d04fb6f1"
+      },
+      {
+        "capability": "A-46",
+        "scope": "Tarea de una vez. Rechazo y ejecución anticipada con permiso nuevo. La ocurrencia coincide con el historial y consume la fecha original. Intento repetido bloqueado.",
+        "turns": 6,
+        "decisions": 5,
+        "denials": 1,
+        "report_sha256": "6a099ea80c9ba486c7f9f1e13a8b274a2d75ee9ac10ed28ca1476388c6c7b5f0"
+      },
+      {
+        "capability": "A-61",
+        "scope": "Widget JSON de una extensión inerte local. Huella de la propuesta, rechazo, importación con origen y huellas, duplicado rechazado, copia conservada al desactivar y reiniciar.",
+        "turns": 4,
+        "decisions": 3,
+        "denials": 1,
+        "report_sha256": "322188e2ac83ab7f933d8cb00eab858ea9e9c87eb565640d5e7d85776ed9c8d3"
+      },
+      {
+        "capability": "A-61",
+        "scope": "Rechazo de URL antes de descargar. Denegación e importación de JSON local en claro. Revisión anulada al desactivar la extensión. Tema de la extensión en oscuro conservado al retirarla y reiniciar.",
+        "turns": 3,
+        "decisions": 0,
+        "denials": 0,
+        "report_sha256": "e952937987a2042417cb51cd90e0cf0f189060605455e3fbd8a7986385a4a505"
+      },
+      {
+        "capability": "A-29",
+        "scope": "Alta de binario inerte, sustitución por rango y rechazo de huella obsoleta. Cambio de permisos denegado y luego 0600 a 0700 a 0600. Metadatos, inodo y bytes comprobados sin ejecutar el archivo.",
+        "turns": 7,
+        "decisions": 6,
+        "denials": 1,
+        "report_sha256": "d4df2b1d26b165cf151566c383acd950b1ccd7aa618fa346423b4c6f083144ed"
+      },
+      {
+        "capability": "A-14/A-17",
+        "scope": "Orden de dos grupos y dos chats, fijación, adhesión denegada y aprobada, directorio de destino y alta de chat vacío sin permisos heredados. Reapertura del perfil.",
+        "turns": 11,
+        "decisions": 11,
+        "denials": 1,
+        "report_sha256": "a5a3660484c667b8c30efe607ea521f0b36bec47257639a7cdf9fbf52ce1ad8f"
+      },
+      {
+        "capability": "A-14/A-17",
+        "scope": "Repositorio Git efímero en main sin remotos. Rechazo del árbol sin registrar y de la revisión tras cambiar HEAD. Nueva revisión, alta y persistencia sin abrir ramas.",
+        "turns": 6,
+        "decisions": 6,
+        "denials": 0,
+        "report_sha256": "39a690add28ce5a14f3e1b548dc8da77e7413b2926b09c82ddd1ae25cc849147"
+      }
+    ]
+  },
+  "pending": "Repetir con Codex real y verificar las superficies nativas. No se habilitaron credenciales, red pública, publicación en GitHub ni entrega por Telegram en estos recorridos."
+}

@@ -231,3 +231,23 @@ estos datos antes de cada paso y de las acciones que solicite.
 Se añadieron [pruebas de IPC y persistencia](../../tests/test_model_automation_flows.py)
 y pruebas nativas de la revisión en `ScheduleActionReviewTests`. Quedan
 pendientes el recorrido con Codex real y la revisión visual en macOS.
+
+### Recibos y reanudación después del reinicio
+
+El [ensayo del 26 de diciembre](qa/paso-2-20261226.json) usó dos chats,
+el servicio de Jarvis en macOS y un proveedor sintético. La consulta
+desde el otro chat dio una lista vacía y rechazó la lectura por ID.
+Tras sustituir el segundo paso en pausa y reabrir el perfil, seguían
+intactos el cursor y el recibo del primero. Una orden obsoleta y otra
+denegada dejaron el flujo en pausa. Con una decisión nueva se ejecutó
+solo el paso pendiente. El final bloqueó otra reanudación.
+
+La tarea periódica pasó de 30 a 60 días sin dispararse. Se rechazó una
+retirada con revisión antigua. Una tarea distinta de una sola ejecución
+adelantó su turno con aprobación y consumió la fecha prevista.
+
+El servicio conserva el tamaño y el SHA-256 del resultado íntegro. El
+recibo incluye un resumen JSON de hasta 4.096 bytes con las identidades,
+revisiones, estados y paginación. Omite títulos e instrucciones incluso
+si cabían en los antiguos 512 bytes. Las [pruebas de regresión](../../tests/test_automation_receipts.py)
+comparan el evento, el recibo y la respuesta del proveedor de prueba.

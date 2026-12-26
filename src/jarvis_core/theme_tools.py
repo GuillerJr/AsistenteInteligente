@@ -51,6 +51,18 @@ def _selection(state):
     return {key: state[key] for key in ("revision", "selection")}
 
 
+def theme_receipt_summary(result):
+    """Keep the selected and inspected IDs distinct, without copying palettes or names."""
+    summary = _selection(result)
+    if "themes" in result:
+        summary["theme_ids"] = [row["id"] for row in result["themes"]]
+    else:
+        summary["theme_id"] = result["theme"]["id"] if result["theme"] else None
+    if "application" in result:
+        summary.update(application=result["application"], permits_replay=result["permits_replay"])
+    return summary
+
+
 class ThemeTools:
     def __init__(self, service):
         self.service = service

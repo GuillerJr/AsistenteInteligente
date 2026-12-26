@@ -31,6 +31,7 @@ final class BrowserRelayChromeTests: XCTestCase {
             FileManager.default.fileExists(atPath: fixture.directory.appendingPathComponent(name).path)
         }
         var failure: (any Error)?
+        var verifiedDigest: String?
         do {
             try await browser.beginExtensionLink(sessionID: owner)
             let port = try XCTUnwrap(relay.port)
@@ -48,7 +49,7 @@ final class BrowserRelayChromeTests: XCTestCase {
             guard marker("paired") else { throw BrowserAutomationError.unavailable }
             XCTAssertTrue(relay.code == nil)
             let target = try XCTUnwrap(relay.targetID)
-            try await exercise(browser, fixture: fixture, owner: owner, target: target)
+            verifiedDigest = try await exercise(browser, fixture: fixture, owner: owner, target: target)
         } catch { failure = error }
 
         await browser.reset()
@@ -64,10 +65,16 @@ final class BrowserRelayChromeTests: XCTestCase {
         let server = await fixture.stop()
         XCTAssertEqual(server, .stopped)
         if let failure { throw failure }
+        // The guard keeps only the tail of XCTest output. Carry the actual
+        // download digest forward, without the invitation or any profile data.
+        let runRoot = try XCTUnwrap(env["JARVIS_TEST_GUARD_RUN_ROOT"])
+        let digest = try XCTUnwrap(verifiedDigest)
+        try Data(digest.utf8).write(to: URL(fileURLWithPath: runRoot)
+            .appendingPathComponent("chrome-relay.sha256"), options: .withoutOverwriting)
     }
 
     private func exercise(_ browser: BrowserAutomationExecutor, fixture: BrowserAutomationFixture,
-                          owner: String, target: String) async throws {
+                          owner: String, target: String) async throws -> String {
         let origin = fixture.origin
         func args(_ fields: [String: RPCValue], session: String) -> [String: RPCValue] {
             var result = fields
@@ -125,5 +132,6 @@ final class BrowserRelayChromeTests: XCTestCase {
             XCTFail("Un vínculo revocado debe quedar inutilizable.")
         } catch { XCTAssertEqual(error as? BrowserAutomationError, .unknownTab) }
         XCTAssertEqual(fixture.requests().filter { $0 == "/download" }.count, 1)
+        return try XCTUnwrap(receipt["sha256"].string)
     }
 }

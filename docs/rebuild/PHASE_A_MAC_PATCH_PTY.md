@@ -93,6 +93,13 @@ En ambas operaciones nuevas se rechazan permisos especiales, escritura de
 grupo o terceros y cambios de modo o huella posteriores a la revisión.
 Se exigen archivos ordinarios del dueño sin enlaces adicionales.
 
+En el [ensayo por IPC](qa/paso-2-20261226.json) el proveedor sintético
+solicitó crear y modificar por rango un archivo binario inerte. Se rechazó
+una huella obsoleta. Se denegó el cambio de permisos y después se revisaron
+por separado las transiciones `0600` → `0700` → `0600`. Persistieron
+el contenido esperado y el inodo tras los cambios de modo y el reinicio.
+Queda la prueba en la ventana nativa con Codex real.
+
 El modo Git se calcula con el bit de ejecución del dueño. Tanto `0641`
 como `0650` corresponden a `100644`. Los parches binarios y la publicación
 de archivos en GitHub siguen bloqueados si cualquiera puede ejecutarlos.

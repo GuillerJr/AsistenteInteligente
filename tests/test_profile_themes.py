@@ -2,6 +2,8 @@
 
 import asyncio
 import copy
+import hashlib
+import json
 import os
 from contextlib import asynccontextmanager
 from uuid import uuid4
@@ -124,6 +126,31 @@ async def _profile(path, identity):
     finally:
         await client.aclose()
         await service.aclose()
+
+
+async def test_receipts_keep_theme_selection_distinct_from_reviewed_definition(product_connection):
+    _, client, peer, *_ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    response, row = await _approved(client, peer, ref, _import())
+    output = model_tool_output(response)
+    raw = json.dumps(output, ensure_ascii=False).encode()
+    [receipt] = row["action_receipts"]
+    assert receipt["output_bytes"] == len(raw) > 512
+    assert receipt["output_sha256"] == hashlib.sha256(raw).hexdigest()
+    assert receipt["output_truncated"]
+    assert json.loads(receipt["output"]) == {
+        "revision": 1, "selection": EMPTY["selection"], "theme_id": "papel",
+        "application": "saved", "permits_replay": False,
+    }
+    for action, expected in (("get", {"theme_id": "papel"}), ("list", {"theme_ids": ["papel"]})):
+        args = {"action": action, "id": "papel"} if action == "get" else {"action": action}
+        pending = await _start(client, peer, ref, args)
+        run = await settle(client, ref, pending["request_id"])
+        [audit] = run["action_receipts"]
+        assert json.loads(audit["output"]) == {
+            "revision": 1, "selection": EMPTY["selection"], **expected,
+        }
 
 
 async def test_theme_catalogue_import_activate_and_restore_are_separate_and_reviewed(

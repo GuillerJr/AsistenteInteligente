@@ -4,11 +4,14 @@ import hashlib
 import json
 
 import pytest
+from test_model_automation_flows import _control, _until
 from test_model_automations import _change, _propose
-from test_product_service import initialize, model_tool_output, new_session, settle
+from test_product_service import ProductPeer, initialize, model_tool_output, new_session, settle
 from test_product_service import product_connection as product_connection
+from test_service_automation_events import activate
 from test_service_management import start_scheduler, synthetic_decision
 
+from jarvis_core.protocol import LocalRpcClient
 from jarvis_core.runtime import ToolResult
 from jarvis_core.service import JarvisService
 
@@ -115,6 +118,56 @@ def test_short_plan_is_private_even_without_clipping():
     receipt = JarvisService._receipt(ToolResult("automations", True, True, output=output))
     assert json.loads(receipt["output"]) == {"flow": {"flow_id": "a" * 32, "revision": 1}}
     assert receipt["output_truncated"]
+
+
+async def test_edited_checkpoint_and_private_receipt_survive_service_restart(product_connection):
+    service, client, peer, root, key, _ = product_connection
+    await initialize(client)
+    ref = await new_session(client)
+    await start_scheduler(client)
+    await activate(client)
+    plan = {**_plan("flow"), "enabled": True}
+    flow = (await _change(client, peer, ref, plan))["flow"]
+    identity = flow["flow_id"]
+    first = await _until(service, identity, "paused")
+    assert first["cursor"] == 1 and len(first["receipts"]) == 1
+    revised = [plan["steps"][0], {"prompt": "Último paso nuevo", "pause_after": False}]
+    await _change(client, peer, ref, {**_control(first, "flow_update"), "steps": revised})
+    query = {"action": "flow_get", "flow_id": identity}
+    old_detail, old_preview = await _exchange(client, peer, ref, query)
+    assert old_detail["flow"]["steps"] == revised
+    assert old_preview["flow"]["cursor"] == 1
+    await client.aclose()
+    await service.aclose()
+
+    next_peer = ProductPeer()
+    reopened = JarvisService(root / "p", next_peer, bootstrap_public_key=key.public_key)
+    next_peer.service = reopened
+    other = LocalRpcClient(root / "p", identity=key, max_frame_bytes=1024 * 1024)
+    await reopened.start()
+    try:
+        await other.connect()
+        await initialize(other)
+        assert not (await other.call("automation.list"))["runner_running"]
+        await start_scheduler(other)
+        await activate(other)
+        assert await _exchange(other, next_peer, ref, query) == (old_detail, old_preview)
+        await _change(other, next_peer, ref, _control(first, "flow_resume"),
+                      expected_error="automation_revision_conflict")
+        resume = _control(old_detail["flow"], "flow_resume")
+        await _change(other, next_peer, ref, resume, allow=False)
+        assert await _exchange(other, next_peer, ref, query) == (old_detail, old_preview)
+        await _change(other, next_peer, ref, resume)
+        final = await _until(reopened, identity, "completed")
+        assert final["cursor"] == 2 and final["receipts"][:1] == first["receipts"]
+        _, preview = await _exchange(other, next_peer, ref, query)
+        assert preview["flow"]["cursor"] == 2 and preview["flow"]["status"] == "completed"
+        messages = [item["message"] for item in peer.calls + next_peer.calls]
+        assert [messages.count(step["prompt"]) for step in revised] == [1, 1]
+        assert plan["steps"][1]["prompt"] not in messages
+    finally:
+        await other.aclose()
+        await reopened.aclose()
 
 
 def test_full_occurrence_page_and_rearm_receipt_keep_all_identities():

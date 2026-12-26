@@ -36,6 +36,7 @@ from jarvis_core.bundled_runtime import BundledRuntimeError, verify_runtime_tree
 from jarvis_core.client_identity import ClientAuthority, ClientIdentityError
 from jarvis_core.codex import CodexClient, CodexError, LocalContextRejected
 from jarvis_core.config import ConfigError, ProfileConfig
+from jarvis_core.dashboard_plugins import dashboard_receipt_summary
 from jarvis_core.delegation import DelegationAPI
 from jarvis_core.device_management import OWNER_READS, DeviceManagement
 from jarvis_core.device_model_tools import (
@@ -104,7 +105,12 @@ from jarvis_core.product_interactions import ProductInteractionError
 from jarvis_core.product_management import ProductManagementAPI
 from jarvis_core.product_projects import ProjectError
 from jarvis_core.product_runtime import SessionWorkspaceMixin
-from jarvis_core.product_tools import DASHBOARD_TOOL, GITHUB_PUBLISH_TOOL, ProductTools
+from jarvis_core.product_tools import (
+    DASHBOARD_READ_TOOL,
+    DASHBOARD_TOOL,
+    GITHUB_PUBLISH_TOOL,
+    ProductTools,
+)
 from jarvis_core.profiles import ProfileError, ProfilesStore
 from jarvis_core.protocol import (
     LocalRpcServer,
@@ -183,7 +189,7 @@ from jarvis_core.telegram_conversation_tools import (
 from jarvis_core.telegram_management import TelegramManagementAPI
 from jarvis_core.telegram_message_tools import MESSAGE, TELEGRAM_MESSAGE_TOOLS, TelegramMessageTools
 from jarvis_core.telegram_tools import TelegramReplyTools
-from jarvis_core.theme_tools import THEME_STATUS, THEME_TOOL, ThemeTools
+from jarvis_core.theme_tools import THEME_STATUS, THEME_TOOL, ThemeTools, theme_receipt_summary
 from jarvis_core.tool_discovery import ToolDiscovery, fit_model_tool_specs
 from jarvis_core.tools import ApprovalAuthority, ToolCatalog, ToolError, current_tool_operation
 from jarvis_core.tts_tools import TTS_TOOL, TTSTools
@@ -772,6 +778,10 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     def _receipt(result: ToolResult) -> dict:
         raw = result.output.encode()
         preview = raw
+        if result.tool_name in {DASHBOARD_READ_TOOL, DASHBOARD_TOOL, THEME_TOOL} and raw:
+            project = (theme_receipt_summary if result.tool_name == THEME_TOOL
+                       else dashboard_receipt_summary)
+            preview = json.dumps(project(json.loads(raw)), separators=(",", ":")).encode()
         if result.tool_name == AUTOMATIONS_TOOL and raw:
             details = json.loads(raw)
             summary = automation_receipt_summary(details)
@@ -810,6 +820,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         # Retain the exact work and attachment identities in the durable log.
         limit = {
             AUTOMATIONS_TOOL: AUTOMATION_RECEIPT_BYTES,
+            DASHBOARD_READ_TOOL: 1024,
+            DASHBOARD_TOOL: 1024,
+            THEME_TOOL: 1024,
             NODES_TOOL: 768,
             PDF_TOOL: 3072,
             PORTAL_TOOL: PORTAL_RECEIPT_BYTES,

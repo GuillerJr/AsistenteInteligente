@@ -96,6 +96,25 @@ def _owner(service, run_id, actor):
         raise ProductInteractionError("product_dashboard_owner_required")
 
 
+def dashboard_receipt_summary(result):
+    """Retain provenance of a reviewed import without storing proposed widget content."""
+    summary = {k: result[k] for k in (
+        "id", "panel_run_id", "revision", "widget_id", "snapshot", "external_unverified",
+        "omitted_plugin_widgets",
+    ) if k in result}
+    layout = result["dashboard"]
+    if layout is not None:
+        summary.update(focused_tab_id=layout["focused_tab_id"], tab_count=len(layout["tabs"]),
+                       widget_count=sum(len(tab["widgets"]) for tab in layout["tabs"]))
+    if "plugin_widgets" in result:
+        summary["proposal_count"] = len(result["plugin_widgets"])
+    if "plugin_origin" in result:
+        summary["plugin_origin"] = {key: result["plugin_origin"][key] for key in (
+            "plugin_id", "revision", "plugin_sha256", "path", "sha256",
+        )}
+    return summary
+
+
 def proposals(service, run_id, scope, actor):
     """Return only valid, bounded contributions from this chat's enabled plugins."""
     _owner(service, run_id, actor)

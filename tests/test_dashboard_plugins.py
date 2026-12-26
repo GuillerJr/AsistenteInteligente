@@ -57,8 +57,14 @@ async def _prepare(connection):
         message, run = await _start(client, peer, ref, "dashboard_read", {
             "panel_run_id": "host", **extra,
         })
-        await settle(client, ref, run)
-        return model_tool_output(peer.scoped_outputs[message][0])
+        [receipt] = (await settle(client, ref, run))["action_receipts"]
+        data = model_tool_output(peer.scoped_outputs[message][0])
+        if extra.get("include_plugin_widgets"):
+            audit = _receipt(receipt, data)
+            assert audit["proposal_count"] == 1 and audit["omitted_plugin_widgets"] == 0
+            assert audit["external_unverified"] and not receipt["verified"]
+            assert "plugin_widgets" not in audit and "plugin_origin" not in audit
+        return data
 
     assert "plugin_widgets" not in await read()
     layout = await read(include_plugin_widgets=True)
@@ -75,6 +81,18 @@ async def _prepare(connection):
     }
 
 
+def _receipt(receipt, output):
+    raw = json.dumps(output, ensure_ascii=False).encode()
+    assert receipt["output_sha256"] == hashlib.sha256(raw).hexdigest()
+    assert receipt["output_bytes"] == len(raw) > 512
+    assert receipt["output_truncated"] and "Recordatorio" not in receipt["output"]
+    audit = json.loads(receipt["output"])
+    assert audit["id"] == output["id"] and audit["revision"] == output["revision"]
+    assert audit["panel_run_id"] == "host" and audit["focused_tab_id"] == "principal"
+    assert audit["tab_count"] == 1 and "dashboard" not in audit
+    return audit
+
+
 async def test_signed_widget_import_decline_approve_deduplicate_and_preserve(product_connection):
     service, client, peer, *_ = product_connection
     ref, plugin, panel, args = await _prepare(product_connection)
@@ -88,7 +106,7 @@ async def test_signed_widget_import_decline_approve_deduplicate_and_preserve(pro
 
     message, run = await _start(client, peer, ref, "dashboard", args)
     await decide(client, ref, await pending_approval(client, ref, run))
-    await settle(client, ref, run)
+    [saved] = (await settle(client, ref, run))["action_receipts"]
     output = model_tool_output(peer.scoped_outputs[message][0])
     assert output["snapshot"] and output["external_unverified"]
     identity = "widget_" + hashlib.sha256(f"{plugin.plugin_id}:{_PATH}".encode()).hexdigest()
@@ -96,6 +114,9 @@ async def test_signed_widget_import_decline_approve_deduplicate_and_preserve(pro
     assert output["widget_id"] == identity and output["revision"] == panel["revision"] + 1
     origin = {key: value for key, value in args["plugin_widget"].items() if key != "widget"}
     assert output["plugin_origin"] == origin and "Recordatorio" not in str(output)
+    audit = _receipt(saved, output)
+    assert audit["widget_count"] == 2 and audit["widget_id"] == identity
+    assert audit["snapshot"] and audit["external_unverified"] and audit["plugin_origin"] == origin
 
     _, run = await _start(client, peer, ref, "dashboard", {
         **args, "expected_revision": output["revision"],

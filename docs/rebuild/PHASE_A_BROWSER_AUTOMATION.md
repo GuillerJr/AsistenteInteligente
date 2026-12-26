@@ -422,9 +422,26 @@ ejercitan los dos órdenes de carga, cambios de identidad, destinos
 inválidos y revocación. `BrowserExtensionRelayTests` usa el enlace WebSocket
 local con una extensión simulada y un servidor HTTP sintético.
 `tests/test_native_automation.py` cubre la identidad del cliente, la
-aprobación no reutilizable y la publicación. Queda probar este incremento
-con la extensión 0.2.0, Chrome aislado y Codex reales. La prueba histórica
-siguiente cubre la versión anterior.
+aprobación no reutilizable y la publicación.
+
+### Chrome aislado en CI
+
+[BrowserRelayChromeTests](../../native/JarvisDesktop/Tests/DesktopCoreTests/BrowserRelayChromeTests.swift)
+usa el ejecutor nativo, el enlace WebSocket y Chrome con un perfil nuevo.
+El [control del navegador de QA](../../browser/tests/real_chrome_relay.py)
+carga una copia de la extensión y abre su ventana emergente en la pestaña
+elegida. La invitación de un uso viaja por la entrada del proceso. Una
+segunda pestaña sirve de control. La prueba comprueba el nuevo documento,
+el rechazo de la referencia anterior y de otro chat, una autorización
+retirada antes de descargar, una sola petición HTTP y el cierre del enlace.
+
+La suite completa de macOS exige el SHA-256 de los 28 bytes sintéticos.
+Tras el éxito de Swift, el marcador `BrowserRelayChromeTests Chrome real SHA-256`
+debe coincidir con el [acta](qa/paso-2-20261226.json). El diagnóstico focal
+de medios usa otro filtro y queda fuera de este requisito. El ejecutor
+entrega los bytes sin escribirlos. Queda probar la escritura desde el chat
+con Codex y la extensión 0.2.0. La prueba histórica siguiente cubre la
+versión anterior.
 
 ## Cualificación del relay con Codex real
 

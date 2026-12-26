@@ -50,11 +50,26 @@ print(key.public_key().public_bytes_raw().hex())
   if [[ -n "${JARVIS_TEST_GUARD_TOOLCHAIN:-}" ]]; then
     JARVIS_SDK_ARGUMENTS+=(--toolchain "$JARVIS_TEST_GUARD_TOOLCHAIN")
   fi
-  exec swift test --build-system native --disable-sandbox ${JARVIS_SDK_ARGUMENTS[@]+"${JARVIS_SDK_ARGUMENTS[@]}"} --package-path "$JARVIS_REPO_DIR/native/JarvisDesktop" \
+  JARVIS_SWIFT_TEST=(swift test --build-system native --disable-sandbox ${JARVIS_SDK_ARGUMENTS[@]+"${JARVIS_SDK_ARGUMENTS[@]}"} --package-path "$JARVIS_REPO_DIR/native/JarvisDesktop" \
     --scratch-path "$JARVIS_TEST_GUARD_RUN_ROOT/swift" \
     --cache-path "$JARVIS_TEST_GUARD_RUN_ROOT/cache" \
     --config-path "$JARVIS_TEST_GUARD_RUN_ROOT/config" \
-    --security-path "$JARVIS_TEST_GUARD_RUN_ROOT/security" --arch arm64 "$@"
+    --security-path "$JARVIS_TEST_GUARD_RUN_ROOT/security" --arch arm64 "$@")
+  if [[ "${JARVIS_TEST_GUARD_PROFILE:-}" != ci ||
+        "${JARVIS_TEST_GUARD_SELECTION:-}" != tests ]]; then
+    exec "${JARVIS_SWIFT_TEST[@]}"
+  fi
+  "${JARVIS_SWIFT_TEST[@]}"
+  # The relay must run in the full macOS suite, even if discovery or the
+  # test environment changes. Keep only the public fixture digest in CI.
+  JARVIS_RELAY_RECEIPT="$JARVIS_TEST_GUARD_RUN_ROOT/chrome-relay.sha256"
+  if [[ ! -f "$JARVIS_RELAY_RECEIPT" || -L "$JARVIS_RELAY_RECEIPT" ]] ||
+     ! printf '%s' 'af8367f1183107d6d4dec5e99bcadcb7957ccb330455996cb42f75471cc83e6a' | cmp -s - "$JARVIS_RELAY_RECEIPT"; then
+    printf '%s\n' 'No se confirmó la descarga de prueba del relay en Chrome.' >&2
+    exit 1
+  fi
+  printf 'BrowserRelayChromeTests Chrome real SHA-256 %s\n' "$(<"$JARVIS_RELAY_RECEIPT")"
+  exit 0
 fi
 
 JARVIS_PROFILE=local

@@ -147,6 +147,13 @@ La cobertura añadida incluye [migración, persistencia y cancelación](../../te
 [aprobaciones independientes por IPC](../../tests/test_session_admin_service.py)
 y [revisión nativa](../../native/JarvisDesktop/Tests/AppLayoutTests/SessionApprovalTests.swift).
 La prueba de noviembre con Codex real cubrió las acciones anteriores.
+En el [ensayo con proveedor sintético](qa/paso-2-20261226.json) se abrieron
+dos carpetas de prueba, se ordenaron grupos y chats y se confirmó la
+persistencia del chat vacío en su destino. En un repositorio Git de prueba
+se rechazó el árbol sin registrar. Al cambiar HEAD, la revisión anterior
+no pudo abrir un chat. Una revisión nueva lo abrió sin ramas adicionales,
+permisos heredados ni mensajes.
+
 Queda por comprobar el nuevo recorrido con Codex real.
 
 ## Cualificación del lote y la responsabilidad

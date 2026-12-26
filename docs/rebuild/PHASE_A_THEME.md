@@ -190,6 +190,14 @@ guardado y protección frente a cambios en origen, modo y huella. Siguen
 pendientes el selector manual y la descarga desde un origen público real.
 El formato excluye CSS arbitrario y fuentes externas.
 
+El [ensayo por IPC con proveedor sintético](qa/paso-2-20261226.json)
+rechazó una URL antes de descargar, importó JSON local en claro e invalidó
+una revisión al desactivar su extensión. Tras reactivarla, una propuesta
+nueva instaló el tema oscuro. La copia persistió al retirar la extensión
+y reabrir el perfil. El recibo distingue el tema consultado de la selección
+activa. Conserva la revisión y el SHA-256 de la respuesta íntegra sin
+duplicar nombres, descripciones ni paletas en el registro.
+
 ## Temas incluidos en una extensión
 
 El catálogo de la referencia estudiado en OC-39N también aporta temas
