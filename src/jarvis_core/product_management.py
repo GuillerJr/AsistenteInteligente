@@ -722,6 +722,7 @@ class ProductManagementAPI:
             }
             result = {
                 **credentials.status(),
+                "attachment_upload_allowed": backend.attachment_upload_allowed,
                 "login": account["login"],
                 "owner": arguments["owner"],
                 "repository": arguments["repository"],
@@ -729,14 +730,18 @@ class ProductManagementAPI:
         elif kind == "github.status":
             params(arguments, set())
             entry = self.product.github.get(identity)
-            result = (
-                {"configured": False, "storage": "memory_only"}
-                if entry is None
-                else {
-                    **entry["backend"].credentials.status(),
+            if entry is None:
+                result = {"configured": False, "storage": "memory_only"}
+            else:
+                backend = entry["backend"]
+                status = backend.credentials.status()
+                result = {
+                    **status,
+                    "attachment_upload_allowed": (
+                        status["configured"] and backend.attachment_upload_allowed
+                    ),
                     **{key: entry[key] for key in ("owner", "repository", "login")},
                 }
-            )
         elif kind == "github.disconnect":
             params(arguments, set())
             self.client_authority.lookup(identity, scope="owner")

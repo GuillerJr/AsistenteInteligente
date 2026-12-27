@@ -112,6 +112,11 @@ async def test_vault_github_exact_use_model_projection_and_revocation(media_serv
     with pytest.raises(ProjectError, match="github_destination_changed"):
         await backend.verify_destination("OtherOwner", "other-repo")
     ref = await session(client)
+    status = (await client.call("product.projects", {
+        **ref, "kind": "github.status", "arguments": {},
+    }))["result"]
+    assert status["configured"] and not status["attachment_upload_allowed"]
+    assert GH_VALUE not in json.dumps(status)
     model.plans["Referencias"] = [("secrets", {"action": "list"})]
     run_id = (await client.call("runs.start", {**ref, "message": "Referencias"}))["run_id"]
     [action] = (await settled(client, ref, run_id))["action_receipts"]

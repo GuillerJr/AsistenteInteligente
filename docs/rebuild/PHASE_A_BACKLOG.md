@@ -237,15 +237,16 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
     Una petición de gestión separada habilitó el manifiesto de prueba y
     otra lo deshabilitó.
 
-**Siguiente paso.** A-64, paso 9 del punto 9. Contrastar con REA el
+**Siguiente paso.** A-64, paso 9 del punto 9. Probar el
 [adjunto nativo de GitHub](PHASE_A_PRODUCT_COORDINATION.md#subir-un-adjunto-nativo-de-github).
-El 27 de diciembre (UTC) se comprobó por lectura que el repositorio
-privado `GuillerJr/jarvis-qa-publicacion` sigue disponible. Su
-[PR #1](https://github.com/GuillerJr/jarvis-qa-publicacion/pull/1) se
-fusionó y la consulta no encontró PR abiertas. Antes de la subida hace
-falta otra PR abierta entre ramas del mismo repositorio de QA. Usar el
-artefacto verificado de CI y un perfil nuevo. El dueño conecta la cuenta
-y autoriza los efectos externos.
+El 27 de diciembre de 2026 (UTC) se preparó la
+[PR privada #2](https://github.com/GuillerJr/jarvis-qa-publicacion/pull/2)
+en borrador. La #1 ya se fusionó. Reutilizar la #2 después de cotejar
+`jarvis-qa-a64-adjunto-20261227` (`fb98d53e`) y `main` (`9e096fb1`).
+Solo añade `qa/adjunto-a64-20261227.txt` en la rama de pruebas. No se ha
+subido un PNG. Usar el artefacto verificado de CI y un perfil nuevo.
+La cuenta de GitHub exige confirmar el acceso para preparar la credencial.
+El dueño conecta la cuenta y autoriza los efectos externos.
 
 1. Conectar únicamente el repositorio de QA con la credencial directa
    introducida por el dueño. Dejar vacío el campo de repositorio hasta

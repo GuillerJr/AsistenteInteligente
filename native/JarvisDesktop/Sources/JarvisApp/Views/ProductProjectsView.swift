@@ -127,7 +127,7 @@ struct ProductProjectsView: View {
             }
             Button("Cancelar", role: .cancel) { githubToken = ""; githubConfirmationIdentity = nil }
         } message: {
-            Text("Se consultará GitHub para comprobar la cuenta y el repositorio. El token se mantendrá sólo en memoria del servicio; no se enviará al modelo ni se guardará en preferencias.")
+            Text("Jarvis comprobará tu cuenta con GitHub. El acceso al repositorio se verificará al consultarlo. El token se mantiene en memoria y no se envía al modelo.")
         }
         .onDisappear {
             githubToken = ""; confirmingGithub = false; githubConfirmationIdentity = nil
@@ -280,8 +280,11 @@ struct ProductProjectsView: View {
                     guard let number = Int(pullNumber) else { return }
                     Task { _ = await store.readPullRequest(number: number, forAttachment: true) }
                 }
+                .disabled(store.github?.attachmentUploadAllowed != true)
             }.disabled(!mayChange || Int(pullNumber).map { !(1..<2_147_483_648).contains($0) } != false)
-            Text("Para preparar un adjunto, comprueba solo el destino. Jarvis omitirá los archivos y los controles de CI. La subida se autoriza aparte en el chat.")
+            Text(store.github?.attachmentUploadAllowed == true
+                 ? "Para preparar un adjunto, comprueba solo el destino. Jarvis omitirá los archivos y los controles de CI. La subida se autoriza aparte en el chat."
+                 : "Para adjuntar archivos necesitas conectar GitHub directamente con un token. Puedes seguir consultando la revisión completa con esta conexión.")
                 .font(.caption).foregroundStyle(.secondary)
             DisclosureGroup("Preparar publicación de pull request") {
                 Text("Utiliza una rama que ya exista en GitHub y su SHA exacto. La publicación no crea commits ni sube código.")
@@ -358,7 +361,15 @@ struct ProductProjectsView: View {
             Text(review.headSHA).font(.caption.monospaced()).textSelection(.enabled)
             Link("Abrir pull request en GitHub", destination: review.url)
             if !review.body.isEmpty { Text(review.body).textSelection(.enabled) }
-            if review.isAttachmentTarget {
+            if let target = review.attachmentTarget {
+                LabeledContent("Ramas", value: "\(target.headRef) → \(target.baseRef)")
+                DisclosureGroup("Identidad de la revisión") {
+                    LabeledContent("ID del repositorio", value: String(target.repositoryID))
+                    Text("Commit de destino").font(.caption)
+                    Text(target.baseSHA).font(.caption.monospaced()).textSelection(.enabled)
+                    Text("Huella de la revisión").font(.caption)
+                    Text(target.revision).font(.caption.monospaced()).textSelection(.enabled)
+                }
                 Text("Solo se comprobó el destino. No se consultaron archivos ni controles de CI.")
                     .font(.callout).foregroundStyle(.secondary)
             } else if !review.filesComplete || !review.checksComplete {

@@ -111,6 +111,8 @@ public struct ProductProjectInspection: Equatable, Sendable {
 
 public struct ProductGitHubConnection: Equatable, Sendable {
     public let configured: Bool
+    public let credentialID: String?
+    public let attachmentUploadAllowed: Bool
     public let login: String?
     public let owner: String?
     public let repository: String?
@@ -120,7 +122,8 @@ public struct ProductGitHubConnection: Equatable, Sendable {
     public init(_ value: RPCValue) throws {
         guard let object = value.object, let configured = value["configured"].bool,
               Set(object.keys).isSubset(of: ["configured", "login", "owner", "repository",
-                "credential_storage", "storage", "credential_id", "revision", "service", "id"]),
+                "credential_storage", "storage", "credential_id", "revision", "service", "id",
+                "attachment_upload_allowed"]),
               object["token"] == nil else {
             throw RPCFailure.invalidResponse
         }
@@ -132,7 +135,18 @@ public struct ProductGitHubConnection: Equatable, Sendable {
         if let owner, let repository, !ProductProjectValidation.repository(owner: owner, name: repository) {
             throw RPCFailure.invalidResponse
         }
-        if value["credential_id"] != .null { _ = try ProductCoordinationValidation.id(value["credential_id"]) }
+        credentialID = value["credential_id"] == .null ? nil : try ProductCoordinationValidation.id(value["credential_id"])
+        if let flag = object["attachment_upload_allowed"] {
+            guard let allowed = flag.bool else { throw RPCFailure.invalidResponse }
+            if allowed {
+                guard configured, credentialID != nil, owner != nil, repository != nil else {
+                    throw RPCFailure.invalidResponse
+                }
+            }
+            attachmentUploadAllowed = allowed
+        } else {
+            attachmentUploadAllowed = false
+        }
         if value["revision"] != .null { _ = try ProductCoordinationValidation.revision(value["revision"], zero: true) }
         guard value["credential_storage"] == .null || value["credential_storage"].string == "memory_only",
               value["storage"] == .null || value["storage"].string == "memory_only" else {
@@ -156,7 +170,15 @@ public struct ProductGitHubFile: Identifiable, Equatable, Sendable {
 }
 
 public struct ProductGitHubReview: Equatable, Sendable {
-    public let isAttachmentTarget: Bool
+    public struct AttachmentTarget: Equatable, Sendable {
+        public let repositoryID: Int
+        public let revision: String
+        public let headRef: String
+        public let baseRef: String
+        public let baseSHA: String
+    }
+    public let attachmentTarget: AttachmentTarget?
+    public var isAttachmentTarget: Bool { attachmentTarget != nil }
     public let owner: String
     public let repository: String
     public let number: Int
@@ -185,18 +207,23 @@ public struct ProductGitHubReview: Equatable, Sendable {
         self.filesComplete = filesComplete && !truncated; self.checksComplete = checksComplete && !truncated
         title = try ProductProjectValidation.text(value["title"], limit: 1024)
         body = value["body"] == .null ? "" : try ProductProjectValidation.text(value["body"], limit: 65536, empty: true)
-        isAttachmentTarget = value["purpose"].string == "upload_evidence"
-        if isAttachmentTarget {
+        if value["purpose"].string == "upload_evidence" {
             guard truncated, !filesComplete, !checksComplete,
                   value["files"] == .array([]), value["checks"] == .array([]),
                   value["body"] == .string(""), value["state"].string == "open",
                   value["merged"].bool == false, let draft = value["draft"].bool,
                   let id = value["repository_id"].integer, id > 0,
+                  let head = value["head_ref"].string, ProductProjectValidation.branch(head),
+                  let base = value["base_ref"].string, ProductProjectValidation.branch(base),
+                  let sha = value["base_sha"].string, sha.count == 40, ProductProjectValidation.oid(sha),
                   let revision = value["pr_revision"].string, ManagementValidation.hash(revision)
             else { throw RPCFailure.invalidResponse }
+            attachmentTarget = AttachmentTarget(repositoryID: id, revision: revision, headRef: head,
+                                                baseRef: base, baseSHA: sha)
             state = draft ? "Borrador abierto" : "Abierto"
         } else {
             guard value["purpose"] == .null else { throw RPCFailure.invalidResponse }
+            attachmentTarget = nil
             state = "No incluido en este recibo"
         }
         let expected = "https://github.com/\(owner)/\(repository)/pull/\(number)"

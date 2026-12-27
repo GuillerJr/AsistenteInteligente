@@ -612,6 +612,16 @@ identifica en `src/gateway/github-publication-evidence.ts` la comprobación
 del repositorio y una preparación final del efecto antes del envío.
 Esa fuente por sí sola no acredita los permisos efectivos de GitHub.
 
+En **Proyectos y GitHub**, la conexión directa valida la cuenta. La
+lectura posterior comprueba el destino. Una credencial de bóveda limitada
+al repositorio permite la consulta completa y deja desactivada la opción
+de adjuntos. El cliente descarta resultados de otra conexión, repositorio,
+número o modalidad. La sección «Identidad de la revisión» permite cotejar
+el ID del repositorio, el commit de destino y la huella de la PR.
+Un error terminal de lectura permite otra consulta manual incluso sin
+proyectos registrados. Los efectos de publicación inciertos siguen
+bloqueados. El recibo del panel no otorga una aprobación al chat.
+
 **Punto 9, A-64.** Criterio de aceptación para `github_publish` tras
 contrastar OC-38L y OC-41A de OpenClaw `1e3ff30`. El dueño puede aprobar
 una sola subida de una imagen o vídeo del espacio de trabajo del chat o

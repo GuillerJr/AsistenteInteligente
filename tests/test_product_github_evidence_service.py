@@ -75,6 +75,11 @@ async def connected(product_connection, monkeypatch):
             "token": _TOKEN, "owner": "jarvis", "repository": "prueba",
         },
     }))["result"]
+    assert connection["attachment_upload_allowed"] is True
+    status = (await client.call("product.projects", {
+        **ref, "kind": "github.status", "arguments": {},
+    }))["result"]
+    assert connection == status and _TOKEN not in json.dumps(status)
     f.backend = service.product.github[identity.client_id]["backend"]
     f.source, f.ref = source, ref
     f.destination = {"owner": "jarvis", "repository": "prueba", "login": "jarvis-ci",

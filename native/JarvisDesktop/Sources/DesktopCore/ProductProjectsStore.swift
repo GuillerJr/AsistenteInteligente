@@ -29,7 +29,12 @@ import Observation
     @ObservationIgnored private var pending: [SessionScope: Pending] = [:]
     @ObservationIgnored private var observedSettled: [SessionScope: String] = [:]
     @ObservationIgnored private var uncertain: Set<SessionScope> = []
-    private struct Pending { let id: String; let tool: String }
+    private struct GitHubRead {
+        let connection: ProductGitHubConnection
+        let pullNumber: Int?
+        let forAttachment: Bool
+    }
+    private struct Pending { let id: String; let tool: String; let read: GitHubRead? }
     public init() {}
     public var selected: ProductProjectDescriptor? { rows.first { $0.id == selectedID } }
     public var blocksInteraction: Bool { isChanging || responseUnconfirmed || scope == nil }
@@ -78,6 +83,7 @@ import Observation
     public func refresh() async {
         guard let request, let scope, !isChanging, !isRequesting else { return }
         let current = version, mutation = mutationVersion
+        var settledRead: (GitHubRead, RPCValue)?
         isRequesting = true
         defer { if current == version { isRequesting = false } }
         do {
@@ -89,7 +95,11 @@ import Observation
                           result["provenance"].string == "external_unverified" else { throw RPCFailure.invalidResponse }
                     guard current == version, mutation == mutationVersion, !Task.isCancelled else { return }
                     pendingRunID = operation.id
-                    if settled {
+                    if settled, let read = operation.read {
+                        // The active connection can change while approval is pending.
+                        // Wait for this refresh's status before displaying the receipt.
+                        settledRead = (read, result)
+                    } else if settled {
                         if result["payload"] != .null { try consume(result["payload"], tool: operation.tool) }
                         if let error = result["error"].string {
                             notice = error == "approval_denied" ? "La operación no fue aprobada."
@@ -112,13 +122,20 @@ import Observation
             let status = try await request("product.projects", parameters(scope, kind: "github.status", arguments: [:]))
             let connection = try ProductGitHubConnection(status["result"])
             guard current == version, mutation == mutationVersion, !Task.isCancelled else { return }
+            if github != connection { clearGitHubReviews() }
             rows = projects; github = connection
+            if let (read, result) = settledRead {
+                settleGitHubRead(read, result: result, connection: connection)
+                pending.removeValue(forKey: scope); pendingRequestID = nil
+                if !uncertain.contains(scope) { responseUnconfirmed = false }
+            }
             if connection.configured { githubConnectionError = nil }
             if let selectedID, !rows.contains(where: { $0.id == selectedID }) { select(nil) }
             if selectedID == nil { select(rows.first?.id) }
             if !responseUnconfirmed { errorMessage = nil }
         } catch {
             guard current == version, mutation == mutationVersion, !Task.isCancelled else { return }
+            clearGitHubReviews()
             errorMessage = "No se pudo consultar la lista de proyectos o el estado de GitHub. Actualiza para volver a consultar."
         }
     }
@@ -186,7 +203,7 @@ import Observation
               ProductProjectValidation.repository(owner: owner, name: repository) else { return false }
         let current = version
         mutationVersion += 1; isChanging = true; errorMessage = nil; githubConnectionError = nil; notice = nil
-        githubReview = nil; repositoryReview = nil
+        clearGitHubReviews()
         defer { if current == version { isChanging = false } }
         do {
             let response = try await request("product.projects", parameters(scope, kind: "github.connect",
@@ -218,14 +235,14 @@ import Observation
     public func disconnectGithub() async {
         guard let request, let scope, !isChanging, !isRequesting else { return }
         let current = version
-        mutationVersion += 1; isChanging = true
+        mutationVersion += 1; isChanging = true; clearGitHubReviews()
         defer { if current == version { isChanging = false } }
         do {
             let response = try await request("product.projects", parameters(scope, kind: "github.disconnect", arguments: [:]))
             let result = try ProductGitHubConnection(response["result"])
             guard !result.configured else { throw RPCFailure.invalidResponse }
             guard current == version, !Task.isCancelled else { return }
-            github = result; githubReview = nil; repositoryReview = nil; errorMessage = nil; githubConnectionError = nil
+            github = result; errorMessage = nil; githubConnectionError = nil
             notice = "Credencial de GitHub retirada."
         } catch {
             if current == version { errorMessage = "No se pudo confirmar la retirada de GitHub. Consulta su estado antes de continuar." }
@@ -243,15 +260,18 @@ import Observation
             "kind": .string(kind), "arguments": .object(arguments)])
     }
     public func readPullRequest(number: Int, forAttachment: Bool = false) async -> String? {
-        guard github?.configured == true, (1..<2_147_483_648).contains(number) else { return nil }
+        guard let github, github.configured, github.credentialID != nil, github.destination != nil,
+              !forAttachment || github.attachmentUploadAllowed, (1..<2_147_483_648).contains(number) else { return nil }
         var arguments: [String: RPCValue] = ["number": .number(Double(number))]
         if forAttachment { arguments["purpose"] = .string("upload_evidence") }
-        return await start("github_pull_request", arguments: arguments)
+        return await start("github_pull_request", arguments: arguments,
+                           read: GitHubRead(connection: github, pullNumber: number, forAttachment: forAttachment))
     }
     public func readRepository(ref: String? = nil) async -> String? {
-        guard github?.configured == true,
+        guard let github, github.configured, github.credentialID != nil, github.destination != nil,
               ref == nil || ProductProjectValidation.reviewReference(ref!) else { return nil }
-        return await start("github_repository_review", arguments: ref.map { ["ref": .string($0)] } ?? [:])
+        return await start("github_repository_review", arguments: ref.map { ["ref": .string($0)] } ?? [:],
+                           read: GitHubRead(connection: github, pullNumber: nil, forAttachment: false))
     }
     public func publish(title: String, body: String, head: String, base: String,
                         expectedHeadSHA: String) async -> String? {
@@ -262,12 +282,14 @@ import Observation
         return await start("github_publish", arguments: ["title": .string(title), "body": .string(body),
             "head": .string(head), "base": .string(base), "expected_head_sha": .string(expectedHeadSHA)])
     }
-    private func start(_ tool: String, arguments: [String: RPCValue]) async -> String? {
+    private func start(_ tool: String, arguments: [String: RPCValue], read: GitHubRead? = nil) async -> String? {
         guard let request, let scope, !blocksInteraction, !isRequesting,
               pending[scope] == nil, !Task.isCancelled else { return nil }
         let current = version, id = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
         mutationVersion += 1; isChanging = true; errorMessage = nil; notice = nil
-        pending[scope] = Pending(id: id, tool: tool); pendingRequestID = id
+        clearGitHubReviews()
+        if read != nil { resultSummary = nil }
+        pending[scope] = Pending(id: id, tool: tool, read: read); pendingRequestID = id
         var params = scope.params
         if let runID { params["run_id"] = .string(runID) }
         params["tool"] = .string(tool); params["arguments"] = .object(arguments); params["request_id"] = .string(id)
@@ -283,7 +305,8 @@ import Observation
             return id
         } catch {
             let unknown = MaintenanceResponsePolicy.submissionMayBeUnconfirmed(error)
-            if unknown { uncertain.insert(scope) } else { pending.removeValue(forKey: scope) }
+            if !unknown { pending.removeValue(forKey: scope) }
+            else if read == nil { uncertain.insert(scope) }
             guard current == version else { return nil }
             responseUnconfirmed = unknown
             if !unknown { pendingRequestID = nil }
@@ -292,19 +315,52 @@ import Observation
             return nil
         }
     }
+    private func clearGitHubReviews() {
+        if githubReview != nil || repositoryReview != nil { resultSummary = nil }
+        githubReview = nil; repositoryReview = nil
+    }
+    private func settleGitHubRead(_ read: GitHubRead, result: RPCValue, connection: ProductGitHubConnection) {
+        guard result["error"] == .null else {
+            switch result["error"].string {
+            case "approval_denied": notice = "La consulta no fue aprobada."
+            case "github_pr_not_open": notice = "Elige un pull request abierto para el adjunto."
+            case "github_review_changed": notice = "El pull request cambió durante la consulta. Vuelve a comprobarlo."
+            case "github_request_rejected": notice = "GitHub rechazó la consulta. Revisa el destino y los permisos de la cuenta."
+            default: notice = "No se pudo completar la consulta de GitHub. Revisa el recibo."
+            }
+            return
+        }
+        let payload = result["payload"]
+        guard connection == read.connection else {
+            notice = "La conexión o el destino de GitHub cambió. Vuelve a consultar el destino elegido."
+            return
+        }
+        do {
+            guard payload["owner"].string == connection.owner, payload["repository"].string == connection.repository else {
+                throw RPCFailure.invalidResponse
+            }
+            if let number = read.pullNumber {
+                let review = try ProductGitHubReview(payload)
+                guard review.number == number, review.isAttachmentTarget == read.forAttachment else {
+                    throw RPCFailure.invalidResponse
+                }
+                githubReview = review
+                resultSummary = review.isAttachmentTarget
+                    ? "Destino del adjunto comprobado. Subir el archivo requiere otra aprobación."
+                    : "Se consultó la revisión seleccionada del pull request."
+            } else {
+                repositoryReview = try ProductGitHubRepositoryReview(payload)
+                resultSummary = "Referencia del repositorio consultada en modo de sólo lectura. Revisa su alcance y su commit exacto."
+            }
+            notice = nil
+        } catch {
+            notice = "El recibo de GitHub no corresponde a la consulta solicitada. Vuelve a consultarla."
+        }
+    }
     private func consume(_ payload: RPCValue, tool: String) throws {
         guard payload != .null else { notice = "La ejecución terminó sin un resultado disponible. Consulta su recibo."; return }
         try ProductInteractionValidation.bounded(payload)
-        if tool == "github_repository_review" {
-            repositoryReview = try ProductGitHubRepositoryReview(payload)
-            resultSummary = "Referencia del repositorio consultada en modo de sólo lectura. Revisa su alcance y su commit exacto."
-        } else if tool == "github_pull_request" {
-            let review = try ProductGitHubReview(payload)
-            githubReview = review
-            resultSummary = review.isAttachmentTarget
-                ? "Destino del adjunto comprobado. Subir el archivo requiere otra aprobación."
-                : "Se consultó la revisión seleccionada del pull request."
-        } else if tool == "project_register" {
+        if tool == "project_register" {
             let project = try ProductProjectDescriptor(payload)
             resultSummary = "Proyecto registrado: \(project.name)."
         } else {

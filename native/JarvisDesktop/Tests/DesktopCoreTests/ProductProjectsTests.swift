@@ -30,6 +30,7 @@ private enum ProjectsFixture {
             "revision": .number(configured ? 1 : 0),
             "credential_id": configured ? .string(String(repeating: "f", count: 32)) : .null]
         if configured { value.merge(["login": .string("synthetic"), "owner": .string("synthetic"),
+            "attachment_upload_allowed": .bool(true),
             "repository": .string("jarvis-test")]) { _, next in next } }
         return .object(value)
     }
@@ -41,6 +42,17 @@ private enum ProjectsFixture {
             "files": .array([.object(["filename": .string("source.swift"), "patch": .string("+value")])]),
             "files_complete": .bool(true), "checks_complete": .bool(true), "view_truncated": .bool(true),
             "content_trust": .string("github_data")])
+    }
+    static func attachmentTarget() -> RPCValue {
+        replacing(pull(), [
+            "purpose": .string("upload_evidence"), "state": .string("open"),
+            "merged": .bool(false), "draft": .bool(true), "repository_id": .number(42),
+            "head_ref": .string("feature/notes"), "base_ref": .string("main"),
+            "base_sha": .string(String(repeating: "b", count: 40)),
+            "pr_revision": .string(String(repeating: "c", count: 64)),
+            "body": .string(""), "files": .array([]), "checks": .array([]),
+            "files_complete": .bool(false), "checks_complete": .bool(false)
+        ])
     }
     static func repositoryReview() -> RPCValue {
         .object(["owner": .string("synthetic"), "repository": .string("jarvis-test"),
@@ -62,7 +74,8 @@ private enum ProjectsFixture {
 
 private actor ProjectsWire {
     private var calls: [(String, String)] = []
-    private var connected = false
+    private var connection = ProjectsFixture.connection()
+    private var projects = [ProjectsFixture.row(), ProjectsFixture.row(ProjectsFixture.second)]
     private var connectionFailure: RPCFailure?
     private var loseStart = false
     private var changeDigest = false
@@ -72,14 +85,19 @@ private actor ProjectsWire {
     private var lastRequestID: String?
     private var lastTool = ""
     private var lastArguments: [String: RPCValue] = [:]
-    private var settleRepository = false
+    private var settledResult: RPCValue?
     private var holdResult = false
     private var heldResult: CheckedContinuation<RPCValue, Error>?
     func setConnectionFailure(_ failure: RPCFailure?) { connectionFailure = failure }
     func loseStartResponse() { loseStart = true }
     func changeState() { changeDigest = true }
     func holdNextInspection() { holdInspect = true }
-    func finishRepositoryRead() { settleRepository = true }
+    func setConnection(_ value: RPCValue) { connection = value }
+    func removeProjects() { projects = [] }
+    func finish(_ payload: RPCValue = .null, error: RPCValue = .null) {
+        settledResult = .object(["settled": .bool(true), "payload": payload, "error": error,
+                                 "provenance": .string("external_unverified")])
+    }
     func holdNextResult() { holdResult = true }
     var isHoldingResult: Bool { heldResult != nil }
     var start: (String, [String: RPCValue]) { (lastTool, lastArguments) }
@@ -98,6 +116,7 @@ private actor ProjectsWire {
         // Intentionally never retain credential arguments in this wire's log.
         calls.append((method, kind))
         if method == "product.tool.start" {
+            settledResult = nil
             lastRequestID = params["request_id"]?.string
             lastTool = params["tool"]?.string ?? ""
             lastArguments = params["arguments"]?.object ?? [:]
@@ -110,19 +129,22 @@ private actor ProjectsWire {
                 holdResult = false
                 return try await withCheckedThrowingContinuation { heldResult = $0 }
             }
-            if settleRepository, lastTool == "github_repository_review" { return repositoryResult }
+            if let settledResult { return settledResult }
             return .object(["settled": .bool(false), "payload": .null, "error": .null,
                 "provenance": .string("external_unverified")])
         }
         guard method == "product.projects" else { throw RPCFailure.invalidResponse }
         let args = params["arguments"]!
         switch kind {
-        case "list": return .object(["result": .object(["projects": .array([ProjectsFixture.row(), ProjectsFixture.row(ProjectsFixture.second)])])])
-        case "github.status": return .object(["result": ProjectsFixture.connection(configured: connected)])
+        case "list": return .object(["result": .object(["projects": .array(projects)])])
+        case "github.status": return .object(["result": connection])
         case "github.connect":
             if let connectionFailure { throw connectionFailure }
-            connected = true; return .object(["result": ProjectsFixture.connection(configured: true)])
-        case "github.disconnect": connected = false; return .object(["result": ProjectsFixture.connection()])
+            connection = ProjectsFixture.connection(configured: true)
+            return .object(["result": connection])
+        case "github.disconnect":
+            connection = ProjectsFixture.connection()
+            return .object(["result": connection])
         case "inspect":
             let id = args["project_id"].string!
             if holdInspect {
@@ -150,20 +172,20 @@ final class ProductProjectsTests: XCTestCase {
     }
 
     func testAttachmentDestinationRequiresOpenPinnedPRWithoutFilesOrChecks() throws {
-        let target = ProjectsFixture.replacing(ProjectsFixture.pull(), [
-            "purpose": .string("upload_evidence"), "state": .string("open"),
-            "merged": .bool(false), "draft": .bool(true), "repository_id": .number(42),
-            "pr_revision": .string(String(repeating: "c", count: 64)),
-            "body": .string(""), "files": .array([]), "checks": .array([]),
-            "files_complete": .bool(false), "checks_complete": .bool(false)
-        ])
+        let target = ProjectsFixture.attachmentTarget()
         let receipt = try ProductGitHubReview(target)
         XCTAssertTrue(receipt.isAttachmentTarget)
+        XCTAssertEqual(receipt.attachmentTarget?.repositoryID, 42)
+        XCTAssertEqual(receipt.attachmentTarget?.revision, String(repeating: "c", count: 64))
+        XCTAssertEqual(receipt.attachmentTarget?.headRef, "feature/notes")
+        XCTAssertEqual(receipt.attachmentTarget?.baseRef, "main")
+        XCTAssertEqual(receipt.attachmentTarget?.baseSHA, String(repeating: "b", count: 40))
         XCTAssertEqual(receipt.state, "Borrador abierto")
         XCTAssertFalse(receipt.filesComplete)
         XCTAssertFalse(receipt.checksComplete)
         let invalid: [String: RPCValue] = [
             "state": .string("closed"), "merged": .bool(true), "pr_revision": .null,
+            "head_ref": .null, "base_ref": .string("../invalid"), "base_sha": .string("invalid"),
             "repository_id": .number(0), "purpose": .string("other"),
             "files_complete": .bool(true), "checks_complete": .bool(true),
             "checks": ProjectsFixture.pull()["checks"], "files": ProjectsFixture.pull()["files"],
@@ -188,9 +210,118 @@ final class ProductProjectsTests: XCTestCase {
             var expected: [String: RPCValue] = ["number": .number(7)]
             if limited { expected["purpose"] = .string("upload_evidence") }
             XCTAssertEqual(start.1, expected)
+            store.setScope(ProjectsFixture.scope, runID: id)
+            await wire.finish(limited ? ProjectsFixture.attachmentTarget() : ProjectsFixture.pull())
+            await store.refresh()
+            XCTAssertEqual(store.githubReview?.isAttachmentTarget, limited)
+            XCTAssertNil(store.pendingRequestID); XCTAssertNotNil(store.resultSummary)
             let count = await wire.count("product.tool.start")
             XCTAssertEqual(count, 1)
         }
+    }
+
+    @MainActor private func connectedStore(_ wire: ProjectsWire, uploads: Bool = true) async -> ProductProjectsStore {
+        let store = ProductProjectsStore()
+        await wire.setConnection(ProjectsFixture.replacing(ProjectsFixture.connection(configured: true),
+                                                           ["attachment_upload_allowed": .bool(uploads)]))
+        store.configure(request: { try await wire.request($0, $1) })
+        store.setScope(ProjectsFixture.scope)
+        await store.refresh()
+        return store
+    }
+
+    @MainActor func testVaultConnectionOnlyBlocksAttachmentDestination() async {
+        let wire = ProjectsWire()
+        let store = await connectedStore(wire, uploads: false)
+        let limited = await store.readPullRequest(number: 7, forAttachment: true)
+        XCTAssertNil(limited); XCTAssertNil(store.pendingRequestID)
+        let blockedCount = await wire.count("product.tool.start")
+        XCTAssertEqual(blockedCount, 0)
+        let full = await store.readPullRequest(number: 7)
+        XCTAssertNotNil(full)
+        await wire.finish(ProjectsFixture.pull()); await store.refresh()
+        XCTAssertEqual(store.githubReview?.isAttachmentTarget, false)
+    }
+
+    @MainActor func testPullReadDiscardsMismatchedDestinationNumberOrPurpose() async {
+        let wire = ProjectsWire()
+        let store = await connectedStore(wire)
+        let target = ProjectsFixture.attachmentTarget()
+        let mismatches: [(Bool, RPCValue)] = [
+            (true, ProjectsFixture.replacing(target, ["owner": .string("other")])),
+            (true, ProjectsFixture.replacing(target, ["repository": .string("other")])),
+            (true, ProjectsFixture.replacing(target, ["number": .number(8)])),
+            (true, ProjectsFixture.pull()), (false, target),
+            (true, ProjectsFixture.replacing(target, ["pr_revision": .null]))
+        ]
+        for (limited, result) in mismatches {
+            let id = await store.readPullRequest(number: 7, forAttachment: limited)
+            XCTAssertNotNil(id)
+            await wire.finish(result); await store.refresh()
+            XCTAssertNil(store.githubReview); XCTAssertNil(store.resultSummary)
+            XCTAssertNil(store.pendingRequestID); XCTAssertNotNil(store.notice)
+            XCTAssertFalse(store.responseUnconfirmed)
+        }
+    }
+
+    @MainActor func testFailedReadAllowsExplicitLimitedReadWithoutLocalProjectsAndClearsOldSuccess() async {
+        let wire = ProjectsWire()
+        await wire.removeProjects()
+        let store = await connectedStore(wire)
+        XCTAssertTrue(store.rows.isEmpty)
+        _ = await store.readPullRequest(number: 7)
+        await wire.finish(error: .string("github_request_rejected"))
+        await store.refresh(); await store.refresh()
+        XCTAssertFalse(store.blocksInteraction); XCTAssertNil(store.pendingRequestID)
+        let beforeRetry = await wire.count("product.tool.start")
+        XCTAssertEqual(beforeRetry, 1)
+
+        let id = await store.readPullRequest(number: 7, forAttachment: true)
+        XCTAssertNotNil(id)
+        await wire.finish(ProjectsFixture.attachmentTarget()); await store.refresh()
+        XCTAssertNotNil(store.githubReview); XCTAssertNotNil(store.resultSummary)
+        _ = await store.readPullRequest(number: 7, forAttachment: true)
+        XCTAssertNil(store.githubReview); XCTAssertNil(store.resultSummary)
+        await wire.finish(ProjectsFixture.attachmentTarget(), error: .string("github_review_changed"))
+        await store.refresh()
+        XCTAssertNil(store.githubReview); XCTAssertNil(store.resultSummary)
+        XCTAssertNotNil(store.notice); XCTAssertFalse(store.responseUnconfirmed)
+        store.setScope(ProjectsFixture.scope, runID: id)
+        XCTAssertFalse(store.blocksInteraction)
+    }
+
+    @MainActor func testCredentialRotationInvalidatesPendingAndDisplayedReviewsForSameRepository() async {
+        for pending in [false, true] {
+            let wire = ProjectsWire()
+            let store = await connectedStore(wire)
+            _ = await store.readPullRequest(number: 7, forAttachment: true)
+            await wire.finish(ProjectsFixture.attachmentTarget())
+            if !pending {
+                await store.refresh()
+                XCTAssertNotNil(store.githubReview); XCTAssertNotNil(store.resultSummary)
+            }
+            await wire.setConnection(ProjectsFixture.replacing(ProjectsFixture.connection(configured: true),
+                ["credential_id": .string(String(repeating: "e", count: 32))]))
+            await store.refresh()
+            XCTAssertNil(store.githubReview); XCTAssertNil(store.resultSummary); XCTAssertNil(store.pendingRequestID)
+            XCTAssertFalse(store.responseUnconfirmed)
+        }
+    }
+
+    @MainActor func testFailedPublicationStillBlocksNewReadsAndNeverReplays() async {
+        let wire = ProjectsWire()
+        await wire.removeProjects()
+        let store = await connectedStore(wire)
+        let id = await store.publish(title: "Cambio", body: "", head: "topic", base: "main",
+                                     expectedHeadSHA: String(repeating: "a", count: 40))
+        XCTAssertNotNil(id)
+        await wire.finish(error: .string("github_publication_unconfirmed"))
+        await store.refresh(); await store.refresh()
+        XCTAssertTrue(store.responseUnconfirmed)
+        let read = await store.readPullRequest(number: 7, forAttachment: true)
+        XCTAssertNil(read)
+        let starts = await wire.count("product.tool.start")
+        XCTAssertEqual(starts, 1)
     }
 
     func testRepositoryReceiptPreservesBoundedReadOnlyUnverifiedScope() throws {
@@ -225,7 +356,7 @@ final class ProductProjectsTests: XCTestCase {
         XCTAssertNotNil(id)
         let start = await wire.start
         XCTAssertEqual(start.0, "github_repository_review"); XCTAssertTrue(start.1.isEmpty)
-        await wire.finishRepositoryRead(); await store.refresh()
+        await wire.finish(ProjectsFixture.repositoryReview()); await store.refresh()
         XCTAssertEqual(store.repositoryReview?.headSHA, String(repeating: "a", count: 40))
         XCTAssertFalse(store.repositoryReview?.verified ?? true); XCTAssertFalse(store.responseUnconfirmed)
         let calls = await wire.count("product.tool.start"); XCTAssertEqual(calls, 1)
