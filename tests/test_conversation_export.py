@@ -12,6 +12,7 @@ from test_service_media import imported
 
 from jarvis_core import conversation_export
 from jarvis_core.client_identity import ClientIdentity
+from jarvis_core.media_attachments import AttachmentScope
 from jarvis_core.protocol import LocalRpcClient, RpcError
 
 REVIEW = "sessions.export.review"
@@ -180,11 +181,14 @@ async def test_review_invalidation_leaves_no_export(management, monkeypatch, cau
     assert not service.exports.pending and not list(path.parent.glob(".jarvis-tmp-*"))
 
 
-@pytest.mark.parametrize("cause", ["revoke", "racing_file", "uncertain"])
+@pytest.mark.parametrize("cause", ["revoke", "racing_file", "attachment", "uncertain"])
 async def test_last_guard_exclusive_publish_and_uncertain_receipt(management, monkeypatch, cause):
     service, client, _, _ = management
     ref = await session(client)
-    await run(client, ref, "Cierre")
+    if cause == "attachment":
+        row = await selected(client, ref)
+    else:
+        await run(client, ref, "Cierre")
     ticket = await review(client, ref)
     path = Path(ticket["workspace"]) / ticket["filename"]
     original = os.fsync
@@ -196,6 +200,10 @@ async def test_last_guard_exclusive_publish_and_uncertain_receipt(management, mo
         elif os.fstat(fd).st_size == ticket["bytes"]:
             if cause == "revoke":
                 service.authority.revoke(ref["session_id"])
+            elif cause == "attachment":
+                media = service._media_store()
+                media.revoke(AttachmentScope(ref["session_id"], media.workspace_id),
+                             row["attachment_id"], row["sha256"], guard=lambda: None)
             elif cause == "racing_file":
                 path.write_bytes(b"original")
         original(fd)
@@ -231,3 +239,19 @@ async def test_workspace_roundtrip_does_not_reactivate_old_review(management):
     assert new["workspace"] == str(other)
     assert (await client.call(DECIDE, decision(new)))["status"] == "exported"
     assert (other / new["filename"]).is_file()
+
+
+async def test_export_crosses_history_pages_and_file_read_limit_without_truncation(management):
+    from jarvis_core.state import SessionRef
+
+    service, client, peer, _ = management
+    ref = await session(client)
+    for index in range(54):
+        service.store.append_message(SessionRef(**ref), "user", f"Bloque {index:02} " + "ñ" * 800)
+    ticket = await review(client, ref)
+    receipt = await client.call(DECIDE, decision(ticket))
+    data = (Path(receipt["workspace"]) / receipt["filename"]).read_bytes()
+    assert receipt["status"] == "exported" and receipt["bytes"] == len(data) > 65536
+    assert receipt["message_count"] == 54 and not peer.calls
+    assert data.count(b"Bloque ") == 54 and data.count("ñ".encode()) == 54 * 800
+    assert data.index(b"Bloque 00 ") < data.index(b"Bloque 49 ") < data.index(b"Bloque 53 ")

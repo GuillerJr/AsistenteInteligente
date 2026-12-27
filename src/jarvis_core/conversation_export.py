@@ -106,7 +106,7 @@ def _publish(tools, args, data, guard):
                     os.fsync(fd)
                     if not _matches(fd, parent, stage, len(data), args["sha256"]):
                         raise OSError
-                    guard()
+                    guard(publishing=True)
                     tools._same_parent((), parent)
                     revalidate_committed_tool_authority(_TOOL, args)
                     os.link(stage, name, src_dir_fd=parent, dst_dir_fd=parent,
@@ -216,8 +216,15 @@ class ConversationExports:
         context = service.store.context_snapshot(ref)
         agent = service.agent_profiles.get(document.agent_id)
 
-        def final_guard():
+        def final_guard(*, publishing=False):
             guard()
+            if publishing and document.references:
+                try:
+                    document.verify_references(
+                        service._media_store(), service._media_scope(ref), guard)
+                except ConversationExportError as error:
+                    raise RpcError(-32030, _ERRORS.get(error.code, _STALE)) from None
+                guard()
             if (self._bind(key) != binding or service.store.get_session(ref) != session
                     or service.store.context_snapshot(ref) != context
                     or service.agent_profiles.get(document.agent_id).revision != agent.revision):

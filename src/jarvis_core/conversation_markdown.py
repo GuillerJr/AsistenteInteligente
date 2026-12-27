@@ -57,6 +57,25 @@ class ConversationMarkdown:
     fingerprint: str
     agent_id: str
     title: str = field(repr=False)
+    references: tuple[AttachmentManifest, ...] = field(repr=False)
+
+    def verify_references(self, attachments: AttachmentStore, scope: AttachmentScope, guard):
+        if not self.references:
+            return
+        if sum(row.byte_length for row in self.references) > _MAX_MEDIA_BYTES:
+            raise ConversationExportError("export_too_large")
+        try:
+            for row in self.references:
+                result = attachments.read(scope, row.attachment_id, row.sha256, guard=guard)
+                if result.manifest != row:
+                    raise ConversationExportError(_UNAVAILABLE)
+                del result
+            # An earlier item can be withdrawn while another one is being read.
+            current = {row.attachment_id: row for row in attachments.list(scope, guard=guard)}
+            if any(current.get(row.attachment_id) != row for row in self.references):
+                raise ConversationExportError(_UNAVAILABLE)
+        except MediaError:
+            raise ConversationExportError(_UNAVAILABLE) from None
 
 
 def _plain(text):
@@ -253,8 +272,8 @@ def _render(db, session, context, references, workspace_id, page_size, guard):
     fingerprint.update(digest.encode())
     return ConversationMarkdown(
         data, digest, context["revision"], visible, len(selected), fingerprint.hexdigest(),
-        session.agent_id, title,
-    ), tuple(selected.values())
+        session.agent_id, title, tuple(selected.values()),
+    )
 
 
 def conversation_snapshot(
@@ -283,20 +302,12 @@ def conversation_snapshot(
                 raise ConversationExportError("export_changed")
             context = store._context_snapshot(db, ref)
             references = _references(db, ref, catalog, guard)
-            document, selected = _render(
+            document = _render(
                 db, session, context, references, workspace_id,
                 min(store.limits.max_page_size, 50), guard,
             )
         if attachments is not None:
-            if sum(row.byte_length for row in selected) > _MAX_MEDIA_BYTES:
-                raise ConversationExportError("export_too_large")
-            for row in selected:
-                result = attachments.read(scope, row.attachment_id, row.sha256, guard=guard)
-                if result.manifest != row:
-                    raise ConversationExportError(_UNAVAILABLE)
-                del result
-            if attachments.list(scope, guard=guard) != rows:
-                raise ConversationExportError(_UNAVAILABLE)
+            document.verify_references(attachments, scope, guard)
     except MediaError:
         raise ConversationExportError(_UNAVAILABLE) from None
     guard()
