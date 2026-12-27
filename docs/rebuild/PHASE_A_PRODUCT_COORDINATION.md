@@ -780,8 +780,10 @@ El panel muestra el estado junto al número y ofrece «Ver solicitud en el
 chat» para una tarjeta vigente del turno seleccionado. El acceso cierra
 el panel sin decidir. La [prueba de ventana](../../native/JarvisDesktop/Tests/AppLayoutTests/GitHubPublicationReviewTests.swift)
 usa una tarjeta sintética y pulsa únicamente el botón de navegación.
-Comprueba que la ventana muestra el título de la subida, conserva el
-chat y la solicitud y no registra ninguna decisión. Es independiente
+Busca el botón nativo visible y habilitado en la propia ventana y exige
+que, al cerrar el panel, el título visible corresponda al identificador
+de esa solicitud concreta. Comprueba que Jarvis conserva el chat y la
+solicitud sin registrar ninguna decisión. Es independiente
 de las [pruebas del sondeo](../../native/JarvisDesktop/Tests/DesktopCoreTests/ProductProjectsTests.swift)
 y del [rechazo por cambio de conexión](../../tests/test_product_github_evidence_service.py).
 

@@ -317,9 +317,7 @@ final class NativeScreenIntegrationTests: XCTestCase {
                          description: String, condition: () -> Bool) async throws {
         window.contentView?.layoutSubtreeIfNeeded()
         window.makeKeyAndOrderFront(nil)
-        if !application.isActive {
-            application.activate(ignoringOtherApps: true)
-        }
+        var nextActivation = ContinuousClock.now
         let deadline = ContinuousClock.now.advanced(by: .seconds(8))
         while ContinuousClock.now < deadline {
             // Dispatch AppKit events for this test process, which has no call to run().
@@ -327,6 +325,12 @@ final class NativeScreenIntegrationTests: XCTestCase {
                 guard let event = application.nextEvent(matching: .appKitDefined, until: .distantPast,
                                                          inMode: .default, dequeue: true) else { break }
                 application.sendEvent(event)
+            }
+            // A preceding fixture can leave a policy change in the event queue.
+            // Retry activation only after draining it, within the original deadline.
+            if !application.isActive, window.isVisible, ContinuousClock.now >= nextActivation {
+                application.activate(ignoringOtherApps: true)
+                nextActivation = ContinuousClock.now.advanced(by: .milliseconds(500))
             }
             if application.isActive, window.isVisible, application.keyWindow !== window { window.makeKey() }
             if application.isActive, application.keyWindow === window, window.isKeyWindow, condition() { return }

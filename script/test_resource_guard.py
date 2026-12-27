@@ -709,8 +709,10 @@ def cleanup_owned_tree(root: Path, expected_identity, *, resources_closed):
         os.close(parent)
 
 
-_XCTEST_FAILURE = re.compile(
-    rb"Test Case '-\[([A-Za-z0-9_.]{1,180} test[A-Za-z0-9_]{1,180})\]' failed"
+_XCTEST_CASE = rb"([A-Za-z0-9_.]{1,180} test[A-Za-z0-9_]{1,180})"
+_XCTEST_FAILURE = re.compile(rb"Test Case '-\[" + _XCTEST_CASE + rb"\]' failed")
+_XCTEST_SITE = re.compile(
+    rb"/([A-Za-z0-9_]{1,96}\.swift:[0-9]{1,7}): error: -\[" + _XCTEST_CASE + rb"\]"
 )
 
 
@@ -729,6 +731,7 @@ def supervise(command, *, environment, cwd: Path, budget_root: Path, budget_byte
     initial_used = initial_volume_used if measurement_mode == "apfs_volume_used" else 0
     tail, peak, reason = bytearray(), initial_used, None
     failed_tests = {}
+    failure_sites = {}
     try:
         process = subprocess.Popen(command, cwd=cwd, env=environment, stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
@@ -755,9 +758,13 @@ def supervise(command, *, environment, cwd: Path, budget_root: Path, budget_byte
                 data = os.read(key.fd, 65536)
                 if data:
                     # CI's XCTest summary often outlives the failed cases in the
-                    # tail. Keep only bounded identifiers, including split lines.
+                    # tail. Keep only identifiers and the first source location.
                     if collect_xctest_failures and len(failed_tests) < 20:
-                        for match in _XCTEST_FAILURE.finditer(tail[-512:] + data):
+                        block = tail[-512:] + data
+                        for match in _XCTEST_SITE.finditer(block):
+                            if len(failure_sites) < 20:
+                                failure_sites.setdefault(match[2], match[1])
+                        for match in _XCTEST_FAILURE.finditer(block):
                             failed_tests[match[1]] = None
                             if len(failed_tests) == 20:
                                 break
@@ -821,7 +828,9 @@ def supervise(command, *, environment, cwd: Path, budget_root: Path, budget_byte
         selector.close()
         process.stdout.close()
     if failed_tests:
-        summary = b"".join(b"XCTest failed: " + case + b"\n" for case in failed_tests)
+        summary = b"".join(b"XCTest failed: " + case
+                           + (b" " + failure_sites[case] if case in failure_sites else b"")
+                           + b"\n" for case in failed_tests)
         tail = summary + tail[-(LOG_LIMIT - len(summary)):]
     return {"exit_code": code, "stop_reason": reason,
             "elapsed_seconds": round(clock() - started, 3), "peak_temporary_bytes": peak,

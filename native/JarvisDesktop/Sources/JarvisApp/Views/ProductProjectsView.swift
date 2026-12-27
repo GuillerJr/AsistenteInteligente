@@ -1,3 +1,4 @@
+import AppKit
 import DesktopCore
 import SwiftUI
 import UniformTypeIdentifiers
@@ -10,13 +11,36 @@ struct GitHubApprovalShortcut: View {
         VStack(alignment: .leading, spacing: 6) {
             Label("GitHub necesita tu aprobación", systemImage: "hand.raised")
                 .font(.callout.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-            Button("Ver solicitud en el chat", action: showChat)
-                .accessibilityHint("Cierra el panel sin aprobar ni rechazar la solicitud.")
-                .accessibilityIdentifier("jarvis.github.showApproval")
+            ShowGitHubRequestButton(showChat: showChat).fixedSize()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16).padding(.vertical, 10)
         .overlay(alignment: .bottom) { Divider() }
+    }
+}
+
+/// Keep the navigation control addressable while the inspector refreshes its form.
+private struct ShowGitHubRequestButton: NSViewRepresentable {
+    let showChat: () -> Void
+
+    @MainActor final class Coordinator: NSObject {
+        var showChat: (() -> Void)?
+        @objc func reveal() { showChat?() }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeNSView(context: Context) -> NSButton {
+        let button = NSButton(title: "Ver solicitud en el chat", target: context.coordinator,
+                              action: #selector(Coordinator.reveal))
+        button.setAccessibilityIdentifier("jarvis.github.showApproval")
+        button.setAccessibilityHelp("Cierra el panel sin aprobar ni rechazar la solicitud.")
+        return button
+    }
+
+    func updateNSView(_ button: NSButton, context: Context) {
+        context.coordinator.showChat = showChat
+        button.isEnabled = context.environment.isEnabled
     }
 }
 

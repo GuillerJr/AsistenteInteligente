@@ -294,10 +294,14 @@ def test_real_small_child_output_is_drained_and_only_finite_tail_retained(tmp_pa
     assert len(log) == guard.LOG_LIMIT and log == b"X" * guard.LOG_LIMIT
 
 
-def test_remote_swift_diagnostic_keeps_only_bounded_case_names_before_tail(tmp_path):
+def test_remote_swift_diagnostic_keeps_bounded_case_names_and_first_location_before_tail(tmp_path):
     code = """
 import os
 for n in range(25):
+    if n % 2 == 0:
+        for site in (72, 91):
+            print(f"/private/qa/GitHubTests.swift:{site}: error: "
+                  f"-[AppLayoutTests.GitHubTests testReview{n}] : private detail")
     line = f"Test Case '-[AppLayoutTests.GitHubTests testReview{n}]' failed (0.01 seconds)."
     print(line, line, 'do-not-retain-this-detail', flush=True)
 os.write(1, b'X' * 600000)
@@ -305,7 +309,8 @@ raise SystemExit(1)
 """
     result, log = supervise(tmp_path, code, collect_xctest_failures=True)
     assert result["exit_code"] == 1 and result["process_group_exited"]
-    expected = b"".join(f"XCTest failed: AppLayoutTests.GitHubTests testReview{n}\n".encode()
+    expected = b"".join(f"XCTest failed: AppLayoutTests.GitHubTests testReview{n}".encode()
+                        + (b" GitHubTests.swift:72" if n % 2 == 0 else b"") + b"\n"
                         for n in range(20))
     assert log == expected + b"X" * (guard.LOG_LIMIT - len(expected))
     _, ordinary = supervise(tmp_path, code)

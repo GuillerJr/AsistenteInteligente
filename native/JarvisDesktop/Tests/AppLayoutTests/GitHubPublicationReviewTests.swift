@@ -89,18 +89,25 @@ final class GitHubPublicationReviewTests: XCTestCase {
         defer { window.close() }
         try await chat.access.refreshApprovals(runID: EvidenceFixture.run)
         let original = try XCTUnwrap(chat.access.approvals.first)
-        let shortcut: any NSAccessibilityProtocol = try await window.waitFor("acceso a la solicitud") { nodes in
-            nodes.first { $0.accessibilityRole() == .button && window.describes($0, text: "Ver solicitud en el chat") }
+        XCTAssertTrue(chat.access.hasGitHubRequest(scope: chat.selected?.scope, runID: chat.activeRunID, now: Date()))
+        let shortcut: NSButton = try await window.waitFor("acceso a la solicitud", inspectAX: false) { _ in
+            window.nativeViews(NSButton.self).first {
+                $0.accessibilityIdentifier() == "jarvis.github.showApproval" && !$0.visibleRect.isEmpty && $0.isEnabled
+            }
         }
-        // Press only the navigation shortcut in this fixture. No system AX permission or real GitHub.
-        XCTAssertTrue(shortcut.accessibilityPerformPress())
-        let visible: Bool = try await window.waitFor("tarjeta del adjunto en la conversación") { nodes in
-            guard !inspector.isPresented, nodes.contains(where: {
-                window.describes($0, text: "Subir un archivo a GitHub")
+        // Press only the visible navigation control in this test window.
+        XCTAssertEqual(shortcut.title, "Ver solicitud en el chat")
+        shortcut.performClick(nil)
+        XCTAssertFalse(inspector.isPresented)
+        let heading: NSTextField = try await window.waitFor("tarjeta del adjunto en la conversación", inspectAX: false) { _ in
+            guard !inspector.isPresented, !window.nativeViews(NSButton.self).contains(where: {
+                $0.accessibilityIdentifier() == "jarvis.github.showApproval"
             }) else { return nil }
-            return true
+            return window.nativeViews(NSTextField.self).first {
+                $0.accessibilityIdentifier() == "jarvis.github.upload.\(original.id)" && !$0.visibleRect.isEmpty
+            }
         }
-        XCTAssertTrue(visible)
+        XCTAssertEqual(heading.stringValue, "Subir un archivo a GitHub")
         XCTAssertEqual(chat.selected?.scope, session.scope)
         XCTAssertEqual(chat.activeRunID, original.runID)
         XCTAssertEqual(chat.access.approvals, [original])

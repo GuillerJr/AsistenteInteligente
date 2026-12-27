@@ -1,3 +1,4 @@
+import AppKit
 import DesktopCore
 import Foundation
 import SwiftUI
@@ -69,8 +70,13 @@ private struct ApprovalCard: View {
             VStack(alignment: .leading, spacing: 10) {
                 Label("Tu aprobación es necesaria", systemImage: "hand.raised")
                     .font(.headline)
-                Text(waitsForTelegram ? "Intercambio en Telegram" : displayedTitle)
-                    .font(.callout.weight(.semibold))
+                if github?.upload != nil {
+                    GitHubUploadHeading(title: displayedTitle, approvalID: operation.id)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text(waitsForTelegram ? "Intercambio en Telegram" : displayedTitle)
+                        .font(.callout.weight(.semibold))
+                }
                 if let schedule { ScheduleActionExplanation(review: schedule) }
                 if let allocation = operation.delegationAllocation {
                     BudgetAllocationLabel(title: "Reserva total para las tareas", amount: allocation)
@@ -620,6 +626,27 @@ struct NodeApprovalDetails: View {
             "Envía el adjunto al nombre nuevo que el dueño eligió en el Mac destinatario."
         default: destination.command.title
         }
+    }
+}
+
+/// Keep the visible heading and accessibility identity bound to the same
+/// request even when the chat replaces its layout after closing the inspector.
+private struct GitHubUploadHeading: NSViewRepresentable {
+    let title: String
+    let approvalID: String
+    @Environment(\.profilePalette) private var palette
+
+    func makeNSView(context: Context) -> NSTextField {
+        let label = NSTextField(wrappingLabelWithString: title)
+        let size = NSFont.preferredFont(forTextStyle: .callout, options: [:]).pointSize
+        label.font = .systemFont(ofSize: size, weight: .semibold)
+        return label
+    }
+
+    func updateNSView(_ label: NSTextField, context: Context) {
+        label.stringValue = title
+        label.textColor = palette.map { NSColor($0.color(.surfaceForeground)) } ?? .labelColor
+        label.setAccessibilityIdentifier("jarvis.github.upload.\(approvalID)")
     }
 }
 

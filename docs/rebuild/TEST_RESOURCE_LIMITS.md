@@ -63,9 +63,10 @@ ni cambiar permisos de los fixtures mientras corren. En CI se vigila la caída d
 espacio libre del runner: es un presupuesto de vigilancia, no una cuota física.
 
 En CI, las pruebas Swift conservan al inicio del diagnóstico los nombres
-de hasta 20 casos fallidos de XCTest, incluso cuando el final del registro
-ya no contiene esas líneas. El prefijo comparte el límite de 256 KiB con
-el resto de la salida y omite los argumentos y textos de las aserciones.
+de hasta 20 casos fallidos de XCTest. Si XCTest informa dónde falló
+una aserción, añaden el nombre del archivo Swift y la primera línea
+afectada. El prefijo comparte el límite de 256 KiB con el resto de la
+salida y omite los directorios, argumentos y textos de las aserciones.
 La captura local y los límites de los procesos se mantienen.
 
 ## Flujo de validación

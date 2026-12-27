@@ -133,17 +133,21 @@ final class NativeTestWindow {
     }
 
     private func nativeFields() -> [NSTextField] {
+        nativeViews(NSTextField.self).filter { $0.isEditable }
+    }
+
+    func nativeViews<T: NSView>(_ type: T.Type) -> [T] {
         guard let root = window.contentView else { return [] }
         var pending = [root]
-        var fields: [NSTextField] = []
+        var views: [T] = []
         var visited = 0
         while let view = pending.popLast(), visited < 2_000 {
             visited += 1
             guard view.window === window, !view.isHiddenOrHasHiddenAncestor else { continue }
-            if let field = view as? NSTextField, field.isEditable { fields.append(field) }
+            if let matching = view as? T { views.append(matching) }
             pending.append(contentsOf: view.subviews)
         }
-        return fields
+        return views
     }
 
     func assertMaskedInput(_ marker: String, field: NSTextField) throws {
@@ -166,8 +170,10 @@ final class NativeTestWindow {
         }, "El árbol AX local no debe exponer el valor sintético.", file: file, line: line)
     }
 
-    func waitFor<T>(_ description: String, locate: ([any NSAccessibilityProtocol]) -> T?) async throws -> T {
+    func waitFor<T>(_ description: String, inspectAX: Bool = true, file: StaticString = #filePath,
+                    line: UInt = #line, locate: ([any NSAccessibilityProtocol]) -> T?) async throws -> T {
         let deadline = ContinuousClock.now.advanced(by: .seconds(6))
+        var nextActivation = ContinuousClock.now.advanced(by: .milliseconds(500))
         var roles: [String: Int] = [:]
         var indicators: [String] = []
         while ContinuousClock.now < deadline {
@@ -176,9 +182,13 @@ final class NativeTestWindow {
                                                 inMode: .default, dequeue: true) else { break }
                 app.sendEvent(event)
             }
+            if !app.isActive, window.isVisible, ContinuousClock.now >= nextActivation {
+                app.activate(ignoringOtherApps: true)
+                nextActivation = ContinuousClock.now.advanced(by: .milliseconds(500))
+            }
             if app.isActive, window.isVisible, app.keyWindow !== window { window.makeKey() }
             window.contentView?.layoutSubtreeIfNeeded()
-            let current = elements()
+            let current = inspectAX ? elements() : []
             if window.isVisible, let found = locate(current) { return found }
             roles = current.reduce(into: [:]) { counts, node in
                 let role = node.accessibilityRole()?.rawValue ?? "unknown"
@@ -190,7 +200,7 @@ final class NativeTestWindow {
             try await Task.sleep(for: .milliseconds(35))
         }
         let native = nativeFields()
-        XCTFail("No se observó \(description). Visible=\(window.isVisible), controles=\(indicators), roles=\(roles), campos nativos=\(native.count), celdas seguras=\(native.filter { $0.cell is NSSecureTextFieldCell }.count)")
+        XCTFail("No se observó \(description). Visible=\(window.isVisible), controles=\(indicators), roles=\(roles), campos nativos=\(native.count), celdas seguras=\(native.filter { $0.cell is NSSecureTextFieldCell }.count)", file: file, line: line)
         throw RPCFailure.unavailable
     }
 }
