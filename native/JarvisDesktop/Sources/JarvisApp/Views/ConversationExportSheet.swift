@@ -1,3 +1,4 @@
+import AppKit
 import DesktopCore
 import SwiftUI
 
@@ -122,16 +123,16 @@ extension FocusedValues {
     private var decisionButtons: some View {
         HStack {
             Spacer()
-            Button("Descartar") {
+            ExportDecisionButton(allow: false) {
                 Task {
                     await flow.decide(allow: false)
                     if flow.outcome == .denied { dismiss() }
                 }
-            }.keyboardShortcut(.cancelAction)
-            Button("Guardar Markdown") { Task { await flow.decide(allow: true) } }
-                .buttonStyle(.borderedProminent)
-                .disabled(!flow.canDecide)
+            }.fixedSize()
+            ExportDecisionButton(allow: true) { Task { await flow.decide(allow: true) } }
+                .fixedSize()
         }
+        .disabled(!flow.canDecide)
     }
 
     private var closeButton: some View {
@@ -139,5 +140,41 @@ extension FocusedValues {
             Spacer()
             Button("Cerrar") { dismiss() }.keyboardShortcut(.cancelAction)
         }
+    }
+}
+
+/// Keep each decision addressable and keyboard accessible across timeline
+/// updates. Return in the filename editor must never authorize a write.
+private struct ExportDecisionButton: NSViewRepresentable {
+    let allow: Bool
+    let action: () -> Void
+
+    @MainActor final class Coordinator: NSObject {
+        var action: (() -> Void)?
+        @objc func choose() { action?() }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeNSView(context: Context) -> NSButton {
+        let title = allow ? "Guardar Markdown" : "Descartar"
+        let button = NSButton(title: title, target: context.coordinator,
+                              action: #selector(Coordinator.choose))
+        button.setAccessibilityIdentifier(allow ? "jarvis.export.save" : "jarvis.export.discard")
+        button.setAccessibilityLabel(title)
+        button.setAccessibilityHelp(allow ? "Guarda un archivo nuevo en la carpeta revisada."
+                                         : "Cierra la revisión sin guardar el archivo.")
+        if allow {
+            button.bezelColor = .controlAccentColor
+        } else {
+            button.keyEquivalent = "\u{1b}"
+            button.keyEquivalentModifierMask = []
+        }
+        return button
+    }
+
+    func updateNSView(_ button: NSButton, context: Context) {
+        context.coordinator.action = action
+        button.isEnabled = context.environment.isEnabled
     }
 }

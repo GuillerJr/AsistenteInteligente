@@ -6,6 +6,29 @@ import XCTest
 
 @MainActor
 final class ConversationExportTests: XCTestCase {
+    private func pressDecision(in window: NativeTestWindow, flow: ConversationExport, allow: Bool) async throws {
+        XCTAssertTrue(flow.canDecide)
+        let button: NSButton = try await window.waitFor("botones de la exportación", inspectAX: false) { _ in
+            let controls = window.nativeViews(NSButton.self).filter { !$0.visibleRect.isEmpty && $0.isEnabled }
+            guard let discard = controls.first(where: { $0.accessibilityIdentifier() == "jarvis.export.discard" }),
+                  let save = controls.first(where: { $0.accessibilityIdentifier() == "jarvis.export.save" })
+            else { return nil }
+            XCTAssertEqual(discard.title, "Descartar")
+            XCTAssertEqual(save.title, "Guardar Markdown")
+            XCTAssertTrue(save.keyEquivalent.isEmpty)
+            return allow ? save : discard
+        }
+        button.performClick(nil)
+        // Discard can dismiss the sheet. Check the signed response on the
+        // originating flow, independently of whether the window is still open.
+        let deadline = ContinuousClock.now.advanced(by: .seconds(8))
+        while (!flow.decided || flow.busy) && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(30))
+        }
+        XCTAssertTrue(flow.decided)
+        XCTAssertFalse(flow.busy)
+    }
+
     func testNativeSheetAndSignedServiceExportOnlyReviewedChat() async throws {
         let service = try NativeSessionTestService()
         addTeardownBlock { try await service.close() }
@@ -34,7 +57,12 @@ final class ConversationExportTests: XCTestCase {
         rejected.filename = filename
         await rejected.prepare()
         XCTAssertNotNil(rejected.review, rejected.errorMessage ?? "")
-        await rejected.decide(allow: false)
+        do {
+            let window = NativeTestWindow(title: "Jarvis · descarte sintético",
+                                          content: ConversationExportSheet(flow: rejected))
+            defer { window.close() }
+            try await pressDecision(in: window, flow: rejected, allow: false)
+        }
         XCTAssertEqual(rejected.outcome, .denied)
         XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
 
@@ -52,17 +80,11 @@ final class ConversationExportTests: XCTestCase {
         let window = NativeTestWindow(title: "Jarvis · exportación sintética",
                                       content: ConversationExportSheet(flow: flow))
         defer { window.close() }
-        let _: Bool = try await window.waitFor("guardar o descartar la exportación") { nodes in
-            let buttons = nodes.filter { $0.accessibilityRole() == .button }
-            return ["Descartar", "Guardar Markdown"].allSatisfy { label in
-                buttons.contains { window.describes($0, text: label) }
-            } ? true : nil
-        }
         window.assertPrivate(store.draft)
         window.assertPrivate("Transcripción de B")
         XCTAssertTrue(flow.canDecide)
         XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
-        await flow.decide(allow: true)
+        try await pressDecision(in: window, flow: flow, allow: true)
         XCTAssertEqual(flow.outcome, .exported, flow.errorMessage ?? "")
         XCTAssertFalse(flow.canDecide)
         let document = try String(contentsOf: destination, encoding: .utf8)
