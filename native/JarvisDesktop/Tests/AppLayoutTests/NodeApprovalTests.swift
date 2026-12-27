@@ -117,6 +117,19 @@ final class NodeApprovalTests: XCTestCase {
         XCTAssertTrue(try message().contains("No se confirmó la entrega"))
     }
 
+    @MainActor func testLocationPermissionGuidanceDoesNotTreatMissingDecisionAsDenial() async {
+        let initial = MacLocationPermissionView.message(access: .notRequested, waiting: false, requested: false)
+        XCTAssertEqual(initial, MacLocationAccess.notRequested.explanation)
+        let waiting = MacLocationPermissionView.message(access: nil, waiting: true, requested: true)
+        XCTAssertTrue(waiting.contains("Privacidad y seguridad → Localización"))
+        let unanswered = MacLocationPermissionView.message(access: .notRequested, waiting: false, requested: true)
+        XCTAssertTrue(unanswered.contains("Volver a comprobar el permiso"))
+        for access in [MacLocationAccess.granted, .denied, .disabled, .restricted, .missingPurpose] {
+            XCTAssertEqual(MacLocationPermissionView.message(access: access, waiting: false, requested: true),
+                           access.explanation)
+        }
+    }
+
     @MainActor func testLocationPermissionFitsNarrowPanelWithoutReadingOrRequesting() async {
         _ = NSApplication.shared
         let states: [MacLocationAccess?] = [nil, .notRequested, .restricted, .denied,

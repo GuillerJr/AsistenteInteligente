@@ -12,7 +12,9 @@ import Observation
     public private(set) var github: ProductGitHubConnection?
     public private(set) var githubReview: ProductGitHubReview?
     public private(set) var repositoryReview: ProductGitHubRepositoryReview?
-    public private(set) var isRequesting = false
+    private enum ReadActivity { case refresh, project }
+    private var readActivity: ReadActivity?
+    public var isRequesting: Bool { readActivity != nil }
     public private(set) var isChanging = false
     public private(set) var responseUnconfirmed = false
     public private(set) var errorMessage: String?
@@ -61,7 +63,7 @@ import Observation
     }
     private func clearScope() {
         rows = []; selectedID = nil; inspect = nil; logText = nil; worktreeText = nil
-        github = nil; githubReview = nil; repositoryReview = nil; isRequesting = false; isChanging = false
+        github = nil; githubReview = nil; repositoryReview = nil; readActivity = nil; isChanging = false
         responseUnconfirmed = false; errorMessage = nil; githubConnectionError = nil; notice = nil
         pendingRunID = nil; pendingRequestID = nil; lastSnapshotID = nil; resultSummary = nil
         selectionVersion += 1; mutationVersion += 1
@@ -84,8 +86,8 @@ import Observation
         guard let request, let scope, !isChanging, !isRequesting else { return }
         let current = version, mutation = mutationVersion
         var settledRead: (GitHubRead, RPCValue)?
-        isRequesting = true
-        defer { if current == version { isRequesting = false } }
+        readActivity = .refresh
+        defer { if current == version { readActivity = nil } }
         do {
             if let operation = pending[scope] {
                 do {
@@ -116,6 +118,7 @@ import Observation
                 }
             }
             let response = try await request("product.projects", parameters(scope, kind: "list", arguments: [:]))
+            guard current == version, mutation == mutationVersion, !Task.isCancelled else { return }
             let projects = try ManagementValidation.rows(response["result"]["projects"], limit: 128,
                                                          parse: ProductProjectDescriptor.init)
             guard Set(projects.map(\.id)).count == projects.count else { throw RPCFailure.invalidResponse }
@@ -154,8 +157,8 @@ import Observation
     private func inspectPage(offset: Int, previous: ProductProjectInspection?) async {
         guard let request, let scope, let selectedID, !isRequesting, !isChanging else { return }
         let current = version, selection = selectionVersion, mutation = mutationVersion
-        isRequesting = true
-        defer { if current == version { isRequesting = false } }
+        readActivity = .project
+        defer { if current == version { readActivity = nil } }
         do {
             let response = try await request("product.projects", parameters(scope, kind: "inspect",
                 arguments: ["project_id": .string(selectedID), "offset": .number(Double(offset)), "limit": .number(50)]))
@@ -163,7 +166,7 @@ import Observation
             guard page.project.id == selectedID, page.offset == offset else { throw RPCFailure.invalidResponse }
             guard current == version, selection == selectionVersion, mutation == mutationVersion, !Task.isCancelled else { return }
             if let previous, previous.stateDigest != page.stateDigest || previous.head != page.head {
-                inspect = nil; isRequesting = false; await inspectSelected()
+                inspect = nil; readActivity = nil; await inspectSelected()
                 if current == version { notice = "El proyecto cambió. Se reinició la lectura para no mezclar versiones del diff." }
                 return
             }
@@ -178,8 +181,8 @@ import Observation
     private func loadText(kind: String, key: String) async {
         guard let request, let scope, let selectedID, !isRequesting, !isChanging else { return }
         let current = version, selection = selectionVersion
-        isRequesting = true
-        defer { if current == version { isRequesting = false } }
+        readActivity = .project
+        defer { if current == version { readActivity = nil } }
         do {
             var args: [String: RPCValue] = ["project_id": .string(selectedID)]
             if kind == "log" { args["limit"] = .number(20) }
@@ -198,7 +201,10 @@ import Observation
     /// Credentials are transient arguments, never observable properties, logs,
     /// model tools, errors, user defaults or a resumable operation payload.
     public func connectGithub(token: String, owner: String, repository: String) async -> Bool {
-        guard let request, let scope, !blocksInteraction, !isRequesting,
+        // A status poll can start while the confirmation dialog is open.
+        // Supersede that read via mutationVersion without storing or retrying the token.
+        guard let request, let scope, !blocksInteraction, !Task.isCancelled,
+              readActivity != .project, pending[scope] == nil,
               !token.isEmpty, token.utf8.count <= 4096,
               ProductProjectValidation.repository(owner: owner, name: repository) else { return false }
         let current = version

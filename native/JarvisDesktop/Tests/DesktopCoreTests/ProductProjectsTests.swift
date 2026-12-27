@@ -384,6 +384,88 @@ final class ProductProjectsTests: XCTestCase {
         let starts = await wire.count("product.tool.start"); XCTAssertEqual(starts, 1)
     }
 
+    @MainActor private func storeConfirmingDuring(_ kind: String, wire: ProjectsWire,
+                                                 expectSuccess: Bool) -> ProductProjectsStore {
+        let store = ProductProjectsStore()
+        store.configure(request: { [weak store] method, params in
+            // Capture the old reply, then let confirmation finish before delivering it.
+            let reply = try await wire.request(method, params)
+            if method == "product.projects", params["kind"]?.string == kind {
+                let accepted = await store?.connectGithub(token: "synthetic-memory-only",
+                                                          owner: "synthetic", repository: "jarvis-test")
+                XCTAssertEqual(accepted, expectSuccess)
+            }
+            return reply
+        })
+        store.setScope(ProjectsFixture.scope)
+        return store
+    }
+
+    @MainActor func testConnectionDuringProjectListStopsSupersededStatusRead() async {
+        let wire = ProjectsWire()
+        let store = storeConfirmingDuring("list", wire: wire, expectSuccess: true)
+        await store.refresh()
+
+        XCTAssertEqual(store.github?.destination, "synthetic/jarvis-test")
+        let reads = await wire.count("product.projects", kind: "github.status")
+        let attempts = await wire.count("product.projects", kind: "github.connect")
+        XCTAssertEqual(reads, 0); XCTAssertEqual(attempts, 1)
+        XCTAssertFalse(store.isRequesting); XCTAssertFalse(store.isChanging)
+    }
+
+    @MainActor func testLateDisconnectedPollCannotReplaceNewGitHubConnection() async {
+        let wire = ProjectsWire()
+        let store = storeConfirmingDuring("github.status", wire: wire, expectSuccess: true)
+        await store.refresh()
+
+        XCTAssertEqual(store.github?.configured, true)
+        XCTAssertEqual(store.github?.destination, "synthetic/jarvis-test")
+        XCTAssertNil(store.githubConnectionError)
+        XCTAssertFalse(store.isRequesting); XCTAssertFalse(store.isChanging)
+        let attempts = await wire.count("product.projects", kind: "github.connect")
+        XCTAssertEqual(attempts, 1)
+    }
+
+    @MainActor func testLateConfiguredPollCannotClearNewGitHubRejection() async {
+        let wire = ProjectsWire()
+        await wire.setConnection(ProjectsFixture.connection(configured: true))
+        await wire.setConnectionFailure(.remote(-32041, "github_credential_revoked"))
+        let store = storeConfirmingDuring("github.status", wire: wire, expectSuccess: false)
+        await store.refresh()
+
+        XCTAssertNil(store.github)
+        XCTAssertEqual(store.githubConnectionError,
+                       "GitHub no aceptó el token. Comprueba que lo copiaste completo y que sigue vigente.")
+        XCTAssertFalse(store.isRequesting); XCTAssertFalse(store.isChanging)
+        let attempts = await wire.count("product.projects", kind: "github.connect")
+        XCTAssertEqual(attempts, 1)
+    }
+
+    @MainActor func testProjectInspectionStillBlocksGitHubConnection() async {
+        let wire = ProjectsWire()
+        let store = storeConfirmingDuring("inspect", wire: wire, expectSuccess: false)
+        await store.refresh()
+        await store.inspectSelected()
+
+        XCTAssertEqual(store.inspect?.project.id, ProjectsFixture.project)
+        XCTAssertEqual(store.github?.configured, false)
+        let attempts = await wire.count("product.projects", kind: "github.connect")
+        XCTAssertEqual(attempts, 0)
+    }
+
+    @MainActor func testPollWithPendingOperationStillBlocksGitHubConnection() async {
+        let wire = ProjectsWire()
+        let store = storeConfirmingDuring("github.status", wire: wire, expectSuccess: false)
+        let id = await store.register(path: "/synthetic/project", name: "Proyecto sintético")
+        XCTAssertNotNil(id)
+        await store.refresh()
+
+        XCTAssertEqual(store.pendingRequestID, id)
+        XCTAssertEqual(store.github?.configured, false)
+        let attempts = await wire.count("product.projects", kind: "github.connect")
+        XCTAssertEqual(attempts, 0)
+    }
+
     @MainActor func testCredentialFailureNeverEchoesToken() async {
         let wire = ProjectsWire(), store = ProductProjectsStore()
         store.configure(request: { try await wire.request($0, $1) })

@@ -2637,7 +2637,7 @@
         },
         {
           "progress_id": "P-REMOTE-NODES",
-          "scope": "OC-41B. El nodo muestra el estado del permiso y distingue al agotar el plazo, descartar una muestra o recibir un error de Core Location. En 27655871 dos perfiles enlazados por TLS en el mismo Mac acreditaron rechazo de ubicación y avisos y caducidad de un aviso sin efecto ni datos. La corrección de la tarjeta comprueba el permiso de la orden recibida. Siguen pendientes la posición y la entrega reales y la revocación. Ver PHASE_A_REMOTE_NODES.md."
+          "scope": "OC-41B. El nodo muestra el estado del permiso y distingue al agotar el plazo, descartar una muestra o recibir un error de Core Location. En 27655871 dos perfiles enlazados por TLS en el mismo Mac acreditaron rechazo de ubicación y avisos y caducidad de un aviso sin efecto ni datos. En aee62ab2 se comprobó que la tarjeta bloquea la autorización sin el permiso de la orden recibida, incluso si el selector muestra otra operación. Siguen pendientes la posición y la entrega reales y la revocación. Ver PHASE_A_REMOTE_NODES.md."
         },
         {
           "progress_id": "P-REMOTE-NODES",
@@ -3401,7 +3401,7 @@
         },
         {
           "progress_id": "P-PRODUCT-COORDINATION",
-          "scope": "github_publish con upload_evidence admite imágenes y vídeos de la carpeta seleccionada o adjuntos locales del turno, con aprobación individual, revisión de PR y comprobación de bytes. github_pull_request con purpose=upload_evidence coteja dos lecturas del destino sin pedir checks, diffs ni aprobación de escritura. Enlazar el resultado es independiente. Falta validar la subida en GitHub real."
+          "scope": "github_publish con upload_evidence admite imágenes y vídeos de la carpeta seleccionada o adjuntos locales del turno, con aprobación individual, revisión de PR y comprobación de bytes. github_pull_request con purpose=upload_evidence coteja dos lecturas del destino sin pedir checks, diffs ni aprobación de escritura. En aee62ab2 se comprobó la consulta desde la app tras un 403 simulado de Checks y el rechazo por IPC sin otra petición. Enlazar el resultado es independiente. Falta validar la subida en GitHub real."
         }
       ],
       "acceptance": {

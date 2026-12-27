@@ -702,6 +702,27 @@ orden recibida, incluso si el selector local muestra otra operación.
 El rechazo sigue disponible. Para terminar A-52, verificar el permiso
 concedido, la lectura y entrega reales y la revocación antes de repetir.
 
+El segundo recorrido usó la [app de QA de `aee62ab2`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52044950391)
+del artefacto `17950633121`, ZIP con SHA-256
+`ad0e13f8f6f4e74d482d12796b6e0da8c16d7319acbf39393c9313f707324fd0`.
+Con la pantalla seleccionada, la orden de ubicación ofreció solicitar el
+permiso de ubicación y mantuvo «Autorizar en este Mac» inactivo. Se pudo
+rechazar. Con ubicación seleccionada, la orden de aviso pidió el permiso
+de avisos, bloqueó la autorización y caducó a los 12 segundos. La ventana
+retiró la tarjeta. El anfitrión confirmó `claimed → denied` y
+`claimed → expired` para los trabajos exactos, ambos sin datos ni efecto.
+Se desconectó el nodo y se cerraron los perfiles. El volumen llegó a
+212.094.976 bytes y se retiró. No se obtuvo una posición ni se entregó
+un aviso.
+
+Si el aviso de ubicación no aparece, la versión posterior indica dónde
+consultar Localización en Ajustes del Sistema. Al vencer la espera de
+45 segundos sin decisión, ofrece volver a comprobar el permiso. No
+interpreta el silencio como un rechazo ni vuelve a pedir acceso por sí sola.
+Core Location puede intentar obtener una muestra al presentar el permiso.
+El gestor de esa solicitud descarta las muestras y no entrega posiciones
+al anfitrión. La lectura del nodo exige una orden y una aprobación aparte.
+
 ## Avisos del nodo Mac y comprobación de entrega
 
 **A-52, punto 11, `node_notify`.** El recorrido que se amplía enlaza la

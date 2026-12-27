@@ -248,6 +248,18 @@ subido un PNG. Usar el artefacto verificado de CI y un perfil nuevo.
 La cuenta de GitHub exige confirmar el acceso para preparar la credencial.
 El dueño conecta la cuenta y autoriza los efectos externos.
 
+En [la app de `aee62ab2`](PHASE_A_PRODUCT_COORDINATION.md#destino-del-adjunto-con-github-simulado)
+pasó la consulta acotada tras una denegación de Checks, con GitHub
+simulado. El rechazo del PNG evitó otra petición. La corrección posterior
+cubre la confirmación de la conexión durante el sondeo automático.
+La prueba con la PR #2 y el proveedor real sigue pendiente.
+
+La [CI de `aee62ab2`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52044950391)
+aprobó 5.664 pruebas Python en Ubuntu y 5.711 en macOS, con 48 y una
+omitidas, respectivamente. Pasaron 1.038 pruebas Swift, las 11 del
+relay de Chrome, la compilación autocontenida y la instalación aislada
+del paquete en ambos sistemas.
+
 1. Conectar únicamente el repositorio de QA con la credencial directa
    introducida por el dueño. Dejar vacío el campo de repositorio hasta
    elegir el destino. La identificación de la cuenta no prueba el acceso
@@ -265,9 +277,10 @@ El dueño conecta la cuenta y autoriza los efectos externos.
 
 **Avance de A-52.** En dos perfiles con `27655871` pasaron el enlace,
 el [rechazo de ubicación y avisos y la caducidad del aviso](PHASE_A_REMOTE_NODES.md#rechazo-y-vencimiento-en-el-receptor-nativo).
-Los tres recibos quedaron sin efecto y sin datos. Comprobar en la copia
-corregida que una tarjeta de ubicación sin permiso ofrece solicitarlo
-y bloquea «Autorizar en este Mac». Faltan los tramos positivos y la
+Los tres recibos quedaron sin efecto y sin datos. En la copia corregida
+`aee62ab2` se verificó que la solicitud de ubicación sin permiso permite
+pedirlo y bloquea «Autorizar en este Mac», incluso con otra operación
+seleccionada. Se repitió la caducidad del aviso. Faltan los tramos positivos y la
 revocación de los pasos 10 y 11. Los permisos los concede el dueño.
 
 **Vigésima cuarta tanda.** El [recorrido de A-71](PHASE_A_REMOTE_NODES.md#actualización-y-reversión-con-codex-real)

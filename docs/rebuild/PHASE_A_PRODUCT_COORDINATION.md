@@ -682,6 +682,33 @@ La prueba externa queda reservada para una PR del repositorio privado de QA.
 Comprobar los bytes descargados por separado, conservar la PR intacta hasta
 aprobar la edición y no repetir una subida incierta.
 
+#### Destino del adjunto con GitHub simulado
+
+El 27 de diciembre de 2026 (UTC), la [app nativa de QA de `aee62ab2`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52044950391)
+se conectó al núcleo de la misma revisión por IPC. El perfil no tenía
+proyectos registrados. El transporte de GitHub era sintético y no se usó
+Codex. La revisión completa de `synthetic/jarvis-test#7` recibió un 403
+al consultar los controles de CI. El panel mostró el rechazo y permitió
+pedir por separado la comprobación del destino del adjunto.
+
+Se cotejaron dos lecturas de la PR sin pedir archivos ni controles de CI.
+El panel mostró el borrador abierto, el repositorio 42, las ramas
+`test` → `main` y la revisión
+`74b93553975816f84ced86887fe616b45334750a2284c191123ef6fcd6d1f8b4`.
+Por IPC se rechazó la solicitud independiente de subir un PNG de 69 bytes
+con SHA-256 `b1ff9c8ea3a780bad09b346c423d2d0e46815926879b18e841d928376a946640`.
+No hubo peticiones adicionales, efecto confirmado ni aprobaciones pendientes.
+El volumen de prueba alcanzó 212.717.568 bytes y se retiró.
+
+En la revisión posterior se detectó una carrera al confirmar la conexión.
+Si empezaba una consulta automática entre abrir el diálogo y aceptar, el
+formulario borraba el token y el almacén podía descartar la solicitud.
+Ahora la confirmación tiene prioridad sobre el sondeo cuando no hay una
+operación pendiente. El almacén descarta la respuesta obsoleta y mantiene
+el resultado de la conexión. Las [pruebas del almacén](../../native/JarvisDesktop/Tests/DesktopCoreTests/ProductProjectsTests.swift)
+usan credenciales sintéticas. No se atribuyen a esta carrera los fallos de
+acceso anteriores sin un registro que lo demuestre.
+
 #### Vincular una PR a la carpeta actual del chat
 
 [OC-40J](REA_COVERAGE.json) amplía OC-38L con cuatro fuentes estáticas

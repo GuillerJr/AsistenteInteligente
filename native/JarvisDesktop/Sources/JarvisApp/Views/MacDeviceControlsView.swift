@@ -31,16 +31,29 @@ struct MacLocationPermissionView: View {
     let waiting: Bool
     let request: () -> Void
     let refresh: () -> Void
+    @State private var requested = false
+
+    static func message(access: MacLocationAccess?, waiting: Bool, requested: Bool) -> String {
+        if waiting {
+            return "Esperando a macOS. Si no ves el aviso, revisa Ajustes del Sistema → Privacidad y seguridad → Localización."
+        }
+        if requested, access == .notRequested {
+            return "macOS no confirmó el permiso. Revisa Localización en Ajustes del Sistema y pulsa «Volver a comprobar el permiso»."
+        }
+        return access?.explanation ?? "Comprobando el permiso de ubicación…"
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(waiting ? "Esperando la decisión de macOS…" :
-                    (access?.explanation ?? "Comprobando el permiso de ubicación…"))
+            Text(Self.message(access: access, waiting: waiting, requested: requested))
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("jarvis.node.location.permission")
             if !waiting, access == .notRequested {
-                Button("Solicitar permiso de ubicación…", action: request)
+                Button("Solicitar permiso de ubicación…") {
+                    requested = true
+                    request()
+                }
             }
             Button("Volver a comprobar el permiso", action: refresh)
                 .disabled(access == nil || waiting)
