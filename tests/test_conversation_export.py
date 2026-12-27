@@ -47,7 +47,9 @@ async def test_export_signed_real_workspace_references_and_receipt(management):
     draft = await imported(client, a, b"SIN ENVIAR", name="borrador.txt")
     await run(client, a, "Segundo turno")
     count = len(peer.calls)
+    scope = service.profile_lease.scope
     ticket = await review(client, a)
+    assert service.profile_lease.scope == scope
     path = Path(ticket["workspace"]) / ticket["filename"]
     assert path.parent == service.workspace_tools.root and root in path.parents
     assert ticket["message_count"] == 4 and ticket["attachment_count"] == 1
@@ -55,6 +57,7 @@ async def test_export_signed_real_workspace_references_and_receipt(management):
     assert not path.exists() and "Consulta sintética" not in str(ticket)
     assert "Consulta sintética" not in repr(service.exports.pending)
     receipt = await client.call(DECIDE, decision(ticket))
+    assert service.profile_lease.scope.generation == scope.generation + 1
     data = path.read_bytes()
     assert receipt == {
         **{k: ticket[k] for k in (
@@ -82,15 +85,17 @@ async def test_owner_can_review_legacy_chat_and_decline_only_once(management):
     service, client, _, _ = management
     ref = await session(client)
     await run(client, ref, "Legado")
+    other = await session(client)
+    scope = service.profile_lease.scope
     first = await review(client, ref)
     ticket = await review(client, ref, "archivo.MD")
-    other = await session(client)
     for invalid in (decision(first), decision(ticket) | other,
                     decision(ticket) | {"review_digest": "a" * 64},
                     decision(ticket) | {"filename": "otro.md"}, decision(ticket, 1)):
         with pytest.raises(RpcError):
             await client.call(DECIDE, invalid)
     assert (await client.call(DECIDE, decision(ticket, False)))["status"] == "denied"
+    assert service.profile_lease.scope == scope
     with pytest.raises(RpcError):
         await client.call(DECIDE, decision(ticket))
     assert not list(service.workspace_tools.root.glob("*.[mM][dD]"))

@@ -1162,6 +1162,8 @@ READ_RPCS = frozenset({
     # Theme tickets are ephemeral. Only publishing a reviewed definition
     # admits a writer, inside ThemeImports.decide.
     "themes.import.review", "themes.import.decide",
+    # Ephemeral, owner-only. Only publication admits a workspace writer.
+    "sessions.export.review", "sessions.export.decide",
     "skills.metadata", "skills.versions", "skills.resource", "skills.invoke",
     "skills.inspect_library", "mcp.catalog", "mcp.content.result", "mcp.apps.document",
     "mcp.apps.poll", "mcp.oauth.status", "mcp.oauth.discover", "mcp.relay.status",

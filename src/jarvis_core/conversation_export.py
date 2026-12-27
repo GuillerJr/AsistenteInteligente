@@ -171,7 +171,9 @@ class ConversationExports:
         owner, ref = key
         if asyncio.current_task().cancelling():
             raise asyncio.CancelledError
-        service.profile_lease.assert_current(scope)
+        service.profile_lease.assert_current()
+        if service.profile_lease.scope != scope:
+            raise RpcError(-32030, _STALE)
         service.client_authority.lookup(owner, scope="owner")
         if (service._closing or service._maintenance or monotonic() >= deadline
                 or service.authority.session_revocation_version(ref.session_id) != version):
@@ -304,5 +306,6 @@ class ConversationExports:
                 raise RpcError(-32030, _IO) from None
             if current != args:
                 raise RpcError(-32030, _STALE)
-            status = _publish(self.service.workspace_tools, args, document.data, guard)
+            with self.service.profile_gate.admit("sessions.export.publish", mutating=True):
+                status = _publish(self.service.workspace_tools, args, document.data, guard)
         return {**receipt, "status": status}

@@ -466,6 +466,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                           - SECRET_READ_RPCS) - {
                 "service.status", "provider.models", "provider.limits", "clients.status",
                 "sessions.compact_preview", "sessions.summary_plan", "sessions.summary_status",
+                "sessions.export.review", "sessions.export.decide",
                 "channels.status", THEME_STATUS, "themes.import.review", "themes.import.decide",
             },
             recover_stale=self.profile_lease.assert_current,

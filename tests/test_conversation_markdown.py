@@ -7,6 +7,7 @@ import re
 import pytest
 
 from jarvis_core import conversation_markdown as markdown
+from jarvis_core.client_identity import ClientIdentityError
 from jarvis_core.media_attachments import (
     DIRECTORY,
     PUBLIC_PDF_SOURCE,
@@ -142,9 +143,9 @@ def test_no_empty_active_oversize_or_permissionless_document(store, monkeypatch)
         nonlocal calls
         calls += 1
         if calls == 4:  # Revoked when fetching the second page.
-            raise PermissionError("denied")
+            raise ClientIdentityError("client_not_admitted")
 
-    with pytest.raises(PermissionError, match="denied"):
+    with pytest.raises(ClientIdentityError, match="client_not_admitted"):
         snapshot(store, ref, guard=revoke)
     allowed = snapshot(store, ref)
     monkeypatch.setattr(markdown, "_MAX_BYTES", len(allowed.data) - 1)
