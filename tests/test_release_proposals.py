@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import tempfile
+import time
 from pathlib import Path
 from uuid import uuid4
 
@@ -169,7 +170,15 @@ async def test_owner_selects_verified_copy_and_decides_exact_local_effect(
     with pytest.raises(RpcError):
         await other.call(apply, _ticket(review))
     assert not (await client.call("maintenance.pending"))["pending"]
+    # Sending the review after 90 seconds must not start a fresh two-minute
+    # clock. The remaining window still allows either owner decision.
+    coordinator = service.maintenance_coordinator
+    clock = coordinator.clock
+    coordinator.clock = lambda: clock() + 90
     operation, decision = await _release_card(client, apply, review)
+    [pending] = (await client.call("maintenance.pending"))["pending"]
+    assert pending["approval_id"] == decision["approval_id"]
+    assert 0 < int(pending["expires_at_ns"]) - time.time_ns() <= 30_000_000_000
     await _assert_private_operation(other, operation)
     assert not (await other.call("maintenance.pending"))["pending"]
     try:
@@ -197,6 +206,45 @@ async def test_owner_selects_verified_copy_and_decides_exact_local_effect(
     with pytest.raises(RpcError):
         await other.call(apply, _ticket(review))
     assert not (await client.call("maintenance.pending"))["pending"]
+
+
+@pytest.mark.parametrize("action", [_UPDATE, _ROLLBACK])
+async def test_owner_card_expires_with_review_without_publication_or_replay(
+    product_connection, synthetic_installation, action,
+):
+    service, client, _, root, *_ = product_connection
+    target = synthetic_installation
+    install(source(root, "v1"), target)
+    install(source(root, "v2"), target)
+    current = (target / "CURRENT").read_bytes()
+    ref = await new_session(client)
+    proposal = await _ready(product_connection, ref, action)
+    coordinator = service.maintenance_coordinator
+    selection = {"proposal": proposal, "install_root": str(target),
+                 "verification_id": await verification(coordinator, root)}
+    if action == _UPDATE:
+        selection["artifact_path"] = str(source(root, "v3"))
+        kind, apply = "release.review", "gateway.update.apply"
+    else:
+        kind, apply = "release.rollback.review", "maintenance.release.rollback.apply"
+
+    # Freeze the review clock so RPC latency cannot expire the review before
+    # submission. The approval authority counts the remaining 50 ms itself.
+    now = coordinator.clock()
+    coordinator.clock = lambda: now
+    result = await _release_read(client, _REVIEW, selection, kind)
+    ticket = _ticket(result["review"])
+    now += 119.95
+    operation = await client.call(apply, ticket)
+    assert operation["phase"] == "awaiting_owner"
+    done = await _release_status(client, operation)
+    assert done["phase"] == "failed" and done["error_code"] == "maintenance_review_expired"
+    assert done["receipt_durable"] and done["receipt"] is None
+    assert (await client.call(apply, ticket))["operation_id"] == operation["operation_id"]
+    assert not (await client.call("maintenance.pending"))["pending"]
+    assert await _status(client, ref) is None
+    assert (target / "CURRENT").read_bytes() == current
+    assert not (target / "releases" / "v3").exists()
 
 
 @pytest.mark.parametrize("reason", ["deny", "cancel", "other_action"])

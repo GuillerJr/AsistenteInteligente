@@ -703,8 +703,11 @@ class ApprovalAuthority:
         if deadline is not None and (type(deadline) not in {int, float}
                 or not math.isfinite(deadline)):
             raise ToolError("invalid_host_deadline")
-        remaining = self.ttl if deadline is None else min(self.ttl, deadline - time.monotonic())
-        if remaining <= 0:
+        started = time.monotonic()
+        expires = started + self.ttl
+        if deadline is not None:
+            expires = min(expires, deadline)
+        if expires <= started:
             return None
         digest = host_operation_digest(operation)
         if operation.digest != digest:
@@ -722,21 +725,28 @@ class ApprovalAuthority:
                 raise ToolError("approval_operation_capacity")
             if self._capacity() >= self.max_pending:
                 raise ToolError("approval_capacity")
+            # Digest validation and waiting for the lock consume the original
+            # budget. Neither the ticket nor its grant may extend that deadline.
+            wall_ns = time.time_ns()
+            remaining = expires - time.monotonic()
+            if remaining <= 0:
+                return None
             self._host_seen.add(identity)
             approval_id = uuid4().hex
             future = asyncio.get_running_loop().create_future()
             view = PendingHostApproval(
                 approval_id, operation.scope, operation.purpose, operation.operation_id,
                 operation.arguments_json, operation.digest,
-                time.time_ns() + int(remaining * 1_000_000_000),
+                wall_ns + int(remaining * 1_000_000_000),
             )
             entry = _HostPending(view, operation, cancellation, future,
-                                 self._host_epoch, time.monotonic() + remaining)
+                                 self._host_epoch, expires)
             self._host_pending[approval_id] = entry
         cancelled = asyncio.create_task(cancellation.wait())
         delivered = False
         try:
-            done, _ = await asyncio.wait((future, cancelled), timeout=remaining,
+            done, _ = await asyncio.wait((future, cancelled),
+                                         timeout=max(0, expires - time.monotonic()),
                                          return_when=asyncio.FIRST_COMPLETED)
             if cancelled in done or cancellation.is_set() or future not in done:
                 return None

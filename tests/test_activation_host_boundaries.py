@@ -6,6 +6,7 @@ import tempfile
 import time
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -14,6 +15,7 @@ from test_activation import snapshot
 from test_recovery import bundle as bundle
 from test_service import ModelPeer
 
+from jarvis_core import tools
 from jarvis_core.activation import ActivationReceipt
 from jarvis_core.host_profile import ExpectedRestore, ProfileLease
 from jarvis_core.maintenance_journal import MaintenanceJournal
@@ -49,12 +51,36 @@ async def test_restrictive_deadline_expires_ticket_grant_and_does_not_use_whole_
         while not authority.pending_host(scope):
             await asyncio.sleep(0)
     pending = authority.pending_host(scope)[0]
+    assert authority._host_pending[pending.approval_id].deadline <= begin + .05
     assert int(pending.expires_at_ns) <= time.time_ns() + 60_000_000
     assert await asyncio.wait_for(task, .5) is None
     assert time.monotonic() - begin < .5
     assert not authority.decide_host(pending.approval_id, scope=scope,
                                       digest=operation.digest, allow=True)
     await authority.close()
+
+
+async def test_release_validation_must_not_renew_an_expiring_owner_decision(monkeypatch):
+    authority = ApprovalAuthority()
+    scope = HostScope("fixture", 0)
+    authority.bind_host_scope(scope)
+    operation = request(scope, HostPurpose.RELEASE_UPDATE_APPLY)
+    now = 10
+
+    def delayed_digest(value):
+        nonlocal now
+        now += 1
+        return host_operation_digest(value)
+
+    # Advance only the authority clock, leaving asyncio's real clock untouched.
+    monkeypatch.setattr(tools, "time", SimpleNamespace(monotonic=lambda: now, time_ns=time.time_ns))
+    monkeypatch.setattr(tools, "host_operation_digest", delayed_digest)
+    try:
+        async with asyncio.timeout(1):
+            assert await authority.request_host(operation, HostCancellation(), deadline=11) is None
+        assert not authority.pending_host(scope)
+    finally:
+        await authority.close()
 
 
 async def test_purpose_domain_does_not_lend_backup_grant_to_activation():

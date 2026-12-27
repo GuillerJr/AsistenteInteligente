@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import time
 from dataclasses import dataclass, replace
 from uuid import uuid4
 
@@ -98,10 +99,13 @@ class RecoveryExtensions:
         self.journal.record(operation.operation_id, kind, review.digest, operation.phase)
         self._reviews.pop(review.review_id, None)
         self._operations[operation.operation_id] = operation
-        operation.task = asyncio.create_task(self._extension_effect(operation, review))
+        # The coordinator can use an injected clock. Transfer only the remaining
+        # review time to the authority's monotonic clock before scheduling work.
+        deadline = time.monotonic() + max(0, review.expires - self.clock())
+        operation.task = asyncio.create_task(self._extension_effect(operation, review, deadline))
         return operation.snapshot()
 
-    async def _extension_effect(self, operation, review):
+    async def _extension_effect(self, operation, review, deadline):
         from jarvis_core.maintenance import _code, _receipt_phase
         capture = None
         try:
@@ -111,9 +115,17 @@ class RecoveryExtensions:
                                           "review_digest": review.digest,
                                           "review": review.metadata}), "")
             request = replace(request, digest=host_operation_digest(request))
-            grant = await self.authority.request_host(request, operation.cancellation)
+            grant = await self.authority.request_host(
+                request, operation.cancellation, deadline=deadline
+            )
             if grant is None:
-                operation.phase = "cancelled" if operation.cancellation.is_set() else "denied"
+                if operation.cancellation.is_set():
+                    operation.phase = "cancelled"
+                elif self.clock() >= review.expires or time.monotonic() >= deadline:
+                    operation.phase = "failed"
+                    operation.error_code = "maintenance_review_expired"
+                else:
+                    operation.phase = "denied"
                 return
             with self.authority.execution_host(request, grant):
                 capture = CapturedProfileCut(self.gate, expected_scope=review.scope,

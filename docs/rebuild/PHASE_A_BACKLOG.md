@@ -255,6 +255,14 @@ pasó en el artefacto corregido. Para el paso 8, crear el respaldo después
 de abrir el chat sintético y terminar el turno. Verificarlo en Mantenimiento.
 Una copia anterior puede estar íntegra y carecer de recursos del perfil actual.
 
+**Criterio de admisión de A-71.** REA confirmó en OC-40Y y OC-40Z de
+`1e3ff306` las fuentes de vigencia y confirmación del resultado. Al
+solicitar aprobación en Recuperación, la tarjeta debe respetar lo que
+queda de los 120 segundos de revisión. Comprobar una solicitud tardía,
+el vencimiento sin publicación y la decisión válida dentro del plazo.
+Registrar la propuesta del chat, la decisión de mantenimiento y la versión
+realmente elegida por separado.
+
 **Criterios para el paso 2.** Se retomaron las selecciones de OpenClaw
 `1e3ff306` con REA sin ejecutar la referencia.
 
