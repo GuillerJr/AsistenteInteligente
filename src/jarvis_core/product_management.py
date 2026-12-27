@@ -903,10 +903,18 @@ class ProductManagementAPI:
             entry = self.product.github.get(actor.client_id)
             if entry is None:
                 raise ProjectError("github_credential_required")
+            if type(arguments) is not dict:
+                raise RpcError(-32602, "Los argumentos de GitHub no son válidos.")
+            connection_id = entry["backend"].credentials.current().credential_id
+            # A PR read may supersede a status poll. Never retarget a click
+            # made on the previous connection, even for the same repository.
+            if (value["tool"] == "github_pull_request"
+                    and arguments.get("connection_id", connection_id) != connection_id):
+                raise ProjectError("github_connection_changed")
             arguments = {
                 **arguments,
                 **{key: entry[key] for key in ("owner", "repository", "login", "account_id")},
-                "connection_id": entry["backend"].credentials.current().credential_id,
+                "connection_id": connection_id,
             }
         return await self.host_tools.start(
             ref,

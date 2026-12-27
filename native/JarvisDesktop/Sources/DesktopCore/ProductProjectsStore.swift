@@ -19,6 +19,7 @@ import Observation
     public private(set) var responseUnconfirmed = false
     public private(set) var errorMessage: String?
     public private(set) var githubConnectionError: String?
+    private var pullResultMessage: String?
     public private(set) var notice: String?
     public private(set) var pendingRunID: String?
     public private(set) var pendingRequestID: String?
@@ -40,6 +41,20 @@ import Observation
     public init() {}
     public var selected: ProductProjectDescriptor? { rows.first { $0.id == selectedID } }
     public var blocksInteraction: Bool { isChanging || responseUnconfirmed || scope == nil }
+    public var canReadPullRequest: Bool {
+        guard let scope, let github else { return false }
+        return !blocksInteraction && readActivity != .project && pendingRequestID == nil
+            && pending[scope] == nil && github.configured && github.credentialID != nil && github.destination != nil
+    }
+    public var pullRequestMessage: String? {
+        guard let scope, let id = pendingRequestID, let operation = pending[scope],
+              operation.id == id, let number = operation.read?.pullNumber else { return pullResultMessage }
+        if responseUnconfirmed {
+            return "No se pudo confirmar el inicio de la consulta de la PR #\(number). Jarvis comprobará su estado sin repetirla."
+        }
+        if isChanging { return "Preparando la consulta de la PR #\(number)…" }
+        return "Consulta de la PR #\(number) en curso. Revisa el chat para ver si necesita tu aprobación."
+    }
     public var viewIdentity: String { "\(version):\(scope?.sessionID ?? "none"):\(runID ?? "host")" }
     public var unsettledRequests: [SessionScope: String] {
         pending.filter { observedSettled[$0.key] != $0.value.id }.mapValues(\.id)
@@ -65,7 +80,7 @@ import Observation
         rows = []; selectedID = nil; inspect = nil; logText = nil; worktreeText = nil
         github = nil; githubReview = nil; repositoryReview = nil; readActivity = nil; isChanging = false
         responseUnconfirmed = false; errorMessage = nil; githubConnectionError = nil; notice = nil
-        pendingRunID = nil; pendingRequestID = nil; lastSnapshotID = nil; resultSummary = nil
+        pendingRunID = nil; pendingRequestID = nil; lastSnapshotID = nil; resultSummary = nil; pullResultMessage = nil
         selectionVersion += 1; mutationVersion += 1
     }
     public func close() { version += 1; request = nil; scope = nil; runID = nil; clearScope() }
@@ -129,6 +144,9 @@ import Observation
             rows = projects; github = connection
             if let (read, result) = settledRead {
                 settleGitHubRead(read, result: result, connection: connection)
+                if let number = read.pullNumber, let message = notice ?? resultSummary {
+                    pullResultMessage = "PR #\(number) · \(message)"
+                }
                 pending.removeValue(forKey: scope); pendingRequestID = nil
                 if !uncertain.contains(scope) { responseUnconfirmed = false }
             }
@@ -266,9 +284,9 @@ import Observation
             "kind": .string(kind), "arguments": .object(arguments)])
     }
     public func readPullRequest(number: Int, forAttachment: Bool = false) async -> String? {
-        guard let github, github.configured, github.credentialID != nil, github.destination != nil,
+        guard canReadPullRequest, let github, let credentialID = github.credentialID,
               !forAttachment || github.attachmentUploadAllowed, (1..<2_147_483_648).contains(number) else { return nil }
-        var arguments: [String: RPCValue] = ["number": .number(Double(number))]
+        var arguments: [String: RPCValue] = ["number": .number(Double(number)), "connection_id": .string(credentialID)]
         if forAttachment { arguments["purpose"] = .string("upload_evidence") }
         return await start("github_pull_request", arguments: arguments,
                            read: GitHubRead(connection: github, pullNumber: number, forAttachment: forAttachment))
@@ -289,7 +307,10 @@ import Observation
             "head": .string(head), "base": .string(base), "expected_head_sha": .string(expectedHeadSHA)])
     }
     private func start(_ tool: String, arguments: [String: RPCValue], read: GitHubRead? = nil) async -> String? {
-        guard let request, let scope, !blocksInteraction, !isRequesting,
+        // Only an explicit PR read can supersede a background refresh.
+        // mutationVersion below invalidates both late list and status replies.
+        guard let request, let scope, !blocksInteraction,
+              !isRequesting || (read?.pullNumber != nil && readActivity == .refresh),
               pending[scope] == nil, !Task.isCancelled else { return nil }
         let current = version, id = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
         mutationVersion += 1; isChanging = true; errorMessage = nil; notice = nil
@@ -318,10 +339,14 @@ import Observation
             if !unknown { pendingRequestID = nil }
             errorMessage = unknown ? "El inicio quedó sin confirmar. Se conserva su identidad y no se volverá a iniciar."
                 : "La operación fue rechazada. Revisa el destino y sus permisos."
+            if let number = read?.pullNumber, !unknown {
+                pullResultMessage = "No se inició la consulta de la PR #\(number). Comprueba la conexión y el destino de GitHub antes de volver a intentarlo."
+            }
             return nil
         }
     }
     private func clearGitHubReviews() {
+        pullResultMessage = nil
         if githubReview != nil || repositoryReview != nil { resultSummary = nil }
         githubReview = nil; repositoryReview = nil
     }

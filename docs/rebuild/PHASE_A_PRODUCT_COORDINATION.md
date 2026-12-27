@@ -672,13 +672,14 @@ estáticamente la procedencia del archivo de la carpeta aislada, la separación
 de la edición y los casos de pérdida de autoridad. Quedan 1.436 incógnitas
 semánticas. Jarvis usa su carpeta admitida por descriptores y el almacén
 del chat. No reproduce el entorno de contenedores de OpenClaw. No se ejecutó
-la referencia. La ruta de subida procede de la referencia y su compatibilidad
-actual con las credenciales reales de GitHub está pendiente de comprobar.
+la referencia. La [prueba de la PR #2](#adjunto-de-la-pr-2-con-github-y-codex-reales)
+comprobó la ruta de subida con una conexión directa al repositorio privado
+de QA y un PNG de la carpeta del chat.
 
 [Pruebas de transporte](../../tests/test_product_github_evidence.py) ·
 [Pruebas de permisos e integración](../../tests/test_product_github_evidence_service.py) ·
 [Revisión nativa](../../native/JarvisDesktop/Tests/AppLayoutTests/GitHubPublicationReviewTests.swift).
-La prueba externa queda reservada para una PR del repositorio privado de QA.
+Las pruebas externas se limitan al repositorio privado de QA.
 Comprobar los bytes descargados por separado, conservar la PR intacta hasta
 aprobar la edición y no repetir una subida incierta.
 
@@ -732,9 +733,57 @@ locales coincidieron con el destino, el tipo PNG, los 69 bytes y la
 huella del archivo sintético. Por separado, el conector de GitHub confirmó
 que la PR seguía en borrador con los mismos commits, título, descripción y
 recuento de comentarios. Jarvis no llegó a consultar la PR con la credencial
-del perfil. Hubo cero publicaciones. Quedan la lectura autorizada, el rechazo
-de la primera subida y la comprobación de los bytes de una segunda propuesta
-aprobada. El supervisor cerró la app con SIGTERM y liberó el volumen temporal.
+del perfil. Hubo cero publicaciones en ese intento. El supervisor cerró
+la app con SIGTERM y liberó el volumen temporal.
+
+#### Adjunto de la PR 2 con GitHub y Codex reales
+
+El 27 de diciembre de 2026 (UTC), la [app de CI de `36a61d88`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52066194348)
+usó una conexión directa a GitHub y Codex con ChatGPT en un perfil aislado.
+El [acta](qa/a64-pr2-adjunto-20261227.json) conserva las decisiones y las
+huellas de los recibos completos. Omite el enlace del archivo y las credenciales.
+
+1. La lectura iniciada por IPC firmado con `product.tool.start` y
+   `github_pull_request` fijó la [PR #2](https://github.com/GuillerJr/jarvis-qa-publicacion/pull/2)
+   del repositorio 1460428277. Coincidieron el borrador abierto, la rama
+   `jarvis-qa-a64-adjunto-20261227` en `fb98d53e` y `main` en `9e096fb1`.
+   El resultado de 638 bytes omitió el diff y los controles de CI.
+2. Codex consultó la conexión y los metadatos del PNG. El rechazo explícito
+   por IPC de la primera propuesta registró `allow=false` y `accepted=true`.
+   El turno terminó con `approval_denied`, dos recibos locales y cero
+   publicaciones. La consulta independiente a GitHub confirmó la PR intacta.
+3. Un segundo turno propuso el mismo archivo con otra solicitud. A las
+   06:34:16 UTC el servicio registró `allow=true` y `accepted=true` solo
+   para esa operación. Hubo un único registro durable de `upload_evidence`.
+   El SHA-256 de los 735 bytes reconstruidos coincidió con el del recibo
+   del turno y los primeros 512 bytes coincidieron con su vista previa. El resultado fue `uploaded`,
+   `verified=false`, `public_access=unverified` y `pr_modified=false`.
+4. La descarga sin sesión devolvió HTTP 404. Chrome con sesión de GitHub
+   mostró el PNG de 1 × 1. Aunque la espera de descarga venció, la copia
+   en disco tenía los 69 bytes exactos del archivo sintético reconstruido
+   y el SHA-256 del original. Los 23 campos cotejados de la PR conservaron
+   sus valores, incluidos título, descripción, comentarios y ambos commits.
+   No se enlazó el archivo en la PR ni se repitió la subida.
+
+**Límite de la evidencia.** El dueño informó que no veía la tarjeta. El
+evento identifica la clave del perfil que comparten el cliente local y
+la app. No permite atribuir el clic a una persona. La petición previa de
+`screen` devolvió `screen_window_unavailable`. Esta prueba acredita el
+transporte y el resultado, pero no la aparición de la tarjeta al pulsar
+«Comprobar destino del adjunto…».
+
+**Corrección posterior.** El sondeo de proyectos podía deshabilitar el
+botón o descartar la consulta entre el clic y el inicio asíncrono. No se
+ha determinado si ocurrió en esta prueba. La consulta de PR ahora tiene
+prioridad sobre el sondeo y exige la misma conexión en el servicio.
+El panel muestra el estado junto al número y ofrece «Ver solicitud en el
+chat» para una tarjeta vigente del turno seleccionado. El acceso cierra
+el panel sin decidir. La [prueba de ventana](../../native/JarvisDesktop/Tests/AppLayoutTests/GitHubPublicationReviewTests.swift)
+usa una tarjeta sintética y pulsa únicamente el botón de navegación.
+Comprueba que la ventana muestra el título de la subida, conserva el
+chat y la solicitud y no registra ninguna decisión. Es independiente
+de las [pruebas del sondeo](../../native/JarvisDesktop/Tests/DesktopCoreTests/ProductProjectsTests.swift)
+y del [rechazo por cambio de conexión](../../tests/test_product_github_evidence_service.py).
 
 #### Vincular una PR a la carpeta actual del chat
 

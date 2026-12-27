@@ -1,4 +1,6 @@
+import AppKit
 import Foundation
+import SwiftUI
 import XCTest
 @testable import DesktopCore
 @testable import JarvisApp
@@ -66,6 +68,74 @@ private actor EvidencePeer {
 }
 
 final class GitHubPublicationReviewTests: XCTestCase {
+    @MainActor func testOpenGitHubRequestFromProjectsRevealsChatWithoutDeciding() async throws {
+        _ = NSApplication.shared
+        let peer = EvidencePeer(EvidenceFixture.workspace)
+        let chat = ChatStore(request: { try await peer.request($0, $1) })
+        defer { chat.runtime.retire() }
+        let session = try XCTUnwrap(ChatSession(.object([
+            "session_id": .string(EvidenceFixture.scope.sessionID), "temporary": .bool(false),
+            "title": .string("PR sintética"), "archived": .bool(false),
+            "agent_id": .string("jarvis"), "parent_session_id": .null
+        ])))
+        chat.sessions = [session]; chat.selectedID = session.id; chat.ready = true
+        chat.activeRunID = EvidenceFixture.run
+        chat.productProjects.setScope(session.scope, runID: EvidenceFixture.run)
+        chat.access.setContext(session.scope)
+        chat.access.refreshCapabilities(.object(["tools": .bool(true)]))
+        let inspector = InspectorPresentation(isPresented: true, selection: "projects")
+        let window = NativeTestWindow(title: "Jarvis · GitHub sintético", width: 1180,
+            content: ContentView(store: chat, inspector: inspector))
+        defer { window.close() }
+        try await chat.access.refreshApprovals(runID: EvidenceFixture.run)
+        let original = try XCTUnwrap(chat.access.approvals.first)
+        let shortcut: any NSAccessibilityProtocol = try await window.waitFor("acceso a la solicitud") { nodes in
+            nodes.first { $0.accessibilityRole() == .button && window.describes($0, text: "Ver solicitud en el chat") }
+        }
+        // Press only the navigation shortcut in this fixture. No system AX permission or real GitHub.
+        XCTAssertTrue(shortcut.accessibilityPerformPress())
+        let visible: Bool = try await window.waitFor("tarjeta del adjunto en la conversación") { nodes in
+            guard !inspector.isPresented, nodes.contains(where: {
+                window.describes($0, text: "Subir un archivo a GitHub")
+            }) else { return nil }
+            return true
+        }
+        XCTAssertTrue(visible)
+        XCTAssertEqual(chat.selected?.scope, session.scope)
+        XCTAssertEqual(chat.activeRunID, original.runID)
+        XCTAssertEqual(chat.access.approvals, [original])
+        let decisions = await peer.decisions
+        XCTAssertTrue(decisions.isEmpty)
+    }
+
+    @MainActor func testInspectorShortcutShowsOnlyLiveGitHubCardsOfCurrentRunAndNeverApproves() async throws {
+        _ = NSApplication.shared
+        let peer = EvidencePeer(EvidenceFixture.workspace)
+        let (store, card) = try await load(peer)
+        let now = Date()
+        XCTAssertTrue(store.hasGitHubRequest(scope: card.scope, runID: card.runID, now: now))
+        XCTAssertFalse(store.hasGitHubRequest(scope: nil, runID: card.runID, now: now))
+        XCTAssertFalse(store.hasGitHubRequest(scope: card.scope, runID: nil, now: now))
+        XCTAssertFalse(store.hasGitHubRequest(scope: card.scope, runID: String(repeating: "a", count: 32), now: now))
+        XCTAssertFalse(store.hasGitHubRequest(scope: card.scope, runID: card.runID, now: card.expiresAt))
+        store.decidingIDs.insert(card.id)
+        XCTAssertFalse(store.hasGitHubRequest(scope: card.scope, runID: card.runID, now: now))
+        store.decidingIDs.remove(card.id)
+        var fields = try XCTUnwrap(EvidenceFixture.operation(EvidenceFixture.workspace, signed: true).object)
+        for tool in ["github_pull_request", "github_repository_review", "workspace_write"] {
+            fields["tool_name"] = .string(tool)
+            store.approvals = [try ApprovalOperation(.object(fields), expectedScope: card.scope, expectedRunID: card.runID)]
+            XCTAssertEqual(store.hasGitHubRequest(scope: card.scope, runID: card.runID, now: now), tool != "workspace_write")
+        }
+        let panel = NSHostingView(rootView: GitHubApprovalShortcut {
+            XCTFail("Mostrar el aviso no debe cambiar de panel")
+        }.frame(width: 260))
+        XCTAssertEqual(panel.fittingSize.width, 260, accuracy: 1)
+        XCTAssertGreaterThan(panel.fittingSize.height, 20)
+        let decisions = await peer.decisions
+        XCTAssertTrue(decisions.isEmpty)
+    }
+
     @MainActor private func load(_ peer: EvidencePeer) async throws -> (AccessStore, ApprovalOperation) {
         let store = AccessStore(request: { try await peer.request($0, $1) })
         store.setContext(EvidenceFixture.scope)

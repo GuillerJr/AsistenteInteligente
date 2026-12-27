@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import plistlib
+import re
 import selectors
 import shutil
 import signal
@@ -708,10 +709,15 @@ def cleanup_owned_tree(root: Path, expected_identity, *, resources_closed):
         os.close(parent)
 
 
+_XCTEST_FAILURE = re.compile(
+    rb"Test Case '-\[([A-Za-z0-9_.]{1,180} test[A-Za-z0-9_]{1,180})\]' failed"
+)
+
+
 def supervise(command, *, environment, cwd: Path, budget_root: Path, budget_bytes: int,
               deadline: float, data_root: Path, free_floor=10 * GIB,
               max_data_drop=GIB, clock=time.monotonic, poll_seconds=0.2, on_dispatch=None,
-              measurement_mode="apfs_volume_delta"):
+              measurement_mode="apfs_volume_delta", collect_xctest_failures=False):
     initial_free = available_bytes(data_root)
     if initial_free < free_floor:
         raise GuardError("No se inició la prueba: quedan menos de 10 GiB libres.")
@@ -722,6 +728,7 @@ def supervise(command, *, environment, cwd: Path, budget_root: Path, budget_byte
     initial_volume_used = volume_used(budget_descriptor)
     initial_used = initial_volume_used if measurement_mode == "apfs_volume_used" else 0
     tail, peak, reason = bytearray(), initial_used, None
+    failed_tests = {}
     try:
         process = subprocess.Popen(command, cwd=cwd, env=environment, stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
@@ -747,6 +754,13 @@ def supervise(command, *, environment, cwd: Path, budget_root: Path, budget_byte
             for key, _ in selector.select(timeout=poll_seconds):
                 data = os.read(key.fd, 65536)
                 if data:
+                    # CI's XCTest summary often outlives the failed cases in the
+                    # tail. Keep only bounded identifiers, including split lines.
+                    if collect_xctest_failures and len(failed_tests) < 20:
+                        for match in _XCTEST_FAILURE.finditer(tail[-512:] + data):
+                            failed_tests[match[1]] = None
+                            if len(failed_tests) == 20:
+                                break
                     tail.extend(data)
                     if len(tail) > LOG_LIMIT:
                         del tail[:-LOG_LIMIT]
@@ -806,6 +820,9 @@ def supervise(command, *, environment, cwd: Path, budget_root: Path, budget_byte
             signal.signal(number, handler)
         selector.close()
         process.stdout.close()
+    if failed_tests:
+        summary = b"".join(b"XCTest failed: " + case + b"\n" for case in failed_tests)
+        tail = summary + tail[-(LOG_LIMIT - len(summary)):]
     return {"exit_code": code, "stop_reason": reason,
             "elapsed_seconds": round(clock() - started, 3), "peak_temporary_bytes": peak,
             "measurement_mode": measurement_mode,
@@ -1102,6 +1119,7 @@ def run(options):
                 budget_root=run_root, budget_bytes=options.budget_mib * MIB,
                 deadline=options.deadline, data_root=data_root, free_floor=free_floor,
                 max_data_drop=GIB if options.profile == "local" else options.budget_mib * MIB,
+                collect_xctest_failures=options.profile == "ci" and options.kind == "swift",
                 on_dispatch=dispatched.append, measurement_mode=("apfs_volume_used"
                     if options.profile == "local" else "ci_available_delta"))
             marker = run_root / "cleanup-uncertain.json"

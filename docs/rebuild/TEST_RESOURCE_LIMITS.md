@@ -62,6 +62,12 @@ La medición local usa el volumen APFS completo mediante descriptor, sin recorre
 ni cambiar permisos de los fixtures mientras corren. En CI se vigila la caída de
 espacio libre del runner: es un presupuesto de vigilancia, no una cuota física.
 
+En CI, las pruebas Swift conservan al inicio del diagnóstico los nombres
+de hasta 20 casos fallidos de XCTest, incluso cuando el final del registro
+ya no contiene esas líneas. El prefijo comparte el límite de 256 KiB con
+el resto de la salida y omite los argumentos y textos de las aserciones.
+La captura local y los límites de los procesos se mantienen.
+
 ## Flujo de validación
 
 1. Fuentes y AST en RAM, Ruff sin caché e identidad del árbol en los hooks.

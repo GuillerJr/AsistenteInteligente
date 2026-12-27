@@ -145,6 +145,37 @@ async def _read_pr(f, *, destination_only=True):
     return card, receipt, message
 
 
+@pytest.mark.parametrize("limited", [False, True])
+async def test_panel_pr_read_cannot_move_to_a_new_credential_before_start(connected, limited):
+    f = connected
+    args = {"number": 7, "connection_id": f.destination["connection_id"]}
+    if limited:
+        args["purpose"] = "upload_evidence"
+    replacement = (await f.client.call("product.projects", {
+        **f.ref, "kind": "github.connect",
+        "arguments": {"token": _TOKEN, "owner": "jarvis", "repository": "prueba"},
+    }))["result"]
+    assert replacement["credential_id"] != args["connection_id"]
+    f.reads.clear()
+    with pytest.raises(RpcError, match="github_connection_changed"):
+        await f.client.call("product.tool.start", {
+            **f.ref, "tool": "github_pull_request", "request_id": uuid4().hex, "arguments": args,
+        })
+    assert not (await f.client.call("approvals.list", f.ref))["approvals"]
+    assert not (await f.client.call("runs.list", f.ref))["runs"]
+    args["connection_id"] = replacement["credential_id"]
+    run = (await f.client.call("product.tool.start", {
+        **f.ref, "tool": "github_pull_request", "request_id": uuid4().hex, "arguments": args,
+    }))["run_id"]
+    card = await pending_approval(f.client, f.ref, run)
+    assert card["arguments"] == {**f.destination, **args}
+    assert (await f.client.call("approvals.decide", {
+        **f.ref, "approval_id": card["approval_id"], "digest": card["digest"], "allow": False,
+    }))["accepted"]
+    assert (await settle(f.client, f.ref, run))["error"] == "approval_denied"
+    assert not f.reads and not f.uploads
+
+
 async def test_upload_destination_requires_only_the_pr_and_a_separate_upload_approval(connected):
     f = connected
     f.deny_checks = True

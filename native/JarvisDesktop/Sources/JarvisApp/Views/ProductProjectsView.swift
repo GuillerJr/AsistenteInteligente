@@ -2,6 +2,24 @@ import DesktopCore
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// Navigation only. The chat keeps the sole decision controls and their expiry.
+struct GitHubApprovalShortcut: View {
+    let showChat: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("GitHub necesita tu aprobación", systemImage: "hand.raised")
+                .font(.callout.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+            Button("Ver solicitud en el chat", action: showChat)
+                .accessibilityHint("Cierra el panel sin aprobar ni rechazar la solicitud.")
+                .accessibilityIdentifier("jarvis.github.showApproval")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16).padding(.vertical, 10)
+        .overlay(alignment: .bottom) { Divider() }
+    }
+}
+
 struct ProductProjectsView: View {
     @Bindable var store: ProductProjectsStore
     let onRunStarted: (String) -> Void
@@ -268,20 +286,31 @@ struct ProductProjectsView: View {
         }
     }
 
+    private func requestPullRead(forAttachment: Bool) {
+        guard canManage, let number = Int(pullNumber), let connection = store.github else { return }
+        let identity = store.viewIdentity
+        Task {
+            guard identity == store.viewIdentity, connection == store.github else { return }
+            _ = await store.readPullRequest(number: number, forAttachment: forAttachment)
+        }
+    }
+
     private var githubActionsSection: some View {
         Section("Pull requests del destino elegido") {
             TextField("Número de pull request", text: $pullNumber)
             Group {
                 Button("Revisar consulta de pull request…") {
-                    guard let number = Int(pullNumber) else { return }
-                    Task { _ = await store.readPullRequest(number: number) }
+                    requestPullRead(forAttachment: false)
                 }
                 Button("Comprobar destino del adjunto…") {
-                    guard let number = Int(pullNumber) else { return }
-                    Task { _ = await store.readPullRequest(number: number, forAttachment: true) }
+                    requestPullRead(forAttachment: true)
                 }
                 .disabled(store.github?.attachmentUploadAllowed != true)
-            }.disabled(!mayChange || Int(pullNumber).map { !(1..<2_147_483_648).contains($0) } != false)
+            }.disabled(!canManage || !store.canReadPullRequest || Int(pullNumber).map { !(1..<2_147_483_648).contains($0) } != false)
+            if let message = store.pullRequestMessage {
+                Text(message).font(.callout).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("jarvis.github.pull.status")
+            }
             Text(store.github?.attachmentUploadAllowed == true
                  ? "Para preparar un adjunto, comprueba solo el destino. Jarvis omitirá los archivos y los controles de CI. La subida se autoriza aparte en el chat."
                  : "Para adjuntar archivos necesitas conectar GitHub directamente con un token. Puedes seguir consultando la revisión completa con esta conexión.")

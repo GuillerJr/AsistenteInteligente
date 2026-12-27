@@ -74,7 +74,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 
 | # y herramienta | Familias de la matriz | Implementado | Código o variantes abiertas | Prueba real pendiente y participación del dueño |
 | --- | --- | --- | --- | --- |
-| 9 `github_publish` | A-64 Publicación GitHub, A-63 Proyectos relacionada | Crea ramas, publica archivos seleccionados y opera sobre PR del mismo repo. [Publicación](PHASE_A_PRODUCT_COORDINATION.md#publicación-local-y-pr-existentes) | Vincula una copia local registrada a una PR tras revisión explícita. [`upload_evidence`](PHASE_A_PRODUCT_COORDINATION.md#subir-un-adjunto-nativo-de-github) sube imágenes y vídeos con aprobación independiente de la edición. Faltan las pruebas reales del vínculo y la subida. La publicación entre forks es una variante. | Codex real creó la rama de QA, publicó un archivo exacto y abrió y editó la PR #1. GitHub confirmó los bytes, la revisión de la PR y la conservación de `main`. Quedan otras transiciones de PR por acreditar en real. [Evidencia](PHASE_A_PRODUCT_COORDINATION.md#verificación-con-github-y-codex-reales) |
+| 9 `github_publish` | A-64 Publicación GitHub, A-63 Proyectos relacionada | Crea ramas, publica archivos seleccionados y opera sobre PR del mismo repo. [Publicación](PHASE_A_PRODUCT_COORDINATION.md#publicación-local-y-pr-existentes) | Vincula una copia local registrada a una PR tras revisión explícita. [`upload_evidence`](PHASE_A_PRODUCT_COORDINATION.md#subir-un-adjunto-nativo-de-github) sube imágenes y vídeos con aprobación independiente de la edición. Falta probar el vínculo con una copia local registrada. La publicación entre forks es una variante. | Codex real creó la rama de QA, publicó un archivo exacto y abrió y editó la PR #1. GitHub confirmó los bytes, la revisión de la PR y la conservación de `main`. En la [PR #2](PHASE_A_PRODUCT_COORDINATION.md#adjunto-de-la-pr-2-con-github-y-codex-reales) se rechazó una propuesta y se subió una sola vez el PNG de 69 bytes. Se verificó la descarga. Falta comprobar la tarjeta en pantalla y otras transiciones de PR. [Evidencia](PHASE_A_PRODUCT_COORDINATION.md#verificación-con-github-y-codex-reales) |
 | 10 `message` | A-48 Entrega y rutas, A-49 Telegram, A-50/A-80 relacionadas | Envío, respuesta, adjuntos, encuestas y acciones sobre mensajes admitidos. Los temas adicionales son destinos de sólo salida. La QA previa ya acreditó privado, grupo y adjuntos. [Telegram](PHASE_A_TELEGRAM_VOICE_MEDIA.md) | Las variantes de otros canales requieren elección. Las acciones fuera de destinos admitidos quedan fuera del contrato actual. | Codex y un bot real acreditaron edición, reacción y borrado de la misma burbuja privada de prueba. El historial local volvió a su estado inicial. El grupo de pruebas carece de temas, así que el aislamiento conserva cobertura sintética y queda pendiente en un supergrupo real con dos temas. [Evidencia](PHASE_A_TELEGRAM_VOICE_MEDIA.md#verificación-de-message-en-telegram-real) |
 | 11 `nodes` | A-51 Emparejamiento, A-52 Dispositivos y archivos, A-53 Presencia y pendientes, A-04/A-37 relacionadas | Emparejamiento, presencia, cola, foto, fotograma, ubicación, avisos y transferencia acotada en ambos sentidos. [Nodos Mac](PHASE_A_REMOTE_NODES.md#cámara-pantalla-ubicación-y-archivos-desde-el-chat) | Quedan clips, captura continua, PTZ, directorios e invocación genérica fuera del contrato elegido. Los nodos móviles siguen aplazados. | En un Mac pasaron la foto, la captura de una ventana sintética, el aislamiento de los recibos y las transferencias. El fallo inicial de ubicación fue genérico y el segundo fue de permiso. Se probaron con dobles el diagnóstico de ubicación y el [acuse de aviso por identificador](PHASE_A_REMOTE_NODES.md#avisos-del-nodo-mac-y-comprobación-de-entrega). Quedan una lectura positiva, el aviso nativo y las pruebas de efectos, cola y revocación tras un corte real de red entre dos Macs. [Evidencia](PHASE_A_REMOTE_NODES.md#sensores-nativos-entre-perfiles) |
 | 12 `openclaw` | A-69 Asistente y Doctor, A-71/A-72 relacionadas | `jarvis_setup` orienta al dueño. El asistente revisa la carpeta predeterminada y Doctor remite a Recuperación. | El recorrido de Jarvis está implementado. Quedan otras reparaciones y asistentes de plataformas o proveedores por elegir. | En un bundle autocontenido y un perfil limpio pasaron el acceso oficial, el primer turno de Codex, la cancelación sin escritura y un nuevo turno. Se comprobó la revisión de carpeta en el bundle corregido y la restauración desarmada de una copia reparada. El informe de Doctor identificó la memoria dañada en un ensayo nativo adicional. [Evidencia](PHASE_A_SYSTEM_ASSISTANT.md#prueba-en-un-perfil-limpio-con-codex-real) |
@@ -217,11 +217,12 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
    la selección. La ventana nativa permitió aplicar v2 y volver a v1.
    El [acta](qa/a71-propuestas-nativas-20261227.json) distingue la
    comprobación en disco, el arranque real y la corrección de la interfaz.
-9. En A-64, comprobar `upload_evidence` con GitHub y Codex reales en el
-   repositorio de QA. Verificar la cuenta, el ID de la PR y el archivo
-   sintético. Rechazar una vez y después aprobar otra propuesta, cotejar
-   los bytes y verificar que la PR siga intacta. Editar requiere otra
-   aprobación. No reintentar un envío incierto.
+9. **Transporte comprobado con GitHub y Codex reales.** En A-64 se
+   comprobó el destino de la PR #2 por IPC firmado. Tras un rechazo
+   explícito sin publicación, el servicio registró otra decisión y una
+   única subida. Los 69 bytes descargados coincidieron y la PR quedó
+   intacta. El [acta](qa/a64-pr2-adjunto-20261227.json) distingue el
+   registro de la decisión de la visibilidad de la tarjeta.
 10. Para el punto 11, A-52, usar el bundle de CI con dos perfiles en el
     mismo Mac. Comprobar el permiso en Dispositivo Mac antes de la orden.
     Obtener una posición autorizada, revocar y verificar que el recibo de
@@ -237,49 +238,24 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
     Una petición de gestión separada habilitó el manifiesto de prueba y
     otra lo deshabilitó.
 
-**Siguiente paso.** A-64, punto 9. Completar la lectura autorizada de la
-PR #2 en Jarvis antes de probar el
-[adjunto nativo de GitHub](PHASE_A_PRODUCT_COORDINATION.md#subir-un-adjunto-nativo-de-github).
-El 27 de diciembre de 2026 (UTC) se preparó la
-[PR privada #2](https://github.com/GuillerJr/jarvis-qa-publicacion/pull/2)
-en borrador. La #1 ya se fusionó. Reutilizar la #2 después de cotejar
-`jarvis-qa-a64-adjunto-20261227` (`fb98d53e`) y `main` (`9e096fb1`).
-Solo añade `qa/adjunto-a64-20261227.txt` en la rama de pruebas. No se ha
-subido un PNG. Usar el artefacto verificado de CI y un perfil nuevo.
-El dueño vuelve a conectar GitHub y ChatGPT en el perfil nuevo. La app
-conserva el token de GitHub solo en memoria.
+**Siguiente paso.** Paso 10, A-52, en dos perfiles de la misma revisión
+en un Mac. Comprobar primero la disponibilidad del permiso de ubicación.
+Si no se puede conceder, conservar el diagnóstico sin coordenadas y pasar
+al paso 11 de avisos. Los permisos reales de macOS los concede el dueño.
 
-En [la app de `aee62ab2`](PHASE_A_PRODUCT_COORDINATION.md#destino-del-adjunto-con-github-simulado)
-pasó la consulta acotada tras una denegación de Checks, con GitHub
-simulado. El rechazo del PNG evitó otra petición. La corrección posterior
-cubre la confirmación de la conexión durante el sondeo automático.
-En [la prueba de `10df5155` con Codex real](PHASE_A_PRODUCT_COORDINATION.md#preparación-de-la-pr-privada-2-con-codex-real)
-pasaron la conexión y la comprobación local del PNG de 69 bytes. Las dos
-tarjetas de lectura caducaron sin decisión. Ninguna llegó a la subida.
-La consulta independiente del conector confirmó que la PR seguía intacta.
+**A-64, punto 9.** Conservar la [PR privada #2](https://github.com/GuillerJr/jarvis-qa-publicacion/pull/2)
+en borrador. La #1 ya se fusionó. La prueba de `10df5155` solo acreditó
+la preparación y dos lecturas caducadas. El [recorrido de `36a61d88`](PHASE_A_PRODUCT_COORDINATION.md#adjunto-de-la-pr-2-con-github-y-codex-reales)
+acreditó la lectura, el rechazo explícito, la subida y los bytes remotos.
+El recibo mantiene sin verificar la visibilidad del archivo. No repetir
+la subida ni editar la PR. La edición requiere otra aprobación.
 
-La [CI de `10df5155`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52049161967)
-aprobó 5.664 pruebas Python en Ubuntu y 5.711 en macOS, con 48 y una
-omitidas, respectivamente. Pasaron 1.044 pruebas Swift, las 11 del
-relay de Chrome, la compilación autocontenida y la instalación aislada
-del paquete en ambos sistemas.
-
-1. Conectar únicamente el repositorio de QA con la credencial directa
-   introducida por el dueño. Dejar vacío el campo de repositorio hasta
-   elegir el destino. La identificación de la cuenta no prueba el acceso
-   a la PR. Con el dueño delante del chat, usar `github_pull_request`
-   con `purpose=upload_evidence` y aprobar la lectura en 120 segundos para
-   fijar el destino sin pedir permisos de lectura de Checks. El recibo
-   acotado omite archivos y CI. Conservar ambos identificadores y la huella
-   de la revisión, sin registrar secretos. Preparar un adjunto sintético,
-   anotar su SHA-256 y rechazar el primer envío. Verificar que el
-   registro contiene la decisión de rechazo, sin publicación ni cambios
-   en la PR. Una caducidad no acredita ese rechazo.
-2. Con una segunda solicitud, comprobar la aprobación, el recibo y los
-   bytes remotos. Verificar que el texto de la PR siga intacto. No repetir
-   un envío incierto ni editar la PR sin autorización independiente.
-3. Si falta el acceso, registrar el bloqueo y seguir con el paso 10 de
-   A-52 en dos perfiles. No publicar coordenadas ni credenciales.
+El dueño informó que no veía la tarjeta. La clave de cliente del perfil
+no identifica quién pulsó el botón. La [prueba de ventana de CI](../../native/JarvisDesktop/Tests/AppLayoutTests/GitHubPublicationReviewTests.swift)
+comprueba «Ver solicitud en el chat» con una tarjeta sintética. Para
+acreditar el recorrido manual desde «Comprobar destino del adjunto…»,
+usar el destino simulado sin otro token real. Siguen pendientes la
+prueba externa de `adopt_workspace` y otras transiciones de PR.
 
 **Avance de A-52.** En dos perfiles con `27655871` pasaron el enlace,
 el [rechazo de ubicación y avisos y la caducidad del aviso](PHASE_A_REMOTE_NODES.md#rechazo-y-vencimiento-en-el-receptor-nativo).

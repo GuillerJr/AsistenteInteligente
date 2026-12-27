@@ -1,0 +1,153 @@
+{
+  "capability": "A-64",
+  "step": 9,
+  "date_utc": "2026-12-27",
+  "review": "OC-41A",
+  "jarvis": {
+    "commit": "36a61d88bee78cd99d0e35d9c5c2567ca8fce189",
+    "ci_run": 52066194348,
+    "artifact": 17959011305,
+    "sha256": "61af3df7dedb8fe8fca3d5e47dd59f8176877054a1bbd9d6f0e9a0b8341c8899",
+    "executable_sha256": "a8a0d1731b8974d8eb1a22e6a77c085d90cf126ed24071b2ce4c970fc649fc04",
+    "runtime": "macOS, bundle de QA de CI, perfil temporal, Python externo y Codex con ChatGPT"
+  },
+  "independent_github_check": {
+    "repository": "GuillerJr/jarvis-qa-publicacion",
+    "repository_id": 1460428277,
+    "pull_request": 2,
+    "state": "open",
+    "draft": true,
+    "head": "fb98d53e21fc8121f92dd4ead8c890eb37a94a1f",
+    "base": "9e096fb1c1d801abbc4726439ed93b9bba40f57a",
+    "changed_files": 1,
+    "unchanged": [
+      "number",
+      "state",
+      "merged",
+      "draft",
+      "body",
+      "title",
+      "base",
+      "base_sha",
+      "head",
+      "head_sha",
+      "head_repo_id",
+      "head_repo_full_name",
+      "requested_reviewers",
+      "requested_team_reviewers",
+      "comments",
+      "created_at",
+      "updated_at",
+      "closed_at",
+      "merged_at",
+      "commits",
+      "changed_files",
+      "additions",
+      "deletions"
+    ]
+  },
+  "workspace": {
+    "path": "jarvis-a64-qa.png",
+    "mime": "image/png",
+    "byte_length": 69,
+    "sha256": "b1ff9c8ea3a780bad09b346c423d2d0e46815926879b18e841d928376a946640"
+  },
+  "pr_revision": "22c1a89cb81fa4a727bc9845adf827d096bf438348bddcb5dc3dc45671317c9f",
+  "decision_evidence": {
+    "paired_events": [
+      "approval.decision_requested",
+      "approval.decision_recorded"
+    ],
+    "requester_equals_approver": true,
+    "profile_client": true,
+    "remember": "operation",
+    "accepted": true,
+    "physical_click_confirmed": false,
+    "limits": "La firma identifica al cliente del perfil, compartido por la app y el cliente IPC. El dueño informó que no veía la tarjeta. La lectura se inició por IPC. No se atribuye la decisión a una persona ni se acredita el botón del panel."
+  },
+  "read": {
+    "run_id": "bc52da80a78a44e2858d8f5962ffd7b0",
+    "start": "product.tool.start",
+    "tool": "github_pull_request",
+    "purpose": "upload_evidence",
+    "decision_digest": "40a9e7517de29717b799fc871198d50e319480bb67c9f1eb1353ed76076502b8",
+    "allow": true,
+    "decision_utc": "06:32:44.877970",
+    "status": "completed",
+    "outcome": "known",
+    "files_complete": false,
+    "checks_complete": false,
+    "output_bytes": 638,
+    "output_sha256": "c503db9c0ff22190ff659c52615b924dff47b94581af4190927d37349cdb9db3",
+    "full_result_matches": true,
+    "cleanup_confirmed": true
+  },
+  "proposals": [
+    {
+      "run_id": "9e915dfc8048490386714f5bea48751a",
+      "decision_digest": "22d373179f7114faa0750416a561ece5a55e0ca04df5105cb7695ad49689129e",
+      "decision_utc": "06:33:26.421531",
+      "allow": false,
+      "status": "failed",
+      "error": "approval_denied",
+      "outcome": "known",
+      "receipts": [
+        "github_connection",
+        "github_publication_files"
+      ],
+      "publication_records": 0,
+      "cleanup_confirmed": true
+    },
+    {
+      "run_id": "ab19f4dde29b41989533a2a948bd338d",
+      "decision_digest": "e7d2f6e7ceaa7e3a3a8b61a73046bd86a8dac6e93ad8f97da57d12671093b399",
+      "decision_utc": "06:34:16.831180",
+      "allow": true,
+      "status": "completed",
+      "outcome": "known",
+      "receipts": [
+        "github_connection",
+        "github_publication_files",
+        "github_publish"
+      ],
+      "publication_records": 1,
+      "cleanup_confirmed": true
+    }
+  ],
+  "upload": {
+    "action": "upload_evidence",
+    "evidence_source": "workspace",
+    "status": "uploaded",
+    "effect_status": "known",
+    "public_access": "unverified",
+    "verified": false,
+    "pr_modified": false,
+    "canonical_asset_url": true,
+    "output_bytes": 735,
+    "output_sha256": "f80fa1601c72e925a16eefc0d817e6b2c88022bc11dfccd1d2abb149838b0334",
+    "durable_receipt_matches_full_output_hash_and_preview": true,
+    "pending_approvals": 0
+  },
+  "independent_download": {
+    "anonymous_http_status": 404,
+    "authenticated_browser": "Chrome",
+    "saved_utc": "06:37:53.618294",
+    "mime": "image/png",
+    "pixels": [
+      1,
+      1
+    ],
+    "byte_length": 69,
+    "sha256": "b1ff9c8ea3a780bad09b346c423d2d0e46815926879b18e841d928376a946640",
+    "exact_reconstructed_fixture_match": true
+  },
+  "supervision": {
+    "budget_mib": 768,
+    "deadline_seconds": 1050,
+    "peak_temporary_bytes": 218722304,
+    "allocated_bytes_released": 238030848,
+    "profile_termination": "SIGTERM",
+    "cleanup": "confirmed",
+    "source_unchanged": true
+  }
+}

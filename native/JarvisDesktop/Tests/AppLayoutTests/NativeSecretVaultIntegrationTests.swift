@@ -28,7 +28,8 @@ final class NativeSecretVaultIntegrationTests: XCTestCase {
         XCTAssertEqual(locked.state, .locked)
         XCTAssertTrue(locked.references.isEmpty)
 
-        let presentation = NativeVaultWindow(chat: restarted)
+        let presentation = NativeTestWindow(title: "Jarvis · bóveda sintética",
+            content: SecretVaultView(chat: restarted, isPresented: { true }))
         defer { presentation.close() }
         let passphraseField: NSTextField = try await presentation.waitFor("campo de desbloqueo protegido") { elements in
             guard elements.contains(where: { presentation.describes($0, text: "Bloqueado") }) else { return nil }
@@ -47,24 +48,23 @@ final class NativeSecretVaultIntegrationTests: XCTestCase {
 }
 
 @MainActor
-private final class NativeVaultWindow {
+final class NativeTestWindow {
     private let app: NSApplication
     private let previousPolicy: NSApplication.ActivationPolicy
     private let window: NSWindow
 
-    init(chat: ChatStore) {
+    init<Content: View>(title: String, width: CGFloat = 760, content: Content) {
         let app = NSApplication.shared
         self.app = app
         previousPolicy = app.activationPolicy()
         XCTAssertTrue(app.setActivationPolicy(.regular))
         // XCTest owns the main run loop. Complete AppKit launch before presenting the window.
         if !NSRunningApplication.current.isFinishedLaunching { app.finishLaunching() }
-        window = NSWindow(contentRect: NSRect(x: 45, y: 65, width: 760, height: 780),
+        window = NSWindow(contentRect: NSRect(x: 45, y: 65, width: width, height: 780),
             styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-        window.title = "Jarvis · bóveda sintética"
+        window.title = title
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: SecretVaultView(chat: chat, isPresented: { true })
-            .environment(\.accessibilityEnabled, true))
+        window.contentView = NSHostingView(rootView: content.environment(\.accessibilityEnabled, true))
         window.makeKeyAndOrderFront(nil)
         if !app.isActive { app.activate(ignoringOtherApps: true) }
     }

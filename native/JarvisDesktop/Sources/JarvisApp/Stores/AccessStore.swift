@@ -276,6 +276,15 @@ final class AccessStore {
         }
     }
 
+    func hasGitHubRequest(scope: SessionScope?, runID: String?, now: Date) -> Bool {
+        guard let scope, scope == context, let runID else { return false }
+        return approvals.contains { operation in
+            operation.scope == scope && operation.runID == runID
+                && ["github_pull_request", "github_publish", "github_repository_review"].contains(operation.toolName)
+                && !decidingIDs.contains(operation.id) && !operation.isExpired(at: now)
+        }
+    }
+
     func mayApprove(_ operation: ApprovalOperation) -> Bool {
         if operation.toolName == "github_publish" {
             guard let review = operation.githubReview else { return false }

@@ -207,17 +207,99 @@ final class ProductProjectsTests: XCTestCase {
             XCTAssertNotNil(id)
             let start = await wire.start
             XCTAssertEqual(start.0, "github_pull_request")
-            var expected: [String: RPCValue] = ["number": .number(7)]
+            var expected: [String: RPCValue] = ["number": .number(7), "connection_id": .string(String(repeating: "f", count: 32))]
             if limited { expected["purpose"] = .string("upload_evidence") }
             XCTAssertEqual(start.1, expected)
             store.setScope(ProjectsFixture.scope, runID: id)
+            XCTAssertTrue(store.pullRequestMessage?.contains("#7") == true)
             await wire.finish(limited ? ProjectsFixture.attachmentTarget() : ProjectsFixture.pull())
             await store.refresh()
             XCTAssertEqual(store.githubReview?.isAttachmentTarget, limited)
+            XCTAssertEqual(store.pullRequestMessage, store.resultSummary.map { "PR #7 · " + $0 })
             XCTAssertNil(store.pendingRequestID); XCTAssertNotNil(store.resultSummary)
             let count = await wire.count("product.tool.start")
             XCTAssertEqual(count, 1)
         }
+    }
+
+    @MainActor func testPullReadSupersedesEitherPollStageOnceAndSurvivesRunSelection() async throws {
+        for stage in ["list", "github.status"] {
+            let store = ProductProjectsStore(), wire = ProjectsWire()
+            store.configure(request: { [weak store] method, params in
+                let reply = try await wire.request(method, params)
+                // Re-enter the store before the old poll reply reaches it.
+                if method == "product.projects", params["kind"]?.string == stage,
+                   let store, await store.canReadPullRequest {
+                    let started = await store.readPullRequest(number: 7, forAttachment: true)
+                    XCTAssertNotNil(started)
+                    let duplicate = await store.readPullRequest(number: 7, forAttachment: true)
+                    XCTAssertNil(duplicate)
+                }
+                return reply
+            })
+            store.setScope(ProjectsFixture.scope)
+            _ = await store.connectGithub(token: "synthetic", owner: "synthetic", repository: "jarvis-test")
+            await store.refresh()
+            let requestID = try XCTUnwrap(store.pendingRequestID)
+            XCTAssertEqual(store.pendingRunID, requestID)
+            XCTAssertFalse(store.canReadPullRequest)
+            XCTAssertFalse(store.isRequesting)
+            let reads = await wire.count("product.projects", kind: "github.status")
+            XCTAssertEqual(reads, stage == "list" ? 0 : 1)
+            let other = SessionScope(sessionID: String(repeating: "d", count: 32), temporary: false)
+            store.setScope(other)
+            XCTAssertNil(store.pullRequestMessage)
+            store.setScope(ProjectsFixture.scope, runID: requestID)
+            XCTAssertTrue(store.pullRequestMessage?.contains("#7") == true)
+            await wire.finish(error: .string("approval_denied"))
+            await store.refresh()
+            XCTAssertNil(store.pendingRequestID)
+            XCTAssertEqual(store.pullRequestMessage, "PR #7 · La consulta no fue aprobada.")
+            let starts = await wire.count("product.tool.start")
+            XCTAssertEqual(starts, 1)
+        }
+    }
+
+    @MainActor func testPullReadCannotPreemptProjectInspection() async {
+        let wire = ProjectsWire(), store = ProductProjectsStore()
+        await wire.setConnection(ProjectsFixture.connection(configured: true))
+        store.configure(request: { [weak store] method, params in
+            if method == "product.projects", params["kind"]?.string == "inspect", let store {
+                let enabled = await store.canReadPullRequest
+                XCTAssertFalse(enabled)
+                let blocked = await store.readPullRequest(number: 7, forAttachment: true)
+                XCTAssertNil(blocked)
+            }
+            return try await wire.request(method, params)
+        })
+        store.setScope(ProjectsFixture.scope)
+        await store.refresh()
+        await store.inspectSelected()
+        XCTAssertTrue(store.canReadPullRequest)
+        let starts = await wire.count("product.tool.start")
+        XCTAssertEqual(starts, 0)
+    }
+
+    @MainActor func testPullReadStartRejectionStaysVisibleAfterPollWithoutReplay() async {
+        let wire = ProjectsWire(), store = ProductProjectsStore()
+        await wire.setConnection(ProjectsFixture.connection(configured: true))
+        store.configure(request: { method, params in
+            let response = try await wire.request(method, params)
+            if method == "product.tool.start" { throw RPCFailure.remote(-32041, "github_connection_changed") }
+            return response
+        })
+        store.setScope(ProjectsFixture.scope)
+        await store.refresh()
+        let started = await store.readPullRequest(number: 7, forAttachment: true)
+        XCTAssertNil(started)
+        XCTAssertNil(store.pendingRequestID)
+        await store.refresh()
+        XCTAssertTrue(store.pullRequestMessage?.contains("No se inició") == true)
+        XCTAssertTrue(store.canReadPullRequest)
+        let starts = await wire.count("product.tool.start")
+        XCTAssertEqual(starts, 1)
+        store.setScope(nil)
+        XCTAssertNil(store.pullRequestMessage)
     }
 
     @MainActor private func connectedStore(_ wire: ProjectsWire, uploads: Bool = true) async -> ProductProjectsStore {

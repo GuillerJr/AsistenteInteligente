@@ -437,6 +437,14 @@ import SwiftUI
                         canCreateSession: store.canNavigateSession)
                 }
                 else if inspector.selection == "projects" {
+                    if store.ready && !store.access.approvals.isEmpty {
+                        TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                            if store.access.hasGitHubRequest(scope: store.selected?.scope,
+                                                            runID: store.activeRunID, now: timeline.date) {
+                                GitHubApprovalShortcut { inspector.isPresented = false }
+                            }
+                        }
+                    }
                     ProductProjectsView(store: store.productProjects,
                         onRunStarted: store.observeProductRun, canManage: store.canChangeSession)
                 }
