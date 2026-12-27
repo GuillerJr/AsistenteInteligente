@@ -13280,6 +13280,121 @@
           "node_id": "jag_node_67e04695b71fa81d6d76feb29ca232efd0abbd9ab7a3d6b18e6f983a3035dae0"
         }
       ]
+    },
+    {
+      "id": "OC-42",
+      "topic": "A-15 · Exportación del historial visible de una conversación en Markdown",
+      "partition_sha256": "92c2720840fa6cf364c7d57c0fe0b9d334edf3ca77b9df6d9094e39bf08949e1",
+      "parent_evidence_id": "ev_43d899c9b68cdd23899ba464a8089d55ef942c9ec876c526acd07116c33340e3",
+      "summary_evidence_id": "ev_e4d04496e68eeeaa627267033ebb8c827ac61b6789549213815e743a8ddc9673",
+      "source_paths": [
+        "ui/src/pages/chat/chat-export.ts",
+        "ui/src/pages/chat/export.ts",
+        "ui/src/lib/chat/complete-history.ts",
+        "ui/src/lib/chat/message-visibility.ts",
+        "ui/src/lib/chat/history-message-identity.ts",
+        "ui/src/lib/session-method-access.ts",
+        "ui/src/lib/chat/sender-label.ts",
+        "ui/src/lib/download.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_CONVERSATION_EXPORT.md",
+      "execution_observed": false,
+      "coverage": "Ocho fuentes del cliente sobre permisos, identidad del chat y agente, estabilidad de las páginas, filtro de visibilidad, autor y salida Markdown. Quedan fuera el servidor, las dependencias no seleccionadas, la escritura final del navegador y el uso en vivo de la referencia.",
+      "source_files": [
+        {
+          "path": "ui/src/pages/chat/chat-export.ts",
+          "bytes": 1863,
+          "sha256": "8edef049b929aaf9bf1f3ce825fa15db60e0296247c0912b388c817fe11b98fa",
+          "git_blob_sha1": "d9b0931c338b3ee061d0f73f7384b83c24c164a3"
+        },
+        {
+          "path": "ui/src/pages/chat/export.ts",
+          "bytes": 2281,
+          "sha256": "af25c35c2dd70c96bb7a81352a212ce9c335bf4447eac8e75c11b3b233d1b650",
+          "git_blob_sha1": "bb1cf417cc03881fdddc1f6b9a16547ada537e95"
+        },
+        {
+          "path": "ui/src/lib/chat/complete-history.ts",
+          "bytes": 3025,
+          "sha256": "d8b663284154dde4e095b46287a06566152308c06894d84d93aba477e5b06781",
+          "git_blob_sha1": "5c404958a4b2786308224c995f14e56a1db77b73"
+        },
+        {
+          "path": "ui/src/lib/chat/message-visibility.ts",
+          "bytes": 2517,
+          "sha256": "5b1e513f4aa12567d2774c8e8e3ce8c26661b77766e248df2057c31682438a48",
+          "git_blob_sha1": "9d02bc1d86d5393efe5051452b74f449f3baa3f5"
+        },
+        {
+          "path": "ui/src/lib/chat/history-message-identity.ts",
+          "bytes": 4295,
+          "sha256": "7376f071a9015fcb17d79119af89e3cf1f0120a8b72375ee61e0d3466ea5ba3b",
+          "git_blob_sha1": "89805aacd740bc1c9be5459fc6147031e5938b60"
+        },
+        {
+          "path": "ui/src/lib/session-method-access.ts",
+          "bytes": 5534,
+          "sha256": "54fa318ba7f287b5ba4c18a1be344a26c3cef99dfcf6f90cbeba279da773a1e2",
+          "git_blob_sha1": "8c2d11848a2c001f88e9b35757c16854cfb30968"
+        },
+        {
+          "path": "ui/src/lib/chat/sender-label.ts",
+          "bytes": 4026,
+          "sha256": "cad8f4af42281d74d24dd352c2c3ad3ea542cf21343f2771e609f03c26608f32",
+          "git_blob_sha1": "630748f6fee86571511d298d707b6d30f598d168"
+        },
+        {
+          "path": "ui/src/lib/download.ts",
+          "bytes": 546,
+          "sha256": "b8039a825090e4474b8dccea6ba61302c58cba061746075dd7d4ba9304c6d745",
+          "git_blob_sha1": "5ddacd1499aecac27cf8488356edf0af2eddf615"
+        }
+      ],
+      "semantic_unknowns": 565,
+      "selected_observations": [
+        {
+          "source_path": "ui/src/pages/chat/chat-export.ts",
+          "node_id": "jag_node_d2c24064f70cbb6f265a69f100b3ba19e6909af7aa31f0b0af9a3b7ea9d8db82",
+          "evidence_id": "ev_e7e10db2d4d8564573d5c709829017dfbec6c506962333f7305dd9ca66e29a35"
+        },
+        {
+          "source_path": "ui/src/pages/chat/export.ts",
+          "node_id": "jag_node_55e450b42e220ec89b38064395521c58d5fb198625f9c8f6f0cf8f3987b8bd66",
+          "evidence_id": "ev_0ea0749d5c7ecf49b9b0c52ab93d2eaeb08c51042463b77bd2e86aebb56ac758"
+        },
+        {
+          "source_path": "ui/src/lib/chat/complete-history.ts",
+          "node_id": "jag_node_4dc13807049f0c15a9b791e3c6b17264985f0b9f049e65caf86f47291b59eeaa",
+          "evidence_id": "ev_0ea0749d5c7ecf49b9b0c52ab93d2eaeb08c51042463b77bd2e86aebb56ac758"
+        },
+        {
+          "source_path": "ui/src/lib/chat/message-visibility.ts",
+          "node_id": "jag_node_4d8e29d1c80c4b78fa357a3700d1370651f6d0e35179fa8197ccabf822589f46",
+          "evidence_id": "ev_0ea0749d5c7ecf49b9b0c52ab93d2eaeb08c51042463b77bd2e86aebb56ac758"
+        },
+        {
+          "source_path": "ui/src/lib/chat/history-message-identity.ts",
+          "node_id": "jag_node_72405ef7270ba44fd282677d532c0135724abf82ee8ae4ae879a96de7fcac021",
+          "evidence_id": "ev_0ea0749d5c7ecf49b9b0c52ab93d2eaeb08c51042463b77bd2e86aebb56ac758"
+        },
+        {
+          "source_path": "ui/src/lib/session-method-access.ts",
+          "node_id": "jag_node_7d9136eb6c20a04b65633fc7cf5d8db1ad8c92927949e86c0e1866a93e1c13d1",
+          "evidence_id": "ev_0ea0749d5c7ecf49b9b0c52ab93d2eaeb08c51042463b77bd2e86aebb56ac758"
+        },
+        {
+          "source_path": "ui/src/lib/chat/sender-label.ts",
+          "node_id": "jag_node_9a134b2161e8846ca7c48055f8b6539dedf91216f331c2d1a9a7c0d16936068d",
+          "evidence_id": "ev_0ea0749d5c7ecf49b9b0c52ab93d2eaeb08c51042463b77bd2e86aebb56ac758"
+        },
+        {
+          "source_path": "ui/src/lib/download.ts",
+          "node_id": "jag_node_5927230e3845e191910968e9486cd3ec65c341bed65aa102439ba638126d23ff",
+          "evidence_id": "ev_0ea0749d5c7ecf49b9b0c52ab93d2eaeb08c51042463b77bd2e86aebb56ac758"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -13341,9 +13456,10 @@
         "OC-40W",
         "OC-40X",
         "OC-40Y",
-        "OC-40Z"
+        "OC-40Z",
+        "OC-42"
       ],
-      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos. OC-39K examina la dirección sobre el intento activo y la autoridad del controlador. La comprobación en ejecución sigue abierta. OC-39M examina la identidad del solicitante y la persistencia por perfil con precondiciones. La ejecución de la referencia sigue abierta. OC-40D reviews session ordering and group defaults. Other worktrees remain open. OC-40E reviews portal resource and header isolation in static test contracts. Dynamic apps remain open. OC-40J Contrasta la vinculación de una copia con la identidad de la PR y la rama en el gateway. OC-40M Se revisan redirecciones, origen y cabeceras de portales. La implementación sigue limitada al destino local. OC-40O Preferencias de carpeta y árbol Git de un grupo, con aplicación al iniciar otro chat. OC-40R estudia la vida del WebSocket de un portal. Quedan el uso bidireccional y la exposición remota. OC-40U Contrasta la revisión de copias de actualización por el dueño. Falta la administración remota completa. OC-40W Estudia solicitud y comprobación de la instancia de reinicio en el gateway. No cubre todos los modos de operación. OC-40X Estudia ocupación y traspaso al supervisor. No acredita el comportamiento de procesos externos a Jarvis. OC-40Y/Z cubren admisión y vigencia de la revisión de una actualización. La ejecución remota y los instaladores externos siguen pendientes."
+      "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos. OC-39K examina la dirección sobre el intento activo y la autoridad del controlador. La comprobación en ejecución sigue abierta. OC-39M examina la identidad del solicitante y la persistencia por perfil con precondiciones. La ejecución de la referencia sigue abierta. OC-40D reviews session ordering and group defaults. Other worktrees remain open. OC-40E reviews portal resource and header isolation in static test contracts. Dynamic apps remain open. OC-40J Contrasta la vinculación de una copia con la identidad de la PR y la rama en el gateway. OC-40M Se revisan redirecciones, origen y cabeceras de portales. La implementación sigue limitada al destino local. OC-40O Preferencias de carpeta y árbol Git de un grupo, con aplicación al iniciar otro chat. OC-40R estudia la vida del WebSocket de un portal. Quedan el uso bidireccional y la exposición remota. OC-40U Contrasta la revisión de copias de actualización por el dueño. Falta la administración remota completa. OC-40W Estudia solicitud y comprobación de la instancia de reinicio en el gateway. No cubre todos los modos de operación. OC-40X Estudia ocupación y traspaso al supervisor. No acredita el comportamiento de procesos externos a Jarvis. OC-40Y/Z cubren admisión y vigencia de la revisión de una actualización. La ejecución remota y los instaladores externos siguen pendientes. OC-42 identifica en el cliente los permisos de lectura y controles de identidad y rama al paginar un chat. No examina la ejecución del servidor."
     },
     {
       "id": "SCOPE-03",
@@ -13441,9 +13557,10 @@
         "OC-38Z",
         "OC-39N",
         "OC-40H",
-        "OC-40S"
+        "OC-40S",
+        "OC-42"
       ],
-      "remaining_note": "Selected requesting-client presentation and observation identity sources are static evidence. They do not qualify the complete UI, client runtime or platform event/state behavior. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38H añade el contrato seleccionado de operaciones de layout y foco de pestañas; los efectos del cliente y el runtime de la referencia quedan sin ejecutar. OC-38X registra la distinción estática entre un enlace asignado y el alcance desde el navegador solicitante. OC-38Y/Z añaden comandos tipados, aplicación a paneles, navegación y superficies acotadas por sesión. El runtime y las variantes nativas de la referencia quedan abiertos. OC-39N examina el catálogo, las paletas y la importación y aplicación web seleccionadas. Quedan abiertos el renderizado y otras rutas de cliente. OC-40H reviews delayed theme responses, selection changes and replacement on disconnect. Runtime and other theme formats remain open. OC-40S estudia la presentación dirigida de un portal por su identificador. Queda contrastar otras superficies en vivo."
+      "remaining_note": "Selected requesting-client presentation and observation identity sources are static evidence. They do not qualify the complete UI, client runtime or platform event/state behavior. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38H añade el contrato seleccionado de operaciones de layout y foco de pestañas; los efectos del cliente y el runtime de la referencia quedan sin ejecutar. OC-38X registra la distinción estática entre un enlace asignado y el alcance desde el navegador solicitante. OC-38Y/Z añaden comandos tipados, aplicación a paneles, navegación y superficies acotadas por sesión. El runtime y las variantes nativas de la referencia quedan abiertos. OC-39N examina el catálogo, las paletas y la importación y aplicación web seleccionadas. Quedan abiertos el renderizado y otras rutas de cliente. OC-40H reviews delayed theme responses, selection changes and replacement on disconnect. Runtime and other theme formats remain open. OC-40S estudia la presentación dirigida de un portal por su identificador. Queda contrastar otras superficies en vivo. OC-42 examina visibilidad, autor, hora y preparación de la descarga Markdown desde el chat. Persistencia en disco y uso del navegador quedan sin observar."
     },
     {
       "id": "SCOPE-09",
@@ -13495,7 +13612,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 650,
+  "rea_parsed_unique_source_files": 658,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -14138,9 +14255,17 @@
     "ui/src/components/session-group-defaults-dialog.tsx",
     "ui/src/components/session-panel-toggle-buffer.ts",
     "ui/src/e2e/session-management.group-defaults.e2e.test.ts",
+    "ui/src/lib/chat/complete-history.ts",
+    "ui/src/lib/chat/history-message-identity.ts",
+    "ui/src/lib/chat/message-visibility.ts",
+    "ui/src/lib/chat/sender-label.ts",
+    "ui/src/lib/download.ts",
+    "ui/src/lib/session-method-access.ts",
     "ui/src/lib/sessions/session-group-catalog.ts",
+    "ui/src/pages/chat/chat-export.ts",
     "ui/src/pages/chat/chat-page-state.ts",
     "ui/src/pages/chat/chat-pane-session-panel-toggle.ts",
+    "ui/src/pages/chat/export.ts",
     "ui/src/pages/chat/split-layout-persistence.ts",
     "ui/src/pages/chat/split-layout.ts",
     "ui/src/pages/config/config-page.custom-theme.test.ts",

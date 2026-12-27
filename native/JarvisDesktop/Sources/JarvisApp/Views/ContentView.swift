@@ -5,6 +5,7 @@ import SwiftUI
 @MainActor struct ContentView: View {
     @Bindable var store: ChatStore
     @State private var inspector: InspectorPresentation
+    @State private var exportFlow: ConversationExport?
     @State private var screenAttachment: UUID?
     @State private var screenWindow = ScreenWindowReference()
     @FocusState private var keyboardPane: ScreenPane?
@@ -33,6 +34,12 @@ import SwiftUI
 
     private var ownsScreen: Bool {
         screenAttachment.map(store.screen.isAttached) == true
+    }
+
+    private var exportAction: ConversationExportAction {
+        ConversationExportAction(enabled: store.canExportConversation && exportFlow == nil) {
+            if exportFlow == nil { exportFlow = store.makeConversationExport() }
+        }
     }
 
     private var sidebarVisibility: Binding<NavigationSplitViewVisibility> {
@@ -293,6 +300,11 @@ import SwiftUI
                 Button("Conversaciones y colaboración") { inspector.selection = "coordination"; inspector.isPresented = true }
                 Button("Proyectos y GitHub") { inspector.selection = "projects"; inspector.isPresented = true }
                 Button("Contexto y ramas") { inspector.selection = "sessionCore"; inspector.isPresented = true }
+                Button("Exportar conversación en Markdown…") { exportAction.run() }
+                    .disabled(!exportAction.enabled)
+                    .help(store.selected?.temporary == true
+                          ? "Los chats temporales solo se conservan en memoria."
+                          : "Exporta el chat del panel principal cuando termine el turno.")
                 Button("Clientes locales") { inspector.selection = "clients"; inspector.isPresented = true }
                 Button("Delegación y objetivos") { inspector.selection = "delegation"; inspector.isPresented = true }
                 Button("Turno y cola") { inspector.selection = "runInput"; inspector.isPresented = true }
@@ -328,6 +340,8 @@ import SwiftUI
             }
         }
         .coordinateSpace(name: "jarvis.chat.layout")
+        .focusedSceneValue(\.conversationExport, exportAction)
+        .sheet(item: $exportFlow) { flow in ConversationExportSheet(flow: flow) }
         .frame(minWidth: 720, minHeight: 520)
         .background { ScreenWindowProbe(didMove: bindScreenWindow) }
         .onAppear { attachScreen() }

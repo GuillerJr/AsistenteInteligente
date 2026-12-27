@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 150 lotes REA con 650 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 151 lotes REA con 658 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -45,7 +45,7 @@
       "Contratos declarados y rutas UI no acreditan disponibilidad ni funcionamiento real.",
       "No se ejecutó OpenClaw ni se leyó configuración/cuenta del dueño."
     ],
-    "current_jarvis_state": "Auditoría documental de 80 familias. De 68 de base, 44 tienen recorrido cerrado dentro de sus límites, incluidas A-21 y A-23 con cualificación formal. Quedan 2 con desarrollo identificado, 14 por verificar y 8 con dependencias de entorno. Otras 12 sin seleccionar. La fase A sigue abierta. Fase B posterior."
+    "current_jarvis_state": "A-15 en verificación. De 68 familias de base, 44 con recorrido cerrado, una en desarrollo, 15 por verificar y ocho con dependencias de entorno. Doce sin seleccionar. La fase A sigue abierta."
   },
   "status_vocabulary": {
     "no_implementado": "Sin evidencia productiva propia de cierre.",
@@ -1058,20 +1058,35 @@
         "E305",
         "E307"
       ],
-      "closure_status": "pendiente_desarrollo",
+      "closure_status": "pendiente_verificacion",
       "delivery_review": {
-        "state": "desarrollo",
+        "state": "verificacion",
         "verified": "Historial acotado por sesión, adjuntos y lectura con citas. Existe copia de perfil.",
-        "remaining": "Implementar la exportación de una conversación con mensajes y referencias válidas bajo su autoridad. Rechazar otra identidad, rutas no admitidas y adjuntos retirados. Verificar el resultado contra el chat de origen.",
-        "boundary": "No se encontró una operación de exportación individual en el núcleo ni en SwiftUI. El respaldo de perfil tiene otro alcance.",
+        "remaining": "Contrastar el Markdown y el recibo con la sesión y las referencias de origen en la integración de CI, incluidos los rechazos.",
+        "boundary": "Exportación individual local implementada. Cierre condicionado a comprobar el código exacto en CI.",
         "evidence": [
           "PHASE_A_TELEGRAM_VOICE_MEDIA.md",
           "PHASE_A_MEDIA_VISUAL.md",
           "../../src/jarvis_core/scoped_tools.py",
           "../../src/jarvis_core/product_recovery.py",
-          "../../src/jarvis_core/host_profile.py"
+          "../../src/jarvis_core/host_profile.py",
+          "PHASE_A_CONVERSATION_EXPORT.md",
+          "../../src/jarvis_core/conversation_export.py",
+          "../../src/jarvis_core/conversation_markdown.py",
+          "../../tests/test_conversation_export.py",
+          "../../tests/test_conversation_markdown.py",
+          "../../native/JarvisDesktop/Tests/AppLayoutTests/ConversationExportTests.swift"
         ]
-      }
+      },
+      "reference_analysis": [
+        {
+          "batch_id": "OC-42",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_43d899c9b68cdd23899ba464a8089d55ef942c9ec876c526acd07116c33340e3",
+          "summary_evidence_id": "ev_e4d04496e68eeeaa627267033ebb8c827ac61b6789549213815e743a8ddc9673",
+          "scope": "Historial visible completo, acceso por sesión, agente y revisión de rama al paginar, autor, fecha y salida Markdown. Análisis estático sin ejecutar la referencia."
+        }
+      ]
     },
     {
       "id": "A-16",
@@ -18089,8 +18104,8 @@
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 150,
-      "unique_typescript_paths_in_completed_batches": 645,
+      "static_batches": 151,
+      "unique_typescript_paths_in_completed_batches": 653,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -18244,10 +18259,11 @@
         "OC-41A",
         "OC-41B",
         "OC-41C",
-        "OC-41D"
+        "OC-41D",
+        "OC-42"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 650,
+      "unique_ts_js_paths_in_completed_batches": 658,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -18384,9 +18400,9 @@
       "open_base_count": 24,
       "state_counts": {
         "cerrado": 44,
-        "verificacion": 14,
+        "verificacion": 15,
         "entorno": 8,
-        "desarrollo": 2,
+        "desarrollo": 1,
         "sin_seleccionar": 12
       },
       "formal_qualification_ids": [
@@ -18428,9 +18444,10 @@
           "E306",
           "E307"
         ],
-        "static_review": "E297–E307 proceden de lectura de blobs Git del mismo commit. No modifican las cifras de los lotes REA."
+        "static_review": "E297–E307 proceden de lectura de blobs Git del mismo commit. OC-42 incluye E304, E305 y E307 en el análisis de exportación. E306 corresponde a reuniones."
       }
-    }
+    },
+    "conversation_export_increment_file": "docs/rebuild/PHASE_A_CONVERSATION_EXPORT.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

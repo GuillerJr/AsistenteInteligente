@@ -36,6 +36,7 @@ from jarvis_core.bundled_runtime import BundledRuntimeError, verify_runtime_tree
 from jarvis_core.client_identity import ClientAuthority, ClientIdentityError
 from jarvis_core.codex import CodexClient, CodexError, LocalContextRejected
 from jarvis_core.config import ConfigError, ProfileConfig
+from jarvis_core.conversation_export import ConversationExports
 from jarvis_core.dashboard_plugins import dashboard_receipt_summary
 from jarvis_core.delegation import DelegationAPI
 from jarvis_core.device_management import OWNER_READS, DeviceManagement
@@ -400,6 +401,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.session_sends = SessionSendTools(self)
         self.session_yields = SessionYieldTools(self)
         self.summaries = SessionSummaries(self)
+        self.exports = ConversationExports(self)
         self.authority = ApprovalAuthority()
         self.native_broker = NativeAutomationBroker(
             assert_owner=lambda owner: self.client_authority.lookup(owner, scope="owner"))
@@ -660,6 +662,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     def _client_revoked(self, client_id):
         self.service_restart.revoke(client_id)
         self.summaries.revoke(client_id)
+        self.exports.revoke(client_id)
         self.product.revoked(client_id)
         self._media_client_revoked(client_id)
         self._telegram_client_revoked(client_id)
@@ -1073,6 +1076,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         }
         methods.update(self.management_handlers())
         methods.update(self.summaries.handlers())
+        methods.update(self.exports.handlers())
         methods.update(self.product_handlers())
         methods.update(self.telegram_handlers())
         methods.update(self.delegation_handlers())
@@ -1100,10 +1104,11 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                         identity = authenticated_client.get()
                         if identity is not None and name.startswith("telegram."):
                             self.secrets.telegram_owner(identity)
-                        # The preview validates ownership itself. Generic workspace
+                        # Previews and exports validate ownership. Generic workspace
                         # binding would claim an unbound chat even on a read.
                         if (name != "sessions.compact_preview"
                                 and not name.startswith("sessions.summary_")
+                                and not name.startswith("sessions.export.")
                                 and self.product.enabled and identity is not None
                                 and "session_id" in params and not name.startswith("product.")):
                             ref = self._ref(params)
@@ -1657,6 +1662,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         _params(params, _BASE, {"session_id"})
         ref = self._ref(params)
         count = self.authority.revoke(ref.session_id)
+        count += self.exports.revoke(ref=ref)
         return {"revoked": True, "count": count}
 
     async def list_memory(self, params: dict) -> dict:

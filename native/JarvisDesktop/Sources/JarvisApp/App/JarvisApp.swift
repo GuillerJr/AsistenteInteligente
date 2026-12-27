@@ -7,6 +7,7 @@ struct JarvisApp: App {
     private var profiles: AppProfileCoordinator { delegate.profiles }
     private var store: ChatStore { profiles.active.store }
     @Environment(\.openWindow) private var openWindow
+    @FocusedValue(\.conversationExport) private var conversationExport
 
     var body: some Scene {
         WindowGroup("Jarvis", id: "main") {
@@ -34,6 +35,8 @@ struct JarvisApp: App {
             }
             CommandMenu("Conversación") {
                 Button("Mostrar Jarvis") { delegate.showMainWindow() }
+                Button("Exportar conversación en Markdown…") { conversationExport?.run() }
+                    .disabled(conversationExport?.enabled != true)
                 Button("Cancelar ejecución") { let origin = store; Task { await origin.cancel() } }
                     .keyboardShortcut(".")
                     .disabled(store.activeRunID == nil)

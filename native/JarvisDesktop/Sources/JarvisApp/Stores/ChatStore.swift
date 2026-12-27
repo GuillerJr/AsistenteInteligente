@@ -252,6 +252,30 @@ final class ChatStore {
     }
 
     var selected: ChatSession? { sessions.first { $0.id == selectedID } }
+    var canExportConversation: Bool {
+        guard let selected, !selected.temporary, !messages.isEmpty, screen.focusedPane == .primary else { return false }
+        if let snapshot = productCoordination.snapshot, snapshot.binding.scope == selected.scope,
+           !snapshot.isOwner { return false }
+        return runtime.isActive && canChangeSession && !isSessionRunning(selected.scope)
+    }
+
+    func makeConversationExport() -> ConversationExport? {
+        guard canExportConversation, let selected else { return nil }
+        let context = mcpSelectionKey, selection = restartSelectionID
+        let lastMessage = messages.last?.id, sequence = messages.last?.sequence
+        return ConversationExport(session: selected, workspace: access.workspacePath, isCurrent: { [weak self] in
+            guard let self else { return false }
+            return self.canExportConversation && self.selected == selected && self.restartSelectionID == selection
+                && self.mcpSelectionKey == context && self.messages.last?.id == lastMessage
+                && self.messages.last?.sequence == sequence
+        }, request: { [weak self] method, params in
+            guard let self else { throw CancellationError() }
+            self.busy = true
+            defer { self.busy = false }
+            return try await self.rpc(method, params)
+        })
+    }
+
     var canSend: Bool { !talk.isActive && submissionEligible }
     private var submissionContextEligible: Bool { !lifecycleBlocksInteraction && !isRecoveryOnly && ready && connected && !busy && !access.isChangingWorkspace && !mcp.blocksContextChanges && !plugins.isChanging && !management.isChanging && !sessionCore.blocksInteraction && !clientIdentities.blocksInteraction && !selectedDelegationBlocksInput && !hasUnconfirmedQueue && !telegram.isChanging && !maintenance.blocksInteraction && !channelRestoration.blocksInteraction && !memoryRestoration.blocksInteraction && !memoryIntelligence.blocksInteraction && !recovery.blocksInteraction && !restored.blocksInteraction && !handoffPreparing && !voice.canStopDictation && activeRunID == nil && !selectedProductBlocks && selected != nil && selected?.archived == false }
     private var submissionEligible: Bool { submissionContextEligible && (!draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.selectedIDs.isEmpty) }

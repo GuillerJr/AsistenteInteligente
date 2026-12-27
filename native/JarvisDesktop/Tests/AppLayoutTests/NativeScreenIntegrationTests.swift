@@ -8,7 +8,7 @@ import XCTest
 @MainActor
 final class NativeScreenIntegrationTests: XCTestCase {
     func testSignedScreenActionsRenderInTheExactKeyWindow() async throws {
-        let service = try ScreenTestService()
+        let service = try NativeSessionTestService()
         addTeardownBlock { try await service.close() }
         try await service.start()
         let client = service.client
@@ -431,12 +431,13 @@ final class NativeScreenIntegrationTests: XCTestCase {
 }
 
 @MainActor
-private final class ScreenTestService {
+final class NativeSessionTestService {
     let client: LocalRPCClient
     let worker: LocalRPCClient
     private let process = Process()
     private let directory: URL
     private let state: String
+    var workspace: URL { URL(fileURLWithPath: state, isDirectory: true).appendingPathComponent("workspace") }
     private var launched = false
 
     init() throws {
