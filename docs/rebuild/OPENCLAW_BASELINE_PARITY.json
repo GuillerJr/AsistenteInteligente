@@ -3401,7 +3401,7 @@
         },
         {
           "progress_id": "P-PRODUCT-COORDINATION",
-          "scope": "github_publish con upload_evidence admite imágenes y vídeos de la carpeta seleccionada o adjuntos locales del turno, con aprobación individual, revisión de PR y comprobación de bytes. github_pull_request con purpose=upload_evidence coteja dos lecturas del destino sin pedir checks, diffs ni aprobación de escritura. En aee62ab2 se comprobó la consulta desde la app tras un 403 simulado de Checks y el rechazo por IPC sin otra petición. Enlazar el resultado es independiente. Falta validar la subida en GitHub real."
+          "scope": "github_publish con upload_evidence admite imágenes y vídeos de la carpeta seleccionada o adjuntos locales del turno, con aprobación individual, revisión de PR y comprobación de bytes. github_pull_request con purpose=upload_evidence coteja dos lecturas del destino sin pedir checks, diffs ni aprobación de escritura. En aee62ab2 se comprobó la consulta desde la app tras un 403 simulado de Checks y el rechazo por IPC sin otra petición. Enlazar el resultado es independiente. Con 10df5155 y Codex real se verificaron la conexión y los metadatos del PNG de QA. Ambas solicitudes de lectura de la PR #2 caducaron sin decisión. Quedan la consulta en Jarvis, el rechazo explícito y la subida con cotejo de bytes en GitHub real."
         }
       ],
       "acceptance": {

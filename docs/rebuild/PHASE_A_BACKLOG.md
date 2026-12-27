@@ -237,7 +237,8 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
     Una petición de gestión separada habilitó el manifiesto de prueba y
     otra lo deshabilitó.
 
-**Siguiente paso.** A-64, paso 9 del punto 9. Probar el
+**Siguiente paso.** A-64, punto 9. Completar la lectura autorizada de la
+PR #2 en Jarvis antes de probar el
 [adjunto nativo de GitHub](PHASE_A_PRODUCT_COORDINATION.md#subir-un-adjunto-nativo-de-github).
 El 27 de diciembre de 2026 (UTC) se preparó la
 [PR privada #2](https://github.com/GuillerJr/jarvis-qa-publicacion/pull/2)
@@ -245,30 +246,35 @@ en borrador. La #1 ya se fusionó. Reutilizar la #2 después de cotejar
 `jarvis-qa-a64-adjunto-20261227` (`fb98d53e`) y `main` (`9e096fb1`).
 Solo añade `qa/adjunto-a64-20261227.txt` en la rama de pruebas. No se ha
 subido un PNG. Usar el artefacto verificado de CI y un perfil nuevo.
-La cuenta de GitHub exige confirmar el acceso para preparar la credencial.
-El dueño conecta la cuenta y autoriza los efectos externos.
+El dueño vuelve a conectar GitHub y ChatGPT en el perfil nuevo. La app
+conserva el token de GitHub solo en memoria.
 
 En [la app de `aee62ab2`](PHASE_A_PRODUCT_COORDINATION.md#destino-del-adjunto-con-github-simulado)
 pasó la consulta acotada tras una denegación de Checks, con GitHub
 simulado. El rechazo del PNG evitó otra petición. La corrección posterior
 cubre la confirmación de la conexión durante el sondeo automático.
-La prueba con la PR #2 y el proveedor real sigue pendiente.
+En [la prueba de `10df5155` con Codex real](PHASE_A_PRODUCT_COORDINATION.md#preparación-de-la-pr-privada-2-con-codex-real)
+pasaron la conexión y la comprobación local del PNG de 69 bytes. Las dos
+tarjetas de lectura caducaron sin decisión. Ninguna llegó a la subida.
+La consulta independiente del conector confirmó que la PR seguía intacta.
 
-La [CI de `aee62ab2`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52044950391)
+La [CI de `10df5155`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52049161967)
 aprobó 5.664 pruebas Python en Ubuntu y 5.711 en macOS, con 48 y una
-omitidas, respectivamente. Pasaron 1.038 pruebas Swift, las 11 del
+omitidas, respectivamente. Pasaron 1.044 pruebas Swift, las 11 del
 relay de Chrome, la compilación autocontenida y la instalación aislada
 del paquete en ambos sistemas.
 
 1. Conectar únicamente el repositorio de QA con la credencial directa
    introducida por el dueño. Dejar vacío el campo de repositorio hasta
    elegir el destino. La identificación de la cuenta no prueba el acceso
-   a la PR. Usar `github_pull_request` con `purpose=upload_evidence` para
+   a la PR. Con el dueño delante del chat, usar `github_pull_request`
+   con `purpose=upload_evidence` y aprobar la lectura en 120 segundos para
    fijar el destino sin pedir permisos de lectura de Checks. El recibo
    acotado omite archivos y CI. Conservar ambos identificadores y la huella
    de la revisión, sin registrar secretos. Preparar un adjunto sintético,
-   anotar su SHA-256 y rechazar el primer envío. Verificar que no haya
-   publicación ni cambios en la PR.
+   anotar su SHA-256 y rechazar el primer envío. Verificar que el
+   registro contiene la decisión de rechazo, sin publicación ni cambios
+   en la PR. Una caducidad no acredita ese rechazo.
 2. Con una segunda solicitud, comprobar la aprobación, el recibo y los
    bytes remotos. Verificar que el texto de la PR siga intacto. No repetir
    un envío incierto ni editar la PR sin autorización independiente.

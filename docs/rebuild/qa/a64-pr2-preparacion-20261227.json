@@ -1,0 +1,100 @@
+{
+  "capability": "A-64",
+  "step": 9,
+  "date_utc": "2026-12-27",
+  "review": "OC-41A",
+  "jarvis": {
+    "commit": "10df51550962ab034ce9480f94b14a7b1a81af76",
+    "ci_run": 52049161967,
+    "artifact": 17952091464,
+    "sha256": "211dffb502deef090bab14b9ec4a2f5f58e5e54d565bd4f292af4db5765ae8e2",
+    "executable_sha256": "bf21c7f4a5ef119e3d7ba199551e2d9b96c389eba9c171749802c06e8ec5abad",
+    "runtime": "macOS, bundle de QA de CI, perfil temporal, Python externo y Codex con ChatGPT"
+  },
+  "independent_github_check": {
+    "repository": "GuillerJr/jarvis-qa-publicacion",
+    "repository_id": 1460428277,
+    "pull_request": 2,
+    "state": "open",
+    "draft": true,
+    "head": "fb98d53e21fc8121f92dd4ead8c890eb37a94a1f",
+    "base": "9e096fb1c1d801abbc4726439ed93b9bba40f57a",
+    "changed_files": 1,
+    "unchanged": [
+      "title",
+      "body",
+      "head_sha",
+      "base_sha",
+      "draft",
+      "state",
+      "comments",
+      "changed_files",
+      "updated_at"
+    ]
+  },
+  "workspace": {
+    "path": "jarvis-a64-qa.png",
+    "mime": "image/png",
+    "byte_length": 69,
+    "sha256": "b1ff9c8ea3a780bad09b346c423d2d0e46815926879b18e841d928376a946640"
+  },
+  "destination_checks": [
+    {
+      "run_id": "1894076619ed4c84814bcd310716df59",
+      "digest": "a3135a057323908258b661f9ecfd6f0aad36d90a436540d0adb9708a644cdf24",
+      "tool": "github_pull_request",
+      "purpose": "upload_evidence",
+      "decisions": 0,
+      "status": "failed",
+      "outcome": "known",
+      "error": "approval_denied",
+      "cleanup_confirmed": true,
+      "completed_tools": [
+        "github_connection"
+      ]
+    },
+    {
+      "run_id": "2c29da465ea140dab57959f81f00a12d",
+      "digest": "90bd92db7f9827ba721e133e0881eb7ae17fb9d00c676563b91133fe5b9f611b",
+      "tool": "github_pull_request",
+      "purpose": "upload_evidence",
+      "decisions": 0,
+      "status": "failed",
+      "outcome": "known",
+      "error": "approval_denied",
+      "cleanup_confirmed": true,
+      "completed_tools": [
+        "github_connection"
+      ]
+    }
+  ],
+  "preflight": {
+    "run_id": "3ed3e987e40e40e7aa12a3580935d42f",
+    "status": "completed",
+    "outcome": "known",
+    "cleanup_confirmed": true,
+    "source": "model",
+    "verified_local_receipts": [
+      "github_connection",
+      "github_publication_files"
+    ],
+    "metadata_output_sha256": "05bd72ec792f8d698a88345ece3dd121b891b3171144f26fb9d85432b05028c8",
+    "metadata_output_bytes": 188
+  },
+  "observed": {
+    "publication_records": 0,
+    "github_pull_request_executed": false,
+    "github_publish_executed": false,
+    "explicit_rejection": false,
+    "remote_bytes_verified": false
+  },
+  "supervision": {
+    "budget_mib": 768,
+    "deadline_seconds": 1050,
+    "peak_temporary_bytes": 217628672,
+    "allocated_bytes_released": 239079424,
+    "profile_termination": "SIGTERM",
+    "cleanup": "confirmed",
+    "source_unchanged": true
+  }
+}

@@ -709,6 +709,33 @@ el resultado de la conexión. Las [pruebas del almacén](../../native/JarvisDesk
 usan credenciales sintéticas. No se atribuyen a esta carrera los fallos de
 acceso anteriores sin un registro que lo demuestre.
 
+#### Preparación de la PR privada 2 con Codex real
+
+El 27 de diciembre de 2026 (UTC), el dueño conectó GitHub al repositorio
+de QA y autorizó ChatGPT en un perfil temporal de la [app de CI de
+`10df5155`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52049161967).
+El [acta de A-64](qa/a64-pr2-preparacion-20261227.json) identifica el
+artefacto, los tres turnos iniciados por IPC firmado y los resultados.
+
+Las dos tarjetas de `github_pull_request` para comprobar el destino de la
+[PR #2](https://github.com/GuillerJr/jarvis-qa-publicacion/pull/2) caducaron.
+Ambos turnos terminaron con `approval_denied` y solo un recibo de
+`github_connection`. No se registraron decisiones en `events.poll`.
+Para acreditar un rechazo explícito del adjunto hay que correlacionar
+`approval.decision_requested` con `allow=false` y
+`approval.decision_recorded` con `accepted=true` para la misma solicitud
+de `github_publish`. El código de error por sí solo es insuficiente.
+
+En el tercer turno, Codex consultó la conexión y el manifiesto de
+`jarvis-a64-qa.png` mediante `github_publication_files`. Ambos recibos
+locales coincidieron con el destino, el tipo PNG, los 69 bytes y la
+huella del archivo sintético. Por separado, el conector de GitHub confirmó
+que la PR seguía en borrador con los mismos commits, título, descripción y
+recuento de comentarios. Jarvis no llegó a consultar la PR con la credencial
+del perfil. Hubo cero publicaciones. Quedan la lectura autorizada, el rechazo
+de la primera subida y la comprobación de los bytes de una segunda propuesta
+aprobada. El supervisor cerró la app con SIGTERM y liberó el volumen temporal.
+
 #### Vincular una PR a la carpeta actual del chat
 
 [OC-40J](REA_COVERAGE.json) amplía OC-38L con cuatro fuentes estáticas
