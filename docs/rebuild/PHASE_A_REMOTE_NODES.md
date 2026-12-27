@@ -282,8 +282,9 @@ disco coincidían, pero el resumen y el plan de arranque mostraban v3 incluso
 tras actualizar el estado. Inspeccionar corrigió el resumen y hubo que pedir
 otro plan para ver v2. Tras cerrar v3, el lanzador de QA abrió la app y el
 núcleo de v2 con el mismo chat. Esta prueba cubre la selección y el arranque
-local. Siguen pendientes las propuestas desde Codex real, la migración entre
-binarios distintos y la distribución remota firmada.
+local. La [prueba posterior con Codex](#actualización-y-reversión-con-codex-real)
+usó binarios distintos con el mismo árbol Python. Quedan la migración
+entre esquemas y la distribución remota firmada.
 
 La corrección posterior descarta el resumen, el inventario y el plan cuando
 cambia la instalación o se revisa una versión. Cambiar la huella esperada o
@@ -379,8 +380,8 @@ pudo consultarla.
   observó tráfico al destino.
 
 El aviso de pausa en la app no acredita que se haya revocado la sesión de
-Codex. Este circuito cubre el servicio local administrado por la app. La
-actualización y la reversión desde el chat requieren sus propias pruebas.
+Codex. Este circuito cubre el servicio local administrado por la app. Las
+[propuestas de versión](#actualización-y-reversión-con-codex-real) se probaron aparte.
 
 ## Propuestas de versión local desde el chat
 
@@ -431,8 +432,58 @@ semánticos sin resolver, identificadores y huellas se conservan en
 proveedor simulado, IPC firmado, un respaldo y dos versiones iniciales en
 carpetas temporales. Cubren la actualización, la reversión, la negativa,
 la cancelación, el vencimiento, el respaldo obsoleto y el aislamiento entre
-dos clientes con rol de dueño. Faltan la prueba visual con Codex real y
-la distribución remota firmada.
+dos clientes con rol de dueño. La [CI de `cc8fabfa`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52033453863)
+ejercita con reloj controlado la caducidad de la tarjeta de mantenimiento.
+La aprobación hereda el tiempo que reste de los 120 segundos de la
+revisión. Se descuentan el cálculo de la huella y la espera del bloqueo.
+Una revisión vencida se distingue de una negativa explícita. No se publica
+un cambio al vencer ni se repite al consultar su resultado.
+
+### Actualización y reversión con Codex real
+
+**Punto 8, paso 8, A-71.** El [acta del 27 de diciembre de 2026 UTC](qa/a71-propuestas-nativas-20261227.json)
+identifica los cuatro turnos del chat A. Cada uno leyó la revisión con
+`gateway_config` y propuso un único cambio con `gateway`. Se comprobó
+el recibo contra los eventos y la decisión. El chat no eligió carpetas
+ni aplicó el cambio. Se creó un respaldo del perfil después de cada turno.
+
+| Propuesta | Decisión de mantenimiento | Resultado comprobado |
+| --- | --- | --- |
+| Actualizar a v2 | Rechazo por IPC | Se conservó v1 sin alterar `CURRENT` |
+| Actualizar a v2 | Aprobación en Recuperación | v2 seleccionada, v1 conservada |
+| Volver a v1 | Rechazo por IPC | Se conservó v2 sin alterar `CURRENT` |
+| Volver a v1 | Aprobación en Recuperación | v1 con el manifiesto inicial, v2 conservada |
+
+El chat B no obtuvo la propuesta ni pudo descartarla o revisarla. El
+servicio rechazó la huella alterada y la reutilización de la propuesta.
+En las dos aceptaciones se verificó la copia en Mantenimiento y se
+eligieron las carpetas mediante los selectores nativos. Se comprobó la
+huella de la tarjeta antes de aprobarla. La ventana permaneció en A al
+intentar seleccionar B durante la decisión. Los rechazos y los intentos
+de reutilización se hicieron por IPC firmado en el perfil de prueba.
+
+Se cotejaron el recibo durable, `CURRENT`, cada manifiesto y los 173
+archivos de cada versión instalada. Los ejecutables de desarrollo
+proceden de [v1](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52020134748)
+y [v2](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52026193337).
+Las copias de empaquetado tienen firma ad hoc y secciones de código
+idénticas a su respectivo original. Comparten 169 archivos Python.
+El arranque por separado de v1 desde el plan verificado conservó el
+directorio físico y ambos chats. El nuevo servicio rechazó la propuesta
+anterior. REA comprobó el ejecutable recuperado, pero no pudo acreditar
+la hora de lanzamiento para observar su ventana. El cambio entre chats
+en v1 se comprobó por accesibilidad. Tras fallar la primera orden de
+cierre, se usó Salir, se verificó la salida completa y se desmontó el
+volumen sin forzar.
+
+**Corrección de la pantalla.** REA observó en el artefacto de v2 el
+recibo de éxito y un texto que decía que la versión seguía igual.
+Recuperación distingue ahora una propuesta ya revisada de una pendiente
+de consulta. El aviso sigue al chat, turno, acción y solicitud de origen.
+`RecoveryReleaseProposalTests` cubre la revisión descartada, el cambio
+de contexto y las aprobaciones separadas. El recorrido con la cuenta
+real precedió a este ajuste visual y al cambio de plazo. La prueba no
+acredita una distribución pública firmada.
 
 ## Validación remota
 

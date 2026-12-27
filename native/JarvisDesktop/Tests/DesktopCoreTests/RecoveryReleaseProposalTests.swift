@@ -394,8 +394,43 @@ final class RecoveryReleaseProposalTests: XCTestCase {
         let ticket = try XCTUnwrap(proposal.proposal)
         await proposal.prepareProposal(ticket, artifact: F.package, installation: F.installation, verification: try F.verification())
         XCTAssertNil(proposal.preview)
+        XCTAssertFalse(proposal.hasReviewedProposal)
         XCTAssertNotNil(proposal.errorMessage)
         await proposal.close()
+    }
+
+    @MainActor func testDiscardingAReviewCannotOfferTheSameChatProposalAgain() async throws {
+        for rollback in [false, true] {
+            let wire = try ProposalWire(rollback: rollback), store = makeStore(wire)
+            let action = rollback ? "rollback_local" : "update_local"
+            select(store, action: action)
+            await store.loadProposal()
+            let ticket = try XCTUnwrap(store.proposal)
+            XCTAssertFalse(store.hasReviewedProposal)
+            await store.prepareProposal(ticket, artifact: rollback ? nil : F.package,
+                                        installation: F.installation, verification: try F.verification())
+            XCTAssertTrue(store.hasReviewedProposal)
+            store.discardPreview()
+            XCTAssertNil(store.preview)
+            await wire.advanceGeneration()
+            await store.refresh()
+            XCTAssertNil(store.errorMessage)
+            XCTAssertTrue(store.hasReviewedProposal)
+            select(store, action: action, requestID: F.copy)
+            XCTAssertFalse(store.hasReviewedProposal)
+            store.setProposalContext(sessionID: F.session, runID: F.copy, requestID: F.request, action: action)
+            XCTAssertFalse(store.hasReviewedProposal)
+            select(store, action: rollback ? "update_local" : "rollback_local")
+            XCTAssertFalse(store.hasReviewedProposal)
+            select(store, action: action)
+            XCTAssertTrue(store.hasReviewedProposal)
+            await store.loadProposal()
+            XCTAssertNil(store.proposal)
+            let loads = await wire.requests("gateway.update.proposal.status")
+            XCTAssertEqual(loads.count, 1)
+            await store.close()
+            XCTAssertFalse(store.hasReviewedProposal)
+        }
     }
 
     @MainActor func testNativePathsAndSeparateApprovalForUpdateAndRollback() async throws {
@@ -434,8 +469,10 @@ final class RecoveryReleaseProposalTests: XCTestCase {
             XCTAssertEqual(after, [review.params])
             let decision = try XCTUnwrap(store.approval, store.errorMessage ?? "Missing approval")
             XCTAssertTrue(store.canDecide)
+            XCTAssertTrue(store.hasReviewedProposal)
             store.setProposalContext(sessionID: F.copy, runID: F.run, requestID: F.request, action: action)
             XCTAssertFalse(store.canDecide)
+            XCTAssertFalse(store.hasReviewedProposal)
             await store.decide(allow: true, ticket: decision)
             let decisions = await wire.requests("maintenance.decide")
             XCTAssertTrue(decisions.isEmpty)

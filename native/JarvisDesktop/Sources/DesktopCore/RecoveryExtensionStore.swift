@@ -37,6 +37,13 @@ import Observation
         }
     }
     private var proposalContext: ProposalContext?
+    // Keep only the last validated review for presentation. A later profile
+    // generation cannot make that same chat request reusable.
+    private var lastReviewedProposal: RecoveryReleaseProposal?
+    public var hasReviewedProposal: Bool {
+        guard let ticket = lastReviewedProposal, ticket.scope.profileID == currentScope?.profileID else { return false }
+        return proposalContext?.matches(ticket) == true
+    }
     private var proposalSelection = 0
     private var readSequence = 0
     private var visibleViews = Set<UUID>()
@@ -82,6 +89,7 @@ import Observation
         guard runtime.isActive, !configuredOnce || !blocksInteraction else { errorMessage = "La recuperación conserva una operación o respuesta pendiente; no se cambiará su conexión."; return }
         epoch += 1; readSequence += 1; polling?.cancel(); self.client = client
         retainedReleases = nil; proposal = nil; proposalNotice = nil; proposalContext = nil
+        lastReviewedProposal = nil
         configuredOnce = true
         preview = nil; effectReview = nil; operation = nil; readOperation = nil; approval = nil; launchPlan = nil; installationNotice = nil; errorMessage = nil
         currentScope = nil; unconfirmedRead = nil; hostResourcesPending = false; responseUnconfirmed = false; readAwaitingSettlement = false; isRequesting = false; isRefreshing = false; pollingPaused = false
@@ -103,6 +111,7 @@ import Observation
         epoch += 1; polling?.cancel(); preview = nil; approval = nil
         discardReleaseReadings()
         proposal = nil; proposalNotice = nil; proposalContext = nil
+        lastReviewedProposal = nil
         let old = client; client = nil; await old?.close()
     }
     public func setVisible(_ id: UUID, visible: Bool) {
@@ -205,6 +214,7 @@ import Observation
         return proposalContext?.matches(ticket) == true
     }
     public func loadProposal() async {
+        guard !hasReviewedProposal else { return }
         await consultOrDismiss(nil)
     }
     public func dismissProposal(_ ticket: RecoveryReleaseProposal) async {
@@ -269,6 +279,7 @@ import Observation
             guard selection == self.proposalSelection, !self.visibleViews.isEmpty
             else { throw RPCFailure.configuration }
             try ticket.validate(review, artifact: artifact, installation: installation, verification: verification)
+            self.lastReviewedProposal = ticket
         }
     }
     public func prepareRelease(artifact: String, installation: String, verificationID: String) async {

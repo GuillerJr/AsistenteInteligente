@@ -1,0 +1,605 @@
+{
+  "capability": "A-71",
+  "step": 8,
+  "date_utc": "2026-12-27",
+  "tool": "gateway",
+  "scope": "Perfil nuevo de QA en un Mac. Codex con ChatGPT mediante acceso oficial del dueño. Propuestas y copias por IPC firmado. Decisiones de rechazo por IPC y de aplicación por la ventana nativa en la instalación desechable.",
+  "reference": {
+    "openclaw_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+    "method": "Relectura estática con REA de dos selecciones ya registradas en REA_COVERAGE.json. Sin ejecución de OpenClaw ni ampliación del inventario.",
+    "selections": [
+      {
+        "id": "OC-40Y",
+        "sha256": "e676666f431b21fae189d9a9508fc412fb6c22250ff02b30bb2ea9f7dc3ecfce",
+        "evidence_id": "ev_ef29feba4ebf96ee4483a7b9617a0a9de903acddb77f60c0be394f2eb89d9f8e",
+        "parent_evidence_id": "ev_85af3101b8980ddca89fa81c09895061ad0d0773a34cbdd4c883ec514563b3c0",
+        "statistics": {
+          "relevant_files": 4,
+          "nested_asar_containers": 0,
+          "text_bytes_read": 41884,
+          "invalid_utf8_files": 0,
+          "parsed_javascript_files": 4,
+          "skipped_javascript_files": 0,
+          "visited_ast_nodes": 5240,
+          "findings": 166,
+          "modules": 0,
+          "parse_failures": 0
+        },
+        "semantic_unknowns": 1152
+      },
+      {
+        "id": "OC-40Z",
+        "sha256": "88574ee757babe3cf0c89163e8f4f43842a2357436b12ef5cbb9c79f47328e1c",
+        "evidence_id": "ev_766542c3f16d0af73e4a62c83dfb14394db139e2676bf3680ed065500ca565f3",
+        "parent_evidence_id": "ev_13369d50b03a50d955b851837abf452d0dbb53ed1a4167cccb0f0c82557c4e9f",
+        "statistics": {
+          "relevant_files": 4,
+          "nested_asar_containers": 0,
+          "text_bytes_read": 26653,
+          "invalid_utf8_files": 0,
+          "parsed_javascript_files": 4,
+          "skipped_javascript_files": 0,
+          "visited_ast_nodes": 3498,
+          "findings": 64,
+          "modules": 0,
+          "parse_failures": 0
+        },
+        "semantic_unknowns": 685
+      }
+    ]
+  },
+  "rea_jarvis": [
+    {
+      "id": "ev_70267088735af0200e9c9b22d5639e16a0899e0cb905a60d0f65e2b6dadcc7b8",
+      "window": 3702,
+      "tag": "chatA"
+    },
+    {
+      "id": "ev_dabc1a2b52715dd55afebe4567784a560a35cd20d22ca21a3fe2d8214af76ace",
+      "window": 3717,
+      "tag": "chosenUpgrade"
+    },
+    {
+      "id": "ev_569b53e1381ee7a9e51f7a76ca8a0393d76d2023c891fc64bde1048d93f8406b",
+      "window": 3717,
+      "tag": "approveV2"
+    },
+    {
+      "id": "ev_8a80ff50ebdbb5fe691f901fa59839e93576f70a45aa69cb8822a51d3a3475c9",
+      "window": 3717,
+      "tag": "appliedV2"
+    },
+    {
+      "id": "ev_3dbd8b135ab3cc77575fba5f561ec81c44355ab67916c24c12717e372648f757",
+      "window": 3717,
+      "tag": "approveV1"
+    }
+  ],
+  "development_packaging": "Artefactos arm64 de CI. Copias con nombre e identificador de desarrollo y firma ad hoc verificada. Se compararon las secciones de código antes y después de firmar y los 169 archivos Python con Git. Los binarios nativos difieren y el árbol Python es común.",
+  "related_changes": {
+    "approval_budget": "cc8fabfad90561087f87bff2e559661959372894",
+    "ci": 52033453863,
+    "scope": "La prueba en vivo usó el núcleo de los artefactos anteriores. Los límites de aprobación y la caducidad se ensayan por separado en CI con reloj controlado. La corrección del aviso tras la revisión se valida con RecoveryReleaseProposalTests.",
+    "ci_results": {
+      "commit": "cc8fabfad90561087f87bff2e559661959372894",
+      "ubuntu": {
+        "python_passed": 5657,
+        "skipped": 48,
+        "chrome_relay_passed": 11
+      },
+      "macos": {
+        "python_passed": 5704,
+        "skipped": 1,
+        "swift": 1026,
+        "swift_failed": 0,
+        "self_contained": true
+      },
+      "offline_installation_both": true
+    }
+  },
+  "notes": [
+    "Se corrigió la preparación del entorno aislado y se reanudó la supervisión del mismo volumen sin duplicar el arranque. No se contabilizan los intentos interrumpidos como éxitos.",
+    "La ventana de v2 mostró a la vez el recibo de éxito y el aviso de versión sin cambios. La evidencia de aplicación proviene del recibo, CURRENT y los archivos, no del aviso.",
+    "Al volver a v1, REA verificó el ejecutable. No obtuvo una observación de ventana por falta de hora de lanzamiento del proceso. Se verificaron su ruta de ejecución, los dos chats por IPC y su selección por accesibilidad. La identidad física se comprobó por dispositivo e inodo. La identidad del servicio debe renovarse.",
+    "El controlador de QA terminó con código 1 al intentar cerrar la app recuperada. Se cerró por su menú Salir y se verificaron por separado el grupo, el bloqueo, el socket y el desmontaje sin forzar. Se conserva el resultado inicial del supervisor.",
+    "Sin actualización pública, notarización, migración entre esquemas ni arranque automático. No se tocó la instalación del dueño."
+  ],
+  "artifacts": {
+    "releases": {
+      "v1": {
+        "commit": "2fde21fc56ff42a7488f742c98a0b8ea0f91d692",
+        "native_qa_sha256": "6549cf103560b4e5cc178e603571cb6fc89e386fa6f9b81e73e5971c838aad8f",
+        "binary_sha256": "8c7f665f503fb3d5749112d0f85ebdd32c7cbac126812599376ffd88710f3343",
+        "helper_sha256": "52671fdccce07ee5760e23bb9e8734e2881b56add33f413f37a9a704131e0d49",
+        "text_sections_sha256": "397eb8f0a0cc9afd20c61155c05792b81ad6eceeb0cda97e06cecd1a1e11c7fc",
+        "text_sections_unchanged": true,
+        "development_signature_verified": true,
+        "manifest_sha256": "00b8bef5f87b186d836d1ab4705b4ee89a4fd52df97f3a9070cfa232ed5ab9d8",
+        "bytes": 48357743,
+        "files": 173,
+        "ci_run": 52020134748,
+        "artifact_id": 17940895066,
+        "zip_sha256": "867f3ab61579f20e5a60d427f8a4da037cc085b9c46ef4f96c054bed8ca06ce6",
+        "zip_bytes": 11738504
+      },
+      "v2": {
+        "commit": "cefd623ca43587591f601c833914cd996bebb721",
+        "native_qa_sha256": "d8aaa988936edadea748957ff2251a332efe5dd7e00637e1991a2c27774e460b",
+        "binary_sha256": "85daf817da9fcc055b6ec661096a6772edcc706f4c80829bdf824e80c658abf0",
+        "helper_sha256": "cf9bf462ff2c96da30bd4a88534537bb3f6be135256f313d2c743be91a38a2dd",
+        "text_sections_sha256": "99aee44b690535a8560af711708eccf9599b1cb286cdfbb9600ba8f26b08178d",
+        "text_sections_unchanged": true,
+        "development_signature_verified": true,
+        "manifest_sha256": "89339a3848c3d689f33180cc290410d8d05ca129a959b98f4d8274357c232113",
+        "bytes": 48357951,
+        "files": 173,
+        "ci_run": 52026193337,
+        "artifact_id": 17942386943,
+        "zip_sha256": "26ca15110cb9aa352f46b0d6a25920511fcfe21ff138bad92fe553a66a665467",
+        "zip_bytes": 11739774
+      }
+    },
+    "python_tree": "961aeb2c7342d4ae238f43fba550dd4f1f48f185",
+    "source_hashes_sha256": "360a03e3aba9de45b55489b2a03d9d1d00c72b3f5271d5abe29791ed5642afc9"
+  },
+  "initial_installation": {
+    "current_key": "v1",
+    "previous_key": null,
+    "current_sha256": "eb57954377d19a2c776eae8f70607de2f82c7f65d6859b46b341b377b5b81993",
+    "manifest_sha256": "00b8bef5f87b186d836d1ab4705b4ee89a4fd52df97f3a9070cfa232ed5ab9d8",
+    "installation_receipt_sha256": "fe8dba3c052eac9c2e8bcf8336ec2faac622f47439a315b06ec97a72175d1bc0",
+    "installation_receipts": 1,
+    "verified_files": {
+      "v1": 173
+    },
+    "kind": "release.update",
+    "launch_performed": false,
+    "no_pending": true,
+    "backup_manifest_sha256": "9a636b4924bf6721dc10354842c91f7de2598c5ed96fbe2abdd76123557e900b",
+    "receipt_durable": true,
+    "review_sha256": "eda572edd9397e59b90ff8f69dfb39fa471c0fb94bb12704c61a6a1881033ed5",
+    "decision_sha256": "568f38e6cc72567609344ff2292e20060edba66b59c08d73e9ae9fb4866c3c81",
+    "backup_sha256": "9a636b4924bf6721dc10354842c91f7de2598c5ed96fbe2abdd76123557e900b"
+  },
+  "cases": [
+    {
+      "turn": {
+        "provider": "codex_chatgpt",
+        "action": "update_local",
+        "run_sha256": "87d3b10a348c85ba23662b97a22d969885f7656d8c4dc986c7f71d4d39a8ece7",
+        "request_sha256": "4620b75055f0d07fe2742ffe61126a665bdcbb7158e82da3279084a8e33ff83d",
+        "ticket_sha256": "970e905478a878ffd04d6e2b16e591c807132dd37d151b9c7b34aa8fb310d0ae",
+        "output_sha256": "662f48a5eceedf5a662cb2939e53f8cff1709a114aac19cde8c2e9c80204f2fe",
+        "approval_sha256": "2a8b4336777e55150c0a5845aab191a32a6eba0f7c646937e39a68e440697237",
+        "configuration_sha256": "584a29ba28301575ff3918ed129be0adc16b59e71897365aa3ff92a65eb39de6",
+        "reviewed_exact_generation": true,
+        "verified": true,
+        "event_matches": true,
+        "decision_matches_operation": true,
+        "ticket_identity_verified": true,
+        "foreign_chat_no_ticket": true,
+        "proposed": true,
+        "applied_by_tool": false,
+        "owner_review_required": true,
+        "expires_in_seconds": 300,
+        "cleanup_confirmed": true,
+        "no_host_approval_yet": true
+      },
+      "backup": {
+        "manifest_sha256": "cb0d9234302cc328fb73f977cd97680b3553e6d4a9086b7665a6ba5502160dca",
+        "verified": true,
+        "receipt_durable": true,
+        "generation": 87,
+        "review_sha256": "08cac8d094172b67ef415286cc4374c649ac1e2a0a5d1786f96429050ac59648",
+        "decision_sha256": "5de4c9f33f6da60e900e171627ead92bbec513c8bece081a49a02151fe114aca",
+        "resources": [
+          "agents",
+          "configuration_portable",
+          "product",
+          "schedules",
+          "state"
+        ]
+      },
+      "review": {
+        "review_digest": "d768e0e5adbc99c862bc1df4d12af29f6d4dc976018e3440ef3d06c87e16c755",
+        "proposal_sha256": "970e905478a878ffd04d6e2b16e591c807132dd37d151b9c7b34aa8fb310d0ae",
+        "version_key": "v2",
+        "previous_key": "v1",
+        "current_before_sha256": "eb57954377d19a2c776eae8f70607de2f82c7f65d6859b46b341b377b5b81993",
+        "manifest_sha256": "89339a3848c3d689f33180cc290410d8d05ca129a959b98f4d8274357c232113",
+        "backup_sha256": "cb0d9234302cc328fb73f977cd97680b3553e6d4a9086b7665a6ba5502160dca",
+        "profile_matches_backup": true,
+        "provider_used_for_review": false,
+        "no_credentials_included": true,
+        "payload_files": 173,
+        "payload_bytes": 48357951,
+        "foreign_chat_no_ticket": true,
+        "foreign_dismiss_rejected": true,
+        "foreign_review_rejected": true,
+        "rejection_code": -32042,
+        "origin_ticket_retained": true,
+        "current_unchanged_on_foreign_attempt": true,
+        "consumed_once": true,
+        "changed_chat_digest_rejected": true,
+        "apply_rejects_extra_session_parameter": true
+      },
+      "decision": {
+        "operation_sha256": "15db618c57c0536896063159d3275a38d2be8947bca6904502baea7223a8400b",
+        "review_digest": "d768e0e5adbc99c862bc1df4d12af29f6d4dc976018e3440ef3d06c87e16c755",
+        "allowed": false,
+        "phase": "denied",
+        "receipt_durable": true,
+        "automatic_launch": false,
+        "current_after_sha256": "eb57954377d19a2c776eae8f70607de2f82c7f65d6859b46b341b377b5b81993",
+        "selected": "v1",
+        "selected_manifest_sha256": "00b8bef5f87b186d836d1ab4705b4ee89a4fd52df97f3a9070cfa232ed5ab9d8",
+        "host_approval_sha256": "9f5d6af83e1854237ed085f634f4136ff9516335ad052816bc6706c69d97e317",
+        "second_approval_matches_review": true
+      },
+      "disk": {
+        "current_key": "v1",
+        "previous_key": null,
+        "current_sha256": "eb57954377d19a2c776eae8f70607de2f82c7f65d6859b46b341b377b5b81993",
+        "manifest_sha256": "00b8bef5f87b186d836d1ab4705b4ee89a4fd52df97f3a9070cfa232ed5ab9d8",
+        "installation_receipt_sha256": "fe8dba3c052eac9c2e8bcf8336ec2faac622f47439a315b06ec97a72175d1bc0",
+        "installation_receipts": 1,
+        "verified_files": {
+          "v1": 173
+        },
+        "kind": "release.update",
+        "launch_performed": false,
+        "no_pending": true,
+        "backup_manifest_sha256": "9a636b4924bf6721dc10354842c91f7de2598c5ed96fbe2abdd76123557e900b"
+      }
+    },
+    {
+      "turn": {
+        "provider": "codex_chatgpt",
+        "action": "update_local",
+        "run_sha256": "8c360f80dd30a417c139e1cc38825ec7c50d6c855099edaf61c295fd826918e1",
+        "request_sha256": "b974341100c8b72122e9961d0327f066e92b08b7bfe277f72e8cf5cdf63d33a0",
+        "ticket_sha256": "dc4a3a1604b91c8c25bd38622ce1c7a44c4c8a12e1bc84e3e0f8085d6b463f44",
+        "output_sha256": "577cf7796b109153813404b476622839a611ff369cf0a362a8341bb3ca50b447",
+        "approval_sha256": "7c8d5cccef2b02d077baa23e23b3a555b58c7dd473fc95f1ee3508463dea3c33",
+        "configuration_sha256": "1e4bd5d3428e1a2b6ff9f35173e884699af79b8cd43d5efdfea960b7ca406b3b",
+        "reviewed_exact_generation": true,
+        "verified": true,
+        "event_matches": true,
+        "decision_matches_operation": true,
+        "ticket_identity_verified": true,
+        "foreign_chat_no_ticket": true,
+        "proposed": true,
+        "applied_by_tool": false,
+        "owner_review_required": true,
+        "expires_in_seconds": 300,
+        "cleanup_confirmed": true,
+        "no_host_approval_yet": true
+      },
+      "backup": {
+        "manifest_sha256": "112d64285489c977473ea6fda3e283a061f90dab093253798447645ead7b1b5f",
+        "verified": true,
+        "receipt_durable": true,
+        "generation": 160,
+        "review_sha256": "cccae86cf9612251951dc5b1f511a5de0d48064bf1f2896f93666b7b4e5df4d0",
+        "decision_sha256": "642756ce4b22d75f548eb25593490f15f03469c9f748aec30941a45cf13b858c",
+        "resources": [
+          "agents",
+          "configuration_portable",
+          "product",
+          "schedules",
+          "state"
+        ]
+      },
+      "cross": {
+        "foreign_chat_no_ticket": true,
+        "foreign_dismiss_rejected": true,
+        "foreign_review_rejected": true,
+        "rejection_code": -32042,
+        "origin_ticket_retained": true,
+        "current_unchanged_on_foreign_attempt": true
+      },
+      "review": {
+        "review_digest": "06c888745bc7c109a4198a97c79ed399570b9290394472d881213e0116b81d5b",
+        "proposal_sha256": "dc4a3a1604b91c8c25bd38622ce1c7a44c4c8a12e1bc84e3e0f8085d6b463f44",
+        "version_key": "v2",
+        "previous_key": "v1",
+        "current_before_sha256": "eb57954377d19a2c776eae8f70607de2f82c7f65d6859b46b341b377b5b81993",
+        "manifest_sha256": "89339a3848c3d689f33180cc290410d8d05ca129a959b98f4d8274357c232113",
+        "backup_sha256": "112d64285489c977473ea6fda3e283a061f90dab093253798447645ead7b1b5f",
+        "profile_matches_backup": true,
+        "provider_used_for_review": false,
+        "no_credentials_included": true,
+        "payload_files": 173,
+        "payload_bytes": 48357951
+      },
+      "native_approval_sha256": "a3665c24ebe1826f9902b931f18b1a6be224912de827d8f71a0f815df8331df5",
+      "decision": {
+        "operation_sha256": "21c4ad9aa64072f67f538f1cd9001f620331e7c403f00b4260719569fe2329d5",
+        "review_digest": "06c888745bc7c109a4198a97c79ed399570b9290394472d881213e0116b81d5b",
+        "allowed": true,
+        "phase": "complete",
+        "receipt_durable": true,
+        "automatic_launch": false,
+        "current_after_sha256": "0fa252261d813428710304fde4573e0ed637950d5de88e19a5b8cdfa3589271e",
+        "selected": "v2",
+        "selected_manifest_sha256": "89339a3848c3d689f33180cc290410d8d05ca129a959b98f4d8274357c232113"
+      },
+      "disk": {
+        "current_key": "v2",
+        "previous_key": "v1",
+        "current_sha256": "0fa252261d813428710304fde4573e0ed637950d5de88e19a5b8cdfa3589271e",
+        "manifest_sha256": "89339a3848c3d689f33180cc290410d8d05ca129a959b98f4d8274357c232113",
+        "installation_receipt_sha256": "67c6684447e2b881c5700a87a8cbbfa50d9f4546a021f193ac9407966ac338b3",
+        "installation_receipts": 2,
+        "verified_files": {
+          "v1": 173,
+          "v2": 173
+        },
+        "kind": "release.update",
+        "launch_performed": false,
+        "no_pending": true,
+        "backup_manifest_sha256": "112d64285489c977473ea6fda3e283a061f90dab093253798447645ead7b1b5f"
+      },
+      "plan": {
+        "current_sha256": "0fa252261d813428710304fde4573e0ed637950d5de88e19a5b8cdfa3589271e",
+        "version_key": "v2",
+        "manifest_sha256": "89339a3848c3d689f33180cc290410d8d05ca129a959b98f4d8274357c232113",
+        "same_release_source_and_native": true,
+        "payload_verified": true,
+        "launch_performed": false,
+        "channel": "development"
+      },
+      "native_selection": {
+        "verified_backup": true,
+        "selected_folder_count": 2,
+        "chat_B_change_blocked_while_pending": true
+      }
+    },
+    {
+      "turn": {
+        "provider": "codex_chatgpt",
+        "action": "rollback_local",
+        "run_sha256": "16703948e508be0f9e56e1fec504fd9a5597edda6d5e29701ac9f28edddd1a01",
+        "request_sha256": "28fec56cfe95cb6da8fdc5d6083ec25af49b8fda2b212eca2ca62501ae88c878",
+        "ticket_sha256": "4bbce398e5008446084a977a7280702f24c06b5e0ad48ff891bd4f85efbe86df",
+        "output_sha256": "3d802caa7d4f71b112d2f69b1befda8a898f0e48385024c7f291bd04987ed492",
+        "approval_sha256": "01fad0584132e9e11aeb95b7d651c359a4921d00008172322ba9d934d6e85307",
+        "configuration_sha256": "b4de9dd122bf23ed294c83fd4c7360069a1096b9c69c2277e7b343a7ec1a6d1a",
+        "reviewed_exact_generation": true,
+        "verified": true,
+        "event_matches": true,
+        "decision_matches_operation": true,
+        "ticket_identity_verified": true,
+        "foreign_chat_no_ticket": true,
+        "proposed": true,
+        "applied_by_tool": false,
+        "owner_review_required": true,
+        "expires_in_seconds": 300,
+        "cleanup_confirmed": true,
+        "no_host_approval_yet": true
+      },
+      "backup": {
+        "manifest_sha256": "f937992f23fba2b075f8182faaf62c9a2edba142168cf21e65102d75cbd8f782",
+        "verified": true,
+        "receipt_durable": true,
+        "generation": 237,
+        "review_sha256": "755b70a907fce0310e891186c0b64eada104c8d1f207cd2c37bb19137b53c166",
+        "decision_sha256": "2f67f87f6805c90bbb9c9447bcb8c5c14d9270c0d54f1fbd846712cd6fb21735",
+        "resources": [
+          "agents",
+          "configuration_portable",
+          "product",
+          "schedules",
+          "state"
+        ]
+      },
+      "review": {
+        "review_digest": "c59d3eb88a5e6886364fa4ebb6d0b0370b915e3097c3e28487f9ddbe126a82e9",
+        "proposal_sha256": "4bbce398e5008446084a977a7280702f24c06b5e0ad48ff891bd4f85efbe86df",
+        "version_key": "v1",
+        "previous_key": "v2",
+        "current_before_sha256": "0fa252261d813428710304fde4573e0ed637950d5de88e19a5b8cdfa3589271e",
+        "manifest_sha256": "00b8bef5f87b186d836d1ab4705b4ee89a4fd52df97f3a9070cfa232ed5ab9d8",
+        "backup_sha256": "f937992f23fba2b075f8182faaf62c9a2edba142168cf21e65102d75cbd8f782",
+        "profile_matches_backup": true,
+        "provider_used_for_review": false,
+        "no_credentials_included": true,
+        "payload_files": 173,
+        "payload_bytes": 48357743,
+        "foreign_chat_no_ticket": true,
+        "foreign_dismiss_rejected": true,
+        "foreign_review_rejected": true,
+        "rejection_code": -32042,
+        "origin_ticket_retained": true,
+        "current_unchanged_on_foreign_attempt": true,
+        "consumed_once": true,
+        "changed_chat_digest_rejected": true,
+        "apply_rejects_extra_session_parameter": true
+      },
+      "decision": {
+        "operation_sha256": "f9526a85d2a7d72c9c6df5c41050d4083e7b56b5dcf97e7a220ed859a01427e6",
+        "review_digest": "c59d3eb88a5e6886364fa4ebb6d0b0370b915e3097c3e28487f9ddbe126a82e9",
+        "allowed": false,
+        "phase": "denied",
+        "receipt_durable": true,
+        "automatic_launch": false,
+        "current_after_sha256": "0fa252261d813428710304fde4573e0ed637950d5de88e19a5b8cdfa3589271e",
+        "selected": "v2",
+        "selected_manifest_sha256": "89339a3848c3d689f33180cc290410d8d05ca129a959b98f4d8274357c232113",
+        "host_approval_sha256": "b5f2d33c4f7732719b42d53c26a5e2687bc70bb0d19c6e36fa7bd12d8970c9c5",
+        "second_approval_matches_review": true
+      },
+      "disk": {
+        "current_key": "v2",
+        "previous_key": "v1",
+        "current_sha256": "0fa252261d813428710304fde4573e0ed637950d5de88e19a5b8cdfa3589271e",
+        "manifest_sha256": "89339a3848c3d689f33180cc290410d8d05ca129a959b98f4d8274357c232113",
+        "installation_receipt_sha256": "67c6684447e2b881c5700a87a8cbbfa50d9f4546a021f193ac9407966ac338b3",
+        "installation_receipts": 2,
+        "verified_files": {
+          "v1": 173,
+          "v2": 173
+        },
+        "kind": "release.update",
+        "launch_performed": false,
+        "no_pending": true,
+        "backup_manifest_sha256": "112d64285489c977473ea6fda3e283a061f90dab093253798447645ead7b1b5f"
+      }
+    },
+    {
+      "turn": {
+        "provider": "codex_chatgpt",
+        "action": "rollback_local",
+        "run_sha256": "44c394a1106579bd46f57fb5fad7068079d6a5a310f7e3e7622db4e436750ec7",
+        "request_sha256": "816de0c9ae9b5867c3f13efafa5aa3f2c32881f3af7bee5b4da190cb0cb49bf6",
+        "ticket_sha256": "7fad74117946be308fa6180786990feeea32e8c88063764ded2daf9c191f3592",
+        "output_sha256": "4dbec11d9291713c5c4482a75092ea96a1da1a3a80858da5b7bebc2aca1059e7",
+        "approval_sha256": "f5856baf8ae2fce0aae98baa43fbfea75faee90979e12a4bef3a25964c31a091",
+        "configuration_sha256": "61e0fa3c8a03d757b47349dba7b9da2e32de50fdefc06b9ff7e0b4586b9f819c",
+        "reviewed_exact_generation": true,
+        "verified": true,
+        "event_matches": true,
+        "decision_matches_operation": true,
+        "ticket_identity_verified": true,
+        "foreign_chat_no_ticket": true,
+        "proposed": true,
+        "applied_by_tool": false,
+        "owner_review_required": true,
+        "expires_in_seconds": 300,
+        "cleanup_confirmed": true,
+        "no_host_approval_yet": true
+      },
+      "backup": {
+        "manifest_sha256": "55ce7ee44c2525c6f4b8ca7e507bf20b3f3e075fb48ef918a63bf874fa35db9c",
+        "verified": true,
+        "receipt_durable": true,
+        "generation": 314,
+        "review_sha256": "5c09668fc2edc447d3d66d549c92448f29578fbdfa7cbe425d755a0c2595d2ff",
+        "decision_sha256": "69ba7fcc6693a05c490a9c90b5f43e5bb25c95f281a6e0cde619f73574284513",
+        "resources": [
+          "agents",
+          "configuration_portable",
+          "product",
+          "schedules",
+          "state"
+        ]
+      },
+      "cross": {
+        "foreign_chat_no_ticket": true,
+        "foreign_dismiss_rejected": true,
+        "foreign_review_rejected": true,
+        "rejection_code": -32042,
+        "origin_ticket_retained": true,
+        "current_unchanged_on_foreign_attempt": true
+      },
+      "review": {
+        "review_digest": "e145f53cda5cc5925a164964cdff37c25acfa453775ca73c497c73cc15bf74ed",
+        "proposal_sha256": "7fad74117946be308fa6180786990feeea32e8c88063764ded2daf9c191f3592",
+        "version_key": "v1",
+        "previous_key": "v2",
+        "current_before_sha256": "0fa252261d813428710304fde4573e0ed637950d5de88e19a5b8cdfa3589271e",
+        "manifest_sha256": "00b8bef5f87b186d836d1ab4705b4ee89a4fd52df97f3a9070cfa232ed5ab9d8",
+        "backup_sha256": "55ce7ee44c2525c6f4b8ca7e507bf20b3f3e075fb48ef918a63bf874fa35db9c",
+        "profile_matches_backup": true,
+        "provider_used_for_review": false,
+        "no_credentials_included": true,
+        "payload_files": 173,
+        "payload_bytes": 48357743
+      },
+      "native_approval_sha256": "3dbdec7a82bd3290a6094d8ecda1a9ebfa7b5eb10a40a2fc1b659f18c58e11ad",
+      "decision": {
+        "operation_sha256": "6949f1b8e764ee567711091e0af8cf754e22d1228dff5002988736c7e2c23dd2",
+        "review_digest": "e145f53cda5cc5925a164964cdff37c25acfa453775ca73c497c73cc15bf74ed",
+        "allowed": true,
+        "phase": "complete",
+        "receipt_durable": true,
+        "automatic_launch": false,
+        "current_after_sha256": "5580e0a7a60ec812b68e22d130466c840458e604ed5471684945c7407d73c56b",
+        "selected": "v1",
+        "selected_manifest_sha256": "00b8bef5f87b186d836d1ab4705b4ee89a4fd52df97f3a9070cfa232ed5ab9d8"
+      },
+      "disk": {
+        "current_key": "v1",
+        "previous_key": "v2",
+        "current_sha256": "5580e0a7a60ec812b68e22d130466c840458e604ed5471684945c7407d73c56b",
+        "manifest_sha256": "00b8bef5f87b186d836d1ab4705b4ee89a4fd52df97f3a9070cfa232ed5ab9d8",
+        "installation_receipt_sha256": "c5ae40fb15afb5d8f4d67b9c12fa3a68f0372f9c94e4c769bd8f7df1b7a1d573",
+        "installation_receipts": 3,
+        "verified_files": {
+          "v1": 173,
+          "v2": 173
+        },
+        "kind": "release.rollback",
+        "launch_performed": false,
+        "no_pending": true,
+        "backup_manifest_sha256": "55ce7ee44c2525c6f4b8ca7e507bf20b3f3e075fb48ef918a63bf874fa35db9c"
+      },
+      "plan": {
+        "current_sha256": "5580e0a7a60ec812b68e22d130466c840458e604ed5471684945c7407d73c56b",
+        "version_key": "v1",
+        "manifest_sha256": "00b8bef5f87b186d836d1ab4705b4ee89a4fd52df97f3a9070cfa232ed5ab9d8",
+        "same_release_source_and_native": true,
+        "payload_verified": true,
+        "launch_performed": false,
+        "channel": "development"
+      },
+      "native_selection": {
+        "verified_backup": true,
+        "selected_folder_count": 1,
+        "chat_B_change_blocked_while_pending": true
+      }
+    }
+  ],
+  "startup": {
+    "selected": "v1",
+    "both_chats": true,
+    "same_physical_profile": true,
+    "fresh_service_identity": true,
+    "previous_ticket_rejected": true,
+    "path_matches_plan": true,
+    "signed_ipc": true,
+    "selection_verified": {
+      "current_key": "v1",
+      "previous_key": "v2",
+      "current_sha256": "5580e0a7a60ec812b68e22d130466c840458e604ed5471684945c7407d73c56b",
+      "manifest_sha256": "00b8bef5f87b186d836d1ab4705b4ee89a4fd52df97f3a9070cfa232ed5ab9d8",
+      "installation_receipt_sha256": "c5ae40fb15afb5d8f4d67b9c12fa3a68f0372f9c94e4c769bd8f7df1b7a1d573",
+      "installation_receipts": 3,
+      "verified_files": {
+        "v1": 173,
+        "v2": 173
+      },
+      "kind": "release.rollback",
+      "launch_performed": false,
+      "no_pending": true,
+      "backup_manifest_sha256": "55ce7ee44c2525c6f4b8ca7e507bf20b3f3e075fb48ef918a63bf874fa35db9c"
+    }
+  },
+  "supervisor": {
+    "allocated_bytes": 568332288,
+    "budget_mib": 768,
+    "capacity_mib": 1024,
+    "cleanup": "pending",
+    "custody_scope": "owned_process_group_only",
+    "deadline": 1740,
+    "elapsed_seconds": 673.428,
+    "exit_code": 1,
+    "interrupted": false,
+    "measurement_mode": "apfs_volume_used",
+    "peak_temporary_bytes": 550289408,
+    "process_group_exited": false,
+    "stop_reason": null,
+    "unchanged": true,
+    "workspace_head": "cc8fabfad90561087f87bff2e559661959372894"
+  },
+  "final_cleanup": {
+    "allocated_bytes_freed": 569380864,
+    "closed_by_native_quit_menu": true,
+    "detached": true,
+    "lock_free": true,
+    "process_group_exited": true,
+    "socket_free": true,
+    "unchanged": true,
+    "volume_users": 0
+  }
+}

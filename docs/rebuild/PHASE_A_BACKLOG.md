@@ -68,7 +68,7 @@ referencia que requiere otro alcance se conserva como tal. [Registro REA](REA_CO
 | 5 `computer` | A-36 Escritorio, A-37 Superficies | Registro y reproducción de hasta ocho acciones AX verificadas en una ventana. La corrección comprueba el foco antes de cada despacho. [Secuencias](PHASE_A_MAC_AUTOMATION.md#secuencias-de-interacción) | Grabación global y reproducción entre ventanas quedan fuera del contrato. | Codex real acreditó grabación, reproducción, parada por reemplazo y revocación entre pasos. El binario corregido detuvo la secuencia al cambiar el foco y completó una reproducción válida con Jarvis en primer plano. [Evidencia](PHASE_A_MAC_AUTOMATION.md#cualificación-de-secuencias-con-codex-real) |
 | 6 `conversations_turn` | A-50 Conversaciones externas y A2A | Envío aprobado por Telegram y retorno de la respuesta directa al turno exacto desde el acuse. [Intercambios](PHASE_A_TELEGRAM_VOICE_MEDIA.md#intercambios-correlacionados) | Falta el intercambio autenticado entre gateways de la familia amplia, con transporte por elegir. | Codex y un bot real acreditaron en una ruta privada la correlación, el descarte de un mensaje sin cita durante la espera y el de una cita exacta tras el vencimiento. Quedan las variantes de destinos y gateways. [Evidencia](PHASE_A_TELEGRAM_VOICE_MEDIA.md#prueba-con-bot-real) |
 | 7 `dashboard` | A-61 Widgets y dashboards | Crea, ordena y enfoca pestañas y mueve o redimensiona widgets. [Dashboard](PHASE_A_PRODUCT_COORDINATION.md#pestañas-y-distribución-del-panel) | Admite una copia aprobada de widgets JSON desde plugins habilitados. [Codex por IPC](qa/paso-2-codex-20261226.json) confirmó el rechazo de duplicados y la persistencia de la copia tras desactivar y reiniciar. Quedan la importación en la ventana nativa, los presentadores dinámicos y los paneles remotos. | Codex real completó las cinco mutaciones. Se confirmó la persistencia tras reiniciar y el rechazo de una revisión obsoleta. REA observó el orden, el foco y el tamaño recuperados en la app nativa. [Evidencia](PHASE_A_PRODUCT_COORDINATION.md#cualificación-del-dashboard-con-codex-real) |
-| 8 `gateway` | A-04 Acceso remoto, A-05 Configuración, A-71 Actualización, A-01/A-02/A-06/A-72 relacionadas | Consulta de configuración pública y esquema por ruta, reinicio y limpieza del listener TLS, actualización local revisada con respaldo y [retirada de una copia antigua](PHASE_A_REMOTE_NODES.md#retirada-revisada-de-una-versión-local). [Gateway](PHASE_A_REMOTE_NODES.md#consultas-y-mantenimiento-del-gateway) | El supervisor gestiona el [reinicio completo del servicio local](PHASE_A_REMOTE_NODES.md#reinicio-del-servicio-local-desde-el-chat) solicitado por el chat. El chat admite [propuestas de actualización y reversión](PHASE_A_REMOTE_NODES.md#propuestas-de-versión-local-desde-el-chat) con selección del dueño y revisión separada. Falta la distribución remota firmada. | En loopback pasaron el enlace del nodo nativo, el rechazo de huella incorrecta, la reconexión al mismo endpoint tras reiniciar y el bloqueo tras revocar. En dos equipos físicos siguen pendientes Bonjour y permiso de red local, conexión por IPv4 privada y recuperación tras perder la LAN. Pasaron la actualización y reversión local y la [retirada de v1 con arranque de v2](PHASE_A_REMOTE_NODES.md#comprobación-nativa-de-la-retirada). Codex real y la app verificaron descarte, dos reinicios y bloqueo con un portal activo. Quedan las propuestas de versión con Codex real. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
+| 8 `gateway` | A-04 Acceso remoto, A-05 Configuración, A-71 Actualización, A-01/A-02/A-06/A-72 relacionadas | Consulta de configuración pública y esquema por ruta, reinicio y limpieza del listener TLS, actualización local revisada con respaldo y [retirada de una copia antigua](PHASE_A_REMOTE_NODES.md#retirada-revisada-de-una-versión-local). [Gateway](PHASE_A_REMOTE_NODES.md#consultas-y-mantenimiento-del-gateway) | El supervisor gestiona el [reinicio completo del servicio local](PHASE_A_REMOTE_NODES.md#reinicio-del-servicio-local-desde-el-chat) solicitado por el chat. El chat admite [propuestas de actualización y reversión](PHASE_A_REMOTE_NODES.md#propuestas-de-versión-local-desde-el-chat) con selección del dueño y revisión separada. Falta la distribución remota firmada. | En loopback pasaron el enlace del nodo nativo, el rechazo de huella incorrecta, la reconexión al mismo endpoint tras reiniciar y el bloqueo tras revocar. En dos equipos físicos siguen pendientes Bonjour y permiso de red local, conexión por IPv4 privada y recuperación tras perder la LAN. Pasaron la actualización y reversión local y la [retirada de v1 con arranque de v2](PHASE_A_REMOTE_NODES.md#comprobación-nativa-de-la-retirada). Codex real y la app verificaron descarte, dos reinicios y bloqueo con un portal activo. Pasaron las [propuestas de ambas versiones con Codex real](PHASE_A_REMOTE_NODES.md#actualización-y-reversión-con-codex-real) y el arranque de v1 tras la reversión. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
 
 ### Publicación, canales e integraciones
 
@@ -169,7 +169,7 @@ cierre de cada familia siguen en la [matriz general](OPENCLAW_BASELINE_PARITY.js
 
 ## Punto de reanudación
 
-**Reanudación del 26 de diciembre de 2026**. Antes de usar las ampliaciones
+**Reanudación del 27 de diciembre de 2026 (UTC)**. Antes de usar las ampliaciones
 con una cuenta real, comprobar en GitHub Actions el SHA de `main` que se va
 a abrir. El historial conserva los fallos intermedios de las pruebas nativas.
 La matriz mantiene 66 familias parciales. Estos cambios añaden variantes a
@@ -211,12 +211,12 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
    Se descartó una, se confirmaron dos reinicios y se comprobó el borrador
    en el segundo. Otra quedó sin confirmar. Con un portal activo en B,
    el servicio rechazó el reinicio de A y mantuvo el enlace.
-8. En A-71, con Codex real y una instalación de prueba, pedir
-   `update_local`, crear y verificar un respaldo posterior al turno y
-   elegir las carpetas en Recuperación. Rechazar el cambio. Proponerlo
-   otra vez, aprobarlo y comprobar la versión. Repetir con
-   `rollback_local` y corroborar la huella anterior. Verificar en otro
-   chat que la propuesta y la revisión no sean utilizables.
+8. **Comprobado con Codex y la app en macOS.** En A-71 se probaron
+   `update_local` y `rollback_local` con cuatro propuestas, una copia
+   posterior a cada turno y dos chats. Los rechazos por IPC conservaron
+   la selección. La ventana nativa permitió aplicar v2 y volver a v1.
+   El [acta](qa/a71-propuestas-nativas-20261227.json) distingue la
+   comprobación en disco, el arranque real y la corrección de la interfaz.
 9. En A-64, comprobar `upload_evidence` con GitHub y Codex reales en el
    repositorio de QA. Verificar la cuenta, el ID de la PR y el archivo
    sintético. Rechazar una vez y después aprobar otra propuesta, cotejar
@@ -237,23 +237,31 @@ herramientas existentes. Se conservan las 49 disponibles, 17 parciales,
     Una petición de gestión separada habilitó el manifiesto de prueba y
     otra lo deshabilitó.
 
-**Siguiente paso.** A-71, paso 8 del punto 8. Contrastar con REA las
-[propuestas de versión local](PHASE_A_REMOTE_NODES.md#propuestas-de-versión-local-desde-el-chat).
-Usar artefactos verificados de la CI del commit a probar, una instalación
-desechable y un perfil nuevo. El perfil de la tanda anterior ya se retiró.
-El dueño confirma el acceso oficial. No tocar la instalación personal.
+**Siguiente paso.** A-64, paso 9 del punto 9. Contrastar con REA el
+[adjunto nativo de GitHub](PHASE_A_PRODUCT_COORDINATION.md#subir-un-adjunto-nativo-de-github).
+El 27 de diciembre (UTC) se comprobó por lectura que el repositorio
+privado `GuillerJr/jarvis-qa-publicacion` sigue disponible. Su
+[PR #1](https://github.com/GuillerJr/jarvis-qa-publicacion/pull/1) se
+fusionó y la consulta no encontró PR abiertas. Antes de la subida hace
+falta otra PR abierta entre ramas del mismo repositorio de QA. Usar el
+artefacto verificado de CI y un perfil nuevo. El dueño conecta la cuenta
+y autoriza los efectos externos.
 
-1. Pedir la propuesta de actualización a Codex en A y comprobar que B
-   no pueda consultarla ni reutilizar la revisión. Verificar el respaldo
-   y el destino. Rechazar y confirmar que la selección sigue intacta.
-2. Con una propuesta nueva autorizar el cambio y comprobar el paquete
-   seleccionado. Repetir la revisión con la reversión y cotejar la huella
-   de la versión anterior. Registrar por separado el arranque real.
+1. Fijar el destino y el estado de la PR. Preparar un adjunto sintético,
+   anotar su SHA-256 y rechazar el primer envío. Verificar que no haya
+   publicación ni cambios en la PR.
+2. Con una segunda solicitud, comprobar la aprobación, el recibo y los
+   bytes remotos. Verificar que el texto de la PR siga intacto. No repetir
+   un envío incierto ni editar la PR sin autorización independiente.
+3. Si falta el acceso, registrar el bloqueo y seguir con el paso 10 de
+   A-52 en dos perfiles. No publicar coordenadas ni credenciales.
 
-La [regresión visual de A-71](PHASE_A_REMOTE_NODES.md#repetición-con-la-app-corregida)
-pasó en el artefacto corregido. Para el paso 8, crear el respaldo después
-de abrir el chat sintético y terminar el turno. Verificarlo en Mantenimiento.
-Una copia anterior puede estar íntegra y carecer de recursos del perfil actual.
+**Vigésima cuarta tanda.** El [recorrido de A-71](PHASE_A_REMOTE_NODES.md#actualización-y-reversión-con-codex-real)
+usó los artefactos de `2fde21fc` y `cefd623c`. La instalación pasó
+por v1, v2 y v1 con sus 173 archivos cotejados por versión. El perfil
+se conservó y el servicio obtuvo otra identidad. Se retiró el volumen
+después de cerrar la app recuperada desde su menú. La distribución
+remota firmada continúa pendiente.
 
 **Criterio de admisión de A-71.** REA confirmó en OC-40Y y OC-40Z de
 `1e3ff306` las fuentes de vigencia y confirmación del resultado. Al
@@ -262,6 +270,13 @@ queda de los 120 segundos de revisión. Comprobar una solicitud tardía,
 el vencimiento sin publicación y la decisión válida dentro del plazo.
 Registrar la propuesta del chat, la decisión de mantenimiento y la versión
 realmente elegida por separado.
+
+**Criterio visual de A-71.** En Recuperación, REA observó que la pantalla
+de éxito de v2 también decía «La versión local sigue igual». Tras validar
+una revisión, su propuesta se consume. Distinguir ese estado de una
+consulta pendiente, incluso al descartar la revisión. Un cambio de turno o
+chat no debe heredar el aviso ni bloquear una propuesta diferente. Comprobar
+ambas acciones sin deducir el resultado del texto del modelo.
 
 **Criterios para el paso 2.** Se retomaron las selecciones de OpenClaw
 `1e3ff306` con REA sin ejecutar la referencia.

@@ -29,11 +29,14 @@ struct ReleaseProposalIdentifiers: View {
             if let ticket = recovery.proposal, origin.matches(ticket) {
                 ReleaseProposalSelectionView(ticket: ticket, recovery: recovery, maintenance: maintenance,
                                              navigation: navigation)
+            } else if recovery.hasReviewedProposal {
+                Text("Ya revisaste esta propuesta. Para otra revisión, pide una propuesta nueva en el chat.")
+                    .font(.callout)
             } else {
                 if let notice = recovery.proposalNotice {
                     Text(notice)
                 } else {
-                    Text("Puedes consultar la propuesta durante cinco minutos desde su creación. La versión local sigue igual.")
+                    Text("Las propuestas pendientes caducan cinco minutos después de su creación.")
                         .font(.callout)
                 }
                 Button("Consultar propuesta del chat") { Task { await recovery.loadProposal() } }

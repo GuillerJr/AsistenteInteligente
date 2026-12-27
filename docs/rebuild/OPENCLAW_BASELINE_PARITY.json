@@ -3692,6 +3692,10 @@
         {
           "progress_id": "P-RECOVERY",
           "scope": "Punto 8, paso 6. Rechazo, retirada de una copia, corte simulado y reversión con arranque nativo en macOS. La app mostró un plan anterior tras la reversión. La repetición con 70680698 confirmó la invalidación y el diagnóstico del respaldo desactualizado. Ver qa/a71-retirada-nativa-5c5deeb5.json y qa/a71-regresion-nativa-70680698.json."
+        },
+        {
+          "progress_id": "P-RECOVERY",
+          "scope": "Punto 8, paso 8. OC-40Y/Z. Cuatro propuestas con Codex real, dos chats, denegaciones por IPC, aprobación nativa de actualización y reversión y arranque de v1 con el mismo perfil físico. Ver qa/a71-propuestas-nativas-20261227.json y PHASE_A_REMOTE_NODES.md. El plazo restante y la presentación tras consumir la propuesta se cubren por separado en pruebas automatizadas. Sin firma de distribución ni migración entre esquemas."
         }
       ],
       "acceptance": {
