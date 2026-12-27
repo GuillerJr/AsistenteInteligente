@@ -161,7 +161,10 @@ import Observation
             throw RPCFailure.invalidResponse
         }
         if currentScope != latest.scope { proposal = nil; proposalNotice = nil }
-        currentScope = latest.scope; hostResourcesPending = latest.operations.contains { $0.resourcesPending }; return row
+        currentScope = latest.scope
+        hostResourcesPending = latest.operations.contains { $0.resourcesPending }
+        if latest.operations.contains(where: { $0.workerPending }) { beginPolling() }
+        return row
     }
     private func prepare(kind: String, _ request: (RecoveryExtensionClient) async throws -> MaintenanceOperation, validate: (RecoveryExtensionReview) throws -> Void) async {
         guard mayPrepare else { return }; let version = epoch; isRequesting = true; readSequence += 1; preview = nil
@@ -359,8 +362,22 @@ import Observation
         do { let row = try await client.submit(review); try check(version); operation = row; errorMessage = nil; beginPolling() }
         catch { if epoch == version { responseUnconfirmed = MaintenanceResponsePolicy.submissionMayBeUnconfirmed(error); errorMessage = responseUnconfirmed ? "No se confirmó la solicitud. No se reenviará; consulta su estado exacto." : RecoveryExtensionPresentation.error(error) } }
     }
+    private var awaitingLocalSettlement: Bool {
+        responseUnconfirmed || readAwaitingSettlement || operation?.resourcesPending == true
+            || readOperation?.resourcesPending == true
+    }
     public func refresh() async {
-        guard let client, !isRequesting, !isRefreshing else { return }; let version = epoch, sequence = readSequence; isRefreshing = true
+        let version = epoch
+        let workerActive = await refreshStatus()
+        guard version == epoch, !Task.isCancelled, !awaitingLocalSettlement else { return }
+        if workerActive { beginPolling() }
+        else if !hostResourcesPending && errorMessage == nil { pollingPaused = false }
+    }
+    // A concurrent host read can outlive our own effect. Follow its worker
+    // without adopting its operation, result or approval.
+    private func refreshStatus() async -> Bool {
+        guard let client, !isRequesting, !isRefreshing else { return false }
+        let version = epoch, sequence = readSequence; isRefreshing = true
         defer { if epoch == version { isRefreshing = false } }
         func current() throws { try check(version); guard sequence == readSequence, !isRequesting else { throw CancellationError() } }
         do {
@@ -405,12 +422,14 @@ import Observation
             if let preview, preview.scope != snapshot.scope { self.preview = nil }
             if !OwnerDecisionTicketPolicy.same(approval, ticket) { approval = ticket }
             errorMessage = operation?.errorCode.map(RecoveryExtensionPresentation.code)
+            return snapshot.operations.contains { $0.workerPending }
         } catch {
             if version == epoch, sequence == readSequence, !isRequesting, !Task.isCancelled {
                 if approval != nil || operation?.settled == false { responseUnconfirmed = true }
                 approval = nil
                 errorMessage = RecoveryExtensionPresentation.error(error)
             }
+            return false
         }
     }
     public func decide(allow: Bool, ticket: MaintenanceApproval) async {
@@ -456,9 +475,15 @@ import Observation
             guard let self else { return }
             for _ in 0..<self.maxPolls {
                 guard !Task.isCancelled, self.epoch == version else { return }
-                await self.refresh()
-                if self.cleanupOperation != nil || (!self.responseUnconfirmed && !self.readAwaitingSettlement && self.operation?.resourcesPending != true && self.readOperation?.resourcesPending != true) { return }
-                if self.errorMessage != nil { self.pollingPaused = true; return }
+                // An in-flight request is not evidence that the host is idle.
+                if self.isRequesting || self.isRefreshing {
+                    do { try await self.pause() } catch { return }
+                    continue
+                }
+                let workerActive = await self.refreshStatus()
+                guard !Task.isCancelled, self.epoch == version else { return }
+                if self.cleanupOperation != nil || (!workerActive && !self.awaitingLocalSettlement) { return }
+                if self.errorMessage != nil && !workerActive { self.pollingPaused = true; return }
                 do { try await self.pause() } catch { return }
             }
             self.pollingPaused = true

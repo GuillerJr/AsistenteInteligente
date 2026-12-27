@@ -30,12 +30,14 @@ private actor RecoveryWire {
     var calls: [String] = [], rows: [RPCValue] = []
     var loseSubmit = false, loseRead = false, ticket = false
     var ticketOnSubmit = false
+    var concurrentWorkerAfterReview: RPCValue?
     var decisions: [[String: RPCValue]] = []
     var gate: RecoveryGate?
     func configure(loseSubmit: Bool = false, loseRead: Bool = false) { self.loseSubmit = loseSubmit; self.loseRead = loseRead }
     func setRows(_ rows: [RPCValue], ticket: Bool = false) { self.rows = rows; self.ticket = ticket }
     func setGate(_ gate: RecoveryGate?) { self.gate = gate }
     func publishTicketOnSubmit() { ticketOnSubmit = true }
+    func publishWorkerAfterReview(_ row: RPCValue) { concurrentWorkerAfterReview = row }
     func recordedDecisions() -> [[String: RPCValue]] { decisions }
     func count(_ method: String) -> Int { calls.filter { $0 == method }.count }
     func request(_ method: String, _ params: [String: RPCValue]) async throws -> RPCValue {
@@ -48,6 +50,7 @@ private actor RecoveryWire {
         case "maintenance.pending": return .object(["profile_id": RecoveryFixture.scope["profile_id"], "generation": .number(7), "pending": .array(ticket ? [try RecoveryFixture.approval()] : [])])
         case "workspace.backup.review":
             if loseRead { throw RPCFailure.disconnected }
+            if let concurrentWorkerAfterReview { rows = [concurrentWorkerAfterReview] }
             return try RecoveryFixture.operation(kind: method, phase: "complete")
         case "workspace.backup.create":
             rows = [try RecoveryFixture.operation()]
@@ -153,6 +156,76 @@ final class RecoveryExtensionTests: XCTestCase {
         await captured.cleanup(); XCTAssertFalse(captured.readAwaitingSettlement)
         let cleanups = await wire.count("maintenance.cleanup"), submissions = await wire.count("workspace.backup.create"); XCTAssertEqual(cleanups, 1); XCTAssertEqual(submissions, 0)
         await captured.close(); await store.close()
+    }
+    @MainActor func testConcurrentLaunchReadReleasesChatWithoutAnotherManualRefresh() async throws {
+        try await checkConcurrentRead(afterReview: false)
+    }
+    @MainActor func testWorkerAppearingAtEndOfReviewIsFollowedWithoutLosingPreview() async throws {
+        try await checkConcurrentRead(afterReview: true)
+    }
+    @MainActor private func checkConcurrentRead(afterReview: Bool) async throws {
+        let wire = RecoveryWire(), runtime = ProfileRuntimeGuard()
+        let worker = try RecoveryFixture.operation(kind: "release.resolve_launch", phase: "working")
+        if afterReview { await wire.publishWorkerAfterReview(worker) }
+        else { await wire.setRows([worker]) }
+        let finalPoll = expectation(description: "Another client's worker finished")
+        let gate = RecoveryGate(onEntry: { finalPoll.fulfill() })
+        let store = RecoveryExtensionStore(runtime: runtime, maxPolls: 3, pause: {
+            await wire.setRows([])
+            await wire.setGate(gate)
+        })
+        store.configure(RecoveryExtensionClient(runtime: runtime) { try await wire.request($0, $1) })
+        if afterReview {
+            store.setVisible(UUID(), visible: true)
+            try await prepare(store)
+        } else { await store.refresh() }
+        await fulfillment(of: [finalPoll], timeout: 3)
+        XCTAssertTrue(store.blocksInteraction)
+        XCTAssertTrue(store.isRefreshing)
+        let settled = expectation(description: "The final status was processed")
+        withObservationTracking { _ = store.isRefreshing } onChange: { settled.fulfill() }
+        await gate.release()
+        await fulfillment(of: [settled], timeout: 3)
+        XCTAssertNil(store.errorMessage)
+        if afterReview {
+            XCTAssertNotNil(store.preview)
+            XCTAssertTrue(store.maySubmit)
+            store.discardPreview()
+        }
+        XCTAssertFalse(store.blocksInteraction)
+        XCTAssertTrue(store.mayPrepare)
+        XCTAssertNil(store.operation)
+        XCTAssertNil(store.readOperation)
+        XCTAssertNil(store.launchPlan)
+        XCTAssertNil(store.approval)
+        let reads = await wire.count("maintenance.status")
+        let decisions = await wire.recordedDecisions()
+        XCTAssertEqual(reads, afterReview ? 4 : 3)
+        XCTAssertTrue(decisions.isEmpty)
+        await store.close()
+    }
+    @MainActor func testConcurrentWorkerDoesNotRestartPollingBudgetOrLiftTheBlockEarly() async throws {
+        let wire = RecoveryWire(), runtime = ProfileRuntimeGuard()
+        await wire.setRows([try RecoveryFixture.operation(kind: "release.resolve_launch", phase: "working")])
+        let store = RecoveryExtensionStore(runtime: runtime, maxPolls: 2, pause: {})
+        store.configure(RecoveryExtensionClient(runtime: runtime) { try await wire.request($0, $1) })
+        await store.refresh()
+        if !store.pollingPaused {
+            let limit = expectation(description: "Bounded observation of the busy host")
+            withObservationTracking { _ = store.pollingPaused } onChange: { limit.fulfill() }
+            await fulfillment(of: [limit], timeout: 3)
+        }
+        let reads = await wire.count("maintenance.status")
+        XCTAssertEqual(reads, 3)
+        XCTAssertTrue(store.pollingPaused)
+        XCTAssertTrue(store.blocksInteraction)
+        XCTAssertFalse(store.mayPrepare)
+        XCTAssertNil(store.readOperation)
+        await wire.setRows([])
+        await store.refresh()
+        XCTAssertFalse(store.blocksInteraction)
+        XCTAssertFalse(store.pollingPaused)
+        await store.close()
     }
     @MainActor func testOwnerClickDuringStatusReadIsNotLostOrRebound() async throws {
         let wire = RecoveryWire(); let store = store(wire); try await prepare(store)

@@ -601,5 +601,75 @@
     "socket_free": true,
     "unchanged": true,
     "volume_users": 0
+  },
+  "native_regression": {
+    "commit": "e5ad244adcd11b8cf61126986700ed9048bf9392",
+    "ci_run": 52035866116,
+    "artifact_id": 17945854084,
+    "zip_sha256": "088cb2849b064280dda45e7be6cb85c407370ab1f50ea16e0e1f039cad16d4e2",
+    "executable_sha256": "4ebdb65ea4250015574661041d471c5a9a1535431fcdb5e8dcb60f37f8195fdb",
+    "provider": "synthetic_fixture",
+    "real_account": false,
+    "purpose": "Nueva instalación y otro perfil en macOS. App de CI, servicio real y proveedor sintético local. Los cuatro turnos con cuenta real corresponden al recorrido anterior.",
+    "update": {
+      "review_digest": "4316ffbfb95483b7655b063572c08466c858a9dd9a6cb12037b7c8d3c2b8aea7",
+      "approval_sha256": "0532ca1349f7cd25f989962d248dee9d3501af935711deef11462740e2b188f0",
+      "receipt_sha256": "2b36c8b903e10e2abbda83640904bb803a4a547616b2c6d6291e63f350575f24",
+      "result": "complete",
+      "selected": "v2",
+      "verified_files": {
+        "v1": 173,
+        "v2": 173
+      },
+      "current_sha256": "ae5df918fd9b82db66706b1bb1a8bf9ba2f47e8183dbc98ba07e88b67e9ef029",
+      "remaining_seconds_at_sample": 110.88,
+      "reviewed_notice_visible": true,
+      "same_version_claim_visible": false,
+      "old_query_visible": false
+    },
+    "rollback": {
+      "review_digest": "701e47a65d78a25a8d316d82c8ad2a10468cac505e60d4413ac83df85f5709ed",
+      "approval_sha256": "d564aa3008b7c0ab0fb7e83010817bc9e124f79656f255a2d1e76649f7c1ad4d",
+      "prior_review_display_seconds": 29,
+      "remaining_seconds_at_sample": 28.42,
+      "card_display_seconds": 28,
+      "decision_sent": false,
+      "receipt_durable": true,
+      "error_code": "maintenance_review_expired",
+      "pending_cards": 0,
+      "selected": "v2",
+      "current_sha256": "ae5df918fd9b82db66706b1bb1a8bf9ba2f47e8183dbc98ba07e88b67e9ef029",
+      "reviewed_notice_visible": true,
+      "expiry_visible": true
+    },
+    "rea": [
+      {
+        "id": "ev_498e015affcb90d9483025bc92b22498b797b8fd62eadf94a0ffdd1d09d34233",
+        "window": 3795,
+        "tag": "visual71"
+      },
+      {
+        "id": "ev_c461d61dbb7f7753567ebc90527b40410f6f1dd443033d4a236a5936df12e802",
+        "window": 3795,
+        "tag": "deadline71"
+      },
+      {
+        "id": "ev_92631e3f33a1fb33645afd2e1c248b684fbbf693ec13941c5180a0fe5a6408ba",
+        "window": 3795,
+        "tag": "expired71"
+      }
+    ],
+    "additional_finding": "Tras actualizar a v2 y consultar el plan por IPC, fue necesario pulsar Actualizar estado en Recuperación para cambiar al chat B antes de volver al A. El seguimiento automático de trabajos concurrentes es una corrección posterior con pruebas de contrato independientes.",
+    "supervisor": {
+      "deadline": 840,
+      "elapsed_seconds": 300.111,
+      "exit_code": 0,
+      "budget_mib": 768,
+      "peak_temporary_bytes": 537608192,
+      "process_group_exited": true,
+      "unchanged": true,
+      "cleanup": "confirmed",
+      "allocated_bytes": 543166464
+    }
   }
 }

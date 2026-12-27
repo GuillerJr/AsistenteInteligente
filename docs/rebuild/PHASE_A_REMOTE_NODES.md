@@ -485,6 +485,26 @@ de contexto y las aprobaciones separadas. El recorrido con la cuenta
 real precedió a este ajuste visual y al cambio de plazo. La prueba no
 acredita una distribución pública firmada.
 
+**Repetición en macOS.** En otro perfil, la app y el servicio de
+[`e5ad244a`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52035866116)
+usaron un proveedor sintético sin cuenta. REA observó el aviso de
+propuesta revisada junto al éxito de v2. La app dejó de ofrecer la
+consulta antigua. Para la reversión se esperó hasta que la revisión
+mostró 29 segundos restantes. La tarjeta abierta entonces mostró 28
+segundos y el servicio informó de 28,42. Se dejó vencer. Desapareció
+la autorización, se registró `maintenance_review_expired` y se conservó
+la misma huella de `CURRENT`. El volumen se retiró al terminar.
+
+El ensayo también dejó el cambio de chat bloqueado hasta actualizar el
+estado. La consulta externa del plan de arranque coincidió con el cierre
+de la operación local. El seguimiento podía terminar aunque el último
+estado observado aún incluyera otro trabajo activo. La corrección posterior
+mantiene las consultas acotadas mientras haya un trabajo en ejecución.
+`RecoveryExtensionTests` comprueba la liberación automática y el límite
+de consultas sin adoptar ese trabajo ni decidir en su nombre. También
+cubre un trabajo detectado al terminar de preparar una copia. La revisión
+local debe seguir disponible cuando el servicio quede libre.
+
 ## Validación remota
 
 La [primera ejecución, sobre `8b67b98`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42443902268),

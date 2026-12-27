@@ -263,6 +263,13 @@ se conservó y el servicio obtuvo otra identidad. Se retiró el volumen
 después de cerrar la app recuperada desde su menú. La distribución
 remota firmada continúa pendiente.
 
+La repetición de la ventana con `e5ad244a` usó un proveedor sintético.
+Pasaron el aviso de propuesta revisada y la caducidad real de la tarjeta
+con 28 segundos restantes, sin alterar v2. El apartado `native_regression`
+del acta distingue este resultado de los cuatro turnos con Codex. La
+supervisión de trabajos concurrentes se corrigió después de observar que
+el cambio de chat requería actualizar el estado manualmente.
+
 **Criterio de admisión de A-71.** REA confirmó en OC-40Y y OC-40Z de
 `1e3ff306` las fuentes de vigencia y confirmación del resultado. Al
 solicitar aprobación en Recuperación, la tarjeta debe respetar lo que
@@ -277,6 +284,14 @@ una revisión, su propuesta se consume. Distinguir ese estado de una
 consulta pendiente, incluso al descartar la revisión. Un cambio de turno o
 chat no debe heredar el aviso ni bloquear una propuesta diferente. Comprobar
 ambas acciones sin deducir el resultado del texto del modelo.
+
+**Criterio de supervisión de A-71.** En la comprobación nativa de
+`e5ad244a`, la app mantuvo bloqueado el cambio de conversación después
+de terminar la actualización y las lecturas del servicio, hasta pulsar
+«Actualizar estado». Conforme a la separación de intento y resultado
+revisada en OC-40Z, Recuperación debe consultar el estado hasta el cierre
+de los trabajos que detectó, dentro del límite de consultas. No debe
+apropiarse de operaciones, resultados ni permisos de otro cliente.
 
 **Criterios para el paso 2.** Se retomaron las selecciones de OpenClaw
 `1e3ff306` con REA sin ejecutar la referencia.
