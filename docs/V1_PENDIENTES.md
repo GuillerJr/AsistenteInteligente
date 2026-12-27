@@ -2,15 +2,16 @@
 
 ## Estado vigente de la fase A · 27 de diciembre de 2026
 
-[Continuar en A-15](rebuild/PHASE_A_BACKLOG.md#punto-de-reanudación) ·
+[Continuar en A-50](rebuild/PHASE_A_BACKLOG.md#punto-de-reanudación) ·
 [Auditoría de las 80 familias](rebuild/OPENCLAW_BASELINE_PARITY.md) ·
 [Cruce de 74 herramientas](rebuild/OPENCLAW_TOOL_CROSSWALK.md)
 
-En 44 de las 68 familias de base se cierra el recorrido acreditado. Se
-identificaron dos funciones pendientes, exportación de una conversación
-e intercambio autenticado entre servicios. Las otras 22 familias abiertas
-requieren cotejar evidencia o completar una comprobación. Doce opciones
-y plataformas permanecen sin elegir o aplazadas.
+En 45 de las 68 familias de base se cierra el recorrido acreditado, incluida la
+[exportación de conversaciones de A-15](rebuild/PHASE_A_CONVERSATION_EXPORT.md).
+Queda un desarrollo identificado en A-50, el intercambio autenticado entre
+servicios. Las otras 22 familias abiertas requieren cotejar evidencia o
+completar una comprobación. Doce opciones y plataformas permanecen sin
+elegir o aplazadas.
 
 El backlog concentra las próximas acciones y sus condiciones. El historial
 que sigue conserva los límites, resultados y fallos de cada revisión. Sus

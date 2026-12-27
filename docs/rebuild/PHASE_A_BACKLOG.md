@@ -9,28 +9,24 @@ propias de la fase B esperan el cierre del alcance acordado de la fase A.
 
 ## Punto de reanudación
 
-**A-15 · Exportar una conversación de Jarvis.** Es el primer hueco de
-desarrollo que puede abordarse con un Mac y datos sintéticos. El historial
-paginado, los adjuntos y el respaldo del perfil ya existen.
+**A-50 · Intercambio entre servicios Jarvis.** El recorrido privado de
+Telegram ya está acreditado. Conservar el límite de la prueba en que la cita
+a otro mensaje fue ambigua.
 
-1. Usar la [lectura estática E304–E307](OPENCLAW_BASELINE_PARITY.md#fuentes-complementarias-del-corte).
-   Preparar Markdown con el historial visible completo, autores y fechas
-   disponibles. Verificar sesión, agente, permiso, rama y versión durante la
-   paginación y antes de guardar. Si cambian, descartar la exportación.
-   El archivo de reuniones de A-66 se mantiene separado.
-2. Añadir la exportación individual desde la sesión elegida y comprobar
-   que el archivo contiene sus mensajes en orden y referencias válidas.
-   Excluir datos de otros chats, credenciales y archivos fuera de su ámbito.
-3. Comprobar la denegación para otra identidad, una ruta no admitida y
-   un adjunto retirado. Contrastar el resultado con el origen en un perfil
-   sintético, documentar el recibo y cerrar solo ese criterio.
+1. Estudiar con REA el contrato `a2a` de la referencia fijada. Definir el
+   transporte entre dos servicios Jarvis autenticados. Se pueden usar dos
+   perfiles aislados en el mismo Mac.
+2. Vincular la respuesta al agente, envío y turno exactos. Verificar el
+   rechazo de identidades desconocidas, respuestas repetidas, citas a otro
+   mensaje y respuestas tardías. Un transporte externo adicional requiere
+   elección.
 
-**Después, A-50.** El intercambio por Telegram ya está acreditado.
-Definir el transporte para dos servicios Jarvis autenticados, vincular la
-respuesta al agente, envío y turno exactos y bloquear identidad desconocida,
-repetición, padre incorrecto y respuesta tardía. Se puede diseñar y ensayar
-con dos perfiles aislados en el mismo Mac. Un transporte externo adicional
-requiere elección. Conservar la ambigüedad del caso real de cita a otro padre.
+**A-15 cerrada en su alcance.** [Exportación Markdown](PHASE_A_CONVERSATION_EXPORT.md)
+desde Conversación o Gestionar. Un perfil aislado comprobó el documento,
+las referencias y la huella con archivos reales. La ventana nativa de macOS
+comprobó revisión, rechazo y guardado. El cliente ajeno, el cambio de chat,
+la ruta no admitida y el adjunto retirado no autorizan una copia. Conservar
+estos resultados salvo regresión o cambio de contrato.
 
 ## Auditoría de cierre · 27 de diciembre de 2026 UTC
 
@@ -41,18 +37,16 @@ originales y las 68 de base mantienen su alcance. La fase A sigue abierta.
 
 | Disposición de la entrega | Familias | Qué hacer |
 | --- | ---: | --- |
-| Recorridos cerrados | 44 | Conservar 42 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
-| Desarrollo identificado | 2 | A-15 y A-50, descritos arriba. |
+| Recorridos cerrados | 45 | Conservar 43 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
+| Desarrollo identificado | 1 | A-50, intercambio autenticado entre servicios. |
 | Verificación | 14 | Buscar primero la evidencia que falta en el índice y comprobar solo la diferencia. |
 | Entorno | 8 | Avanzar los tramos autónomos y reservar los demás para el recurso disponible. |
 | Sin selección o aplazadas | 12 | Mantener el inventario sin activarlas ni contarlas como entregadas. |
 
-**Base probatoria.** [CI de `3502350f`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52073438633) en verde.
-Ubuntu registró 5.667 pruebas Python aprobadas y 48 omitidas, además de
-11 del relay. macOS registró 5.714 Python aprobadas, una omitida y 1.049
-Swift sin fallos. Pasaron el bundle autocontenido, los paquetes Python y
-la instalación aislada. La auditoría fue documental. No se reejecutó ninguna
-suite ni operación de producto. Cada acta conserva el SHA que probó.
+**Base probatoria.** La [CI de `ddc708de`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52169628370) pasó en Ubuntu y macOS.
+El [acta de A-15](PHASE_A_CONVERSATION_EXPORT.md#validación) incluye el
+alcance y los recuentos. El corte anterior de [`3502350f`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52073438633)
+se conserva como antecedente. Cada acta acredita su propia revisión.
 
 ### Verificaciones que se pueden preparar con un Mac
 
@@ -85,8 +79,8 @@ trazabilidad se resuelve enlazando el caso existente cuando cubre el criterio.
 
 Conciliar las entradas aplicables de los catálogos y las diferencias con el
 [contrato de cierre](OPENCLAW_BASELINE_PARITY.md#cierre-de-fase). Los
-[150 lotes REA](REA_COVERAGE.json) sobre OpenClaw
-`1e3ff306abaff29f03e7668d53b01c07f10294ac` identifican 650 rutas TS/JS
+[151 lotes REA](REA_COVERAGE.json) sobre OpenClaw
+`1e3ff306abaff29f03e7668d53b01c07f10294ac` identifican 658 rutas TS/JS
 únicas. La referencia solo se estudió estáticamente. Quedan por conciliar los
 métodos, rutas, extensiones y variantes aplicables del
 [índice de referencia](OPENCLAW_BASELINE_PARITY.md#índice-de-la-referencia-por-familia)
@@ -198,7 +192,7 @@ comparación completa. Adoptarlas requiere ampliar el alcance.
 
 ## Participación del dueño
 
-Se puede comenzar A-15 con un perfil sintético. Las credenciales, los permisos
+Se puede comenzar A-50 con dos perfiles sintéticos. Las credenciales, los permisos
 de macOS y la aprobación de efectos reales corresponden al dueño. Pedirlos
 solo al llegar a la operación concreta. Reutilizar un mismo perfil de QA
 vigente cuando sea compatible con el aislamiento de la prueba.

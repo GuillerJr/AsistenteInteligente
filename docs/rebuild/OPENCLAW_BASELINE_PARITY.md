@@ -1,27 +1,28 @@
 # Jarvis · auditoría de cierre de la fase A
 
-**27 de diciembre de 2026, UTC** · [Reanudar en A-15](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
+**27 de diciembre de 2026, UTC** · [Reanudar en A-50](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
 
-La fase A sigue abierta. De las **68 familias de base**, 44 tienen un recorrido
-acreditado dentro de los límites de la tabla y 24 conservan trabajo concreto.
+La fase A sigue abierta. De las **68 familias de base**, 45 tienen un recorrido
+acreditado dentro de los límites de la tabla y 23 conservan trabajo concreto.
 Las otras 12 de las 80 familias corresponden a decisiones de alcance. Estas
 cifras cuentan familias por motivo principal, sin ponderar esfuerzo.
 
 | Estado de entrega | Familias | Interpretación |
 | --- | ---: | --- |
-| Cerrado | 42 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
-| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 44. |
-| Desarrollo | 2 | Falta una operación de la base identificada al contrastar los contratos con Jarvis. |
+| Cerrado | 43 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
+| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 45. |
+| Desarrollo | 1 | Falta una operación de la base identificada al contrastar los contratos con Jarvis. |
 | Verificación | 14 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
 | Entorno | 8 | Al menos una comprobación depende de permisos, cuentas, dispositivos o destino. |
 | Sin elegir | 12 | Opción sin seleccionar o plataforma aplazada. Se conserva en el inventario. |
 
 La referencia es OpenClaw `1e3ff306abaff29f03e7668d53b01c07f10294ac`.
-Los [150 lotes REA](REA_COVERAGE.json) abarcan 650 rutas TS/JS únicas y
+Los [151 lotes REA](REA_COVERAGE.json) abarcan 658 rutas TS/JS únicas y
 conservan las incógnitas. No se ejecutó la referencia. Las actas describen
-el artefacto y entorno de cada ensayo. La [CI de Jarvis `3502350f`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52073438633)
-pasó en Ubuntu y macOS. Esta auditoría reutiliza esos resultados sin repetir
-pruebas ni extrapolar un ensayo antiguo a otro binario.
+el artefacto y entorno de cada ensayo. La [CI de Jarvis `ddc708de`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52169628370)
+pasó en Ubuntu y macOS. La [integración A-15](PHASE_A_CONVERSATION_EXPORT.md)
+actualiza el corte documental de `3502350f`. Las demás actas mantienen su
+artefacto y sus límites.
 
 ## Matriz funcional
 
@@ -55,7 +56,7 @@ formales. El recuento de entrega está en `progress_snapshot.delivery_audit`.
 | A-12 · Contexto, instrucciones y compactación | Verificación | Compactación nativa local. Con Codex por IPC se comprobaron síntesis, descarte, cancelación, huella inválida, aplicación y recuperación tras reinicio. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_CORE_SESSIONS.md) [3](qa/fase-a-codex-20261226.json) | **Revisar la síntesis en la ventana y el límite real de contexto del proveedor conservando decisiones, referencias y recibos.** El rechazo local de 32.001 bytes no agotó la ventana de Codex. Controlar el consumo antes de ensayar ese límite. |
 | A-13 · Recibos, procedencia y resultado verificado | Cerrado | Se distinguieron texto del modelo, acuse, efecto conocido, incertidumbre y verificación externa por bytes. Un informe MCP no se promovió a hecho verificado. [1](PHASE_A_TOOLS_MEMORY_MCP.md) [2](PHASE_A_MAC_BROWSER_CLOSEOUT.md) [3](qa/a64-pr2-adjunto-20261227.json) | La descarga independiente del PNG no cambia el campo verified del recibo. |
 | A-14 · Sesiones persistentes, temporales y catálogo | Verificación | Chat temporal ausente al reiniciar. Lotes, grupos, orden, fijación, carpeta, árbol Git y revisiones obsoletas verificados por IPC con Codex. [1](BASELINE_VERTICAL_SLICE.md) [2](PHASE_A_SESSIONS.md) [3](qa/sessions-codex-ipc-20261114.json) [4](qa/paso-2-codex-20261226.json) | **Cotejar en la interfaz el catálogo tras renombrar, buscar y archivar, la presentación de grupo y árbol y el fallo de persistencia sin resucitar una sesión.** Conservar los recibos de lote. No repetir las asignaciones válidas. |
-| A-15 · Historial, adjuntos, artefactos y transcripciones | Desarrollo | Historial acotado por sesión, adjuntos y lectura con citas. Existe copia de perfil. [1](PHASE_A_TELEGRAM_VOICE_MEDIA.md) [2](PHASE_A_MEDIA_VISUAL.md) [3](../../src/jarvis_core/scoped_tools.py) [4](../../src/jarvis_core/product_recovery.py) [5](../../src/jarvis_core/host_profile.py) | **Implementar la exportación de una conversación con mensajes y referencias válidas bajo su autoridad. Rechazar otra identidad, rutas no admitidas y adjuntos retirados. Verificar el resultado contra el chat de origen.** No se encontró una operación de exportación individual en el núcleo ni en SwiftUI. El respaldo de perfil tiene otro alcance. |
+| A-15 · Historial, adjuntos, artefactos y transcripciones | Cerrado | Exportación Markdown de un chat persistente por su titular. IPC firmado, historial completo en orden, autor y hora, referencias locales cotejadas con los bytes y recibo SHA-256. La ventana de macOS y el servicio comprobaron descarte, guardado y aislamiento. Se rechazaron rutas no admitidas, otra identidad, cambios de revisión y adjuntos retirados. [Acta](PHASE_A_CONVERSATION_EXPORT.md) [Datos](../../tests/test_conversation_markdown.py) [Permisos](../../tests/test_conversation_export.py) [Ventana](../../native/JarvisDesktop/Tests/AppLayoutTests/ConversationExportTests.swift) | Perfil aislado con datos sintéticos y servicio real. La copia se guarda en la carpeta autorizada, sin incrustar adjuntos ni exportar chats temporales. El filtrado de credenciales reconoce patrones conocidos. A-66 trata las reuniones. |
 | A-16 · Ramas, fork, rewind y recuperación | Cerrado | Bifurcación y rebobinado sobre chats nuevos, linaje y recibos preservados, sin heredar autoridad ni revertir efectos externos. La recuperación conserva la interrupción. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_CORE_SESSIONS.md) [3](qa/paso-2-codex-20261226.json) | App e IPC reales con modelo de prueba en el ensayo de ramas. |
 | A-17 · Usuarios, propiedad y colaboración | Verificación | Colaboración y revocación entre clientes firmados. La asignación de responsable persistió sin dar acceso al historial. Se rechazaron revisiones antiguas. [1](PHASE_A_PRODUCT_COORDINATION.md) [2](PHASE_A_SESSIONS.md) [3](qa/sessions-codex-ipc-20261114.json) | **Verificar en la ventana la atribución al solicitante y al aprobador en colaboración, y comprobar que retirar la membresía corta el acceso mostrado.** Una asignación administrativa no es una invitación. |
 | A-18 · Decisiones, preguntas, progreso, presencia y sugerencias | Cerrado | Preguntas con consumo único y rechazos de contexto, respuesta en el chat correcto, progreso y sugerencias en la app. Seleccionar una solo preparó el borrador. [1](PHASE_A_PRODUCT_COORDINATION.md) [2](qa/product-background-native-20261107-j6/SNAPSHOT.json) | J6 resuelve el aislamiento. Los intentos anteriores mantienen su resultado histórico. |
@@ -279,8 +280,8 @@ NVIDIA permanece excluido. No se ejecutó ningún paquete de la referencia.
 Se verificó la huella de E003 y se leyeron once archivos en el commit
 fijado, sin modificar el clon. Los IDs E297–E307 de `evidence` en el
 [JSON](OPENCLAW_BASELINE_PARITY.json) conservan ruta, revisión, URL,
-blob, SHA-256 y límite de observación. Estas lecturas directas complementan
-los 150 lotes REA. No acreditan ejecución.
+blob, SHA-256 y límite de observación. El lote [OC-42](PHASE_A_CONVERSATION_EXPORT.md)
+incluye E304, E305 y E307. Ninguna de estas lecturas acredita ejecución.
 
 | Evidencia | Conducta de referencia | Consecuencia para Jarvis |
 | --- | --- | --- |

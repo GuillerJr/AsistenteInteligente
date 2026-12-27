@@ -79,7 +79,8 @@ Retirar un permiso después del guardado no borra las copias ya entregadas.
 - La carpeta es la raíz de trabajo autorizada del chat. Se admite un solo
   nombre visible de hasta 180 bytes. Se reservan `AGENTS.md`, `CLAUDE.md` y
   `SKILL.md`. Jarvis comprueba la carpeta por descriptor, crea una copia
-  privada con modo 0600 y publica por enlace exclusivo. Relee y valida los
+  privada con modo 0600, vuelve a validar los adjuntos al terminar la escritura
+  y publica por enlace exclusivo. Relee y valida los
   bytes, la identidad y la huella. Un archivo o enlace previo se conserva.
 - El recibo devuelve estado, ID de operación, nombre, carpeta, SHA-256, bytes
   y recuentos de mensajes y adjuntos. `denied` descarta la exportación.
@@ -92,3 +93,49 @@ de texto de entrada, 48 MiB de recibos y selecciones y 32 MiB de adjuntos
 distintos. Superarlos aborta el documento entero. El alcance es una sesión
 individual. El respaldo de un perfil y el archivo de reuniones son operaciones
 independientes.
+
+## Validación
+
+[CI remota del código `ddc708de`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52169628370) · 27 de diciembre de 2026 UTC.
+El servicio, la firma IPC, SQLite, la carpeta, los controles nativos y los
+archivos son reales. Los mensajes, las identidades y los adjuntos son datos
+de prueba. El proveedor de conversación es sintético. La exportación no
+invoca al modelo ni requiere conectar una cuenta.
+
+| Entorno | Resultado |
+| --- | --- |
+| [Ubuntu](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52169628370/job/161321573311) | 5705 pruebas Python aprobadas, 48 omitidas y 11 del relay aprobadas. |
+| [macOS Apple Silicon](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52169628370/job/161321573068) | 1053 pruebas Swift sin fallos, 5752 Python aprobadas y una omitida. Pasó el paquete autocontenido. |
+| Ambos | Ruff, pureza de la base, wheel, sdist e instalación aislada sin red aprobados. |
+
+Se añadieron 38 casos Python y cuatro Swift. La [lectura de datos](../../tests/test_conversation_markdown.py)
+cubre paginación, duplicados, orden, marcas de tiempo, ramas sin autoridad
+heredada, patrones de credenciales, límites, retirada y alteración de adjuntos.
+Los [casos del servicio](../../tests/test_conversation_export.py) comprueban
+un archivo de 54 mensajes de más de 64 KiB y una conversación con cuatro
+mensajes y un adjunto enviado, excluyendo otro chat y un adjunto en borrador.
+Se contrastan el contenido, los enlaces, el modo 0600, los bytes y el SHA-256
+del recibo. La prueba de retirada durante la escritura impide publicar
+incluso tras haber preparado el archivo temporal.
+
+La [prueba en la ventana de macOS](../../native/JarvisDesktop/Tests/AppLayoutTests/ConversationExportTests.swift)
+pulsó **Descartar** y **Guardar Markdown** en revisiones independientes y
+cotejó el archivo con el chat A, excluyendo el chat B y el borrador. Los
+demás casos cubren caducidad, cambio de sesión, nombres inválidos y respuesta
+perdida. No se usaron el perfil personal ni la instalación habitual.
+
+### Correcciones durante la validación
+
+- El [primer diagnóstico de Ubuntu](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52165204855)
+  detectó que revisar invalidaba el propio permiso al incrementar la generación
+  del perfil. La revisión y el descarte conservan la generación y exigen
+  titularidad. Solo la publicación entra como escritura. El caso de retirada
+  de permiso al paginar usa el error real de identidad que emite el servicio.
+- En [macOS](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52166234971)
+  la búsqueda por etiquetas no localizó los dos controles de decisión.
+  Se añadieron botones AppKit con identificadores estables. Las pruebas pulsan
+  los controles visibles y habilitados de la ventana de prueba.
+
+**Alcance cerrado de A-15.** El recorrido individual cumple el criterio
+de la matriz. No se acreditan con este ensayo el archivo de reuniones,
+la cualificación global de la fase A ni una instalación en el Mac del dueño.
