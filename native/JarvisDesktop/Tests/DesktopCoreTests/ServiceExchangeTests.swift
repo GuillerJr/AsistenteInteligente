@@ -190,6 +190,28 @@ final class ServiceExchangeTests: XCTestCase {
         }
     }
 
+    func testRefreshCannotExtendOrSubstituteDisplayedQuestion() throws {
+        let context = try ProductCoordinationSnapshot(CoordinationFixture.snapshot(),
+                                                      expectedScope: CoordinationFixture.scope).context
+        let start = Date(timeIntervalSince1970: 1000)
+        let raw = ExchangeFixture.status()
+        let displayed = try ServiceExchangeStatus(raw, context: context, observedAt: start)
+        let id = ExchangeFixture.question
+        let reply = ServiceExchangeAction.reply(text: "Listo", parentID: id)
+        let ticket = ExchangeFixture.review(try reply.parameters(for: displayed))
+        func afterPoll(_ changes: [String: RPCValue]) throws -> ServiceExchangeReview {
+            let item = CoordinationFixture.replacing(ExchangeFixture.incoming, changes)
+            let latest = try ServiceExchangeStatus(CoordinationFixture.replacing(raw, ["items": .array([item])]),
+                                                   context: context, observedAt: start.addingTimeInterval(0.5))
+            return try ServiceExchangeReview(ticket, action: reply, status: latest,
+                                             started: start.addingTimeInterval(1), displayed: displayed)
+        }
+        XCTAssertEqual(try afterPoll([:]).expires, start.addingTimeInterval(30))
+        XCTAssertEqual(try afterPoll(["remaining_seconds": .number(20)]).expires, start.addingTimeInterval(20.5))
+        XCTAssertThrowsError(try afterPoll(["text": .string("Otra pregunta")]))
+        XCTAssertThrowsError(try afterPoll(["run_id": .string(ExchangeFixture.run)]))
+    }
+
     func testApprovalsRejectChangedContentWrongCardAndStaleReply() throws {
         let snapshot = try ProductCoordinationSnapshot(CoordinationFixture.snapshot(), expectedScope: CoordinationFixture.scope)
         let raw = ExchangeFixture.status()

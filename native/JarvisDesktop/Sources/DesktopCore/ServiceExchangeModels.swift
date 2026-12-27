@@ -78,6 +78,18 @@ public struct ServiceExchangeStatus: Sendable {
               local.fingerprint != peer?.fingerprint, peer != nil || items.isEmpty,
               Set(items.map(\.id)).count == items.count else { throw RPCFailure.invalidResponse }
     }
+
+    /// A refresh can race the click. Recheck the question and never give it
+    /// extra time because two polls rounded to the same remaining second.
+    func replyDeadline(_ id: String, displayed: ServiceExchangeStatus) throws -> Date {
+        guard local == displayed.local, peer == displayed.peer,
+              let original = displayed.items.first(where: { $0.id == id }), original.canReply,
+              let current = items.first(where: { $0.id == id }), current.canReply,
+              current.runID == original.runID, current.question.utf8.elementsEqual(original.question.utf8)
+        else { throw RPCFailure.configuration }
+        return min(displayed.observedAt.addingTimeInterval(Double(original.remainingSeconds)),
+                   observedAt.addingTimeInterval(Double(current.remainingSeconds)))
+    }
 }
 
 public enum ServiceExchangeAction: Sendable {
@@ -137,7 +149,8 @@ public struct ServiceExchangeReview: Identifiable, Sendable {
     public let message: String?
     public let expires: Date
 
-    init(_ value: RPCValue, action: ServiceExchangeAction, status: ServiceExchangeStatus, started: Date) throws {
+    init(_ value: RPCValue, action: ServiceExchangeAction, status: ServiceExchangeStatus, started: Date,
+         displayed: ServiceExchangeStatus? = nil) throws {
         try MaintenanceValidation.keys(value, ["review_id", "review_digest", "action", "local", "peer",
                                                "run_id", "parent_id", "text", "timeout_seconds", "expires_in_seconds"])
         let expected = try action.parameters(for: status)
@@ -168,7 +181,7 @@ public struct ServiceExchangeReview: Identifiable, Sendable {
         if let parent {
             // A reply may have less time left than its local approval sheet.
             // The service enforces both deadlines on its own monotonic clock.
-            expires = min(reviewDeadline, status.observedAt.addingTimeInterval(Double(parent.remainingSeconds)))
+            expires = min(reviewDeadline, try status.replyDeadline(parent.id, displayed: displayed ?? status))
         } else {
             expires = reviewDeadline
         }

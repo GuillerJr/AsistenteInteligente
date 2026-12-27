@@ -75,9 +75,15 @@ import Observation
         do {
             let params = try context.scope.params.merging(action.parameters(for: status)) { existing, _ in existing }
             let started = Date()
+            if case .reply(_, let id) = action {
+                guard try status.replyDeadline(id, displayed: observed) > started else {
+                    throw RPCFailure.configuration
+                }
+            }
             let value = try await request("a2a.review", params)
             guard current == generation, !Task.isCancelled else { return }
-            review = try ServiceExchangeReview(value, action: action, status: status, started: started)
+            review = try ServiceExchangeReview(value, action: action, status: status, started: started,
+                                               displayed: observed)
         } catch {
             guard current == generation, !Task.isCancelled else { return }
             self.status = nil

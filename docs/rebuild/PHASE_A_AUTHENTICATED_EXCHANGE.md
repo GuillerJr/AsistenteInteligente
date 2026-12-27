@@ -123,3 +123,15 @@ ambos cierres.
   sintética y decisiones de prueba. No acredita una prueba manual de la
   ventana, inferencia real, transporte entre equipos o compatibilidad
   pública con la extensión de OpenClaw.
+
+### Plazo de la revisión en macOS
+
+La [primera CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52187635801)
+detectó una diferencia entre el plazo visto al pulsar y el calculado
+después de actualizar el buzón. Dos lecturas pueden informar el mismo
+número de segundos restantes por redondeo. La vista conserva el menor
+de los dos vencimientos y el de la propia aprobación. Antes de pedir la
+revisión comprueba también que la pregunta seleccionada siga pendiente
+y conserve turno y texto. Un caso con reloj fijo cubre las dos direcciones
+del ajuste y la sustitución de la pregunta. El servicio valida por separado
+el límite exacto con el reloj monotónico del Mac.
