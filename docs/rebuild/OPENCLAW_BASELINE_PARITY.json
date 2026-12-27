@@ -2637,7 +2637,7 @@
         },
         {
           "progress_id": "P-REMOTE-NODES",
-          "scope": "OC-41B. El nodo muestra el estado del permiso y distingue al agotar el plazo, descartar una muestra o recibir un error de Core Location. Diagnóstico local y pruebas sin sensores. Sigue pendiente la posición real autorizada."
+          "scope": "OC-41B. El nodo muestra el estado del permiso y distingue al agotar el plazo, descartar una muestra o recibir un error de Core Location. En 27655871 dos perfiles enlazados por TLS en el mismo Mac acreditaron rechazo de ubicación y avisos y caducidad de un aviso sin efecto ni datos. La corrección de la tarjeta comprueba el permiso de la orden recibida. Siguen pendientes la posición y la entrega reales y la revocación. Ver PHASE_A_REMOTE_NODES.md."
         },
         {
           "progress_id": "P-REMOTE-NODES",

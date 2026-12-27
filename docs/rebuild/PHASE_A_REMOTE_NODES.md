@@ -672,6 +672,36 @@ anfitrión remite al Mac receptor para el diagnóstico de un fallo.
 
 Estas pruebas usaron datos sintéticos. No solicitaron una ubicación real.
 
+### Rechazo y vencimiento en el receptor nativo
+
+El 27 de diciembre de 2026 (UTC) se probaron dos perfiles nuevos en un Mac.
+La [ejecución 52042624169](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52042624169)
+produjo el artefacto `17949531732` de `27655871`. Se comprobó su ZIP
+(`fe0def8b55e951423c394984ea6d5e57decb06752f59038a9c07a93a6a6e140d`),
+el manifiesto, la firma y las fuentes del núcleo de ese mismo commit.
+El anfitrión usó IPC firmado sin modelo y escuchó solo en `127.0.0.1`.
+Se compararon la huella TLS y el identificador completo del receptor.
+El primer cliente de control perdió la conexión por inactividad antes de
+emitir órdenes. En el recorrido nuevo se renovó el cliente entre consultas.
+
+| Orden en el receptor | Observación | Recibo del anfitrión |
+| --- | --- | --- |
+| `location.current` | El permiso figuraba pendiente en el selector. Se rechazó la tarjeta. | `claimed → denied` |
+| `notification.show` | Sin permiso, «Autorizar en este Mac» inactivo. Se rechazó la tarjeta. | `claimed → denied` |
+| Otro `notification.show` | Sin decisión durante los 12 segundos de vigencia. Jarvis retiró la tarjeta y mostró la caducidad. | `claimed → expired` |
+
+Se cotejaron nodo, sesión, trabajo, orden y plazo. Los tres recibos
+terminales tuvieron `result=null` y `effect=none`. Se desconectó el
+receptor y se cerraron ambos servicios. El volumen temporal supervisado
+alcanzó 209.080.320 bytes de uso y se retiró. No hubo petición de
+permisos, consulta de coordenadas ni entrega de avisos.
+
+En esa versión, la tarjeta de ubicación ocultaba el diagnóstico y ofrecía
+autorizar aun sin permiso. La corrección posterior usa el permiso de la
+orden recibida, incluso si el selector local muestra otra operación.
+El rechazo sigue disponible. Para terminar A-52, verificar el permiso
+concedido, la lectura y entrega reales y la revocación antes de repetir.
+
 ## Avisos del nodo Mac y comprobación de entrega
 
 **A-52, punto 11, `node_notify`.** El recorrido que se amplía enlaza la

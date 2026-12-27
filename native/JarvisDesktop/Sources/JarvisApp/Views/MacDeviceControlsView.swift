@@ -95,6 +95,22 @@ struct MacLocationPermissionView: View {
 
     private var changingSelection: Bool { controls.busy || controls.pending != nil || requestingPermission }
 
+    // A remote command need not match the local picker. Always gate the
+    // command being reviewed. The sensor still rechecks access at dispatch.
+    static func permissionReady(for command: MacDeviceCommand, location: MacLocationAccess?,
+                                waitingForLocation: Bool, notice: MacNoticeAccess?) -> Bool {
+        switch command {
+        case .location: return location == .granted && !waitingForLocation
+        case .notification: return notice == .allowed
+        default: return true
+        }
+    }
+
+    private func permissionReady(for command: MacDeviceCommand) -> Bool {
+        Self.permissionReady(for: command, location: locationAccess,
+                             waitingForLocation: controls.sensors.locationPromptPending, notice: noticeAccess)
+    }
+
     private var surfacesSection: some View {
         @Bindable var model = controls
         return VStack(alignment: .leading, spacing: 8) {
@@ -268,16 +284,16 @@ struct MacLocationPermissionView: View {
                     .font(.caption).foregroundStyle(.secondary)
             } else {
                 Button("Revisar solicitud…") { Task { await controls.submit() } }
-                    .disabled(!controls.canSubmit || (controls.command == .location && locationAccess != .granted)
-                              || (controls.command == .notification && noticeAccess != .allowed))
+                    .disabled(!controls.canSubmit || !permissionReady(for: controls.command))
             }
         }.disabled(changingSelection)
     }
 
     private var locationPermission: some View {
         MacLocationPermissionView(access: locationAccess, waiting: controls.sensors.locationPromptPending,
-            request: { controls.sensors.requestLocationPermission(); locationCheck = UUID() },
-            refresh: { locationCheck = UUID() })
+            request: { controls.sensors.requestLocationPermission(); refreshLocationAccess() },
+            refresh: refreshLocationAccess)
+        .disabled(controls.busy)
         .task(id: locationCheck) {
             locationAccess = nil
             let access = await controls.sensors.locationAccess()
@@ -285,12 +301,17 @@ struct MacLocationPermissionView: View {
             locationAccess = access
         }
         .onChange(of: controls.sensors.locationPromptPending) { _, pending in
-            if !pending { locationCheck = UUID() }
+            if !pending { refreshLocationAccess() }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            locationCheck = UUID()
+            refreshLocationAccess()
         }
         .onDisappear { locationAccess = nil }
+    }
+
+    private func refreshLocationAccess() {
+        locationAccess = nil
+        locationCheck = UUID()
     }
 
     private var noticePermission: some View {
@@ -325,6 +346,7 @@ struct MacLocationPermissionView: View {
             } else {
                 Text("La selección ya no coincide. Rechaza la operación y revisa el destino.").font(.callout)
             }
+            if work.command == .location { locationPermission }
             if work.command == .notification { noticePermission }
             Text("Vence a las \(work.expires.formatted(date: .omitted, time: .standard)).")
                 .font(.caption).foregroundStyle(.secondary)
@@ -338,7 +360,7 @@ struct MacLocationPermissionView: View {
     @ViewBuilder private func decisionButtons(_ work: MacDeviceNodeWork) -> some View {
         Button("Autorizar en este Mac") { controls.decide(work, approve: true) }
             .disabled(controls.busy || requestingPermission || controls.pendingDetails(work) == nil
-                      || (work.command == .notification && noticeAccess != .allowed))
+                      || !permissionReady(for: work.command))
         Button("Rechazar") { controls.decide(work, approve: false) }
             .disabled(controls.busy)
     }

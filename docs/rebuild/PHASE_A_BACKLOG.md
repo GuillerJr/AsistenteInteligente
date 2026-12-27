@@ -263,6 +263,13 @@ El dueño conecta la cuenta y autoriza los efectos externos.
 3. Si falta el acceso, registrar el bloqueo y seguir con el paso 10 de
    A-52 en dos perfiles. No publicar coordenadas ni credenciales.
 
+**Avance de A-52.** En dos perfiles con `27655871` pasaron el enlace,
+el [rechazo de ubicación y avisos y la caducidad del aviso](PHASE_A_REMOTE_NODES.md#rechazo-y-vencimiento-en-el-receptor-nativo).
+Los tres recibos quedaron sin efecto y sin datos. Comprobar en la copia
+corregida que una tarjeta de ubicación sin permiso ofrece solicitarlo
+y bloquea «Autorizar en este Mac». Faltan los tramos positivos y la
+revocación de los pasos 10 y 11. Los permisos los concede el dueño.
+
 **Vigésima cuarta tanda.** El [recorrido de A-71](PHASE_A_REMOTE_NODES.md#actualización-y-reversión-con-codex-real)
 usó los artefactos de `2fde21fc` y `cefd623c`. La instalación pasó
 por v1, v2 y v1 con sus 173 archivos cotejados por versión. El perfil

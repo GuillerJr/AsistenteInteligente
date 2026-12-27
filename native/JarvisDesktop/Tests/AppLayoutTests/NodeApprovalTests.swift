@@ -66,6 +66,24 @@ private actor NodeApprovalWire {
 }
 
 final class NodeApprovalTests: XCTestCase {
+    @MainActor func testPermissionMatchesTheIncomingCommandEvenIfThePickerShowsAnotherAction() async {
+        let locations: [MacLocationAccess?] = [nil, .notRequested, .denied, .restricted, .disabled,
+                                               .missingPurpose, .granted]
+        let notices: [MacNoticeAccess?] = [nil, .unavailable, .notRequested, .denied, .alertsOff, .allowed]
+        for location in locations {
+            for notice in notices {
+                for pending in [false, true] {
+                    let canLocate = MacDeviceControlsView.permissionReady(for: .location, location: location,
+                        waitingForLocation: pending, notice: notice)
+                    let canNotify = MacDeviceControlsView.permissionReady(for: .notification, location: location,
+                        waitingForLocation: pending, notice: notice)
+                    XCTAssertEqual(canLocate, location == .granted && !pending)
+                    XCTAssertEqual(canNotify, notice == .allowed)
+                }
+            }
+        }
+    }
+
     @MainActor func testNoticePermissionFitsNarrowPanelAndRenderingDoesNotRequestAccess() async {
         _ = NSApplication.shared
         let states: [MacNoticeAccess?] = [nil, .unavailable, .notRequested, .denied, .alertsOff, .allowed]
