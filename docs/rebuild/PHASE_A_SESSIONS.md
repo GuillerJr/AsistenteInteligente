@@ -207,6 +207,7 @@ y el desmontaje y retirada del volumen.
 [Evidencia de los recibos](qa/sessions-codex-ipc-20261114.json)
 
 La comprobación cubrió el servicio real en macOS mediante IPC firmado.
-Quedan otras opciones de configuración y la verificación con Codex real de
-orden, fijación, selección de carpeta y alta con un árbol Git registrado.
+El [segundo recorrido con Codex por IPC](qa/paso-2-codex-20261226.json)
+acreditó el orden, la fijación, la carpeta, el alta con árbol Git registrado
+y el rechazo al cambiar HEAD. Queda su presentación en la ventana.
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)

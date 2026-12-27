@@ -1,11 +1,338 @@
-# Contrato de paridad de la base Jarvis / OpenClaw
+# Jarvis · auditoría de cierre de la fase A
 
-Referencia fijada: OpenClaw `1e3ff306abaff29f03e7668d53b01c07f10294ac` (`2026.10.7`), 24-10-2026. Este registro define **lo que falta reconstruir**, no una variante completa disponible. El [JSON](OPENCLAW_BASELINE_PARITY.json) conserva estados, catálogos, fuentes y hashes.
+**27 de diciembre de 2026, UTC** · [Reanudar en A-15](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
 
-El [incremento de acceso remoto y nodos](PHASE_A_REMOTE_NODES.md) incorpora
-A-04, A-37, A-51 a A-53 y A-80 al alcance implementado. Sus límites de
-cualificación se registran por capacidad. La matriz registra 66 familias
-parciales, 12 sin implementar y dos cualificadas con límites (A-21 y A-23).
+La fase A sigue abierta. De las **68 familias de base**, 44 tienen un recorrido
+acreditado dentro de los límites de la tabla y 24 conservan trabajo concreto.
+Las otras 12 de las 80 familias corresponden a decisiones de alcance. Estas
+cifras cuentan familias por motivo principal, sin ponderar esfuerzo.
+
+| Estado de entrega | Familias | Interpretación |
+| --- | ---: | --- |
+| Cerrado | 42 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
+| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 44. |
+| Desarrollo | 2 | Falta una operación de la base identificada al contrastar los contratos con Jarvis. |
+| Verificación | 14 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
+| Entorno | 8 | Al menos una comprobación depende de permisos, cuentas, dispositivos o destino. |
+| Sin elegir | 12 | Opción sin seleccionar o plataforma aplazada. Se conserva en el inventario. |
+
+La referencia es OpenClaw `1e3ff306abaff29f03e7668d53b01c07f10294ac`.
+Los [150 lotes REA](REA_COVERAGE.json) abarcan 650 rutas TS/JS únicas y
+conservan las incógnitas. No se ejecutó la referencia. Las actas describen
+el artefacto y entorno de cada ensayo. La [CI de Jarvis `3502350f`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52073438633)
+pasó en Ubuntu y macOS. Esta auditoría reutiliza esos resultados sin repetir
+pruebas ni extrapolar un ensayo antiguo a otro binario.
+
+## Matriz funcional
+
+La fuente de seguimiento es `delivery_review` de cada fila del JSON. Conserva
+lo verificado, el trabajo restante, los límites y las fuentes relativas a
+`docs/rebuild/`. Los enlaces numerados llevan a esas fuentes. Los registros
+de incrementos anteriores conservan sus fechas y pendientes originales.
+`complete_capability_count` cuenta exclusivamente las dos cualificaciones
+formales. El recuento de entrega está en `progress_snapshot.delivery_audit`.
+
+### A-01 a A-10
+
+| Familia | Estado | Recorrido acreditado y fuentes | Pendiente o límite |
+| --- | --- | --- | --- |
+| A-01 · Servicio único, arranque y apagado | Cerrado | La app y el cliente local identifican al servicio del perfil. Se comprobaron residencia, cierre, liberación del bloqueo y dos reinicios con Codex. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_DISTRIBUTION_RESIDENT.md) [3](qa/relay-portales-reinicio-20261226.json) | Servicio hijo del perfil. El arranque al iniciar sesión se trata en A-72. |
+| A-02 · API tipada, descubrimiento, eventos e idempotencia | Verificación | IPC firmado y recuperación de recibos. Hay casos de deduplicación durable, conflicto de identidad, parámetros inválidos y catálogo paginado. [1](PHASE_A_CORE_SERVICE.md) [2](PHASE_A_CORE_SESSIONS.md) [3](PHASE_A_PRODUCT_COORDINATION.md) [4](../../tests/test_product_client.py) [5](../../tests/test_product_acp.py) | **Vincular el orden de eventos al ID de solicitud y documentar el rechazo visible de método o versión inválidos. Conservar los casos de deduplicación.** El catálogo de 554 métodos de referencia no demuestra implementación. |
+| A-03 · Autenticación, ámbitos, pairing y revocación | Cerrado | Alta nativa de un cliente lector, lectura firmada, rechazo de mutaciones, revocación persistente y continuidad del propietario. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_CORE_SERVICE.md) | Identidades locales. El modelo de este ensayo era sintético. |
+| A-04 · Acceso remoto seguro y descubrimiento | Entorno | Dos perfiles, TLS local, huella incorrecta rechazada, reconexión y revocación. Canvas y archivos comprobados en el nodo Mac. [1](PHASE_A_REMOTE_NODES.md) | **En dos equipos físicos, descubrir por Bonjour, conceder red local, conectar por IP privada y comprobar corte, cola, recuperación y revocación sin redirigir efectos.** Un segundo perfil en el mismo Mac no demuestra la LAN. |
+| A-05 · Configuración, esquema y recarga transaccional | Verificación | Consulta de valores y esquema por ruta. El asistente conservó la carpeta elegida y distinguió rechazo y aplicación. [1](PHASE_A_REMOTE_NODES.md) [2](PHASE_A_SYSTEM_ASSISTANT.md) [3](../../src/jarvis_core/config.py) | **Comprobar desde otro cliente una preferencia aprobada tras reiniciar y la conservación del valor al fallar la escritura o caducar la revisión.** El gateway solo consulta. Existen escrituras por área. No exigir un editor universal para comprobar esta preferencia. |
+| A-06 · Supervisión y recuperación del servicio | Cerrado | Tras la caída del servicio propio, el supervisor recuperó la identidad, retiró la tarjeta y dejó la escritura interrumpida sin repetir. Se comprobó el cierre del residente. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_CORE_SERVICE.md) [3](PHASE_A_DISTRIBUTION_RESIDENT.md) | Servicio hijo de macOS. Los límites de reintentos tienen pruebas de contrato. |
+| A-07 · Ciclo de agente con herramientas y streaming | Cerrado | Chat con Codex oficial, llamada autorizada, uso del resultado y tratamiento de la desconexión sin repetir el turno. [1](BASELINE_VERTICAL_SLICE.md) [2](PHASE_A_TOOLS_MEMORY_MCP.md) [3](PHASE_A_A21_QUALIFICATION_PLAN.md) | Un proveedor elegido. Casos de protocolo inválido con dobles. |
+| A-08 · Cancelación, asentamiento y efectos inciertos | Cerrado | Cancelación de generación y escritura pendiente, limpieza y siguiente turno con Codex. La caída controlada conservó el estado incierto sin repetir el efecto. [1](BASELINE_VERTICAL_SLICE.md) [2](PHASE_A_CORE_CLOSEOUT.md) [3](PHASE_A_SYSTEM_ASSISTANT.md) | El escenario de caída usó servicio real y proveedor simulado. |
+| A-09 · Presupuestos, concurrencia, colas y steering | Cerrado | Cola y guía del turno exacto, aislamiento A/B, reserva de presupuesto y bloqueo ante consumo incierto. J6 acredita B mientras A sigue activo. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_A20_NATIVE.md) [3](qa/product-background-native-20261107-j6/SNAPSHOT.json) | Colas acotadas. Límites de protocolo y saturación cubiertos por contratos. |
+| A-10 · Autoridad y aprobación exacta | Verificación | Autoridad exacta. Los contratos bloquean el segundo consumo, cambios de argumentos, revocación del cliente y reutilización en otro nodo. Rechazo de subida sin publicación en GitHub. [1](PHASE_A_TOOLS_MEMORY_MCP.md) [2](PHASE_A_MAC_BROWSER_CLOSEOUT.md) [3](qa/a64-pr2-adjunto-20261227.json) [4](../../tests/test_host_authority.py) [5](../../tests/test_service_client_revocation.py) [6](../../tests/test_device_node_model_effects.py) | **Completar el cruce por entrada de efecto para los casos sin evidencia de revisión modificada, repetida o revocada antes del despacho.** La firma compartida por app e IPC identifica al cliente del perfil. No identifica a la persona que pulsó. |
+
+### A-11 a A-20
+
+| Familia | Estado | Recorrido acreditado y fuentes | Pendiente o límite |
+| --- | --- | --- | --- |
+| A-11 · Catálogo efectivo, perfiles y tool search | Verificación | Búsqueda y descripción de herramientas elegibles implementadas, con filtrado bajo prueba sintética. [1](OPENCLAW_TOOL_CROSSWALK.md) [2](../../src/jarvis_core/tool_discovery.py) [3](../../tests/test_delegation.py) [4](../../tests/test_tool_offer_limits.py) | **Acreditar búsqueda, descripción, uso y retirada de una herramienta con Codex en el mismo chat. La invocación por nombre tras retirarla debe fallar.** Enumerar el catálogo no acredita descubrimiento efectivo. |
+| A-12 · Contexto, instrucciones y compactación | Verificación | Compactación nativa local. Con Codex por IPC se comprobaron síntesis, descarte, cancelación, huella inválida, aplicación y recuperación tras reinicio. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_CORE_SESSIONS.md) [3](qa/fase-a-codex-20261226.json) | **Revisar la síntesis en la ventana y el límite real de contexto del proveedor conservando decisiones, referencias y recibos.** El rechazo local de 32.001 bytes no agotó la ventana de Codex. Controlar el consumo antes de ensayar ese límite. |
+| A-13 · Recibos, procedencia y resultado verificado | Cerrado | Se distinguieron texto del modelo, acuse, efecto conocido, incertidumbre y verificación externa por bytes. Un informe MCP no se promovió a hecho verificado. [1](PHASE_A_TOOLS_MEMORY_MCP.md) [2](PHASE_A_MAC_BROWSER_CLOSEOUT.md) [3](qa/a64-pr2-adjunto-20261227.json) | La descarga independiente del PNG no cambia el campo verified del recibo. |
+| A-14 · Sesiones persistentes, temporales y catálogo | Verificación | Chat temporal ausente al reiniciar. Lotes, grupos, orden, fijación, carpeta, árbol Git y revisiones obsoletas verificados por IPC con Codex. [1](BASELINE_VERTICAL_SLICE.md) [2](PHASE_A_SESSIONS.md) [3](qa/sessions-codex-ipc-20261114.json) [4](qa/paso-2-codex-20261226.json) | **Cotejar en la interfaz el catálogo tras renombrar, buscar y archivar, la presentación de grupo y árbol y el fallo de persistencia sin resucitar una sesión.** Conservar los recibos de lote. No repetir las asignaciones válidas. |
+| A-15 · Historial, adjuntos, artefactos y transcripciones | Desarrollo | Historial acotado por sesión, adjuntos y lectura con citas. Existe copia de perfil. [1](PHASE_A_TELEGRAM_VOICE_MEDIA.md) [2](PHASE_A_MEDIA_VISUAL.md) [3](../../src/jarvis_core/scoped_tools.py) [4](../../src/jarvis_core/product_recovery.py) [5](../../src/jarvis_core/host_profile.py) | **Implementar la exportación de una conversación con mensajes y referencias válidas bajo su autoridad. Rechazar otra identidad, rutas no admitidas y adjuntos retirados. Verificar el resultado contra el chat de origen.** No se encontró una operación de exportación individual en el núcleo ni en SwiftUI. El respaldo de perfil tiene otro alcance. |
+| A-16 · Ramas, fork, rewind y recuperación | Cerrado | Bifurcación y rebobinado sobre chats nuevos, linaje y recibos preservados, sin heredar autoridad ni revertir efectos externos. La recuperación conserva la interrupción. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_CORE_SESSIONS.md) [3](qa/paso-2-codex-20261226.json) | App e IPC reales con modelo de prueba en el ensayo de ramas. |
+| A-17 · Usuarios, propiedad y colaboración | Verificación | Colaboración y revocación entre clientes firmados. La asignación de responsable persistió sin dar acceso al historial. Se rechazaron revisiones antiguas. [1](PHASE_A_PRODUCT_COORDINATION.md) [2](PHASE_A_SESSIONS.md) [3](qa/sessions-codex-ipc-20261114.json) | **Verificar en la ventana la atribución al solicitante y al aprobador en colaboración, y comprobar que retirar la membresía corta el acceso mostrado.** Una asignación administrativa no es una invitación. |
+| A-18 · Decisiones, preguntas, progreso, presencia y sugerencias | Cerrado | Preguntas con consumo único y rechazos de contexto, respuesta en el chat correcto, progreso y sugerencias en la app. Seleccionar una solo preparó el borrador. [1](PHASE_A_PRODUCT_COORDINATION.md) [2](qa/product-background-native-20261107-j6/SNAPSHOT.json) | J6 resuelve el aislamiento. Los intentos anteriores mantienen su resultado histórico. |
+| A-19 · Múltiples agentes, workspaces e instrucciones | Verificación | Se comprobó un agente con sus instrucciones y el uso de carpetas distintas por chat. [1](PHASE_A_MANAGEMENT_QUALIFICATION.json) [2](PHASE_A_PRODUCT_COORDINATION.md) [3](qa/paso-2-codex-20261226.json) [4](../../tests/test_product_client_service.py) | **Cotejar juntos dos agentes con sus respectivos espacios y negar el cruce de archivos, notas y credenciales aun con instrucciones que lo pidan.** Los casos separados de perfiles y rutas no demuestran todo el aislamiento conjunto. |
+| A-20 · Subagentes, swarm, comunicación y objetivos | Cerrado | Dos hijos locales en el ensayo del núcleo. Codex real acreditó espera, guía, continuación única, cesión, nieto, presupuesto, cancelación en cascada y ausencia de escritura cancelada. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_A20_NATIVE.md) [3](qa/a20-codex-native-20261113.json) [4](qa/fase-a-codex-20261226.json) | Un sucesor no pausa el turno remoto original. Esa variante depende del proveedor. Trabajadores externos en A-67. |
+
+### A-21 a A-30
+
+| Familia | Estado | Recorrido acreditado y fuentes | Pendiente o límite |
+| --- | --- | --- | --- |
+| A-21 · Codex con ChatGPT oficial y aislado | Cualificada | Acceso oficial, catálogo, chat, herramientas, reinicio y cierre de sesión. Se comprobaron CLI ausente, versión incompatible y desconexión. [1](PHASE_A_A21_QUALIFICATION_PLAN.md) [2](REA_OC30_A21_CODEX_CLOSURE.md) | Mantener los límites de W1–W3 sobre cuenta y hogar aislados. |
+| A-22 · Contratos de proveedores y elección de modelo | Sin elegir | Sin integración elegida. [1](PHASE_A_TARGETS.md) | **Seleccionar explícitamente otro proveedor antes de desarrollar su integración.** Se mantiene Codex con ChatGPT. NVIDIA permanece excluido. |
+| A-23 · Autenticación, renovación, cuentas, uso y límites | Cualificada | Uso y límites del proveedor visibles con cuenta real. Revocación en turno y cuota simuladas en CI. [1](REA_OC31_A23_CODEX_USAGE_LIMITS.md) | Se mantiene la distinción entre dato ausente y cero del caso X. |
+| A-24 · Memoria durable, procedencia y controles | Cerrado | Notas aprobadas con fuente, recuperación desde otro chat tras reinicio, corrección y retirada dentro del alcance local. [1](PHASE_A_TOOLS_MEMORY_MCP.md) [2](PHASE_A_MEMORY_INTELLIGENCE.md) [3](PHASE_A_MEMORY_QUALIFICATION.json) | No autoriza guardar automáticamente conversaciones ni importar historial. |
+| A-25 · Búsqueda lexical, vectorial e híbrida | Cerrado | Indexación automática de notas aprobadas, búsqueda textual, semántica e híbrida, citas y reconstrucción con MiniLM local en CPU. [1](PHASE_A_MEMORY_INTELLIGENCE.md) [2](PHASE_A_MEMORY_QUALIFICATION.json) | Modelo local elegido. Sin envío de notas a un servicio de embeddings. |
+| A-26 · Recuperación activa, flush y mantenimiento | Cerrado | Recuperación por turno con Codex, mantenimiento y reconstrucción del índice local. Se conservan fuentes y revisiones. [1](PHASE_A_MEMORY_INTELLIGENCE.md) [2](PHASE_A_MEMORY_QUALIFICATION.json) [3](PHASE_A_MEMORY_RECONCILIATION.md) | Las notas recuperadas son datos. Los casos de interrupción y conflictos se complementan con contratos. |
+| A-27 · Motores opcionales, wiki y migración | Sin elegir | Sin integración elegida. [1](PHASE_A_TARGETS.md) [2](PHASE_A_MEMORY_INTELLIGENCE.md) | **Elegir motor adicional, wiki o corpus externo antes de integrar.** No reabre la memoria local. |
+| A-28 · Almacenamiento, transacciones, migración y privacidad | Cerrado | Recuperación de SQLite, WAL y journals en copias, activación local, migración de memoria y reconciliación controlada sin rearmar canales. [1](PHASE_A_RECOVERY_NATIVE_CLOSEOUT.json) [2](PHASE_A_RECONCILIATION_CLOSEOUT.json) [3](PHASE_A_WAL_RESTORE_LIVE.json) | Matriz finita de recuperación. No acredita cifrado de todo el perfil ni migración de datos personales. |
+| A-29 · Listar, leer, escribir, editar y aplicar parches | Verificación | Archivos reales, diff y parches de texto. Codex por IPC comprobó parches binarios y cambios de modo separados con detección de revisión obsoleta. [1](PHASE_A_MAC_BROWSER_CLOSEOUT.md) [2](PHASE_A_MAC_PATCH_PTY.md) [3](qa/paso-2-codex-20261226.json) | **Comprobar solo la presentación de bytes, huella y permisos en la tarjeta nativa antes de decidir.** El formato binario admitido es acotado. No habilita ejecutar el resultado. |
+| A-30 · Exec, procesos, stdin, terminal y cancelación | Cerrado | Programa real en PTY, entrada, tamaño, señales, salida y cancelación. La revocación y los plazos tienen cobertura en el contrato. [1](PHASE_A_MAC_PATCH_PTY.md) [2](PHASE_A_MAC_BROWSER_CLOSEOUT.md) | Se admite un único proceso. La política bloquea crear hijos, incluso en un intérprete. |
+
+### A-31 a A-40
+
+| Familia | Estado | Recorrido acreditado y fuentes | Pendiente o límite |
+| --- | --- | --- | --- |
+| A-31 · Sandbox, ubicación de ejecución y privilegios | Cerrado | Seatbelt real, acceso acotado al espacio concedido y denegación de red y rutas externas. Ejecución local visible y revisada. [1](PHASE_A_MAC_PATCH_PTY.md) [2](PHASE_A_MAC_BROWSER_CLOSEOUT.md) | No ampliar privilegios ni eliminar la restricción de procesos para igualar otro terminal. |
+| A-32 · Modo de código y llamadas compuestas | Sin elegir | Sin integración elegida. [1](REA_OC29_CODEX_CODE_MODE.md) | **Requiere elegir el experimento de ejecución compuesta.** Codex conversacional y herramientas individuales siguen disponibles. |
+| A-33 · Búsqueda web, extracción y referencias | Cerrado | Codex real y Parallel Search sin clave, tres fuentes en el recibo y apertura en Chrome de la URL exacta de IANA. Lectura HTTPS con controles de destino y tamaño. [1](PHASE_A_WEB_SEARCH.md) [2](PHASE_A_CHANNELS_VOICE_WEB.md) | La búsqueda usa un servicio externo sujeto a cuota. Tavily se descartó. |
+| A-34 · Navegador administrado, perfiles y pestañas | Cerrado | WebKit y Chrome aislados con Codex real, navegación, carga revisada de archivo, diálogo y lote. Validación de destino antes de actuar. [1](PHASE_A_BROWSER_AUTOMATION.md) [2](qa/browser-codex-native-20261111.json) | Diálogos del marco principal. La pestaña adjunta pertenece a A-35. |
+| A-35 · Navegador existente y relay | Verificación | Una pestaña de Chrome con Codex y relay 0.2.0. Aislamiento, revocación, lote obsoleto, rechazo sin tráfico y descarga de 28 bytes con huella. [1](PHASE_A_BROWSER_AUTOMATION.md) [2](qa/browser-extension-codex-native-20261112.json) [3](qa/relay-portales-reinicio-20261226.json) | **Acreditar el rechazo sin efecto de una referencia obsoleta en una acción individual browser_action con Codex.** No repetir el lote ni la descarga. Una pestaña y un origen por vínculo. |
+| A-36 · Observación y acciones reales del escritorio | Cerrado | Observación y acción sobre ventana de prueba con permisos macOS. Codex real grabó y reprodujo la secuencia, con parada por cambio de destino y revocación. [1](PHASE_A_MAC_AUTOMATION.md) [2](PHASE_A_MAC_BROWSER_CLOSEOUT.md) [3](qa/computer-codex-native-20261116.json) | Se comprueba el efecto en la ventana. No se conserva una grabación global. |
+| A-37 · Pantallas, paneles, ventanas y UI móvil | Entorno | Selección exacta de ventana, control de foco entre pasos y captura nativa de la ventana sintética por dos perfiles del Mac. [1](PHASE_A_MAC_AUTOMATION.md) [2](PHASE_A_REMOTE_NODES.md) [3](qa/computer-codex-native-20261116.json) | **Con otra pantalla disponible, verificar que un cambio o desconexión de monitor invalida el destino elegido sin redirigir la acción.** El ensayo acredita una superficie macOS. Varios monitores quedan sin acreditar y móvil depende de A-74. |
+| A-38 · Preguntas y secretos invisibles al modelo | Entorno | Campo protegido, bóveda local bloqueada al reiniciar, revocación antes del siguiente uso y recibos sin valor secreto. Adaptador bajo prueba controlada. [1](PHASE_A_SECRETS.md) | **Con una cuenta de QA elegida, crear, usar, rotar y revocar una referencia desde la app. Cotejar el siguiente uso denegado y la ausencia de valores en los recibos.** El dueño introduce credenciales. Adaptadores de Llavero, entorno, archivo y ejecución requieren alcance propio. |
+| A-39 · Clientes MCP, transports, catálogo y lifecycle | Cerrado | Descubrimiento, llamada autorizada y cierre con stdio y HTTPS. Codex real usó Microsoft Learn. SSE y cambios de catálogo con servidores controlados. [1](PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md) [2](PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json) | Servidores y versiones concretos. No se presume soporte para cualquier dialecto. |
+| A-40 · Autenticación MCP, recursos y apps | Cerrado | OAuth con PKCE, renovación y revocación ante proveedor de QA. Recursos, prompts, app en WebKit y retirada de contexto en el perfil aislado. [1](PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md) [2](PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json) | El proveedor controlado no acredita autorización de terceros. |
+
+### A-41 a A-50
+
+| Familia | Estado | Recorrido acreditado y fuentes | Pendiente o límite |
+| --- | --- | --- | --- |
+| A-41 · Servidor/relay y eventos MCP | Cerrado | Cliente HTTP independiente, autenticación, catálogo filtrado y llamada correlacionada. CI ejercitó el relay en loopback y cotejó el ID de suscripción, el filtro y la revocación. [1](PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md) [2](PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json) [3](../../tests/test_mcp_server.py) | Relay local acotado. La exposición OAuth pública queda sin acreditar. |
+| A-42 · Registro, contratos, hooks y lifecycle | Cerrado | Registro, activación, herramienta y hook de extensión declarativa propia. Se comprobaron la desactivación y la retirada del catálogo. [1](PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md) [2](PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json) [3](PHASE_A_PLUGIN_CATALOG.md) | Solo el formato declarativo de Jarvis. No se cargó código de terceros. |
+| A-43 · Catálogo, instalación, actualización y eliminación | Cerrado | Catálogo público HTTPS de QA con el transporte de producción, huellas de paquetes, instalación, configuración, actualización, reversión y retirada en Jarvis. [1](PHASE_A_PLUGIN_CATALOG.md) [2](PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md) | Dos versiones de la extensión de prueba. ClawHub, npm y extensiones ejecutables exigirían otra revisión. |
+| A-44 · Skills, biblioteca, búsqueda y entrega | Cerrado | Biblioteca local, recursos declarados, habilitación independiente para el alcance elegido y entrega al chat. Retirada y límites de rutas comprobados. [1](PHASE_A_SKILL_WORKSHOP.md) [2](PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md) [3](qa/skill-workshop-codex-ipc-20261116.json) | Instrucciones sin autoridad adicional. Catálogos externos pendientes de elección. |
+| A-45 · Workshop, propuestas, revisión y reversión | Cerrado | Codex real por IPC creó, editó, archivó, restauró y revirtió versiones. Rechazo y alta de texto y binario, recurso anidado, parche y consulta histórica. Habilitación aparte. [1](PHASE_A_SKILL_WORKSHOP.md) [2](qa/skill-workshop-codex-ipc-20261116.json) [3](qa/fase-a-codex-20261226.json) | La habilitación se hizo desde el controlador de QA. La confirmación de biblioteca tiene prueba Swift. |
+| A-46 · Cron, automatizaciones, heartbeat y wake | Cerrado | Programación local, heartbeat y persistencia. Codex acreditó continuación, plazo, rearme con aprobación nueva y ejecución única. Gestión de tareas por IPC. [1](PHASE_A_AUTOMATION_CLOSEOUT.md) [2](PHASE_A_AUTOMATION.md) [3](qa/automations-codex-ipc-20261116.json) [4](qa/paso-2-codex-20261226.json) | La presentación de las nuevas tarjetas se sigue en A-60. |
+| A-47 · Hooks, webhooks y flujos reanudables | Cerrado | Evento local y webhook autenticado en loopback, rechazo de firma inválida y repetición. Secuencia editada en pausa y reanudada con Codex sin repetir el primer paso. [1](PHASE_A_AUTOMATION_CLOSEOUT.md) [2](PHASE_A_AUTOMATION.md) [3](qa/paso-2-codex-20261226.json) | Las tarjetas de gestión se siguen en A-60. Sin publicación del webhook en Internet. |
+| A-48 · Entrada/salida, routing y entrega multicanal | Entorno | Bot real, mensajes y documentos en privado y grupo, lectura con aprobación, entrega única revisada y recepción de voz. WAV local cerrado en A-55. [1](PHASE_A_TELEGRAM_VOICE_MEDIA.md) [2](PHASE_A_TTS.md) | **Verificar message.send_tts con bot real, destino y documento recibido contra la huella del WAV. Comprobar que el rechazo deja el destino intacto.** Requiere el bot de QA y confirmación de envío. La síntesis local ya está probada. |
+| A-49 · DM, grupos, menciones, pairing y acciones | Entorno | Emparejamiento, privado y grupo. Codex y el bot editaron, reaccionaron y borraron la misma burbuja de prueba. Separación de temas cubierta con dobles. [1](PHASE_A_TELEGRAM_VOICE_MEDIA.md) | **Acreditar aislamiento de salida entre dos temas distintos de General en un supergrupo de pruebas con el bot.** El grupo disponible carecía de temas. No modificar un grupo para fabricar evidencia. |
+| A-50 · A2A, canales entre agentes y conversaciones externas | Desarrollo | Telegram enlazó respuesta, envío y turno exactos. Se descartaron un mensaje sin cita y una respuesta tardía. La cita a otro padre quedó ambigua en real. Hay mensajería local. [1](PHASE_A_TELEGRAM_VOICE_MEDIA.md) [2](PHASE_A_PRODUCT_COORDINATION.md) [3](PHASE_A_TARGETS.md) [4](../../src/jarvis_core/channel_catalog.py) | **Definir el transporte y completar el intercambio autenticado entre dos servicios Jarvis con identidad y respuesta correlacionadas. Rechazar desconocidos, repetición, padre distinto y respuesta tardía.** Dos perfiles aislados permiten empezar en un Mac. El bot y el enlace de nodos tienen contratos distintos a A2A. |
+
+### A-51 a A-60
+
+| Familia | Estado | Recorrido acreditado y fuentes | Pendiente o límite |
+| --- | --- | --- | --- |
+| A-51 · Registro, pairing, capacidades e invocación | Cerrado | Emparejamiento de dos perfiles en un Mac con TLS y huella, capacidades, despacho al nodo correcto y bloqueo tras revocar. [1](PHASE_A_REMOTE_NODES.md) | La red física se sigue solo en A-04. |
+| A-52 · Cámara, pantalla, ubicación, avisos y archivos | Entorno | Foto con objetivo cubierto, ventana exacta, archivos en ambos sentidos, rechazo y caducidad sin efecto en el receptor. Bloqueo de ubicación sin permiso. Acuse del aviso por ID con doble. [1](PHASE_A_REMOTE_NODES.md) | **Con permisos del receptor, acreditar una ubicación válida sin publicar coordenadas y un aviso entregado por ID. Revocar cada permiso antes de la siguiente orden.** Un Mac basta para ambos. Si falta Localización, conservar diagnóstico y avanzar el aviso. El clic de A-79 es otro recorrido. |
+| A-53 · Sesiones alojadas, pendientes y presencia | Cerrado | Registro y presencia de sesión anunciada, reconexión al mismo destino, tratamiento de trabajo pendiente y bloqueo por revocación en perfiles locales. [1](PHASE_A_REMOTE_NODES.md) | La cola tras pérdida de red física sigue en A-04. No se importó historial personal. |
+| A-54 · Micrófono, PTT y activación por voz | Cerrado | Micrófono autorizado, dictado conservando el borrador y frase de activación local con descarte del prefijo. Sin envío automático del borrador. [1](PHASE_A_TELEGRAM_VOICE_MEDIA.md) [2](PHASE_A_TELEGRAM_VOICE_MEDIA_QUALIFICATION.json) | Escucha iniciada expresamente en primer plano. La escucha ambiental queda fuera de lo acreditado. |
+| A-55 · STT, TTS, Talk y voz en tiempo real | Cerrado | Transcripción local, conversación de voz con dos respuestas escuchadas y WAV generado con Codex, abierto, escuchado y guardado con la misma huella. [1](PHASE_A_TELEGRAM_VOICE_MEDIA.md) [2](PHASE_A_TELEGRAM_VOICE_MEDIA_QUALIFICATION.json) [3](PHASE_A_TTS.md) | El fin por límite de turnos no demuestra parada manual en ese ensayo. Envío del WAV en A-48. |
+| A-56 · Imágenes, PDF, documentos, video y adjuntos | Cerrado | Codex real interpretó PNG, PDF escaneado y muestras de vídeo. PDF de W3C con dos aprobaciones, SHA-256 y cita de página 1. [1](PHASE_A_MEDIA_VISUAL.md) [2](PHASE_A_PUBLIC_PDF.md) [3](qa/media-visual-native-20261107-y/SNAPSHOT.json) | Páginas y fotogramas seleccionados. Sin extrapolar a otros proveedores o formatos. |
+| A-57 · Generación de imagen, música y video | Sin elegir | Sin integración elegida. [1](PHASE_A_TARGETS.md) [2](REA_OC26_MEDIA_CONTRACTS.md) | **Elegir explícitamente modalidades, motor de generación y condiciones de uso.** El análisis de medios y la síntesis del habla tienen otros criterios. |
+| A-58 · Reproducción y acceso a recursos de medios | Cerrado | Vista previa y reproducción local, pausa, búsqueda y elección de salida. Desconexión de auriculares y protección frente al salto al altavoz. Guardado de WAV con huella. [1](PHASE_A_TELEGRAM_VOICE_MEDIA.md) [2](PHASE_A_TELEGRAM_VOICE_MEDIA_QUALIFICATION.json) [3](PHASE_A_TTS.md) | Dispositivos y corpus de la prueba en macOS. |
+| A-59 · App macOS nativa bajo marca Jarvis | Cerrado | Aplicación SwiftUI en macOS, ventana, menú, atajo y ciclo del servicio. Conversación real, cancelación y recuperación en perfil de prueba. [1](PHASE_A_DISTRIBUTION_RESIDENT.md) [2](PHASE_A_SYSTEM_ASSISTANT.md) | La instalación habitual permanece intacta. La entrega se sigue en A-72. |
+| A-60 · Gestión de sesiones, paneles y ajustes | Verificación | J6 acreditó el aislamiento de chats. División, foco, navegación y acuse de ventana exacta. Cuatro paneles en CI y selección de portal por ID con Codex real. [1](PHASE_A_SCREEN.md) [2](qa/product-background-native-20261107-j6/SNAPSHOT.json) [3](qa/relay-portales-reinicio-20261226.json) [4](qa/paso-2-codex-20261226.json) | **Completar cuatro paneles con Codex en la app, las demás superficies del inspector y la revisión visual por teclado de las tarjetas de tareas y flujos ya probados por IPC.** Cotejar las tarjetas de grupo, parche y GitHub en A-14, A-29 y A-64 una sola vez. |
+
+### A-61 a A-70
+
+| Familia | Estado | Recorrido acreditado y fuentes | Pendiente o límite |
+| --- | --- | --- | --- |
+| A-61 · Widgets, canvas, dashboards y temas | Verificación | Orden, foco, tamaño, movimiento y revisión obsoleta con Codex. Claro, oscuro, rechazo y persistencia en ventana. Copia de widget y temas locales y de extensión por IPC. [1](PHASE_A_PRODUCT_COORDINATION.md) [2](PHASE_A_THEME.md) [3](qa/dashboard-codex-native-20261116.json) [4](qa/theme-codex-native-20261116.json) [5](qa/paso-2-codex-20261226.json) | **Verificar la importación de widgets en la ventana y en Ajustes los temas por selector, extensión y HTTPS público real con huella.** Presentadores dinámicos y paneles remotos quedan fuera del recorrido probado. |
+| A-62 · Portales, apps MCP y vistas de plugins | Cerrado | Portal HTTP local abierto en WebKit, aislamiento de gestión, cierre y caducidad. Selección por ID y corte de lectura sin afectar al otro chat. App MCP acotada. [1](PHASE_A_PORTAL.md) [2](PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md) [3](qa/relay-portales-reinicio-20261226.json) | URL temporal de portador. WebSocket de lectura. Sin acreditar escritura bidireccional ni publicación externa. |
+| A-63 · Proyectos, repositorios y worktrees | Cerrado | Repositorio Git de prueba, registro, worktree, cambios, inspección, snapshots y recuperación. Planes con revisión previa y protección de modificaciones ajenas. [1](PHASE_A_PRODUCT_COORDINATION.md) [2](PHASE_A_PRODUCT_COORDINATION_QUALIFICATION.json) | La adopción de una copia vinculada a una PR se sigue en A-64. |
+| A-64 · Identidad GitHub, revisión y publicación | Entorno | GitHub y Codex reales, rama, archivo y apertura y edición de la PR #1. En la #2 hubo lectura, rechazo, una subida y descarga idéntica del PNG de 69 bytes. La PR se conservó. CI comprobó el acceso a una tarjeta sintética. [1](PHASE_A_PRODUCT_COORDINATION.md) [2](qa/a64-pr2-adjunto-20261227.json) [3](../../native/JarvisDesktop/Tests/AppLayoutTests/GitHubPublicationReviewTests.swift) | **Recorrer desde «Comprobar destino del adjunto» hasta la tarjeta con destino simulado. Para adopt_workspace y demás transiciones usar otro caso autorizado de QA con permisos mínimos.** La evidencia no identifica a la persona que aprobó ni confirma visibilidad pública. No repetir la subida ni editar la PR #2. Forks fuera de la prueba. |
+| A-65 · Workboard, tareas y coordinación durables | Sin elegir | Sin integración elegida. [1](PHASE_A_TARGETS.md) [2](REA_OC28_PRODUCT_COORDINATION.md) | **Elegir la extensión de tablero y el modelo de asignación durable.** Las tareas programadas existentes tienen otro alcance. |
+| A-66 · Reuniones, telefonía, correo y bitácora | Sin elegir | Sin integración elegida. [1](PHASE_A_TARGETS.md) [2](REA_OC28_PRODUCT_COORDINATION.md) | **Elegir integración, cuenta y permisos antes de incorporar reuniones, telefonía o correo.** El dictado local no autoriza captura ambiental. |
+| A-67 · Workers, entornos, cloud sessions y escritorio remoto | Sin elegir | Sin integración elegida. [1](PHASE_A_TARGETS.md) [2](REA_OC28_PRODUCT_COORDINATION.md) | **Elegir entorno de trabajo remoto y límites de coste antes de crear recursos.** La delegación local ya está cubierta en A-20. |
+| A-68 · CLI, TUI, ACP y clientes de automatización | Cerrado | Clientes CLI, TUI y ACP contra el servicio de QA con identidad, ámbitos, eventos y cancelación. Comprobaciones de rechazo en las entradas firmadas. [1](PHASE_A_PRODUCT_COORDINATION.md) [2](PHASE_A_PRODUCT_COORDINATION_QUALIFICATION.json) | Protocolo y operaciones admitidas por Jarvis, sin equivalencia de todos los comandos de OpenClaw. |
+| A-69 · Onboarding, asistente de sistema y doctor | Cerrado | Bundle y perfil limpios, carpeta revisada, primera conversación con Codex real y consulta posterior a la cancelación. Doctor diagnosticó el índice y Recuperación preparó una copia íntegra. [1](PHASE_A_SYSTEM_ASSISTANT.md) | La corrección del diagnóstico se verificó con proveedor desconectado. Otras reparaciones requieren su propia evidencia. |
+| A-70 · Logs, auditoría, actividad, métricas y límites | Verificación | PR #2, propuesta denegada identificada por run_id y decision_digest, approval_denied, cero publicaciones y limpieza confirmada. El motor local desactiva la telemetría antes de cargarlo. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_PRODUCT_COORDINATION.md) [3](qa/a64-pr2-adjunto-20261227.json) [4](../../tests/test_local_embeddings.py) [5](PHASE_A_MEMORY_QUALIFICATION.json) | **Cotejar la traza saneada de un fallo tras el despacho, la consulta de cambios del asistente y la ausencia de tráfico de telemetría no solicitado en los procesos aplicables.** No atribuir decisiones a una persona a partir de una clave compartida por clientes. |
+
+### A-71 a A-80
+
+| Familia | Estado | Recorrido acreditado y fuentes | Pendiente o límite |
+| --- | --- | --- | --- |
+| A-71 · Backup, restauración, actualización y rollback | Cerrado | Respaldo y restauración, WAL, journals, archivos y reparación en copias. Propuestas con Codex, actualización local, reversión con arranque y retirada de la versión antigua protegida por revisión. [1](PHASE_A_RECOVERY_NATIVE_CLOSEOUT.json) [2](PHASE_A_RECONCILIATION_CLOSEOUT.json) [3](PHASE_A_REMOTE_NODES.md) [4](qa/a71-propuestas-nativas-20261227.json) [5](qa/a71-retirada-nativa-5c5deeb5.json) | Paquetes locales verificados. La distribución remota firmada es otra vía de entrega. |
+| A-72 · Distribución, instalación y firma propias | Cerrado | Bundle autocontenido de CI 29b730c, firma ad hoc, perfil aislado y respuesta «4» con Codex real integrado. Se verificaron residencia, reapertura por atajo y cierre. [1](PHASE_A_DISTRIBUTION_RESIDENT.md) [2](PHASE_A_DISTRIBUTION_RESIDENT_QUALIFICATION.json) [3](PHASE_A_SYSTEM_ASSISTANT.md) | Entregar una versión al Mac habitual y activar Ítems de inicio son decisiones separadas. Distribución pública, actualización firmada, Developer ID y notarización pendientes. |
+| A-73 · Defensas de red, contenido, archivos y abuso | Verificación | Contratos de destino y DNS mixto para PDF, límites de WebSocket, identidad de CLI, revocación del nodo, repetición en MCP y rutas de paquetes rechazadas. [1](PHASE_A_MAC_BROWSER_CLOSEOUT.md) [2](PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md) [3](PHASE_A_REMOTE_NODES.md) [4](PHASE_A_AUTOMATION_CLOSEOUT.md) [5](../../tests/test_pdf_transport.py) [6](../../tests/test_portal_websocket.py) [7](../../tests/test_product_client_service.py) [8](../../tests/test_device_node_model_effects.py) [9](../../tests/test_mcp_server.py) [10](../../tests/test_plugins.py) | **Documentar los casos restantes de contenido externo y abuso junto con sus controles legítimos, incluida la interfaz de plugins. No repetir las negativas enlazadas.** Enlazar pruebas ya existentes antes de cubrir huecos. No implica una certificación de seguridad. |
+| A-74 · Clientes y nodos iOS/Android | Sin elegir | Sin integración elegida. [1](PHASE_A_TARGETS.md) | **iPhone aplazado por el dueño. Android sin seleccionar.** Los perfiles del mismo Mac no acreditan móviles. |
+| A-75 · Linux, Windows, headless y hospedaje | Sin elegir | Sin integración elegida. [1](PHASE_A_TARGETS.md) | **Decidir plataformas, alojamiento y modo sin interfaz si se amplía la entrega.** La CI en Ubuntu no acredita un producto Linux. |
+| A-76 · Claws, catálogo de agentes, authoring y add | Sin elegir | Sin integración elegida. [1](PHASE_A_TARGETS.md) [2](OPENCLAW_TOOL_CROSSWALK.md) | **Decidir si se adopta la incorporación de agentes del catálogo Claws.** Perfiles locales y habilidades no acreditan este catálogo. |
+| A-77 · Advisor, autoreview, diffs y asistencia de decisión | Sin elegir | Sin integración elegida. [1](PHASE_A_TARGETS.md) [2](OPENCLAW_TOOL_CROSSWALK.md) | **Elegir asesor y revisión automática antes de habilitarlos.** La revisión de operaciones ya existente no delega la decisión a otro modelo. |
+| A-78 · Importadores y migraciones externas | Sin elegir | Sin integración elegida. [1](PHASE_A_TARGETS.md) [2](REA_COVERAGE.json) | **Elegir formatos y orígenes de migración externa con datos de prueba.** El respaldo y la restauración propios se cerraron en A-71. |
+| A-79 · Notificaciones, push, suspensión y reanudación | Entorno | Aviso real de macOS permitido y pulsado. La navegación regresó del chat B al A correcto. Se distinguió la acción del botón interno. [1](PHASE_A_PRODUCT_COORDINATION.md) [2](PHASE_A_PRODUCT_COORDINATION_QUALIFICATION.json) | **Con avisos autorizados, acreditar suspensión y reanudación sin duplicar la entrega ni el efecto, y bloqueo tras revocar el permiso.** El aviso del nodo remoto se valida por su identificador en A-52. |
+| A-80 · Conectores individuales del catálogo | Cerrado | Telegram, único conector elegido, con bot real en privado y grupo y acciones acreditadas. El catálogo conserva la disposición de cada entrada. [1](PHASE_A_CONNECTOR_CATALOG.md) [2](PHASE_A_TELEGRAM_VOICE_MEDIA.md) [3](PHASE_A_TARGETS.md) | Las ampliaciones de Telegram se siguen en A-48 y A-49. Los otros 33 canales no se activan por inventariarlos. |
+
+## Alcance de «base completa»
+
+La petición vigente exige primero una variante propia funcional de la base completa de OpenClaw bajo nombre Jarvis y dentro de este repositorio. Mejoras adicionales y herramientas específicas del Jarvis anterior vienen después. Un kernel pequeño, un chat y contratos MCP no bastan.
+
+**Archivos, exec/procesos, navegador, computadora, memoria, automatización, canales, nodos y voz son familias nativas de OpenClaw: su equivalente pertenece a esta base aunque también aparezca en Jarvis histórico.** Una integración particular del producto anterior puede seguir en fase B; la capacidad de referencia no se aplaza automáticamente.
+
+Se construye con código y recursos propios; el clon externo es de lectura y no es dependencia, vendor ni runtime. El cliente solicitado es macOS SwiftUI con ventana, Dock, menú y atajo. Las superficies de referencia necesitan equivalencia funcional en esa app; copiar vistas/recursos o exigir encontrar una pestaña no cierra el requisito.
+
+Conectores opcionales, plataformas y experimentos siguen inventariados. «Opcional de instalación» no equivale a «eliminado», y tampoco autoriza activarlo sin elección. Un hito limitado a macOS + Codex se denomina así: no paridad universal mientras queden entradas sin ensayar o diferencias sin resolver.
+
+## Índice de la referencia por familia
+
+Los estados de `catalogs` corresponden al inventario estático original.
+Para evitar contar, por ejemplo, una ruta web de Ajustes como una segunda
+app pendiente, este índice agrupa entradas por la función que hay que
+contrastar en Jarvis. Es una guía de lectura. La coincidencia temática por sí
+sola no acredita que parámetros, permisos, eventos o resultados coincidan.
+
+- **554 métodos RPC.** Hay 527 descriptores repartidos en 121 grupos con
+  nombre. Los otros 27 comparten el valor nulo en `handler_family`. Se
+  localizan por prefijo, sin inventar un manejador de la referencia.
+- **56 rutas.** Las 56 tienen familia de consulta. Las tres últimas se
+  identificaron leyendo las vistas en la revisión fijada. Ver el detalle
+  de [fuentes complementarias](#fuentes-complementarias-del-corte).
+- **177 plugins.** Las 74 entradas incluidas, 100 oficiales externas y
+  3 de solo fuente son del catálogo fijado. Se señalan 46 por afinidad
+  con trabajos concretos. El resto conserva su disposición individual.
+  Las 50 habilidades incluidas son referencias para A-44/A-45.
+  Jarvis no importa en bloque esos paquetes.
+- **34 canales.** Telegram es el único seleccionado. Los otros 33 siguen
+  inventariados en A-80. La referencia `a2a` orienta A-50, sin habilitarla.
+
+<details>
+<summary>Localizar las 554 entradas RPC y las rutas por sus identificadores en el JSON</summary>
+
+| Familia candidata | Grupos de métodos | RPC | Rutas de la interfaz de referencia |
+| --- | --- | ---: | --- |
+| A-01, A-02, A-03, A-04, A-06 | `health`, `connect`, `attach`, `restart` | 8 | `connection`, `infrastructure` |
+| A-02, A-11, A-70 | `commands`, `tools-catalog`, `tools-effective`, `tools-invoke` | 4 | — |
+| A-05, A-28 | `config`, `storage` | 9 | `settings`, `config`, `advanced`, `labs` |
+| A-06, A-69, A-70 | `doctor`, `wizard`, `system-agent`, `system-changes` | 22 | `systems`, `custodian` |
+| A-10, A-30, A-38 | `exec-approvals`, `system-agent-approvals` | 6 | `approvals`, `secrets` |
+| A-07, A-08, A-09, A-13, A-20 | `agent`, `chat`, `chat-abort`, `chat-send`, `sessions-abort`, `sessions-messaging` | 14 | `chat` |
+| A-12, A-16 | `sessions-compact`, `sessions-rewind`, `sessions-recover` | 6 | — |
+| A-14, A-16, A-17 | `sessions-read`, `sessions-subscriptions`, `sessions-create`, `sessions-mutations`, `sessions-delete`, `sessions-groups`, `sessions-title` | 28 | `sessions`, `new-session` |
+| A-14, A-20, A-30, A-78 | `session-catalog`, `sessions-dispatch` | 9 | — |
+| A-15, A-56, A-58 | `sessions-files`, `artifacts` | 9 | — |
+| A-17, A-23, A-49, A-61, A-64 | `users` | 32 | `profile` |
+| A-17, A-18 | `users-mentionable`, `mentions`, `sessions-sharing`, `session-discussion`, `session-observer-rpc`, `sessions-reactions` | 14 | — |
+| A-18, A-20 | `task-suggestions`, `sessions-suggestions`, `session-companion-rpc`, `sessions-goal`, `presence`, `progress-card` | 17 | — |
+| A-19, A-29 | `agents`, `agent-identity`, `agents-workspace`, `fs` | 12 | `agents`, `ai-agents` |
+| A-21, A-22, A-23 | `models`, `models-auth-status`, `models-probe`, `models-auth-order`, `models-auth-login`, `usage` | 13 | `model-setup`, `model-providers`, `usage` |
+| A-25, A-26, A-27, A-78 | `migrations`, `memory-search` | 6 | `memory`, `memory-import` |
+| A-30, A-31 | `terminal`, `session-processes` | 9 | `terminal` |
+| A-33 | `web-search` | 2 | `search` |
+| A-36, A-37 | `computer` | 2 | `device-permissions` |
+| A-39, A-40, A-41, A-62 | `mcp-app`, `mcp-auth-login`, `mcp-app-onboarding`, `mcp-app-extensions`, `mcp-events` | 21 | `apps`, `mcp` |
+| A-42, A-43, A-62 | `plugins`, `plugins-mutations`, `plugins-control-ui`, `plugin-host-hooks` | 21 | `plugins`, `plugin-settings`, `plugin` |
+| A-44, A-45 | `skills` | 42 | `skill-workshop`, `skills`, `skill-settings` |
+| A-46, A-47 | `cron`, `hooks-status`, `native-hook-relay` | 14 | `automation`, `cron` |
+| A-48, A-49, A-50, A-80 | `channels`, `channel-pairing`, `conversations`, `send`, `web` | 16 | `channels`, `communications` |
+| A-51, A-52, A-53, A-74 | `nodes`, `devices`, `device-pair-setup`, `nodes-pending` | 31 | `devices`, `device` |
+| A-54, A-55 | `voicewake`, `voicewake-routing`, `talk`, `talk-mode`, `tts` | 31 | `talk` |
+| A-59, A-60, A-61, A-64 | `control-ui`, `ui-command` | 8 | `about` |
+| A-61, A-62 | `themes`, `canvas`, `portals` | 12 | `dashboard`, `dashboards`, `appearance`, `portals`, `lobsterdex` |
+| A-63 | `projects`, `worktrees`, `sessions-diff` | 16 | `worktrees` |
+| A-64 | `tools-github`, `sessions-github`, `factory-github-proof` | 13 | — |
+| A-65 | `board` | 9 | `workboard` |
+| A-66 | `transcripts` | 5 | `meetings` |
+| A-67 | `environments` | 15 | `cloud-workers` |
+| A-70, A-73 | `diagnostics`, `logs`, `audit`, `session-activity-summary`, `debug-proxy` | 12 | `activity`, `debug`, `logs`, `security` |
+| A-01, A-18, A-46 | `system` | 7 | — |
+| A-71, A-72 | `backup`, `update`, `update-handoff-sentinel` | 10 | `updates` |
+| A-76 | `claws`, `claws-drafts`, `claws-add` | 10 | `claws` |
+| A-77 | `sessions-provider-review` | 1 | — |
+| A-79 | `push`, `suspend` | 11 | `notifications` |
+| A-10, A-30 | Prefijo `exec.approval.` | 7 | — |
+| A-10, A-42 | Prefijo `plugin.approval.` | 4 | — |
+| A-10, A-13 | Prefijo `approval.` | 3 | — |
+| A-18, A-38 | Prefijo `question.` | 5 | — |
+| A-38 | Prefijo `secrets.` | 7 | — |
+| A-15, A-56, A-58 | Prefijo `assistant.media.` | 1 | — |
+
+</details>
+
+<details>
+<summary>Identificadores de plugins relacionados con familias de la matriz</summary>
+
+| Familia candidata | Referencias que conviene cotejar |
+| --- | --- |
+| A-04 | `bonjour` |
+| A-10, A-38, A-73 | `onepassword`, `policy`, `vault` |
+| A-11, A-19, A-20 | `agent-guidance`, `agentsapi`, `llm-task` |
+| A-17 | `session-share` |
+| A-21 | `codex` |
+| A-24, A-25, A-26, A-27 | `active-memory`, `memory-core`, `memory-wiki`, `memory-lancedb` |
+| A-32 | `code-mode-quickjs` |
+| A-33 | `parallel`, `tavily`, `web-readability` |
+| A-34, A-35 | `browser` |
+| A-36, A-37 | `cua-computer` |
+| A-39, A-40, A-41 | `mcp-events`, `mcp-relay` |
+| A-50 | `a2a` |
+| A-51, A-52, A-53 | `device-pair`, `file-transfer`, `geolocation` |
+| A-54, A-55 | `talk-voice` |
+| A-56 | `document-extract` |
+| A-61, A-62 | `canvas` |
+| A-64 | `github` |
+| A-65 | `workboard` |
+| A-66 | `facetime`, `imap`, `logbook`, `voice-call` |
+| A-68 | `acpx`, `admin-http-rpc` |
+| A-70 | `diagnostics-otel`, `diagnostics-prometheus` |
+| A-75 | `linux-node` |
+| A-77 | `advisor`, `autoreview`, `diffs`, `diffs-language-pack` |
+| A-78 | `migrate-claude`, `migrate-hermes` |
+| A-80 | `telegram` |
+
+La función elegida en A-33 es la búsqueda sin clave con Parallel.
+El identificador de Tavily se conserva por los ensayos de la bóveda.
+NVIDIA permanece excluido. No se ejecutó ningún paquete de la referencia.
+
+</details>
+
+### Fuentes complementarias del corte
+
+Se verificó la huella de E003 y se leyeron once archivos en el commit
+fijado, sin modificar el clon. Los IDs E297–E307 de `evidence` en el
+[JSON](OPENCLAW_BASELINE_PARITY.json) conservan ruta, revisión, URL,
+blob, SHA-256 y límite de observación. Estas lecturas directas complementan
+los 150 lotes REA. No acreditan ejecución.
+
+| Evidencia | Conducta de referencia | Consecuencia para Jarvis |
+| --- | --- | --- |
+| E297–E298 | `custodian` presenta la configuración y consulta los cambios cuando el servicio lo anuncia. | A-69 cubre el asistente probado. Cotejar la consulta de cambios con A-70 sin repetir el primer chat. |
+| E299–E301 | `labs` reúne funciones experimentales y escribe ajustes mediante la configuración vigente. | A-05 orienta el control de cambios. Cada experimento conserva su decisión, incluido el modo de código A-32. |
+| E302–E303 | `lobsterdex` es una colección visual ligada al tema y la marca. | A-61 es la familia afín. Registrar la diferencia visual sin importar mascotas ni recursos de OpenClaw. |
+| E304–E305 y E307 | El chat completo se lee por páginas bajo permiso de sesión, con controles de rama y vigencia. Se genera Markdown con contenido visible, autor y hora disponibles. | A-15 exige además referencias válidas a adjuntos en Jarvis. Un respaldo de perfil y una lectura paginada por separado no producen ese archivo. |
+| E306 | `transcripts.export` pertenece al archivo de reuniones. | A-66 sigue sin seleccionar. No condiciona la exportación de un chat. |
+
+## Catálogos que no se pierden al simplificar
+
+El [cruce de herramientas](OPENCLAW_TOOL_CROSSWALK.md) identifica los 67 IDs base y los siete de runtime, con evidencia REA, equivalente en Jarvis y límites por entrada.
+
+El JSON conserva individualmente las 554 filas RPC, los IDs core de herramientas, las 56 rutas de interfaz, 177 plugins con distribución/manifest/contratos y 34 canales. El descenso a cada handler/factory y variante está pendiente: un nombre no demuestra parámetros, permiso ni efecto.
+
+Los canales externos necesitan fuente adicional fijada. Se distingue Codex elegido, NVIDIA excluido y proveedores no elegidos. Móviles, Linux/Windows/headless, servicios remotos, plugins opcionales y experimentos siguen visibles aunque falte hardware, cuenta o decisión.
+
+Una diferencia requiere motivo, alcance y decisión explícita. Excluir no vuelve implementada una fila. Un botón deshabilitado que explica dependencia es honesto, pero no equivale a implementar el conector.
+
+## Cierre de fase
+
+- Revisar por partes cada familia, handler, factory y entrada de efecto con fuentes fijadas, hashes, evidencia REA pertinente e incógnitas; reconciliar nuevas capacidades descubiertas.
+- Resolver A-01..A-80 y cada entrada aplicable de catálogo con implementación propia y recorrido real observable; ni inventario ni dobles certifican integración.
+- Conectar proveedor elegido, herramientas nativas y transportes productivos a autoridad única; comprobar denegación/revocación inmediatamente antes del efecto por todas las entradas.
+- Cualificar app nativa, CLI/API, servicio, estado/memoria, plugins/MCP, automatización, canales/nodos y medios con recursos aislados.
+- Ensayar cancelación, caída/reinicio, recuperación, aislamiento, temporalidad, límites y efectos inciertos sin fallback oculto.
+- Construcción y paquete propios reproducibles; firma/instalación verificadas y conversación E2E con backend propio.
+- Capacidad opcional, experimento, cuenta no elegida o plataforma sin ensayo sigue pendiente o lleva diferencia explícita acordada; excluir no equivale a implementar.
+- No afirmar paridad universal con entradas pendientes/excluidas. Sólo después de cerrar el alcance completo acordado integrar mejoras adicionales y herramientas históricas específicas de Jarvis.
+
+Por capacidad se registra recorrido **entrada → identidad/ámbito → autorización → efecto → recibo/evento → persistencia → cierre**, separando fuente estática, REA, pruebas sintéticas e integración real. Debe cubrir denegación/revocación, cancelación, cambio de destino, caída/reinicio y efecto incierto cuando apliquen.
+
+Cuenta/hardware o permisos que debe preparar el dueño son bloqueadores explícitos con paso mínimo requerido. El agente no concede esos permisos ni introduce credenciales. Mientras falte la prueba, el estado sigue pendiente.
+
+## Infraestructura y material que no acreditan funciones
+
+| Ámbito | Tratamiento |
+| --- | --- |
+| test, qa, fixtures y benchmarks | Infraestructura de verificación de referencia; no herramientas disponibles. Crear pruebas propias y caso productivo observable, sin copiar fixtures. |
+| scripts, config, .github, deploy, Dockerfile y empaquetado | Construcción/CI/hospedaje; mecanismos propios y decisiones explícitas de plataformas, sin copiar pipeline ni ejecutar clon. |
+| docs generados, SDK/codegen, schemas y assets | Fuentes de catálogo/contrato, no prueba runtime. No importar recursos gráficos ni implementación generada; generación propia verificable. |
+| contribuciones, ejemplos, skills y extensiones sólo fuente | No inferir distribución/soporte de una carpeta. Manifiesto, dependencias, selección y prueba por entrada pendientes. |
+
+Los inventarios históricos de Jarvis permanecen congelados. Este contrato añade la base OpenClaw: no reemplaza sus capacidades, no reactiva código retirado y no convierte la app instalada en la nueva variante.
+
+## Próxima partición
+
+Seguir el [único punto de reanudación](PHASE_A_BACKLOG.md#punto-de-reanudación)
+y actualizar el criterio afectado con la evidencia que cambie su estado.
+
+<details>
+<summary>Historia del inventario y de la cualificación anterior al corte. Los recuentos de este apartado son históricos.</summary>
 
 ## Cualificación histórica — 4 de noviembre
 
@@ -73,16 +400,6 @@ una cuenta y un hogar Codex; la cuenta vencida con elección vigente no se ejerc
 (el negativo fue el cierre de sesión) y el thread ajeno sólo tiene pruebas de contrato. Desde
 aquí la matriz queda en **61 familias parciales, 18 sin implementar y una completa (A-21)**.
 La fase A sigue abierta y B aplazada.
-
-## Alcance de «base completa»
-
-La petición vigente exige primero una variante propia funcional de la base completa de OpenClaw bajo nombre Jarvis y dentro de este repositorio. Mejoras adicionales y herramientas específicas del Jarvis anterior vienen después. Un kernel pequeño, un chat y contratos MCP no bastan.
-
-**Archivos, exec/procesos, navegador, computadora, memoria, automatización, canales, nodos y voz son familias nativas de OpenClaw: su equivalente pertenece a esta base aunque también aparezca en Jarvis histórico.** Una integración particular del producto anterior puede seguir en fase B; la capacidad de referencia no se aplaza automáticamente.
-
-Se construye con código y recursos propios; el clon externo es de lectura y no es dependencia, vendor ni runtime. El cliente solicitado es macOS SwiftUI con ventana, Dock, menú y atajo. Las superficies de referencia necesitan equivalencia funcional en esa app; copiar vistas/recursos o exigir encontrar una pestaña no cierra el requisito.
-
-Conectores opcionales, plataformas y experimentos siguen inventariados. «Opcional de instalación» no equivale a «eliminado», y tampoco autoriza activarlo sin elección. Un hito limitado a macOS + Codex se denomina así: no paridad universal mientras queden entradas sin ensayar o diferencias sin resolver.
 
 ## Estado inicial y evidencia
 
@@ -169,146 +486,10 @@ La [decisión de destinos](PHASE_A_TARGETS.md) fija macOS como entrega inicial, 
 
 El checkpoint histórico de las partes REA 10–13 alcanzó trece lotes y 56 rutas TS/JS únicas seleccionadas. Aplicación parcial en las partes 10, 11 y 13; complete sólo dentro del artefacto de la parte 12; semántica unknown en las cuatro. La parte 13 estudió fronteras de respaldo/restauración y propiedad de mantenimiento antes de implementar esas funciones en Jarvis. OC-19/20 añaden lectura de prefijo WAL, archivos y activación de versiones, sin ejecutar ni incorporar el runtime de la referencia. No equivale a revisión global.
 
-## Matriz funcional
-
-Todas las familias mantienen pendiente su cierre completo. Los recorridos reales
-acotados ya registrados conservan su evidencia; «sintético parcial» sólo identifica
-parte del contrato probado en kernel. El JSON añade caso de fallo/revocación,
-dependencias y fuentes por familia.
-
-La [continuación de recuperación](PHASE_A_RECOVERY_COMPLETION.md) ya registra
-ocho publicaciones nativas con decisiones reales del dueño y verificación
-independiente sobre datos sintéticos: archivos, journal caliente, reparación FTS
-y versiones locales, más el arranque real de la v1 recuperada sin cuenta.
-2297 pruebas Python y 249 Swift aprobadas en ese checkpoint. La matriz finita
-posterior de variantes y negativas quedó registrada en el cierre nativo; no se
-reabre como trabajo nuevo. A-71 y la distribución completa siguen pendientes.
-
-| ID | Capacidad | Estado documentado | Caso observable propio requerido |
-| --- | --- | --- | --- |
-| A-01 | Servicio único, arranque y apagado | Avance contractual parcial; cierre pendiente | Dos clientes conectados a Jarvis observan la misma identidad y estado; reiniciar conserva sólo el estado durable. |
-| A-02 | API tipada, descubrimiento, eventos e idempotencia | Avance contractual parcial; cierre pendiente | Consultar catálogo, ejecutar solicitud identificada y recibir eventos ordenados; repetir clave no duplica un efecto. |
-| A-03 | Autenticación, ámbitos, pairing y revocación | Avance contractual parcial; cierre pendiente | El dueño empareja cliente de prueba y una operación admitida funciona bajo su identidad y ámbito. |
-| A-04 | Acceso remoto seguro y descubrimiento | Pendiente | Dos equipos de prueba descubren el gateway elegido y conectan autenticados identificando el destino. |
-| A-05 | Configuración, esquema y recarga transaccional | Avance contractual parcial; cierre pendiente | Cambiar preferencia mediante API propia y comprobar efecto desde otro cliente y tras reinicio. |
-| A-06 | Supervisión y recuperación del servicio | Avance contractual parcial; cierre pendiente | Instalar servicio propio, provocar caída controlada y observar relanzamiento y diagnóstico efectivo. |
-| A-07 | Ciclo de agente con herramientas y streaming | Avance contractual parcial; cierre pendiente | Con Codex elegido resolver consulta, ejecutar tool autorizada y continuar con su resultado en streaming. |
-| A-08 | Cancelación, asentamiento y efectos inciertos | Avance contractual parcial; cierre pendiente | Cancelar streaming y herramienta muestra recibo; el siguiente run espera que se liberen recursos. |
-| A-09 | Presupuestos, concurrencia, colas y steering | Avance contractual parcial; cierre pendiente | Dos sesiones avanzan separadas; una corrección dirige el run previsto y se ven límites de pasos/tiempo/bytes. |
-| A-10 | Autoridad y aprobación exacta | Avance contractual parcial; cierre pendiente | El dueño autoriza argumentos de una operación/sesión/run y el recibo corresponde exactamente a ese efecto. |
-| A-11 | Catálogo efectivo, perfiles y tool search | Avance contractual parcial; cierre pendiente | El modelo recibe sólo tools elegibles; buscar/describir encuentra una tool permitida que usa la misma autoridad. |
-| A-12 | Contexto, instrucciones y compactación | Avance contractual parcial; cierre pendiente | Sesión larga compacta conservando instrucciones, decisiones y referencias necesarias para continuar una tarea de prueba. |
-| A-13 | Recibos, procedencia y resultado verificado | Avance contractual parcial; cierre pendiente | La app distingue texto del modelo, despacho de herramienta y comprobación independiente del efecto. |
-| A-14 | Sesiones persistentes, temporales y catálogo | Avance contractual parcial; cierre pendiente | Crear, renombrar, fijar, agrupar, archivar y buscar; tras reinicio persiste sólo la sesión durable. |
-| A-15 | Historial, adjuntos, artefactos y transcripciones | Avance contractual parcial; cierre pendiente | Adjuntar corpus de prueba y exportar transcript con mensajes y referencias válidas bajo autoridad de la sesión. |
-| A-16 | Ramas, fork, rewind y recuperación | Avance contractual parcial; cierre pendiente | Bifurcar conversación, rebobinar y recuperar run interrumpido conservando identidad y efectos. |
-| A-17 | Usuarios, propiedad y colaboración | Colaboración local parcial; cierre pendiente | Dos identidades de prueba colaboran por membresía explícita; la app atribuye petición y aprobación. |
-| A-18 | Decisiones, preguntas, progreso, presencia y sugerencias | Preguntas/progreso/sugerencias con recorrido A/B; familia parcial | Responder pregunta estructurada, actualizar progreso y aceptar/descartar sugerencia cambia el objeto previsto. |
-| A-19 | Múltiples agentes, workspaces e instrucciones | Avance contractual parcial; cierre pendiente | Crear dos agentes con espacios separados y verificar que cada conversación usa las instrucciones/ruta elegidas. |
-| A-20 | Subagentes, swarm, comunicación y objetivos | Avance contractual parcial; cierre pendiente | Padre delega dos tareas, recoge resultados correlacionados y registra objetivo con presupuesto. |
-| A-21 | Codex con ChatGPT oficial y aislado | **Completa con límites** (06-11-2026, W1/W2/W3 nativos; ver plan de cualificación) | El dueño completa login oficial en espacio dedicado; Jarvis obtiene catálogo, chatea, usa tool y continúa tras reinicio. |
-| A-22 | Contratos de proveedores y elección de modelo | Pendiente; proveedores adicionales requieren eleccion | Mostrar proveedor/modelo efectivo y capacidades; un proveedor explícitamente elegido usa sólo su transporte. |
-| A-23 | Autenticación, renovación, cuentas, uso y límites | Cualificada con límites | Login/logout oficiales en W1, lectura real de límites en X y regresiones sintéticas de revocación, errores de cuota y atribución de uso. |
-| A-24 | Memoria durable, procedencia y controles | Incremento CPU con recorrido real; paridad amplia pendiente | Guardar hecho sintético permitido y recuperarlo tras reinicio en sesión elegible con fuente/propietario. |
-| A-25 | Búsqueda lexical, vectorial e híbrida | Incremento CPU con recorrido real; paridad amplia pendiente | Indexar corpus artificial, recuperar consultas exactas/semánticas con citas y reconstruir índice con equivalencia. |
-| A-26 | Recuperación activa, flush y mantenimiento | Incremento CPU con recorrido real; paridad amplia pendiente | Recuperar recuerdos pertinentes antes de responder y ensayar mantenimiento con trazabilidad de cambios. |
-| A-27 | Motores opcionales, wiki y migración | Pendiente; opcional o experimental de referencia | Con capa elegida importar corpus artificial, consultar fuentes, exportar y restaurar sin pérdida/duplicado. |
-| A-28 | Almacenamiento, transacciones, migración y privacidad | Avance contractual parcial; cierre pendiente | En perfil aislado escribir estado durable, migrar y recuperar tras corte verificando identidad y contenido. |
-| A-29 | Listar, leer, escribir, editar y aplicar parches | Avance contractual parcial; cierre pendiente | En workspace temporal crear/editar texto, aplicar parche y verificar bytes y diff independientes. |
-| A-30 | Exec, procesos, stdin, terminal y cancelación | Avance contractual parcial; cierre pendiente | Ejecutar programa benigno en sandbox, enviar stdin, observar exit/salida y cancelar desde app. |
-| A-31 | Sandbox, ubicación de ejecución y privilegios | Avance contractual parcial; cierre pendiente | Mostrar si efecto ocurre en host/sandbox/nodo; comando autorizado sólo modifica carpeta de prueba. |
-| A-32 | Modo de código y llamadas compuestas | Pendiente; opcional o experimental de referencia | Si se habilita experimento, programa corto compone tools permitidas con límites y resultados correlacionados. |
-| A-33 | Búsqueda web, extracción y referencias | Avance contractual parcial; cierre pendiente | Con proveedor elegido buscar/extraer página pública de prueba y devolver referencias que abren el recurso consultado. |
-| A-34 | Navegador administrado, perfiles y pestañas | Avance contractual parcial; cierre pendiente | Abrir perfil aislado, navegar página local, localizar/rellenar/pulsar y verificar estado resultante. |
-| A-35 | Navegador existente y relay | Avance contractual parcial; cierre pendiente | El dueño adjunta pestaña de prueba explícita; Jarvis actúa sólo allí y muestra destino. |
-| A-36 | Observación y acciones reales del escritorio | Avance contractual parcial; cierre pendiente | En documento vacío observar ventana/controles, autorizar efecto y verificar texto sin confundir observación con guardar capturas. |
-| A-37 | Pantallas, paneles, ventanas y UI móvil | Pendiente | Seleccionar superficie exacta de prueba y manipularla; en móvil consentido observar y actuar en app prevista. |
-| A-38 | Preguntas y secretos invisibles al modelo | Avance contractual parcial; cierre pendiente | Pedir decisión y credencial de prueba por interfaz segura; adaptador usa secreto sin transcript ni logs. |
-| A-39 | Clientes MCP, transports, catálogo y lifecycle | Avance contractual parcial; cierre pendiente | Servidor MCP real de prueba descubre tools/recursos, ejecuta operación autorizada y cierra conexiones. |
-| A-40 | Autenticación MCP, recursos y apps | Avance contractual parcial; cierre pendiente | OAuth de prueba autoriza cuenta concreta; listar/leer recurso y llamar app/tool conservan identidad. |
-| A-41 | Servidor/relay y eventos MCP | Avance parcial; incremento MCP cualificado; cierre amplio pendiente | Cliente externo de prueba ve sólo catálogo admitido; suscripción entrega evento correlacionado. |
-| A-42 | Registro, contratos, hooks y lifecycle | Avance parcial; incremento MCP cualificado; cierre amplio pendiente | Cargar extensión propia declarada, invocar tool y deshabilitar/recargar liberando recursos. |
-| A-43 | Catálogo, instalación, actualización y eliminación | Avance parcial; incremento MCP cualificado; cierre amplio pendiente | Instalar paquete propio de prueba desde fuente explícita, inspeccionar, actualizar y desinstalar con UI/runtime coherentes. |
-| A-44 | Skills, biblioteca, búsqueda y entrega | Avance contractual parcial; cierre pendiente | Crear skill propia con recursos de prueba y activarla sólo para agente previsto. |
-| A-45 | Workshop, propuestas, revisión y reversión | Avance contractual parcial; cierre pendiente | Proponer cambio, revisar diff, aprobar con dueño, aplicar y deshacer conservando versiones. |
-| A-46 | Cron, automatizaciones, heartbeat y wake | Incremento elegido cualificado; familia amplia parcial | Programar trabajo de prueba con zona horaria, observar ejecución, reiniciar y comprobar persistencia; pausar/borrar funciona. |
-| A-47 | Hooks, webhooks y flujos reanudables | Incremento elegido cualificado; familia amplia parcial | Evento local y webhook autenticado disparan flujo correcto; pausa/aprobación/reanudación conserva correlación. |
-| A-48 | Entrada/salida, routing y entrega multicanal | Avance contractual parcial; cierre pendiente | Cuenta elegida recibe mensaje/adjunto y responde una vez al agente/sesión/hilo/destino exactos con recibo. |
-| A-49 | DM, grupos, menciones, pairing y acciones | Avance contractual parcial; cierre pendiente | Emparejar identidad, probar activación por mención y acciones que el canal anuncia como admitidas. |
-| A-50 | A2A, canales entre agentes y conversaciones externas | A2A local parcial; transporte externo pendiente | Dos instancias propias intercambian mensaje autenticado y respuesta correlacionada con identidades y límites. |
-| A-51 | Registro, pairing, capacidades e invocación | Pendiente | El dueño empareja nodo de prueba; describir muestra comandos reales e invocar entrega progreso/resultado atribuibles. |
-| A-52 | Cámara, pantalla, ubicación, avisos y archivos | Pendiente | En dispositivo consentido verificar captura/observación, ubicación, notificación y transferencia con contenido/destino correctos. |
-| A-53 | Sesiones alojadas, pendientes y presencia | Pendiente | Nodo anuncia sesión propia, reconecta y confirma trabajo pendiente una sola vez. |
-| A-54 | Micrófono, PTT y activación por voz | Avance contractual parcial; cierre pendiente | Con permiso del dueño iniciar PTT y wake habilitado explícitamente y enviar sólo transcripción del turno de prueba. |
-| A-55 | STT, TTS, Talk y voz en tiempo real | Avance contractual parcial; cierre pendiente | Con proveedores elegidos transcribir, responder por voz, interrumpir salida y continuar sin mezclar turnos. |
-| A-56 | Imágenes, PDF, documentos, video y adjuntos | Casos nativos V e Y acreditados para PNG, PDF raster y vídeo muestreado. Familia amplia parcial. | Analizar corpus artificial citando archivo y página/cuadro para comprobar contenido observado. |
-| A-57 | Generación de imagen, música y video | Pendiente; opcional o experimental de referencia | Servicio elegido genera medio de prueba con progreso y artefacto que se abre/reproduce realmente. |
-| A-58 | Reproducción y acceso a recursos de medios | Implementación parcial y contratos remotos; recorrido GUI final pendiente | Reproducir audio/video local, pausar/buscar y cambiar salida admitida preservando identidad del recurso. |
-| A-59 | App macOS nativa bajo marca Jarvis | Avance contractual parcial; cierre pendiente | Abrir app SwiftUI propia con ventana/Dock/menú/atajo; conversar en español con streaming/cancelación/recibos reales. |
-| A-60 | Gestión de sesiones, paneles y ajustes | Avance contractual parcial; cierre pendiente | Desde app gestionar agentes/modelos/memoria/MCP/automatización/dispositivos; cada control cambia runtime y persiste cuando corresponde. |
-| A-61 | Widgets, canvas, dashboards y temas | Panel oscuro legible y aislamiento A/B observados; familia parcial | Presentar widget/dashboard/tema propios y verificar interacción autorizada y datos de prueba actualizados. |
-| A-62 | Portales, apps MCP y vistas de plugins | Avance parcial; incremento MCP cualificado; cierre amplio pendiente | Abrir/cerrar portal/app de prueba manteniendo ámbito, destino y estado en app nativa. |
-| A-63 | Proyectos, repositorios y worktrees | Proyectos y diez planes Git; familia amplia parcial | Registrar repo temporal, crear worktree, asociar sesión, inspeccionar diff y restaurar archivo/snapshot. |
-| A-64 | Identidad GitHub, revisión y publicación | Parcial. Lecturas GitHub acotadas y una PR real verificada en un repositorio privado de prueba. | Con autorización y repo de prueba mostrar identidad/checks/diff y preparar publicación vinculada a sesión. |
-| A-65 | Workboard, tareas y coordinación durables | Pendiente; opcional o experimental de referencia | Con extensión propia habilitada crear tablero/tarea, reclamar, avanzar y completar con evidencia; reinicio conserva datos. |
-| A-66 | Reuniones, telefonía, correo y bitácora | Pendiente; opcional o experimental de referencia | Elegir integración y ensayarla con recursos de prueba observando evento/artefacto/resultado autorizados. |
-| A-67 | Workers, entornos, cloud sessions y escritorio remoto | Pendiente; opcional o experimental de referencia | En entorno elegido provisionar prueba, despachar sesión, recuperar resultado y liberar lease/recursos. |
-| A-68 | CLI, TUI, ACP y clientes de automatización | Clientes locales y ACP v1 parcial; cierre pendiente | Controlar sesión desde CLI/TUI y cliente ACP de prueba con los mismos eventos y autoridad que app. |
-| A-69 | Onboarding, asistente de sistema y doctor | Recorrido limpio en macOS con Codex, cancelación y recuperación acreditado; paridad amplia pendiente. [Evidencia](PHASE_A_SYSTEM_ASSISTANT.md#prueba-en-un-perfil-limpio-con-codex-real) | Instalación limpia detecta requisitos y guía en español hasta primera conversación real con acceso del dueño. |
-| A-70 | Logs, auditoría, actividad, métricas y límites | Avance contractual parcial; cierre pendiente | Reproducir error y reconstruir solicitud/autorización/despacho/resultado por IDs en auditoría saneada. |
-| A-71 | Backup, restauración, actualización y rollback | Avance contractual parcial; cierre pendiente | Respaldar perfil artificial, actualizar paquete propio y restaurar sesiones/config/artefactos verificando hashes. |
-| A-72 | Distribución, instalación y firma propias | Avance contractual parcial; cierre pendiente | Construir app desde checkout limpio, instalar en destino de prueba y verificar firma/identidad/chat con backend propio. |
-| A-73 | Defensas de red, contenido, archivos y abuso | Avance contractual parcial; cierre pendiente | Corpus adversarial ensaya prompt externo, SSRF, traversal, spam y replay sin bloquear operación legítima. |
-| A-74 | Clientes y nodos iOS/Android | Pendiente; port de referencia pendiente de decision | En cada plataforma adoptada instalar cliente propio, emparejar, conversar y comprobar sólo comandos consentidos. |
-| A-75 | Linux, Windows, headless y hospedaje | Pendiente; port de referencia pendiente de decision | En cada sistema adoptado arrancar gateway/cliente propio y comprobar chat/servicio/sandbox/comandos compatibles. |
-| A-76 | Claws, catálogo de agentes, authoring y add | Pendiente; opcional o experimental de referencia | Si se adopta experimento, revisar agente propio de prueba y sus requisitos antes de añadirlo en espacio independiente. |
-| A-77 | Advisor, autoreview, diffs y asistencia de decisión | Pendiente; opcional o experimental de referencia | Si se elige función propia, revisar diff y mostrar juicio/sugerencia con procedencia sin cambiar autoridad. |
-| A-78 | Importadores y migraciones externas | Pendiente; opcional o experimental de referencia | Si se adopta importador, leer sólo fixture exportado, mostrar plan/diff y aplicar/revertir sin duplicado/secreto. |
-| A-79 | Notificaciones, push, suspensión y reanudación | Outbox parcial; clic OS local B→A acreditado en un caso con revisión 3→4 y sin replay; variantes amplias pendientes | Con permiso elegido notificar fin de prueba, suspender/reanudar y recuperar estado sin repetir aviso. |
-| A-80 | Conectores individuales del catálogo | Pendiente | Por cada entrada adoptada completar caso real de su función con cuenta/recurso de prueba y versión/evidencia. |
-
-## Catálogos que no se pierden al simplificar
-
-El [cruce de herramientas](OPENCLAW_TOOL_CROSSWALK.md) identifica los 67 IDs base y los siete de runtime, con evidencia REA, equivalente en Jarvis y límites por entrada.
-
-El JSON conserva individualmente las 554 filas RPC, los IDs core de herramientas, las 56 rutas de interfaz, 177 plugins con distribución/manifest/contratos y 34 canales. El descenso a cada handler/factory y variante está pendiente: un nombre no demuestra parámetros, permiso ni efecto.
-
-Los canales externos necesitan fuente adicional fijada. Se distingue Codex elegido, NVIDIA excluido y proveedores no elegidos. Móviles, Linux/Windows/headless, servicios remotos, plugins opcionales y experimentos siguen visibles aunque falte hardware, cuenta o decisión.
-
-Una diferencia requiere motivo, alcance y decisión explícita. Excluir no vuelve implementada una fila. Un botón deshabilitado que explica dependencia es honesto, pero no equivale a implementar el conector.
-
-## Cierre de fase
-
-- Revisar por partes cada familia, handler, factory y entrada de efecto con fuentes fijadas, hashes, evidencia REA pertinente e incógnitas; reconciliar nuevas capacidades descubiertas.
-- Resolver A-01..A-80 y cada entrada aplicable de catálogo con implementación propia y recorrido real observable; ni inventario ni dobles certifican integración.
-- Conectar proveedor elegido, herramientas nativas y transportes productivos a autoridad única; comprobar denegación/revocación inmediatamente antes del efecto por todas las entradas.
-- Cualificar app nativa, CLI/API, servicio, estado/memoria, plugins/MCP, automatización, canales/nodos y medios con recursos aislados.
-- Ensayar cancelación, caída/reinicio, recuperación, aislamiento, temporalidad, límites y efectos inciertos sin fallback oculto.
-- Construcción y paquete propios reproducibles; firma/instalación verificadas y conversación E2E con backend propio.
-- Capacidad opcional, experimento, cuenta no elegida o plataforma sin ensayo sigue pendiente o lleva diferencia explícita acordada; excluir no equivale a implementar.
-- No afirmar paridad universal con entradas pendientes/excluidas. Sólo después de cerrar el alcance completo acordado integrar mejoras adicionales y herramientas históricas específicas de Jarvis.
-
-Por capacidad se registra recorrido **entrada → identidad/ámbito → autorización → efecto → recibo/evento → persistencia → cierre**, separando fuente estática, REA, pruebas sintéticas e integración real. Debe cubrir denegación/revocación, cancelación, cambio de destino, caída/reinicio y efecto incierto cuando apliquen.
-
-Cuenta/hardware o permisos que debe preparar el dueño son bloqueadores explícitos con paso mínimo requerido. El agente no concede esos permisos ni introduce credenciales. Mientras falte la prueba, el estado sigue pendiente.
-
-## Infraestructura y material que no acreditan funciones
-
-| Ámbito | Tratamiento |
-| --- | --- |
-| test, qa, fixtures y benchmarks | Infraestructura de verificación de referencia; no herramientas disponibles. Crear pruebas propias y caso productivo observable, sin copiar fixtures. |
-| scripts, config, .github, deploy, Dockerfile y empaquetado | Construcción/CI/hospedaje; mecanismos propios y decisiones explícitas de plataformas, sin copiar pipeline ni ejecutar clon. |
-| docs generados, SDK/codegen, schemas y assets | Fuentes de catálogo/contrato, no prueba runtime. No importar recursos gráficos ni implementación generada; generación propia verificable. |
-| contribuciones, ejemplos, skills y extensiones sólo fuente | No inferir distribución/soporte de una carpeta. Manifiesto, dependencias, selección y prueba por entrada pendientes. |
-
-Los inventarios históricos de Jarvis permanecen congelados. Este contrato añade la base OpenClaw: no reemplaza sus capacidades, no reactiva código retirado y no convierte la app instalada en la nueva variante.
-
-## Próxima partición
-
-Estudiar una familia con dependencias/entradas de efecto, fijar fuentes/hashes y evidencia REA pertinente, escribir contrato propio y ensayar casos en datos aislados. Reconciliar hallazgos con esta matriz. Un estado «complete-within-view» no cierra el repositorio entero.
-
 El [cierre nativo de recuperación e incidencias](PHASE_A_RECOVERY_NATIVE_CLOSEOUT.md)
 completa la matriz finita de variantes y negativas, con modo local de recuperación,
 arranque aislado y tarjetas persistentes sin tickets reutilizados tras desconexión.
 Los registros distinguen decisiones sintéticas, reales y delegadas; no cierran
 la fase A ni la distribución.
+
+</details>

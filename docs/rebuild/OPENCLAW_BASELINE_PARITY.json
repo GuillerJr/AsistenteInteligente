@@ -45,7 +45,7 @@
       "Contratos declarados y rutas UI no acreditan disponibilidad ni funcionamiento real.",
       "No se ejecutó OpenClaw ni se leyó configuración/cuenta del dueño."
     ],
-    "current_jarvis_state": "A-21 y A-23 cualificadas con límites. Z5 acreditó la PR real y J6 el aislamiento de dos chats en la app corregida con Codex real. El incremento de acceso remoto, superficies, nodos y conectores añade A-04, A-37, A-51 a A-53 y A-80 al alcance implementado. Los seis conservan pendientes de equivalencia productiva. Ver PHASE_A_REMOTE_NODES.md y los registros específicos. El cruce de los 74 IDs y las entradas añadidas se registra en OPENCLAW_TOOL_CROSSWALK.md."
+    "current_jarvis_state": "Auditoría documental de 80 familias. De 68 de base, 44 tienen recorrido cerrado dentro de sus límites, incluidas A-21 y A-23 con cualificación formal. Quedan 2 con desarrollo identificado, 14 por verificar y 8 con dependencias de entorno. Otras 12 sin seleccionar. La fase A sigue abierta. Fase B posterior."
   },
   "status_vocabulary": {
     "no_implementado": "Sin evidencia productiva propia de cierre.",
@@ -55,7 +55,8 @@
     "sin_cualificar": "Sólo registro estático; comportamiento/prueba aún pendientes.",
     "port_de_referencia_pendiente_de_decision": "No borrar por silencio; adoptar port o registrar explícitamente diferencia.",
     "implementacion_parcial_contratos_probados": "Hay código propio y contratos probados con contenido/servicios de prueba. La capacidad amplia y su integración productiva siguen pendientes; CI y recorridos nativos se registran por checkpoint.",
-    "completa_cualificada": "Implementación propia y recorrido real nativo cualificado sobre CI completa en verde, con límites declarados en la capacidad. No implica paridad universal ni de otras familias."
+    "completa_cualificada": "Implementación propia y recorrido real nativo cualificado sobre CI completa en verde, con límites declarados en la capacidad. No implica paridad universal ni de otras familias.",
+    "recorrido_verificado_con_limites": "Cerrado solo el recorrido observado en delivery_review. La equivalencia productiva de toda la familia sigue sin certificarse. Los límites y casos de contrato conservan su alcance."
   },
   "closure_contract": {
     "complete_reference_variant_requires": [
@@ -81,7 +82,7 @@
       "family": "gateway",
       "name": "Servicio único, arranque y apagado",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-IPC",
@@ -128,7 +129,7 @@
         "E007",
         "E008"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_analysis": [
         {
           "batch_id": "OC-40W",
@@ -144,7 +145,18 @@
           "summary_evidence_id": "ev_d6ec7a56584a48812f46ee0b1a35c1ad09b91b95d8310ab827df4a0cd2bf3928",
           "scope": "Coordinación con el propietario nativo del hijo. Reserva breve con perfil libre, comprobación de parada, raíz física y nuevo servicio. No incluye reinicio del Mac ni de procesos externos."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "La app y el cliente local identifican al servicio del perfil. Se comprobaron residencia, cierre, liberación del bloqueo y dos reinicios con Codex.",
+        "remaining": null,
+        "boundary": "Servicio hijo del perfil. El arranque al iniciar sesión se trata en A-72.",
+        "evidence": [
+          "PHASE_A_CORE_CLOSEOUT.md",
+          "PHASE_A_DISTRIBUTION_RESIDENT.md",
+          "qa/relay-portales-reinicio-20261226.json"
+        ]
+      }
     },
     {
       "id": "A-02",
@@ -186,7 +198,7 @@
         "E007",
         "E008"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "pendiente_verificacion",
       "reference_analysis": [
         {
           "batch_id": "OC-38I",
@@ -202,14 +214,27 @@
           "summary_evidence_id": "ev_7bbc98e22fc9f8cc28418c11a53925f53f3e04c971a2226edf6346c96834aee8",
           "scope": "Punto 8. Solicitud de reinicio del servicio local en gateway. Solo se ofrece al mismo dueño en el chat originario tras el recibo durable y la limpieza del turno. Control firmado de estado, descarte y reserva única por perfil, proceso y generación."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "verificacion",
+        "verified": "IPC firmado y recuperación de recibos. Hay casos de deduplicación durable, conflicto de identidad, parámetros inválidos y catálogo paginado.",
+        "remaining": "Vincular el orden de eventos al ID de solicitud y documentar el rechazo visible de método o versión inválidos. Conservar los casos de deduplicación.",
+        "boundary": "El catálogo de 554 métodos de referencia no demuestra implementación.",
+        "evidence": [
+          "PHASE_A_CORE_SERVICE.md",
+          "PHASE_A_CORE_SESSIONS.md",
+          "PHASE_A_PRODUCT_COORDINATION.md",
+          "../../tests/test_product_client.py",
+          "../../tests/test_product_acp.py"
+        ]
+      }
     },
     {
       "id": "A-03",
       "family": "gateway",
       "name": "Autenticación, ámbitos, pairing y revocación",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-IPC",
@@ -242,7 +267,17 @@
         "ev_1ce045e1d2808001122ef58726f75d575bc3e68e05939b50675135ebcf9400df",
         "ev_c52b7b4f29b8e20a45d473d7e54b24a8b964f6e719578f6a6060c1a1a8dda907"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Alta nativa de un cliente lector, lectura firmada, rechazo de mutaciones, revocación persistente y continuidad del propietario.",
+        "remaining": null,
+        "boundary": "Identidades locales. El modelo de este ensayo era sintético.",
+        "evidence": [
+          "PHASE_A_CORE_CLOSEOUT.md",
+          "PHASE_A_CORE_SERVICE.md"
+        ]
+      }
     },
     {
       "id": "A-04",
@@ -272,7 +307,7 @@
         "E007",
         "E008"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "pendiente_entorno",
       "reference_analysis": [
         {
           "batch_id": "OC-38J",
@@ -281,7 +316,16 @@
           "summary_evidence_id": "ev_3e9ddf4d6526b9510a344285b017a882844ad85457c1ee3ca2ca2470ae94aa3e",
           "scope": "Selección estática de los contratos de solicitud, admisión y custodia de las operaciones del gateway."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "entorno",
+        "verified": "Dos perfiles, TLS local, huella incorrecta rechazada, reconexión y revocación. Canvas y archivos comprobados en el nodo Mac.",
+        "remaining": "En dos equipos físicos, descubrir por Bonjour, conceder red local, conectar por IP privada y comprobar corte, cola, recuperación y revocación sin redirigir efectos.",
+        "boundary": "Un segundo perfil en el mismo Mac no demuestra la LAN.",
+        "evidence": [
+          "PHASE_A_REMOTE_NODES.md"
+        ]
+      }
     },
     {
       "id": "A-05",
@@ -317,16 +361,30 @@
         "E006",
         "E001",
         "E007",
-        "E008"
+        "E008",
+        "E299",
+        "E300",
+        "E301"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_verificacion",
+      "delivery_review": {
+        "state": "verificacion",
+        "verified": "Consulta de valores y esquema por ruta. El asistente conservó la carpeta elegida y distinguió rechazo y aplicación.",
+        "remaining": "Comprobar desde otro cliente una preferencia aprobada tras reiniciar y la conservación del valor al fallar la escritura o caducar la revisión.",
+        "boundary": "El gateway solo consulta. Existen escrituras por área. No exigir un editor universal para comprobar esta preferencia.",
+        "evidence": [
+          "PHASE_A_REMOTE_NODES.md",
+          "PHASE_A_SYSTEM_ASSISTANT.md",
+          "../../src/jarvis_core/config.py"
+        ]
+      }
     },
     {
       "id": "A-06",
       "family": "ops",
       "name": "Supervisión y recuperación del servicio",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-PROCESS",
@@ -355,14 +413,25 @@
         "E013",
         "E014"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Tras la caída del servicio propio, el supervisor recuperó la identidad, retiró la tarjeta y dejó la escritura interrumpida sin repetir. Se comprobó el cierre del residente.",
+        "remaining": null,
+        "boundary": "Servicio hijo de macOS. Los límites de reintentos tienen pruebas de contrato.",
+        "evidence": [
+          "PHASE_A_CORE_CLOSEOUT.md",
+          "PHASE_A_CORE_SERVICE.md",
+          "PHASE_A_DISTRIBUTION_RESIDENT.md"
+        ]
+      }
     },
     {
       "id": "A-07",
       "family": "loop",
       "name": "Ciclo de agente con herramientas y streaming",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-IPC",
@@ -392,14 +461,25 @@
         "E016",
         "E017"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Chat con Codex oficial, llamada autorizada, uso del resultado y tratamiento de la desconexión sin repetir el turno.",
+        "remaining": null,
+        "boundary": "Un proveedor elegido. Casos de protocolo inválido con dobles.",
+        "evidence": [
+          "BASELINE_VERTICAL_SLICE.md",
+          "PHASE_A_TOOLS_MEMORY_MCP.md",
+          "PHASE_A_A21_QUALIFICATION_PLAN.md"
+        ]
+      }
     },
     {
       "id": "A-08",
       "family": "loop",
       "name": "Cancelación, asentamiento y efectos inciertos",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-IPC",
@@ -456,14 +536,25 @@
         "ev_1ce045e1d2808001122ef58726f75d575bc3e68e05939b50675135ebcf9400df",
         "ev_c52b7b4f29b8e20a45d473d7e54b24a8b964f6e719578f6a6060c1a1a8dda907"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Cancelación de generación y escritura pendiente, limpieza y siguiente turno con Codex. La caída controlada conservó el estado incierto sin repetir el efecto.",
+        "remaining": null,
+        "boundary": "El escenario de caída usó servicio real y proveedor simulado.",
+        "evidence": [
+          "BASELINE_VERTICAL_SLICE.md",
+          "PHASE_A_CORE_CLOSEOUT.md",
+          "PHASE_A_SYSTEM_ASSISTANT.md"
+        ]
+      }
     },
     {
       "id": "A-09",
       "family": "loop",
       "name": "Presupuestos, concurrencia, colas y steering",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-IPC",
@@ -497,7 +588,18 @@
         "E016",
         "E017"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Cola y guía del turno exacto, aislamiento A/B, reserva de presupuesto y bloqueo ante consumo incierto. J6 acredita B mientras A sigue activo.",
+        "remaining": null,
+        "boundary": "Colas acotadas. Límites de protocolo y saturación cubiertos por contratos.",
+        "evidence": [
+          "PHASE_A_CORE_CLOSEOUT.md",
+          "PHASE_A_A20_NATIVE.md",
+          "qa/product-background-native-20261107-j6/SNAPSHOT.json"
+        ]
+      }
     },
     {
       "id": "A-10",
@@ -575,7 +677,21 @@
         "ev_c52b7b4f29b8e20a45d473d7e54b24a8b964f6e719578f6a6060c1a1a8dda907",
         "ev_3c7e85f98d2003f2c62bf8ddd2c7391d57822db6e0cfa4b98c74ac78a1cc2355"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_verificacion",
+      "delivery_review": {
+        "state": "verificacion",
+        "verified": "Autoridad exacta. Los contratos bloquean el segundo consumo, cambios de argumentos, revocación del cliente y reutilización en otro nodo. Rechazo de subida sin publicación en GitHub.",
+        "remaining": "Completar el cruce por entrada de efecto para los casos sin evidencia de revisión modificada, repetida o revocada antes del despacho.",
+        "boundary": "La firma compartida por app e IPC identifica al cliente del perfil. No identifica a la persona que pulsó.",
+        "evidence": [
+          "PHASE_A_TOOLS_MEMORY_MCP.md",
+          "PHASE_A_MAC_BROWSER_CLOSEOUT.md",
+          "qa/a64-pr2-adjunto-20261227.json",
+          "../../tests/test_host_authority.py",
+          "../../tests/test_service_client_revocation.py",
+          "../../tests/test_device_node_model_effects.py"
+        ]
+      }
     },
     {
       "id": "A-11",
@@ -613,7 +729,19 @@
         "E020",
         "E002"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_verificacion",
+      "delivery_review": {
+        "state": "verificacion",
+        "verified": "Búsqueda y descripción de herramientas elegibles implementadas, con filtrado bajo prueba sintética.",
+        "remaining": "Acreditar búsqueda, descripción, uso y retirada de una herramienta con Codex en el mismo chat. La invocación por nombre tras retirarla debe fallar.",
+        "boundary": "Enumerar el catálogo no acredita descubrimiento efectivo.",
+        "evidence": [
+          "OPENCLAW_TOOL_CROSSWALK.md",
+          "../../src/jarvis_core/tool_discovery.py",
+          "../../tests/test_delegation.py",
+          "../../tests/test_tool_offer_limits.py"
+        ]
+      }
     },
     {
       "id": "A-12",
@@ -662,7 +790,7 @@
         "E016",
         "E017"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "pendiente_verificacion",
       "reference_analysis": [
         {
           "batch_id": "OC-40P",
@@ -678,14 +806,25 @@
           "summary_evidence_id": "ev_348b27bdc686986a6b390288a0b86152e2ba0cbe557e163c532cff2a997cb1b7",
           "scope": "Presupuesto de turno con entrada pendiente y herramientas. Síntesis opcional mediante Codex en hilo temporal, revisión previa del envío y del resultado, cancelación, revocación y vencimiento. Falta validar en la app con cuenta real."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "verificacion",
+        "verified": "Compactación nativa local. Con Codex por IPC se comprobaron síntesis, descarte, cancelación, huella inválida, aplicación y recuperación tras reinicio.",
+        "remaining": "Revisar la síntesis en la ventana y el límite real de contexto del proveedor conservando decisiones, referencias y recibos.",
+        "boundary": "El rechazo local de 32.001 bytes no agotó la ventana de Codex. Controlar el consumo antes de ensayar ese límite.",
+        "evidence": [
+          "PHASE_A_CORE_CLOSEOUT.md",
+          "PHASE_A_CORE_SESSIONS.md",
+          "qa/fase-a-codex-20261226.json"
+        ]
+      }
     },
     {
       "id": "A-13",
       "family": "loop",
       "name": "Recibos, procedencia y resultado verificado",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-IPC",
@@ -755,7 +894,18 @@
         "ev_c52b7b4f29b8e20a45d473d7e54b24a8b964f6e719578f6a6060c1a1a8dda907",
         "ev_3c7e85f98d2003f2c62bf8ddd2c7391d57822db6e0cfa4b98c74ac78a1cc2355"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Se distinguieron texto del modelo, acuse, efecto conocido, incertidumbre y verificación externa por bytes. Un informe MCP no se promovió a hecho verificado.",
+        "remaining": null,
+        "boundary": "La descarga independiente del PNG no cambia el campo verified del recibo.",
+        "evidence": [
+          "PHASE_A_TOOLS_MEMORY_MCP.md",
+          "PHASE_A_MAC_BROWSER_CLOSEOUT.md",
+          "qa/a64-pr2-adjunto-20261227.json"
+        ]
+      }
     },
     {
       "id": "A-14",
@@ -830,7 +980,7 @@
         "E287",
         "E288"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "pendiente_verificacion",
       "reference_analysis": [
         {
           "batch_id": "OC-28B",
@@ -864,7 +1014,19 @@
           "summary_evidence_id": "ev_00a6c43ca5400885420f28de1f53794e24f8f04b559ba20595802bae6793ed3a",
           "scope": "Sesiones con carpeta propia registrada, control de árbol Git existente y alta independiente de un chat privado vacío. SQLite v4 y restauración inerte. Pendiente la comprobación con Codex real."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "verificacion",
+        "verified": "Chat temporal ausente al reiniciar. Lotes, grupos, orden, fijación, carpeta, árbol Git y revisiones obsoletas verificados por IPC con Codex.",
+        "remaining": "Cotejar en la interfaz el catálogo tras renombrar, buscar y archivar, la presentación de grupo y árbol y el fallo de persistencia sin resucitar una sesión.",
+        "boundary": "Conservar los recibos de lote. No repetir las asignaciones válidas.",
+        "evidence": [
+          "BASELINE_VERTICAL_SLICE.md",
+          "PHASE_A_SESSIONS.md",
+          "qa/sessions-codex-ipc-20261114.json",
+          "qa/paso-2-codex-20261226.json"
+        ]
+      }
     },
     {
       "id": "A-15",
@@ -891,16 +1053,32 @@
       "reference_evidence": [
         "E001",
         "E021",
-        "E022"
+        "E022",
+        "E304",
+        "E305",
+        "E307"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_desarrollo",
+      "delivery_review": {
+        "state": "desarrollo",
+        "verified": "Historial acotado por sesión, adjuntos y lectura con citas. Existe copia de perfil.",
+        "remaining": "Implementar la exportación de una conversación con mensajes y referencias válidas bajo su autoridad. Rechazar otra identidad, rutas no admitidas y adjuntos retirados. Verificar el resultado contra el chat de origen.",
+        "boundary": "No se encontró una operación de exportación individual en el núcleo ni en SwiftUI. El respaldo de perfil tiene otro alcance.",
+        "evidence": [
+          "PHASE_A_TELEGRAM_VOICE_MEDIA.md",
+          "PHASE_A_MEDIA_VISUAL.md",
+          "../../src/jarvis_core/scoped_tools.py",
+          "../../src/jarvis_core/product_recovery.py",
+          "../../src/jarvis_core/host_profile.py"
+        ]
+      }
     },
     {
       "id": "A-16",
       "family": "sessions",
       "name": "Ramas, fork, rewind y recuperación",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-STATE",
@@ -926,7 +1104,18 @@
         "E021",
         "E022"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Bifurcación y rebobinado sobre chats nuevos, linaje y recibos preservados, sin heredar autoridad ni revertir efectos externos. La recuperación conserva la interrupción.",
+        "remaining": null,
+        "boundary": "App e IPC reales con modelo de prueba en el ensayo de ramas.",
+        "evidence": [
+          "PHASE_A_CORE_CLOSEOUT.md",
+          "PHASE_A_CORE_SESSIONS.md",
+          "qa/paso-2-codex-20261226.json"
+        ]
+      }
     },
     {
       "id": "A-17",
@@ -982,7 +1171,7 @@
         "E285",
         "E287"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "pendiente_verificacion",
       "reference_analysis": [
         {
           "batch_id": "OC-28A",
@@ -1026,14 +1215,25 @@
           "summary_evidence_id": "ev_00a6c43ca5400885420f28de1f53794e24f8f04b559ba20595802bae6793ed3a",
           "scope": "Sesiones con carpeta propia registrada, control de árbol Git existente y alta independiente de un chat privado vacío. SQLite v4 y restauración inerte. Pendiente la comprobación con Codex real."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "verificacion",
+        "verified": "Colaboración y revocación entre clientes firmados. La asignación de responsable persistió sin dar acceso al historial. Se rechazaron revisiones antiguas.",
+        "remaining": "Verificar en la ventana la atribución al solicitante y al aprobador en colaboración, y comprobar que retirar la membresía corta el acceso mostrado.",
+        "boundary": "Una asignación administrativa no es una invitación.",
+        "evidence": [
+          "PHASE_A_PRODUCT_COORDINATION.md",
+          "PHASE_A_SESSIONS.md",
+          "qa/sessions-codex-ipc-20261114.json"
+        ]
+      }
     },
     {
       "id": "A-18",
       "family": "sessions",
       "name": "Decisiones, preguntas, progreso, presencia y sugerencias",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-PRODUCT-COORDINATION",
@@ -1066,7 +1266,7 @@
         "E285",
         "E286"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_analysis": [
         {
           "batch_id": "OC-28A",
@@ -1080,7 +1280,17 @@
             "E286"
           ]
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Preguntas con consumo único y rechazos de contexto, respuesta en el chat correcto, progreso y sugerencias en la app. Seleccionar una solo preparó el borrador.",
+        "remaining": null,
+        "boundary": "J6 resuelve el aislamiento. Los intentos anteriores mantienen su resultado histórico.",
+        "evidence": [
+          "PHASE_A_PRODUCT_COORDINATION.md",
+          "qa/product-background-native-20261107-j6/SNAPSHOT.json"
+        ]
+      }
     },
     {
       "id": "A-19",
@@ -1122,7 +1332,7 @@
         "E292",
         "E293"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "pendiente_verificacion",
       "reference_analysis": [
         {
           "batch_id": "OC-28B",
@@ -1146,14 +1356,26 @@
             "E293"
           ]
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "verificacion",
+        "verified": "Se comprobó un agente con sus instrucciones y el uso de carpetas distintas por chat.",
+        "remaining": "Cotejar juntos dos agentes con sus respectivos espacios y negar el cruce de archivos, notas y credenciales aun con instrucciones que lo pidan.",
+        "boundary": "Los casos separados de perfiles y rutas no demuestran todo el aislamiento conjunto.",
+        "evidence": [
+          "PHASE_A_MANAGEMENT_QUALIFICATION.json",
+          "PHASE_A_PRODUCT_COORDINATION.md",
+          "qa/paso-2-codex-20261226.json",
+          "../../tests/test_product_client_service.py"
+        ]
+      }
     },
     {
       "id": "A-20",
       "family": "agents",
       "name": "Subagentes, swarm, comunicación y objetivos",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-CORE-DELEGATION",
@@ -1224,7 +1446,7 @@
         "E025",
         "E026"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_analysis": [
         {
           "batch_id": "OC-39E",
@@ -1282,7 +1504,19 @@
           "summary_evidence_id": "ev_ac25f7ca4697bece139eb705d2efc108ca4fa58ef3b4939092c38b54e514b44d",
           "scope": "sessions_yield en modo yield_child permite un único turno sucesor del padre, con contexto y destino vinculados al objetivo e hijo de fondo. Requiere autorización, vencimiento vigente y resultado confirmado. No reanuda el mismo turno del proveedor."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Dos hijos locales en el ensayo del núcleo. Codex real acreditó espera, guía, continuación única, cesión, nieto, presupuesto, cancelación en cascada y ausencia de escritura cancelada.",
+        "remaining": null,
+        "boundary": "Un sucesor no pausa el turno remoto original. Esa variante depende del proveedor. Trabajadores externos en A-67.",
+        "evidence": [
+          "PHASE_A_CORE_CLOSEOUT.md",
+          "PHASE_A_A20_NATIVE.md",
+          "qa/a20-codex-native-20261113.json",
+          "qa/fase-a-codex-20261226.json"
+        ]
+      }
     },
     {
       "id": "A-21",
@@ -1328,7 +1562,17 @@
         "El rechazo de un thread ajeno en thread/resume (G3) está probado con contratos propios; el recorrido nativo sólo acredita que no se usa thread/list ni se reanudan threads ajenos.",
         "Versión no admitida y CLI ausente se ejercieron con un binario sintético propio; la desconexión, con un único SIGTERM a mitad de turno. No acredita cortes de red, renovación de tokens ni límites de uso (A-23).",
         "No implica paridad completa del harness de referencia ni de A-32 (modo de código), que sigue sin implementar."
-      ]
+      ],
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Acceso oficial, catálogo, chat, herramientas, reinicio y cierre de sesión. Se comprobaron CLI ausente, versión incompatible y desconexión.",
+        "remaining": null,
+        "boundary": "Mantener los límites de W1–W3 sobre cuenta y hogar aislados.",
+        "evidence": [
+          "PHASE_A_A21_QUALIFICATION_PLAN.md",
+          "REA_OC30_A21_CODEX_CLOSURE.md"
+        ]
+      }
     },
     {
       "id": "A-22",
@@ -1349,7 +1593,16 @@
         "E029",
         "E030"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_decision_de_alcance",
+      "delivery_review": {
+        "state": "sin_seleccionar",
+        "verified": null,
+        "remaining": "Seleccionar explícitamente otro proveedor antes de desarrollar su integración.",
+        "boundary": "Se mantiene Codex con ChatGPT. NVIDIA permanece excluido.",
+        "evidence": [
+          "PHASE_A_TARGETS.md"
+        ]
+      }
     },
     {
       "id": "A-23",
@@ -1386,14 +1639,23 @@
         "Una cuenta ChatGPT gestionada y un cliente oficial en un perfil sintético. Caso X acredita la consulta real de límites sin retener cifras de cuenta.",
         "El evento de revocación durante un turno y los errores de cuota se ejercieron con un peer sintético. El logout oficial fue acreditado en W1.",
         "La renovación de tokens es responsabilidad del cliente oficial. El cambio entre cuentas con la misma modalidad no se distingue mediante authMode."
-      ]
+      ],
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Uso y límites del proveedor visibles con cuenta real. Revocación en turno y cuota simuladas en CI.",
+        "remaining": null,
+        "boundary": "Se mantiene la distinción entre dato ausente y cero del caso X.",
+        "evidence": [
+          "REA_OC31_A23_CODEX_USAGE_LIMITS.md"
+        ]
+      }
     },
     {
       "id": "A-24",
       "family": "memory",
       "name": "Memoria durable, procedencia y controles",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-MEMORY",
@@ -1425,15 +1687,26 @@
         "E034",
         "E035"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
-      "selected_memory_scope_qualification": "qualified_selected_increment_see_limits"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "selected_memory_scope_qualification": "qualified_selected_increment_see_limits",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Notas aprobadas con fuente, recuperación desde otro chat tras reinicio, corrección y retirada dentro del alcance local.",
+        "remaining": null,
+        "boundary": "No autoriza guardar automáticamente conversaciones ni importar historial.",
+        "evidence": [
+          "PHASE_A_TOOLS_MEMORY_MCP.md",
+          "PHASE_A_MEMORY_INTELLIGENCE.md",
+          "PHASE_A_MEMORY_QUALIFICATION.json"
+        ]
+      }
     },
     {
       "id": "A-25",
       "family": "memory",
       "name": "Búsqueda lexical, vectorial e híbrida",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-MEMORY",
@@ -1457,15 +1730,25 @@
         "E034",
         "E035"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
-      "selected_memory_scope_qualification": "qualified_selected_increment_see_limits"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "selected_memory_scope_qualification": "qualified_selected_increment_see_limits",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Indexación automática de notas aprobadas, búsqueda textual, semántica e híbrida, citas y reconstrucción con MiniLM local en CPU.",
+        "remaining": null,
+        "boundary": "Modelo local elegido. Sin envío de notas a un servicio de embeddings.",
+        "evidence": [
+          "PHASE_A_MEMORY_INTELLIGENCE.md",
+          "PHASE_A_MEMORY_QUALIFICATION.json"
+        ]
+      }
     },
     {
       "id": "A-26",
       "family": "memory",
       "name": "Recuperación activa, flush y mantenimiento",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-MEMORY",
@@ -1489,8 +1772,19 @@
         "E034",
         "E035"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
-      "selected_memory_scope_qualification": "qualified_selected_increment_see_limits"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "selected_memory_scope_qualification": "qualified_selected_increment_see_limits",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Recuperación por turno con Codex, mantenimiento y reconstrucción del índice local. Se conservan fuentes y revisiones.",
+        "remaining": null,
+        "boundary": "Las notas recuperadas son datos. Los casos de interrupción y conflictos se complementan con contratos.",
+        "evidence": [
+          "PHASE_A_MEMORY_INTELLIGENCE.md",
+          "PHASE_A_MEMORY_QUALIFICATION.json",
+          "PHASE_A_MEMORY_RECONCILIATION.md"
+        ]
+      }
     },
     {
       "id": "A-27",
@@ -1512,14 +1806,24 @@
         "E034",
         "E035"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_decision_de_alcance",
+      "delivery_review": {
+        "state": "sin_seleccionar",
+        "verified": null,
+        "remaining": "Elegir motor adicional, wiki o corpus externo antes de integrar.",
+        "boundary": "No reabre la memoria local.",
+        "evidence": [
+          "PHASE_A_TARGETS.md",
+          "PHASE_A_MEMORY_INTELLIGENCE.md"
+        ]
+      }
     },
     {
       "id": "A-28",
       "family": "state",
       "name": "Almacenamiento, transacciones, migración y privacidad",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-STATE",
@@ -1550,7 +1854,18 @@
         "E038",
         "E039"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Recuperación de SQLite, WAL y journals en copias, activación local, migración de memoria y reconciliación controlada sin rearmar canales.",
+        "remaining": null,
+        "boundary": "Matriz finita de recuperación. No acredita cifrado de todo el perfil ni migración de datos personales.",
+        "evidence": [
+          "PHASE_A_RECOVERY_NATIVE_CLOSEOUT.json",
+          "PHASE_A_RECONCILIATION_CLOSEOUT.json",
+          "PHASE_A_WAL_RESTORE_LIVE.json"
+        ]
+      }
     },
     {
       "id": "A-29",
@@ -1596,7 +1911,7 @@
         "E041",
         "ev_e6487a9f6786e546c9ba11309b8d8f72bc80eafb6eff7e15a2207da4c4dc654e"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "pendiente_verificacion",
       "reference_analysis": [
         {
           "batch_id": "OC-40I",
@@ -1605,14 +1920,25 @@
           "summary_evidence_id": "ev_9dadcb305c032db99b80794195a9a88bb1da26d790cbe9f7f5550595d5f9e392",
           "scope": "workspace_read con metadata_only y workspace_patch con inserción o sustitución de bytes y cambio de modo Git independiente. SHA-256, permisos, rango, límite de 32.000 bytes y aprobación nueva. El diff de referencia se limita a texto. Ver PHASE_A_MAC_PATCH_PTY.md."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "verificacion",
+        "verified": "Archivos reales, diff y parches de texto. Codex por IPC comprobó parches binarios y cambios de modo separados con detección de revisión obsoleta.",
+        "remaining": "Comprobar solo la presentación de bytes, huella y permisos en la tarjeta nativa antes de decidir.",
+        "boundary": "El formato binario admitido es acotado. No habilita ejecutar el resultado.",
+        "evidence": [
+          "PHASE_A_MAC_BROWSER_CLOSEOUT.md",
+          "PHASE_A_MAC_PATCH_PTY.md",
+          "qa/paso-2-codex-20261226.json"
+        ]
+      }
     },
     {
       "id": "A-30",
       "family": "exec",
       "name": "Exec, procesos, stdin, terminal y cancelación",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-PROCESS",
@@ -1640,14 +1966,24 @@
         "E045",
         "ev_e6487a9f6786e546c9ba11309b8d8f72bc80eafb6eff7e15a2207da4c4dc654e"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Programa real en PTY, entrada, tamaño, señales, salida y cancelación. La revocación y los plazos tienen cobertura en el contrato.",
+        "remaining": null,
+        "boundary": "Se admite un único proceso. La política bloquea crear hijos, incluso en un intérprete.",
+        "evidence": [
+          "PHASE_A_MAC_PATCH_PTY.md",
+          "PHASE_A_MAC_BROWSER_CLOSEOUT.md"
+        ]
+      }
     },
     {
       "id": "A-31",
       "family": "exec",
       "name": "Sandbox, ubicación de ejecución y privilegios",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-PROCESS",
@@ -1671,7 +2007,17 @@
         "E045",
         "ev_e6487a9f6786e546c9ba11309b8d8f72bc80eafb6eff7e15a2207da4c4dc654e"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Seatbelt real, acceso acotado al espacio concedido y denegación de red y rutas externas. Ejecución local visible y revisada.",
+        "remaining": null,
+        "boundary": "No ampliar privilegios ni eliminar la restricción de procesos para igualar otro terminal.",
+        "evidence": [
+          "PHASE_A_MAC_PATCH_PTY.md",
+          "PHASE_A_MAC_BROWSER_CLOSEOUT.md"
+        ]
+      }
     },
     {
       "id": "A-32",
@@ -1692,14 +2038,23 @@
         "E044",
         "E045"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_decision_de_alcance",
+      "delivery_review": {
+        "state": "sin_seleccionar",
+        "verified": null,
+        "remaining": "Requiere elegir el experimento de ejecución compuesta.",
+        "boundary": "Codex conversacional y herramientas individuales siguen disponibles.",
+        "evidence": [
+          "REA_OC29_CODEX_CODE_MODE.md"
+        ]
+      }
     },
     {
       "id": "A-33",
       "family": "web",
       "name": "Búsqueda web, extracción y referencias",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-WEB-FETCH",
@@ -1739,14 +2094,24 @@
         "ev_5f6933d3105db7f65f6bb050f83895211cdabab5b0cd183c7d038ffe50ec9c69",
         "ev_4f4ae2ee9fd602b4b9b422fd4f5ba8281631218145e84d9b21bb1c273f095bd8"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Codex real y Parallel Search sin clave, tres fuentes en el recibo y apertura en Chrome de la URL exacta de IANA. Lectura HTTPS con controles de destino y tamaño.",
+        "remaining": null,
+        "boundary": "La búsqueda usa un servicio externo sujeto a cuota. Tavily se descartó.",
+        "evidence": [
+          "PHASE_A_WEB_SEARCH.md",
+          "PHASE_A_CHANNELS_VOICE_WEB.md"
+        ]
+      }
     },
     {
       "id": "A-34",
       "family": "browser",
       "name": "Navegador administrado, perfiles y pestañas",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-BROWSER-AUTOMATION",
@@ -1769,7 +2134,17 @@
         "E051",
         "ev_3c7e85f98d2003f2c62bf8ddd2c7391d57822db6e0cfa4b98c74ac78a1cc2355"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "WebKit y Chrome aislados con Codex real, navegación, carga revisada de archivo, diálogo y lote. Validación de destino antes de actuar.",
+        "remaining": null,
+        "boundary": "Diálogos del marco principal. La pestaña adjunta pertenece a A-35.",
+        "evidence": [
+          "PHASE_A_BROWSER_AUTOMATION.md",
+          "qa/browser-codex-native-20261111.json"
+        ]
+      }
     },
     {
       "id": "A-35",
@@ -1823,7 +2198,7 @@
         "E051",
         "ev_3c7e85f98d2003f2c62bf8ddd2c7391d57822db6e0cfa4b98c74ac78a1cc2355"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "pendiente_verificacion",
       "reference_analysis": [
         {
           "batch_id": "OC-39S",
@@ -1846,14 +2221,25 @@
           "summary_evidence_id": "ev_65cced992e7a0220d302a994cdbe63a17d87ff113f898b787e252726f685d23d",
           "scope": "Extensión 0.2.0 con navegación al mismo origen y descarga acotada por el proxy nativo. Falta comprobar ambas con Chrome y Codex reales."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "verificacion",
+        "verified": "Una pestaña de Chrome con Codex y relay 0.2.0. Aislamiento, revocación, lote obsoleto, rechazo sin tráfico y descarga de 28 bytes con huella.",
+        "remaining": "Acreditar el rechazo sin efecto de una referencia obsoleta en una acción individual browser_action con Codex.",
+        "boundary": "No repetir el lote ni la descarga. Una pestaña y un origen por vínculo.",
+        "evidence": [
+          "PHASE_A_BROWSER_AUTOMATION.md",
+          "qa/browser-extension-codex-native-20261112.json",
+          "qa/relay-portales-reinicio-20261226.json"
+        ]
+      }
     },
     {
       "id": "A-36",
       "family": "computer",
       "name": "Observación y acciones reales del escritorio",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-NATIVE-AUTOMATION",
@@ -1879,7 +2265,18 @@
         "ev_1ce045e1d2808001122ef58726f75d575bc3e68e05939b50675135ebcf9400df",
         "ev_c52b7b4f29b8e20a45d473d7e54b24a8b964f6e719578f6a6060c1a1a8dda907"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Observación y acción sobre ventana de prueba con permisos macOS. Codex real grabó y reprodujo la secuencia, con parada por cambio de destino y revocación.",
+        "remaining": null,
+        "boundary": "Se comprueba el efecto en la ventana. No se conserva una grabación global.",
+        "evidence": [
+          "PHASE_A_MAC_AUTOMATION.md",
+          "PHASE_A_MAC_BROWSER_CLOSEOUT.md",
+          "qa/computer-codex-native-20261116.json"
+        ]
+      }
     },
     {
       "id": "A-37",
@@ -1914,7 +2311,18 @@
         "E055",
         "E056"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_entorno",
+      "delivery_review": {
+        "state": "entorno",
+        "verified": "Selección exacta de ventana, control de foco entre pasos y captura nativa de la ventana sintética por dos perfiles del Mac.",
+        "remaining": "Con otra pantalla disponible, verificar que un cambio o desconexión de monitor invalida el destino elegido sin redirigir la acción.",
+        "boundary": "El ensayo acredita una superficie macOS. Varios monitores quedan sin acreditar y móvil depende de A-74.",
+        "evidence": [
+          "PHASE_A_MAC_AUTOMATION.md",
+          "PHASE_A_REMOTE_NODES.md",
+          "qa/computer-codex-native-20261116.json"
+        ]
+      }
     },
     {
       "id": "A-38",
@@ -1961,7 +2369,7 @@
         "ev_1ce045e1d2808001122ef58726f75d575bc3e68e05939b50675135ebcf9400df",
         "ev_c52b7b4f29b8e20a45d473d7e54b24a8b964f6e719578f6a6060c1a1a8dda907"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "pendiente_entorno",
       "reference_analysis": [
         {
           "batch_id": "OC-39A",
@@ -1977,14 +2385,23 @@
           "summary_evidence_id": "ev_2609d3f3f95f1488bffd28c143d0b403fbec4b9750dd4fb731ce865f4b2935c2",
           "scope": "7 fuentes TS inertes, 92726 bytes, 0 fallos de análisis, 11118 nodos AST y 242 hallazgos. Resolución por origen, registro de destinos, asignaciones al runtime, recarga fría y sustitución acotada a procesos y destinos. Quedan abiertos los imports fuera de la selección y el runtime."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "entorno",
+        "verified": "Campo protegido, bóveda local bloqueada al reiniciar, revocación antes del siguiente uso y recibos sin valor secreto. Adaptador bajo prueba controlada.",
+        "remaining": "Con una cuenta de QA elegida, crear, usar, rotar y revocar una referencia desde la app. Cotejar el siguiente uso denegado y la ausencia de valores en los recibos.",
+        "boundary": "El dueño introduce credenciales. Adaptadores de Llavero, entorno, archivo y ejecución requieren alcance propio.",
+        "evidence": [
+          "PHASE_A_SECRETS.md"
+        ]
+      }
     },
     {
       "id": "A-39",
       "family": "mcp",
       "name": "Clientes MCP, transports, catálogo y lifecycle",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-MCP",
@@ -2008,14 +2425,24 @@
         "E063",
         "E064"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Descubrimiento, llamada autorizada y cierre con stdio y HTTPS. Codex real usó Microsoft Learn. SSE y cambios de catálogo con servidores controlados.",
+        "remaining": null,
+        "boundary": "Servidores y versiones concretos. No se presume soporte para cualquier dialecto.",
+        "evidence": [
+          "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md",
+          "PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json"
+        ]
+      }
     },
     {
       "id": "A-40",
       "family": "mcp",
       "name": "Autenticación MCP, recursos y apps",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-MCP",
@@ -2039,14 +2466,24 @@
         "E063",
         "E064"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "OAuth con PKCE, renovación y revocación ante proveedor de QA. Recursos, prompts, app en WebKit y retirada de contexto en el perfil aislado.",
+        "remaining": null,
+        "boundary": "El proveedor controlado no acredita autorización de terceros.",
+        "evidence": [
+          "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md",
+          "PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json"
+        ]
+      }
     },
     {
       "id": "A-41",
       "family": "mcp",
       "name": "Servidor/relay y eventos MCP",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-MCP-EXTENSIONS",
@@ -2066,14 +2503,25 @@
         "E063",
         "E064"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Cliente HTTP independiente, autenticación, catálogo filtrado y llamada correlacionada. CI ejercitó el relay en loopback y cotejó el ID de suscripción, el filtro y la revocación.",
+        "remaining": null,
+        "boundary": "Relay local acotado. La exposición OAuth pública queda sin acreditar.",
+        "evidence": [
+          "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md",
+          "PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json",
+          "../../tests/test_mcp_server.py"
+        ]
+      }
     },
     {
       "id": "A-42",
       "family": "plugins",
       "name": "Registro, contratos, hooks y lifecycle",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-MCP-EXTENSIONS",
@@ -2098,14 +2546,25 @@
         "ev_b1d5f4c4708b1405cada5e9c0fdfddc335ff03eca198b8ddb70a82b2d5db6b6d",
         "ev_e87ca219718aab22746caa97e3460dedeffc919536e780d722f0af6f828ee6ea"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Registro, activación, herramienta y hook de extensión declarativa propia. Se comprobaron la desactivación y la retirada del catálogo.",
+        "remaining": null,
+        "boundary": "Solo el formato declarativo de Jarvis. No se cargó código de terceros.",
+        "evidence": [
+          "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md",
+          "PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json",
+          "PHASE_A_PLUGIN_CATALOG.md"
+        ]
+      }
     },
     {
       "id": "A-43",
       "family": "plugins",
       "name": "Catálogo, instalación, actualización y eliminación",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-MCP-EXTENSIONS",
@@ -2130,14 +2589,24 @@
         "ev_b1d5f4c4708b1405cada5e9c0fdfddc335ff03eca198b8ddb70a82b2d5db6b6d",
         "ev_e87ca219718aab22746caa97e3460dedeffc919536e780d722f0af6f828ee6ea"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Catálogo público HTTPS de QA con el transporte de producción, huellas de paquetes, instalación, configuración, actualización, reversión y retirada en Jarvis.",
+        "remaining": null,
+        "boundary": "Dos versiones de la extensión de prueba. ClawHub, npm y extensiones ejecutables exigirían otra revisión.",
+        "evidence": [
+          "PHASE_A_PLUGIN_CATALOG.md",
+          "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md"
+        ]
+      }
     },
     {
       "id": "A-44",
       "family": "skills",
       "name": "Skills, biblioteca, búsqueda y entrega",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-SKILLS",
@@ -2164,14 +2633,25 @@
         "E069",
         "E070"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Biblioteca local, recursos declarados, habilitación independiente para el alcance elegido y entrega al chat. Retirada y límites de rutas comprobados.",
+        "remaining": null,
+        "boundary": "Instrucciones sin autoridad adicional. Catálogos externos pendientes de elección.",
+        "evidence": [
+          "PHASE_A_SKILL_WORKSHOP.md",
+          "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md",
+          "qa/skill-workshop-codex-ipc-20261116.json"
+        ]
+      }
     },
     {
       "id": "A-45",
       "family": "skills",
       "name": "Workshop, propuestas, revisión y reversión",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-SKILLS",
@@ -2230,7 +2710,7 @@
         "E069",
         "E070"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_analysis": [
         {
           "batch_id": "OC-39I",
@@ -2260,14 +2740,25 @@
           "summary_evidence_id": "ev_e52998f94237672800341a5a655c75d740811e090e5960d3615366727b10a575",
           "scope": "Alta de una ruta de soporte, conflictos de árbol y restauración al cambiar el contenido."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Codex real por IPC creó, editó, archivó, restauró y revirtió versiones. Rechazo y alta de texto y binario, recurso anidado, parche y consulta histórica. Habilitación aparte.",
+        "remaining": null,
+        "boundary": "La habilitación se hizo desde el controlador de QA. La confirmación de biblioteca tiene prueba Swift.",
+        "evidence": [
+          "PHASE_A_SKILL_WORKSHOP.md",
+          "qa/skill-workshop-codex-ipc-20261116.json",
+          "qa/fase-a-codex-20261226.json"
+        ]
+      }
     },
     {
       "id": "A-46",
       "family": "automation",
       "name": "Cron, automatizaciones, heartbeat y wake",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-SCHEDULER",
@@ -2314,7 +2805,7 @@
         "E073",
         "E074"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_analysis": [
         {
           "batch_id": "OC-40B",
@@ -2323,14 +2814,26 @@
           "summary_evidence_id": "ev_d0387960f5989dd59b18040000745fe758534a45369fb5cd46e9946a3ab8ecdb",
           "scope": "Gestión de tareas privadas desde automations con revisiones, reglas únicas y periódicas, ejecución anticipada, pausa por incertidumbre y protección de recibos. Falta Codex real en las acciones nuevas."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Programación local, heartbeat y persistencia. Codex acreditó continuación, plazo, rearme con aprobación nueva y ejecución única. Gestión de tareas por IPC.",
+        "remaining": null,
+        "boundary": "La presentación de las nuevas tarjetas se sigue en A-60.",
+        "evidence": [
+          "PHASE_A_AUTOMATION_CLOSEOUT.md",
+          "PHASE_A_AUTOMATION.md",
+          "qa/automations-codex-ipc-20261116.json",
+          "qa/paso-2-codex-20261226.json"
+        ]
+      }
     },
     {
       "id": "A-47",
       "family": "automation",
       "name": "Hooks, webhooks y flujos reanudables",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-AUTOMATION-EVENTS",
@@ -2365,7 +2868,7 @@
         "E073",
         "E074"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_analysis": [
         {
           "batch_id": "OC-40B",
@@ -2381,7 +2884,18 @@
           "summary_evidence_id": "ev_9118ceace6023de0e1271fc22a557bc854e2b12ebca4061e4a45e445786348b1",
           "scope": "Secuencias privadas de 2 a 16 pasos desde automations. Inicio, edición en pausa, consulta, pausa, reanudación y cancelación por identidad y revisión. Requieren motores activos del dueño para ejecutar y no exponen hooks ajenos."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Evento local y webhook autenticado en loopback, rechazo de firma inválida y repetición. Secuencia editada en pausa y reanudada con Codex sin repetir el primer paso.",
+        "remaining": null,
+        "boundary": "Las tarjetas de gestión se siguen en A-60. Sin publicación del webhook en Internet.",
+        "evidence": [
+          "PHASE_A_AUTOMATION_CLOSEOUT.md",
+          "PHASE_A_AUTOMATION.md",
+          "qa/paso-2-codex-20261226.json"
+        ]
+      }
     },
     {
       "id": "A-48",
@@ -2417,7 +2931,7 @@
         "ev_e7f610e97cf5bb4c92d1777503db2e2a26e0c6dd38107f7d1c23b39909ceaca4",
         "ev_5d592a615e4abec233a945c85b817569c3986b4aa7e848d9edf9298dfffb7625"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "pendiente_entorno",
       "reference_analysis": [
         {
           "batch_id": "OC-38M",
@@ -2433,7 +2947,17 @@
           "summary_evidence_id": "ev_2019d4d85d052fbcfbd9b73eac8a6a65bcf39595606f3afe155d3f02dcae18f8",
           "scope": "Catálogo, despacho, operaciones de envío/edición y administración de temas. La selección estática no acredita el comportamiento del canal."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "entorno",
+        "verified": "Bot real, mensajes y documentos en privado y grupo, lectura con aprobación, entrega única revisada y recepción de voz. WAV local cerrado en A-55.",
+        "remaining": "Verificar message.send_tts con bot real, destino y documento recibido contra la huella del WAV. Comprobar que el rechazo deja el destino intacto.",
+        "boundary": "Requiere el bot de QA y confirmación de envío. La síntesis local ya está probada.",
+        "evidence": [
+          "PHASE_A_TELEGRAM_VOICE_MEDIA.md",
+          "PHASE_A_TTS.md"
+        ]
+      }
     },
     {
       "id": "A-49",
@@ -2469,7 +2993,7 @@
         "ev_e7f610e97cf5bb4c92d1777503db2e2a26e0c6dd38107f7d1c23b39909ceaca4",
         "ev_5d592a615e4abec233a945c85b817569c3986b4aa7e848d9edf9298dfffb7625"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "pendiente_entorno",
       "reference_analysis": [
         {
           "batch_id": "OC-38M",
@@ -2485,7 +3009,16 @@
           "summary_evidence_id": "ev_2019d4d85d052fbcfbd9b73eac8a6a65bcf39595606f3afe155d3f02dcae18f8",
           "scope": "Catálogo, despacho, operaciones de envío/edición y administración de temas. La selección estática no acredita el comportamiento del canal."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "entorno",
+        "verified": "Emparejamiento, privado y grupo. Codex y el bot editaron, reaccionaron y borraron la misma burbuja de prueba. Separación de temas cubierta con dobles.",
+        "remaining": "Acreditar aislamiento de salida entre dos temas distintos de General en un supergrupo de pruebas con el bot.",
+        "boundary": "El grupo disponible carecía de temas. No modificar un grupo para fabricar evidencia.",
+        "evidence": [
+          "PHASE_A_TELEGRAM_VOICE_MEDIA.md"
+        ]
+      }
     },
     {
       "id": "A-50",
@@ -2529,7 +3062,7 @@
         "E290",
         "E291"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "pendiente_desarrollo",
       "reference_analysis": [
         {
           "batch_id": "OC-28B",
@@ -2564,14 +3097,26 @@
           "summary_evidence_id": "ev_2019d4d85d052fbcfbd9b73eac8a6a65bcf39595606f3afe155d3f02dcae18f8",
           "scope": "Catálogo, despacho, operaciones de envío/edición y administración de temas. La selección estática no acredita el comportamiento del canal."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "desarrollo",
+        "verified": "Telegram enlazó respuesta, envío y turno exactos. Se descartaron un mensaje sin cita y una respuesta tardía. La cita a otro padre quedó ambigua en real. Hay mensajería local.",
+        "remaining": "Definir el transporte y completar el intercambio autenticado entre dos servicios Jarvis con identidad y respuesta correlacionadas. Rechazar desconocidos, repetición, padre distinto y respuesta tardía.",
+        "boundary": "Dos perfiles aislados permiten empezar en un Mac. El bot y el enlace de nodos tienen contratos distintos a A2A.",
+        "evidence": [
+          "PHASE_A_TELEGRAM_VOICE_MEDIA.md",
+          "PHASE_A_PRODUCT_COORDINATION.md",
+          "PHASE_A_TARGETS.md",
+          "../../src/jarvis_core/channel_catalog.py"
+        ]
+      }
     },
     {
       "id": "A-51",
       "family": "nodes",
       "name": "Registro, pairing, capacidades e invocación",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-REMOTE-NODES",
@@ -2598,7 +3143,7 @@
         "E079",
         "E080"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_rea_batches": [
         {
           "batch_id": "OC-38O",
@@ -2614,7 +3159,16 @@
           "summary_evidence_id": "ev_6dea419edeb2cf673307eea3a8aae0e520f86bb65dd8cb49f8e8fb2251aa07f1",
           "scope": "Aprobación, identidad de ruta, límites de transferencia y verificación del SHA-256 de bytes. Análisis estático."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Emparejamiento de dos perfiles en un Mac con TLS y huella, capacidades, despacho al nodo correcto y bloqueo tras revocar.",
+        "remaining": null,
+        "boundary": "La red física se sigue solo en A-04.",
+        "evidence": [
+          "PHASE_A_REMOTE_NODES.md"
+        ]
+      }
     },
     {
       "id": "A-52",
@@ -2656,7 +3210,7 @@
         "E079",
         "E080"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "pendiente_entorno",
       "reference_rea_batches": [
         {
           "batch_id": "OC-38O",
@@ -2686,14 +3240,23 @@
           "summary_evidence_id": "ev_0a80e4017e71f9c2fb61704d41078435ac05f3415cd81118d4909d36608065eb",
           "scope": "Comando system.notify, validación, política y clave de invocación. Análisis estático."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "entorno",
+        "verified": "Foto con objetivo cubierto, ventana exacta, archivos en ambos sentidos, rechazo y caducidad sin efecto en el receptor. Bloqueo de ubicación sin permiso. Acuse del aviso por ID con doble.",
+        "remaining": "Con permisos del receptor, acreditar una ubicación válida sin publicar coordenadas y un aviso entregado por ID. Revocar cada permiso antes de la siguiente orden.",
+        "boundary": "Un Mac basta para ambos. Si falta Localización, conservar diagnóstico y avanzar el aviso. El clic de A-79 es otro recorrido.",
+        "evidence": [
+          "PHASE_A_REMOTE_NODES.md"
+        ]
+      }
     },
     {
       "id": "A-53",
       "family": "nodes",
       "name": "Sesiones alojadas, pendientes y presencia",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-REMOTE-NODES",
@@ -2716,7 +3279,7 @@
         "E079",
         "E080"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_rea_batches": [
         {
           "batch_id": "OC-38O",
@@ -2732,14 +3295,23 @@
           "summary_evidence_id": "ev_6dea419edeb2cf673307eea3a8aae0e520f86bb65dd8cb49f8e8fb2251aa07f1",
           "scope": "Aprobación, identidad de ruta, límites de transferencia y verificación del SHA-256 de bytes. Análisis estático."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Registro y presencia de sesión anunciada, reconexión al mismo destino, tratamiento de trabajo pendiente y bloqueo por revocación en perfiles locales.",
+        "remaining": null,
+        "boundary": "La cola tras pérdida de red física sigue en A-04. No se importó historial personal.",
+        "evidence": [
+          "PHASE_A_REMOTE_NODES.md"
+        ]
+      }
     },
     {
       "id": "A-54",
       "family": "audio",
       "name": "Micrófono, PTT y activación por voz",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-VOICE-LOCAL",
@@ -2760,14 +3332,24 @@
         "E085",
         "ev_e62eebded586b7fa891da03cb455cbe37f101b62cd6d8bb27feb0521e16f3220"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Micrófono autorizado, dictado conservando el borrador y frase de activación local con descarte del prefijo. Sin envío automático del borrador.",
+        "remaining": null,
+        "boundary": "Escucha iniciada expresamente en primer plano. La escucha ambiental queda fuera de lo acreditado.",
+        "evidence": [
+          "PHASE_A_TELEGRAM_VOICE_MEDIA.md",
+          "PHASE_A_TELEGRAM_VOICE_MEDIA_QUALIFICATION.json"
+        ]
+      }
     },
     {
       "id": "A-55",
       "family": "audio",
       "name": "STT, TTS, Talk y voz en tiempo real",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-VOICE-LOCAL",
@@ -2800,7 +3382,7 @@
         "E085",
         "ev_e62eebded586b7fa891da03cb455cbe37f101b62cd6d8bb27feb0521e16f3220"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_analysis": [
         {
           "batch_id": "OC-39O",
@@ -2816,14 +3398,25 @@
           "summary_evidence_id": "ev_d75a86c4c8a7e2af48ff3e4cc3c56a140d25a355cb5f8a644d87e7d66e163104",
           "scope": "Fuentes estáticas de selección de formato, almacenamiento temporal y preparación de entrega."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Transcripción local, conversación de voz con dos respuestas escuchadas y WAV generado con Codex, abierto, escuchado y guardado con la misma huella.",
+        "remaining": null,
+        "boundary": "El fin por límite de turnos no demuestra parada manual en ese ensayo. Envío del WAV en A-48.",
+        "evidence": [
+          "PHASE_A_TELEGRAM_VOICE_MEDIA.md",
+          "PHASE_A_TELEGRAM_VOICE_MEDIA_QUALIFICATION.json",
+          "PHASE_A_TTS.md"
+        ]
+      }
     },
     {
       "id": "A-56",
       "family": "media",
       "name": "Imágenes, PDF, documentos, video y adjuntos",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-DOCUMENTS-MEDIA",
@@ -2855,7 +3448,18 @@
         "ev_f45234ff02036fea588d85b5f4dcda914f52058c3ddf567a7aaa06d8a8970da5",
         "ev_811120febbfcbd61703e6a508f2b1e2f249c040448bf62b732ebbe44a2d96e99"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Codex real interpretó PNG, PDF escaneado y muestras de vídeo. PDF de W3C con dos aprobaciones, SHA-256 y cita de página 1.",
+        "remaining": null,
+        "boundary": "Páginas y fotogramas seleccionados. Sin extrapolar a otros proveedores o formatos.",
+        "evidence": [
+          "PHASE_A_MEDIA_VISUAL.md",
+          "PHASE_A_PUBLIC_PDF.md",
+          "qa/media-visual-native-20261107-y/SNAPSHOT.json"
+        ]
+      }
     },
     {
       "id": "A-57",
@@ -2878,14 +3482,24 @@
         "E090",
         "E091"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_decision_de_alcance",
+      "delivery_review": {
+        "state": "sin_seleccionar",
+        "verified": null,
+        "remaining": "Elegir explícitamente modalidades, motor de generación y condiciones de uso.",
+        "boundary": "El análisis de medios y la síntesis del habla tienen otros criterios.",
+        "evidence": [
+          "PHASE_A_TARGETS.md",
+          "REA_OC26_MEDIA_CONTRACTS.md"
+        ]
+      }
     },
     {
       "id": "A-58",
       "family": "media",
       "name": "Reproducción y acceso a recursos de medios",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-DOCUMENTS-MEDIA",
@@ -2916,14 +3530,25 @@
         "ev_f45234ff02036fea588d85b5f4dcda914f52058c3ddf567a7aaa06d8a8970da5",
         "ev_811120febbfcbd61703e6a508f2b1e2f249c040448bf62b732ebbe44a2d96e99"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Vista previa y reproducción local, pausa, búsqueda y elección de salida. Desconexión de auriculares y protección frente al salto al altavoz. Guardado de WAV con huella.",
+        "remaining": null,
+        "boundary": "Dispositivos y corpus de la prueba en macOS.",
+        "evidence": [
+          "PHASE_A_TELEGRAM_VOICE_MEDIA.md",
+          "PHASE_A_TELEGRAM_VOICE_MEDIA_QUALIFICATION.json",
+          "PHASE_A_TTS.md"
+        ]
+      }
     },
     {
       "id": "A-59",
       "family": "ui",
       "name": "App macOS nativa bajo marca Jarvis",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-NATIVE",
@@ -2969,7 +3594,17 @@
         "ev_c52b7b4f29b8e20a45d473d7e54b24a8b964f6e719578f6a6060c1a1a8dda907",
         "ev_3c7e85f98d2003f2c62bf8ddd2c7391d57822db6e0cfa4b98c74ac78a1cc2355"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Aplicación SwiftUI en macOS, ventana, menú, atajo y ciclo del servicio. Conversación real, cancelación y recuperación en perfil de prueba.",
+        "remaining": null,
+        "boundary": "La instalación habitual permanece intacta. La entrega se sigue en A-72.",
+        "evidence": [
+          "PHASE_A_DISTRIBUTION_RESIDENT.md",
+          "PHASE_A_SYSTEM_ASSISTANT.md"
+        ]
+      }
     },
     {
       "id": "A-60",
@@ -3078,7 +3713,7 @@
         "ev_c52b7b4f29b8e20a45d473d7e54b24a8b964f6e719578f6a6060c1a1a8dda907",
         "ev_3c7e85f98d2003f2c62bf8ddd2c7391d57822db6e0cfa4b98c74ac78a1cc2355"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "pendiente_verificacion",
       "reference_analysis": [
         {
           "batch_id": "OC-38Y",
@@ -3101,7 +3736,19 @@
           "summary_evidence_id": "ev_11e24b53e292b7da3f239a4400680243f57631de97f233adc2a522cc2c081a0b",
           "scope": "Selección de un portal vigente del chat por portal_id, con revisión, comprobación de vigencia y acuse dirigido v4 sin URL. Ver PHASE_A_SCREEN.md."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "verificacion",
+        "verified": "J6 acreditó el aislamiento de chats. División, foco, navegación y acuse de ventana exacta. Cuatro paneles en CI y selección de portal por ID con Codex real.",
+        "remaining": "Completar cuatro paneles con Codex en la app, las demás superficies del inspector y la revisión visual por teclado de las tarjetas de tareas y flujos ya probados por IPC.",
+        "boundary": "Cotejar las tarjetas de grupo, parche y GitHub en A-14, A-29 y A-64 una sola vez.",
+        "evidence": [
+          "PHASE_A_SCREEN.md",
+          "qa/product-background-native-20261107-j6/SNAPSHOT.json",
+          "qa/relay-portales-reinicio-20261226.json",
+          "qa/paso-2-codex-20261226.json"
+        ]
+      }
     },
     {
       "id": "A-61",
@@ -3165,9 +3812,11 @@
         "E092",
         "E003",
         "E093",
-        "E094"
+        "E094",
+        "E302",
+        "E303"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "pendiente_verificacion",
       "reference_analysis": [
         {
           "batch_id": "OC-38H",
@@ -3204,14 +3853,27 @@
           "summary_evidence_id": "ev_e17f3028030f669a46a985d09e0eaf744778987006ff9c9b51491db484a9c1fb",
           "scope": "dashboard permite importar widgets JSON declarativos con revisión y aprobación de una extensión local habilitada, comprobando versión y huellas. Sin ejecutar HTML ni código del paquete."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "verificacion",
+        "verified": "Orden, foco, tamaño, movimiento y revisión obsoleta con Codex. Claro, oscuro, rechazo y persistencia en ventana. Copia de widget y temas locales y de extensión por IPC.",
+        "remaining": "Verificar la importación de widgets en la ventana y en Ajustes los temas por selector, extensión y HTTPS público real con huella.",
+        "boundary": "Presentadores dinámicos y paneles remotos quedan fuera del recorrido probado.",
+        "evidence": [
+          "PHASE_A_PRODUCT_COORDINATION.md",
+          "PHASE_A_THEME.md",
+          "qa/dashboard-codex-native-20261116.json",
+          "qa/theme-codex-native-20261116.json",
+          "qa/paso-2-codex-20261226.json"
+        ]
+      }
     },
     {
       "id": "A-62",
       "family": "ui",
       "name": "Portales, apps MCP y vistas de plugins",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-MCP-EXTENSIONS",
@@ -3266,7 +3928,7 @@
         "E093",
         "E094"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_analysis": [
         {
           "batch_id": "OC-38W",
@@ -3303,14 +3965,25 @@
           "summary_evidence_id": "ev_e54e61d0790965667645c6514c363a12c50a7e0d681198234c22d233096651be",
           "scope": "Portal local de texto en vivo con WebSocket de solo lectura, aprobación independiente del modo HTTP y cierre acotado. Quedan sesiones interactivas y destinos remotos. Ver PHASE_A_PORTAL.md."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Portal HTTP local abierto en WebKit, aislamiento de gestión, cierre y caducidad. Selección por ID y corte de lectura sin afectar al otro chat. App MCP acotada.",
+        "remaining": null,
+        "boundary": "URL temporal de portador. WebSocket de lectura. Sin acreditar escritura bidireccional ni publicación externa.",
+        "evidence": [
+          "PHASE_A_PORTAL.md",
+          "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md",
+          "qa/relay-portales-reinicio-20261226.json"
+        ]
+      }
     },
     {
       "id": "A-63",
       "family": "projects",
       "name": "Proyectos, repositorios y worktrees",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-PRODUCT-COORDINATION",
@@ -3340,7 +4013,7 @@
         "E295",
         "E296"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_analysis": [
         {
           "batch_id": "OC-28A",
@@ -3374,7 +4047,17 @@
           "summary_evidence_id": "ev_e8376c79b9d0414577b294ee7844f7f47e69adfd0c983b810aa052d23c16a1e8",
           "scope": "github_publish vincula una copia local registrada a una PR del mismo repositorio mediante revisión del proyecto, rama, commit y destino y aprobación independiente. Sin cambiar el directorio de ejecución ni publicar adjuntos. Pendiente acreditación externa."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Repositorio Git de prueba, registro, worktree, cambios, inspección, snapshots y recuperación. Planes con revisión previa y protección de modificaciones ajenas.",
+        "remaining": null,
+        "boundary": "La adopción de una copia vinculada a una PR se sigue en A-64.",
+        "evidence": [
+          "PHASE_A_PRODUCT_COORDINATION.md",
+          "PHASE_A_PRODUCT_COORDINATION_QUALIFICATION.json"
+        ]
+      }
     },
     {
       "id": "A-64",
@@ -3416,7 +4099,7 @@
         "E097",
         "E098"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "pendiente_entorno",
       "reference_analysis": [
         {
           "batch_id": "OC-38K",
@@ -3446,7 +4129,18 @@
           "summary_evidence_id": "ev_50c8eb17234054b0573857c50fc4f5aa717d3ad5b320184fab4d49c5ad3bfe70",
           "scope": "Revisión estática de adjuntos de GitHub, correlación con la PR, identidad del editor y control de procedencia."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "entorno",
+        "verified": "GitHub y Codex reales, rama, archivo y apertura y edición de la PR #1. En la #2 hubo lectura, rechazo, una subida y descarga idéntica del PNG de 69 bytes. La PR se conservó. CI comprobó el acceso a una tarjeta sintética.",
+        "remaining": "Recorrer desde «Comprobar destino del adjunto» hasta la tarjeta con destino simulado. Para adopt_workspace y demás transiciones usar otro caso autorizado de QA con permisos mínimos.",
+        "boundary": "La evidencia no identifica a la persona que aprobó ni confirma visibilidad pública. No repetir la subida ni editar la PR #2. Forks fuera de la prueba.",
+        "evidence": [
+          "PHASE_A_PRODUCT_COORDINATION.md",
+          "qa/a64-pr2-adjunto-20261227.json",
+          "../../native/JarvisDesktop/Tests/AppLayoutTests/GitHubPublicationReviewTests.swift"
+        ]
+      }
     },
     {
       "id": "A-65",
@@ -3469,7 +4163,17 @@
         "E103",
         "E104"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_decision_de_alcance",
+      "delivery_review": {
+        "state": "sin_seleccionar",
+        "verified": null,
+        "remaining": "Elegir la extensión de tablero y el modelo de asignación durable.",
+        "boundary": "Las tareas programadas existentes tienen otro alcance.",
+        "evidence": [
+          "PHASE_A_TARGETS.md",
+          "REA_OC28_PRODUCT_COORDINATION.md"
+        ]
+      }
     },
     {
       "id": "A-66",
@@ -3490,9 +4194,20 @@
         "E101",
         "E102",
         "E103",
-        "E104"
+        "E104",
+        "E306"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_decision_de_alcance",
+      "delivery_review": {
+        "state": "sin_seleccionar",
+        "verified": null,
+        "remaining": "Elegir integración, cuenta y permisos antes de incorporar reuniones, telefonía o correo.",
+        "boundary": "El dictado local no autoriza captura ambiental.",
+        "evidence": [
+          "PHASE_A_TARGETS.md",
+          "REA_OC28_PRODUCT_COORDINATION.md"
+        ]
+      }
     },
     {
       "id": "A-67",
@@ -3512,14 +4227,24 @@
         "E106",
         "E001"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_decision_de_alcance",
+      "delivery_review": {
+        "state": "sin_seleccionar",
+        "verified": null,
+        "remaining": "Elegir entorno de trabajo remoto y límites de coste antes de crear recursos.",
+        "boundary": "La delegación local ya está cubierta en A-20.",
+        "evidence": [
+          "PHASE_A_TARGETS.md",
+          "REA_OC28_PRODUCT_COORDINATION.md"
+        ]
+      }
     },
     {
       "id": "A-68",
       "family": "ops",
       "name": "CLI, TUI, ACP y clientes de automatización",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-PRODUCT-COORDINATION",
@@ -3540,14 +4265,24 @@
         "E013",
         "E014"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Clientes CLI, TUI y ACP contra el servicio de QA con identidad, ámbitos, eventos y cancelación. Comprobaciones de rechazo en las entradas firmadas.",
+        "remaining": null,
+        "boundary": "Protocolo y operaciones admitidas por Jarvis, sin equivalencia de todos los comandos de OpenClaw.",
+        "evidence": [
+          "PHASE_A_PRODUCT_COORDINATION.md",
+          "PHASE_A_PRODUCT_COORDINATION_QUALIFICATION.json"
+        ]
+      }
     },
     {
       "id": "A-69",
       "family": "ops",
       "name": "Onboarding, asistente de sistema y doctor",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-RECOVERY",
@@ -3574,9 +4309,11 @@
         "E011",
         "E012",
         "E013",
-        "E014"
+        "E014",
+        "E297",
+        "E298"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_rea_batches": [
         {
           "batch_id": "OC-38Q",
@@ -3592,7 +4329,16 @@
           "summary_evidence_id": "ev_4ef07cec9efdae2b5c8261babc24680120a3f47ad6031d8db5aa821376a306f8",
           "scope": "Plan tipado, saneamiento de configuración y recuperación ligada al espacio de trabajo. Análisis estático."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Bundle y perfil limpios, carpeta revisada, primera conversación con Codex real y consulta posterior a la cancelación. Doctor diagnosticó el índice y Recuperación preparó una copia íntegra.",
+        "remaining": null,
+        "boundary": "La corrección del diagnóstico se verificó con proveedor desconectado. Otras reparaciones requieren su propia evidencia.",
+        "evidence": [
+          "PHASE_A_SYSTEM_ASSISTANT.md"
+        ]
+      }
     },
     {
       "id": "A-70",
@@ -3654,16 +4400,30 @@
         "ev_e6487a9f6786e546c9ba11309b8d8f72bc80eafb6eff7e15a2207da4c4dc654e",
         "ev_1ce045e1d2808001122ef58726f75d575bc3e68e05939b50675135ebcf9400df",
         "ev_c52b7b4f29b8e20a45d473d7e54b24a8b964f6e719578f6a6060c1a1a8dda907",
-        "ev_3c7e85f98d2003f2c62bf8ddd2c7391d57822db6e0cfa4b98c74ac78a1cc2355"
+        "ev_3c7e85f98d2003f2c62bf8ddd2c7391d57822db6e0cfa4b98c74ac78a1cc2355",
+        "E298"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_verificacion",
+      "delivery_review": {
+        "state": "verificacion",
+        "verified": "PR #2, propuesta denegada identificada por run_id y decision_digest, approval_denied, cero publicaciones y limpieza confirmada. El motor local desactiva la telemetría antes de cargarlo.",
+        "remaining": "Cotejar la traza saneada de un fallo tras el despacho, la consulta de cambios del asistente y la ausencia de tráfico de telemetría no solicitado en los procesos aplicables.",
+        "boundary": "No atribuir decisiones a una persona a partir de una clave compartida por clientes.",
+        "evidence": [
+          "PHASE_A_CORE_CLOSEOUT.md",
+          "PHASE_A_PRODUCT_COORDINATION.md",
+          "qa/a64-pr2-adjunto-20261227.json",
+          "../../tests/test_local_embeddings.py",
+          "PHASE_A_MEMORY_QUALIFICATION.json"
+        ]
+      }
     },
     {
       "id": "A-71",
       "family": "ops",
       "name": "Backup, restauración, actualización y rollback",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-RECOVERY",
@@ -3712,7 +4472,7 @@
         "E013",
         "E014"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_analysis": [
         {
           "batch_id": "OC-38J",
@@ -3749,14 +4509,27 @@
           "summary_evidence_id": "ev_a13b721be49db4d69e4e5276a444f600f116fc7f9450c6bc4ad5dadea0dc9e09",
           "scope": "Vinculación de la revisión al turno, cliente, propuesta y acción, con nueva aprobación para ejecutar. Se recupera también el almacén vacío de interacciones tras una primera notificación desactivada. Faltan el recorrido con Codex real y la distribución remota firmada."
         }
-      ]
+      ],
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Respaldo y restauración, WAL, journals, archivos y reparación en copias. Propuestas con Codex, actualización local, reversión con arranque y retirada de la versión antigua protegida por revisión.",
+        "remaining": null,
+        "boundary": "Paquetes locales verificados. La distribución remota firmada es otra vía de entrega.",
+        "evidence": [
+          "PHASE_A_RECOVERY_NATIVE_CLOSEOUT.json",
+          "PHASE_A_RECONCILIATION_CLOSEOUT.json",
+          "PHASE_A_REMOTE_NODES.md",
+          "qa/a71-propuestas-nativas-20261227.json",
+          "qa/a71-retirada-nativa-5c5deeb5.json"
+        ]
+      }
     },
     {
       "id": "A-72",
       "family": "ops",
       "name": "Distribución, instalación y firma propias",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-NATIVE",
@@ -3785,7 +4558,18 @@
         "E013",
         "E014"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Bundle autocontenido de CI 29b730c, firma ad hoc, perfil aislado y respuesta «4» con Codex real integrado. Se verificaron residencia, reapertura por atajo y cierre.",
+        "remaining": null,
+        "boundary": "Entregar una versión al Mac habitual y activar Ítems de inicio son decisiones separadas. Distribución pública, actualización firmada, Developer ID y notarización pendientes.",
+        "evidence": [
+          "PHASE_A_DISTRIBUTION_RESIDENT.md",
+          "PHASE_A_DISTRIBUTION_RESIDENT_QUALIFICATION.json",
+          "PHASE_A_SYSTEM_ASSISTANT.md"
+        ]
+      }
     },
     {
       "id": "A-73",
@@ -3835,7 +4619,25 @@
         "ev_c52b7b4f29b8e20a45d473d7e54b24a8b964f6e719578f6a6060c1a1a8dda907",
         "ev_3c7e85f98d2003f2c62bf8ddd2c7391d57822db6e0cfa4b98c74ac78a1cc2355"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_verificacion",
+      "delivery_review": {
+        "state": "verificacion",
+        "verified": "Contratos de destino y DNS mixto para PDF, límites de WebSocket, identidad de CLI, revocación del nodo, repetición en MCP y rutas de paquetes rechazadas.",
+        "remaining": "Documentar los casos restantes de contenido externo y abuso junto con sus controles legítimos, incluida la interfaz de plugins. No repetir las negativas enlazadas.",
+        "boundary": "Enlazar pruebas ya existentes antes de cubrir huecos. No implica una certificación de seguridad.",
+        "evidence": [
+          "PHASE_A_MAC_BROWSER_CLOSEOUT.md",
+          "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md",
+          "PHASE_A_REMOTE_NODES.md",
+          "PHASE_A_AUTOMATION_CLOSEOUT.md",
+          "../../tests/test_pdf_transport.py",
+          "../../tests/test_portal_websocket.py",
+          "../../tests/test_product_client_service.py",
+          "../../tests/test_device_node_model_effects.py",
+          "../../tests/test_mcp_server.py",
+          "../../tests/test_plugins.py"
+        ]
+      }
     },
     {
       "id": "A-74",
@@ -3857,7 +4659,16 @@
         "E114",
         "E115"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_decision_de_alcance",
+      "delivery_review": {
+        "state": "sin_seleccionar",
+        "verified": null,
+        "remaining": "iPhone aplazado por el dueño. Android sin seleccionar.",
+        "boundary": "Los perfiles del mismo Mac no acreditan móviles.",
+        "evidence": [
+          "PHASE_A_TARGETS.md"
+        ]
+      }
     },
     {
       "id": "A-75",
@@ -3879,7 +4690,16 @@
         "E114",
         "E115"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_decision_de_alcance",
+      "delivery_review": {
+        "state": "sin_seleccionar",
+        "verified": null,
+        "remaining": "Decidir plataformas, alojamiento y modo sin interfaz si se amplía la entrega.",
+        "boundary": "La CI en Ubuntu no acredita un producto Linux.",
+        "evidence": [
+          "PHASE_A_TARGETS.md"
+        ]
+      }
     },
     {
       "id": "A-76",
@@ -3901,7 +4721,17 @@
         "E119",
         "E120"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_decision_de_alcance",
+      "delivery_review": {
+        "state": "sin_seleccionar",
+        "verified": null,
+        "remaining": "Decidir si se adopta la incorporación de agentes del catálogo Claws.",
+        "boundary": "Perfiles locales y habilidades no acreditan este catálogo.",
+        "evidence": [
+          "PHASE_A_TARGETS.md",
+          "OPENCLAW_TOOL_CROSSWALK.md"
+        ]
+      }
     },
     {
       "id": "A-77",
@@ -3923,7 +4753,17 @@
         "E119",
         "E120"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_decision_de_alcance",
+      "delivery_review": {
+        "state": "sin_seleccionar",
+        "verified": null,
+        "remaining": "Elegir asesor y revisión automática antes de habilitarlos.",
+        "boundary": "La revisión de operaciones ya existente no delega la decisión a otro modelo.",
+        "evidence": [
+          "PHASE_A_TARGETS.md",
+          "OPENCLAW_TOOL_CROSSWALK.md"
+        ]
+      }
     },
     {
       "id": "A-78",
@@ -3943,7 +4783,17 @@
         "E122",
         "E034"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "pendiente_decision_de_alcance",
+      "delivery_review": {
+        "state": "sin_seleccionar",
+        "verified": null,
+        "remaining": "Elegir formatos y orígenes de migración externa con datos de prueba.",
+        "boundary": "El respaldo y la restauración propios se cerraron en A-71.",
+        "evidence": [
+          "PHASE_A_TARGETS.md",
+          "REA_COVERAGE.json"
+        ]
+      }
     },
     {
       "id": "A-79",
@@ -3971,12 +4821,22 @@
         "E013",
         "E014"
       ],
-      "closure_status": "pendiente_equivalencia_productiva",
+      "closure_status": "pendiente_entorno",
       "latest_native_follow_up": {
         "source_commit": "1b0a7ead49f2659ef536d47947a9ed7364d0e632",
         "record": "PHASE_A_PRODUCT_COORDINATION_QUALIFICATION.json",
         "physical_os_click_verified": true,
         "scope": "Mismo aviso desde B hacia A, rev3→4 sin replay; familias amplias siguen parciales. B durante A requiere su caso independiente."
+      },
+      "delivery_review": {
+        "state": "entorno",
+        "verified": "Aviso real de macOS permitido y pulsado. La navegación regresó del chat B al A correcto. Se distinguió la acción del botón interno.",
+        "remaining": "Con avisos autorizados, acreditar suspensión y reanudación sin duplicar la entrega ni el efecto, y bloqueo tras revocar el permiso.",
+        "boundary": "El aviso del nodo remoto se valida por su identificador en A-52.",
+        "evidence": [
+          "PHASE_A_PRODUCT_COORDINATION.md",
+          "PHASE_A_PRODUCT_COORDINATION_QUALIFICATION.json"
+        ]
       }
     },
     {
@@ -3984,7 +4844,7 @@
       "family": "plugins",
       "name": "Conectores individuales del catálogo",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-REMOTE-NODES",
@@ -4003,7 +4863,18 @@
         "E066",
         "E004"
       ],
-      "closure_status": "pendiente_equivalencia_productiva"
+      "closure_status": "recorrido_cerrado_con_limites",
+      "delivery_review": {
+        "state": "cerrado",
+        "verified": "Telegram, único conector elegido, con bot real en privado y grupo y acciones acreditadas. El catálogo conserva la disposición de cada entrada.",
+        "remaining": null,
+        "boundary": "Las ampliaciones de Telegram se siguen en A-48 y A-49. Los otros 33 canales no se activan por inventariarlos.",
+        "evidence": [
+          "PHASE_A_CONNECTOR_CATALOG.md",
+          "PHASE_A_TELEGRAM_VOICE_MEDIA.md",
+          "PHASE_A_TARGETS.md"
+        ]
+      }
     }
   ],
   "catalogs": {
@@ -15748,6 +16619,138 @@
       "source_manifest": "REA_OC28_SOURCE_MANIFEST.json",
       "rea_batch": "OC-28C",
       "analysis_limit": "SHA-256/tamaño del blob adquirido según manifiesto OC28; git_blob_sha1 no registrado aquí. REA estática de la partición, sin runtime ni revisión completa de dependencias."
+    },
+    {
+      "id": "E297",
+      "kind": "fuente_estatica_local",
+      "path": "ui/src/pages/custodian/route.tsx",
+      "sha256": "296bfb7be5c7957385d6d95394035544173a36b998098137f6e09da377bc4230",
+      "git_blob_sha1": "c29faeb4553c2e7112118570aa1d398e5b34482c",
+      "bytes": 1074,
+      "commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "url": "https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/ui/src/pages/custodian/route.tsx",
+      "observation": "Ruta del asistente, modo de configuración e intención de alta de agente.",
+      "analysis_limit": "Lectura estática del blob Git fijado. Sin ejecución, análisis de dependencias completo ni lote REA nuevo."
+    },
+    {
+      "id": "E298",
+      "kind": "fuente_estatica_local",
+      "path": "ui/src/pages/custodian/custodian-page.tsx",
+      "sha256": "61ab5aa6dbe88362f009c84781f834441e3b450a02842f8d4a509d026823ffb0",
+      "git_blob_sha1": "d18e36c32b2a967dc6c8c192fccc67bcbd2df49c",
+      "bytes": 11896,
+      "commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "url": "https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/ui/src/pages/custodian/custodian-page.tsx",
+      "observation": "Asistente con historial condicional de cambios y acciones de configuración, líneas 128–150 y 275–301.",
+      "analysis_limit": "Lectura estática del blob Git fijado. Sin ejecución, análisis de dependencias completo ni lote REA nuevo."
+    },
+    {
+      "id": "E299",
+      "kind": "fuente_estatica_local",
+      "path": "ui/src/pages/labs/route.ts",
+      "sha256": "fe88bb2d4a59ca619b755d569d5639a3c06b63cb6861b777d8c6835fca292fb3",
+      "git_blob_sha1": "969ad1d3a093c298339f085fef104fc4ce107a47",
+      "bytes": 330,
+      "commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "url": "https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/ui/src/pages/labs/route.ts",
+      "observation": "Ruta de funciones experimentales.",
+      "analysis_limit": "Lectura estática del blob Git fijado. Sin ejecución, análisis de dependencias completo ni lote REA nuevo."
+    },
+    {
+      "id": "E300",
+      "kind": "fuente_estatica_local",
+      "path": "ui/src/pages/labs/labs-registry.ts",
+      "sha256": "fb454c76b3a5ea1d2861ece974982b9770eb8bf8bdcedc5f429ae4713a27d621",
+      "git_blob_sha1": "e54d5e9f83b36183d60a538536e26a2d85080096",
+      "bytes": 4677,
+      "commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "url": "https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/ui/src/pages/labs/labs-registry.ts",
+      "observation": "Registro de funciones experimentales con ajustes por función.",
+      "analysis_limit": "Lectura estática del blob Git fijado. Sin ejecución, análisis de dependencias completo ni lote REA nuevo."
+    },
+    {
+      "id": "E301",
+      "kind": "fuente_estatica_local",
+      "path": "ui/src/pages/labs/labs-page.tsx",
+      "sha256": "82c30cda650557dc0e726a2f0c9ce5227d7b1c7f475b1511c632652e8b35932c",
+      "git_blob_sha1": "d44687f21bc6f7da25d1c8e4131bbb5a6e418c2d",
+      "bytes": 14660,
+      "commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "url": "https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/ui/src/pages/labs/labs-page.tsx",
+      "observation": "Comprobación de disponibilidad e identidad del contexto y escritura del ajuste, líneas 123–176.",
+      "analysis_limit": "Lectura estática del blob Git fijado. Sin ejecución, análisis de dependencias completo ni lote REA nuevo."
+    },
+    {
+      "id": "E302",
+      "kind": "fuente_estatica_local",
+      "path": "ui/src/pages/lobsterdex/route.ts",
+      "sha256": "e2127e7cf9003462c7f6d6c56771a47ff1d10850291a6122e32edb1d70b3c971",
+      "git_blob_sha1": "982ea0653751131bed6232bf6775b548a7e46cc3",
+      "bytes": 196,
+      "commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "url": "https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/ui/src/pages/lobsterdex/route.ts",
+      "observation": "Ruta de la colección visual.",
+      "analysis_limit": "Lectura estática del blob Git fijado. Sin ejecución, análisis de dependencias completo ni lote REA nuevo."
+    },
+    {
+      "id": "E303",
+      "kind": "fuente_estatica_local",
+      "path": "ui/src/pages/lobsterdex/lobsterdex-page.tsx",
+      "sha256": "14b0f38ecbeae7d61078b497857291f4d013b6a79ab1347f0b657a3c19e69313",
+      "git_blob_sha1": "b7101de1b9f75fe73a05d1a712d2300c00854b73",
+      "bytes": 9987,
+      "commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "url": "https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/ui/src/pages/lobsterdex/lobsterdex-page.tsx",
+      "observation": "Colección vinculada al tema, registros de primera aparición y visibilidad según marca, líneas 136–153 y 219–240.",
+      "analysis_limit": "Lectura estática del blob Git fijado. Sin ejecución, análisis de dependencias completo ni lote REA nuevo."
+    },
+    {
+      "id": "E304",
+      "kind": "fuente_estatica_local",
+      "path": "ui/src/pages/chat/chat-export.ts",
+      "sha256": "8edef049b929aaf9bf1f3ce825fa15db60e0296247c0912b388c817fe11b98fa",
+      "git_blob_sha1": "d9b0931c338b3ee061d0f73f7384b83c24c164a3",
+      "bytes": 1863,
+      "commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "url": "https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/ui/src/pages/chat/chat-export.ts",
+      "observation": "Acceso de lectura, identidad de conexión, agente y sesión antes de exportar el chat, líneas 20–52.",
+      "analysis_limit": "Lectura estática del blob Git fijado. Sin ejecución, análisis de dependencias completo ni lote REA nuevo."
+    },
+    {
+      "id": "E305",
+      "kind": "fuente_estatica_local",
+      "path": "ui/src/pages/chat/export.ts",
+      "sha256": "af25c35c2dd70c96bb7a81352a212ce9c335bf4447eac8e75c11b3b233d1b650",
+      "git_blob_sha1": "bb1cf417cc03881fdddc1f6b9a16547ada537e95",
+      "bytes": 2281,
+      "commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "url": "https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/ui/src/pages/chat/export.ts",
+      "observation": "Exportación Markdown de mensajes visibles, etiquetas y tiempo disponibles. Omisión de contenido vacío, líneas 12–49.",
+      "analysis_limit": "Lectura estática del blob Git fijado. Sin ejecución, análisis de dependencias completo ni lote REA nuevo."
+    },
+    {
+      "id": "E306",
+      "kind": "fuente_estatica_local",
+      "path": "src/gateway/server-methods/transcripts.ts",
+      "sha256": "340c6e72e1a4a70d3acda32dc0c64c409e2fc791e3d845f6b259b9e3f8485668",
+      "git_blob_sha1": "ca0f6999b9ac14e5b0838709e5ebc3b91e8a3010",
+      "bytes": 5768,
+      "commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "url": "https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/gateway/server-methods/transcripts.ts",
+      "observation": "Archivo de reuniones y operación transcripts.export, líneas 44 y 133–139.",
+      "analysis_limit": "Lectura estática del blob Git fijado. Sin ejecución, análisis de dependencias completo ni lote REA nuevo."
+    },
+    {
+      "id": "E307",
+      "kind": "fuente_estatica_local",
+      "path": "ui/src/lib/chat/complete-history.ts",
+      "sha256": "d8b663284154dde4e095b46287a06566152308c06894d84d93aba477e5b06781",
+      "git_blob_sha1": "5c404958a4b2786308224c995f14e56a1db77b73",
+      "bytes": 3025,
+      "commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "url": "https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/ui/src/lib/chat/complete-history.ts",
+      "observation": "Historial paginado con control de identidad, progreso y revisión de la rama activa, líneas 25–84.",
+      "analysis_limit": "Lectura estática del blob Git fijado. Sin ejecución, análisis de dependencias completo ni lote REA nuevo."
     }
   ],
   "next_review_partition_contract": {
@@ -15761,8 +16764,8 @@
     ]
   },
   "progress_snapshot": {
-    "date": "2026-11-07",
-    "revision_scope": "A-23 cualificada con límites el 07-11-2026. CI 309e03b/run42421282128 con 4219 Python en Ubuntu (47 omitidas), 4266 en macOS y 728 Swift (una omitida, cero fallos). Caso X verifica límites reales en la app. Revocación durante un turno y errores de cuota acreditados por el peer sintético. A-21 sigue cualificada según W1–W3. Caso V acredita un PNG con aprobación ligada y consumo de píxeles. H/I sigue sin cualificar. 60 familias parciales, 18 sin implementar y dos cualificadas con límites (A-21 y A-23). Fase A abierta y B aplazada.",
+    "date": "2026-12-27",
+    "revision_scope": "Corte documental de las 80 familias y 74 herramientas a partir del código 3502350f y actas de sus respectivas revisiones. delivery_review prevalece sobre las descripciones históricas de los incrementos. Sin repetir pruebas.",
     "complete_capability_count": 2,
     "complete_reference_parity": false,
     "authenticated_inference_verified": true,
@@ -17249,8 +18252,8 @@
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
     "qualification_file": "PHASE_A_RECOVERY_QUALIFICATION.json",
-    "latest_qualification_status": "partial_macOS_CI_capacity_blocked_native_final_pending",
-    "latest_qualification_record": "PHASE_A_PRODUCT_COORDINATION_QUALIFICATION.json",
+    "latest_qualification_status": "delivery_audit_phase_a_open",
+    "latest_qualification_record": "OPENCLAW_BASELINE_PARITY.md",
     "completion_increment_file": "PHASE_A_RECOVERY_COMPLETION.md",
     "completion_increment_qualification": "recovery_finite_matrix_and_local_reconciliation_native_verified",
     "previous_qualification_status": "2540python_332native_ci_success_core_finite_contract_closed",
@@ -17269,7 +18272,8 @@
       "No cierra ninguna familia amplia ni revisión global de OpenClaw."
     ],
     "capability_status_counts": {
-      "implementacion_parcial_contratos_probados": 66,
+      "recorrido_verificado_con_limites": 42,
+      "implementacion_parcial_contratos_probados": 24,
       "completa_cualificada": 2,
       "no_implementado": 12
     },
@@ -17305,7 +18309,7 @@
       "record": "PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json",
       "closeout": "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md"
     },
-    "latest_increment": "P-PRODUCT-COORDINATION",
+    "latest_increment": "A-64",
     "automation_qualification_basis": {
       "ci_commit": "14819831499ec4472bba506f820eb51f56b29149",
       "ci_run_id": 40877800263,
@@ -17322,24 +18326,24 @@
       "status": "qualified_selected_increment",
       "record": "PHASE_A_AUTOMATION_QUALIFICATION.json"
     },
-    "product_coordination_selected_scope_status": "implemented_ci_passed_os_navigation_passed_background_ui_pending",
+    "product_coordination_selected_scope_status": "ci_passed_background_j6_verified_github_panel_and_workspace_pending",
     "product_coordination_increment_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "product_coordination_qualification_file": "PHASE_A_PRODUCT_COORDINATION_QUALIFICATION.json",
-    "product_coordination_latest_ci_commit": "2c8259de8112aa5f1487814a5c5c35b3931e5c43",
+    "product_coordination_latest_ci_commit": "3502350f5b726c0299dd28d9dcc80a3c83c249fb",
     "product_coordination_latest_ci_status": "success",
-    "product_coordination_latest_ci_run_id": 41842491175,
+    "product_coordination_latest_ci_run_id": 52073438633,
     "product_coordination_os_notification_click_verified": true,
-    "latest_ci_commit": "67fbd6b0438c01ed8327452bcd72c101e4693273",
-    "latest_ci_run": 42223362660,
+    "latest_ci_commit": "3502350f5b726c0299dd28d9dcc80a3c83c249fb",
+    "latest_ci_run": 52073438633,
     "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
     "tool_crosswalk": {
       "file": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
       "reference_core_ids": 67,
       "reference_runtime_ids": 7,
       "row_status_counts": {
-        "Disponible": 49,
-        "Parcial": 17,
+        "Disponible": 60,
         "Decisión": 7,
+        "Parcial": 6,
         "Aplazada": 1
       },
       "reference_runtime_executed": false
@@ -17354,7 +18358,79 @@
     "subagents_increment_file": "PHASE_A_SUBAGENTS.md",
     "theme_increment_file": "PHASE_A_THEME.md",
     "tts_increment_file": "PHASE_A_TTS.md",
-    "web_search_increment_file": "PHASE_A_WEB_SEARCH.md"
+    "web_search_increment_file": "PHASE_A_WEB_SEARCH.md",
+    "delivery_audit": {
+      "date_utc": "2026-12-27",
+      "code_commit": "3502350f5b726c0299dd28d9dcc80a3c83c249fb",
+      "ci_run": 52073438633,
+      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52073438633",
+      "ci_result": {
+        "ubuntu": {
+          "python_passed": 5667,
+          "python_skipped": 48,
+          "relay_passed": 11
+        },
+        "macos": {
+          "python_passed": 5714,
+          "python_skipped": 1,
+          "swift_passed": 1049
+        },
+        "self_contained_bundle": "success",
+        "wheel_sdist_isolated_install": "success"
+      },
+      "new_executions": false,
+      "base_scope": "base_nativa_openclaw",
+      "base_count": 68,
+      "open_base_count": 24,
+      "state_counts": {
+        "cerrado": 44,
+        "verificacion": 14,
+        "entorno": 8,
+        "desarrollo": 2,
+        "sin_seleccionar": 12
+      },
+      "formal_qualification_ids": [
+        "A-21",
+        "A-23"
+      ],
+      "state_definitions": {
+        "cerrado": "Recorrido acreditado dentro del límite explícito. Conservar tanto evidencia real como contratos complementarios. Solo completa_cualificada computa en complete_capability_count.",
+        "desarrollo": "Falta una operación identificada del criterio de aceptación.",
+        "verificacion": "Falta vincular evidencia o comprobar una variante. No asumir defecto sin contrastar el caso.",
+        "entorno": "Al menos una verificación depende de permiso, dispositivo, destino o cuenta. Las partes autónomas pueden avanzar.",
+        "sin_seleccionar": "Opción sin elegir, plataforma aplazada o proveedor adicional. Se conserva sin contabilizar como implementación."
+      },
+      "evidence_root": "docs/rebuild/",
+      "provenance": "Cada acta vale para su artefacto. La CI citada corresponde al código del corte. implementation_evidence, components y los límites de cada incremento son históricos. Los criterios originales y los catálogos permanecen vigentes.",
+      "remaining_scope": "El recuento es por familia y motivo principal. Además de los recorridos abiertos queda conciliar las entradas aplicables de los catálogos, los límites y las diferencias con el contrato de cierre. No se declara paridad universal.",
+      "resume": "A-15",
+      "backlog": "PHASE_A_BACKLOG.md#punto-de-reanudación",
+      "phase_a_complete": false,
+      "phase_b_started": false,
+      "reference_index": {
+        "file": "OPENCLAW_BASELINE_PARITY.md#índice-de-la-referencia-por-familia",
+        "rule": "Índice de consulta por afinidad funcional, relativo a los IDs fijados en catalogs. No cambia sus estados históricos ni da por admitido, implementado o probado un método, ruta o paquete. Verificar el contrato antes de aceptar una equivalencia.",
+        "rpc_by_handler": 527,
+        "rpc_by_prefix": 27,
+        "ui_routes_with_candidate": 56,
+        "ui_routes_without_clear_match": [],
+        "plugin_topics_count": 46,
+        "additional_source_ids": [
+          "E297",
+          "E298",
+          "E299",
+          "E300",
+          "E301",
+          "E302",
+          "E303",
+          "E304",
+          "E305",
+          "E306",
+          "E307"
+        ],
+        "static_review": "E297–E307 proceden de lectura de blobs Git del mismo commit. No modifican las cifras de los lotes REA."
+      }
+    }
   },
   "target_decisions": {
     "date": "2026-10-24",

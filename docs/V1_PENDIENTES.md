@@ -1,19 +1,30 @@
 # Pendientes de Jarvis
 
-El [registro de continuidad de la fase A](rebuild/PHASE_A_BACKLOG.md) reúne
-los pendientes por herramienta, las decisiones de alcance y el punto de
-reanudación para continuar con evidencia verificable.
+## Estado vigente de la fase A · 27 de diciembre de 2026
 
-El [cruce REA de herramientas](rebuild/OPENCLAW_TOOL_CROSSWALK.md) cubre los 67
-IDs base y los siete de runtime. Registra 49 recorridos disponibles, 17 parciales,
-siete sujetos a decisión y uno aplazado. Cada fila indica qué hace Jarvis y qué
-falta para cubrir las variantes de la referencia.
+[Continuar en A-15](rebuild/PHASE_A_BACKLOG.md#punto-de-reanudación) ·
+[Auditoría de las 80 familias](rebuild/OPENCLAW_BASELINE_PARITY.md) ·
+[Cruce de 74 herramientas](rebuild/OPENCLAW_TOOL_CROSSWALK.md)
+
+En 44 de las 68 familias de base se cierra el recorrido acreditado. Se
+identificaron dos funciones pendientes, exportación de una conversación
+e intercambio autenticado entre servicios. Las otras 22 familias abiertas
+requieren cotejar evidencia o completar una comprobación. Doce opciones
+y plataformas permanecen sin elegir o aplazadas.
+
+El backlog concentra las próximas acciones y sus condiciones. El historial
+que sigue conserva los límites, resultados y fallos de cada revisión. Sus
+casillas y cifras se refieren al momento del ensayo. Consultar la matriz
+antes de abrir un caso o volver a pedir una credencial.
+
+<details>
+<summary>Historial de la fase A por incremento</summary>
 
 El [taller de habilidades](rebuild/PHASE_A_SKILL_WORKSHOP.md#alta-de-rutas-desde-el-taller)
 permite añadir un recurso de texto o un binario inerte en una ruta nueva.
 La aprobación cubre la declaración y los bytes. La habilidad queda
-deshabilitada y se puede volver a la versión anterior. Falta comprobar
-estas altas con Codex real.
+deshabilitada y se puede volver a la versión anterior. Las [altas con Codex](rebuild/qa/fase-a-codex-20261226.json)
+quedaron comprobadas, incluido el rechazo.
 
 El [incremento de dashboard](rebuild/PHASE_A_PRODUCT_COORDINATION.md#pestañas-y-distribución-del-panel)
 añade pestañas, disposición de widgets e importación revisada de widgets
@@ -33,8 +44,8 @@ El [reinicio del servicio](rebuild/PHASE_A_REMOTE_NODES.md#reinicio-del-servicio
 se solicita desde un chat y requiere confirmación final del supervisor nativo.
 Desde el chat ya se puede [proponer una actualización o reversión](rebuild/PHASE_A_REMOTE_NODES.md#propuestas-de-versión-local-desde-el-chat).
 El dueño elige el paquete, la instalación y una copia verificada del perfil.
-Faltan la comprobación interactiva con Codex real y la distribución desde
-una fuente remota firmada.
+Las [propuestas con Codex](rebuild/qa/a71-propuestas-nativas-20261227.json)
+acreditaron actualización y reversión locales. Falta la distribución remota firmada.
 
 El [incremento de publicación GitHub](rebuild/PHASE_A_PRODUCT_COORDINATION.md#publicación-local-y-pr-existentes)
 añade publicación revisada de archivos seleccionados y operaciones sobre PR
@@ -48,8 +59,7 @@ y otras transiciones de PR.
 El [incremento de acceso remoto y nodos](rebuild/PHASE_A_REMOTE_NODES.md)
 añade las seis capacidades de base antes ausentes. Queda cualificar los
 casos físicos de red, superficies y dispositivos y las variantes fuera del
-alcance inicial. La matriz registra **66 familias parciales, 12 sin
-implementar y dos cualificadas con límites**. La fase B sigue aplazada.
+alcance inicial. Ver la [matriz vigente](rebuild/OPENCLAW_BASELINE_PARITY.md).
 
 La [ampliación de `nodes`](rebuild/PHASE_A_REMOTE_NODES.md#cámara-pantalla-ubicación-y-archivos-desde-el-chat)
 expone desde el chat la foto de cámara, el fotograma de pantalla, la ubicación
@@ -254,9 +264,8 @@ sigue con 54 parciales y 26 sin implementar, y la fase B continúa aplazada.
 ## Fase A — base completa primero
 
 El [incremento `message`](rebuild/PHASE_A_TELEGRAM_VOICE_MEDIA.md#acciones-y-destinos-de-message)
-amplía las acciones y los destinos de Telegram ya admitidos. Las acciones
-nuevas se comprueban con transporte sintético. La cualificación real y los
-canales adicionales siguen abiertos en la matriz de paridad.
+amplía las acciones y los destinos de Telegram ya admitidos. El [bot real](rebuild/PHASE_A_TELEGRAM_VOICE_MEDIA.md#verificación-de-message-en-telegram-real)
+acreditó edición, reacción y borrado. Quedan el WAV y los temas.
 
 El [incremento de automatización](rebuild/PHASE_A_AUTOMATION.md) está cualificado
 en el alcance elegido: cron, heartbeat, wake, hooks, webhook local y flujos con
@@ -288,8 +297,8 @@ ninguna familia amplia completa; REA mantiene 45 lotes y 171 rutas TS/JS.
   confundir identidad de clave admitida con atestación Apple, ni un ACK con
   cierre de una acción. La identidad local firmada ya está implementada en el
   bloque de núcleo de abajo; el aislamiento completo sigue pendiente.
-- [ ] Distribución nativa autocontenida, actualización, recuperación e instalación
-  cualificadas; no reemplazar la app anterior con un bundle de desarrollo.
+- [x] [Bundle autocontenido de QA](rebuild/PHASE_A_DISTRIBUTION_RESIDENT.md), instalación aislada,
+  [actualización local y recuperación](rebuild/PHASE_A_REMOTE_NODES.md). La entrega pública queda separada.
 - [ ] Acreditar la base completa mediante pruebas por capacidad y recorridos reales.
   La fase A sigue abierta hasta cumplir los criterios de la matriz.
 
@@ -710,9 +719,12 @@ ni compilaciones completas en el Mac.
   árbol, sin inventar uso/costes ausentes ni prometer topes de facturación.
 - [x] Incorporar clientes CLI/TUI/ACP firmados y conservación desarmada de los
   metadatos nuevos en respaldos.
-- [ ] Aprobar la CI completa del commit exacto y corregir sus fallos.
-- [ ] Cualificar los recorridos nativos con datos sintéticos y GitHub elegido
-  `GuillerJr/ecommerce`, credencial introducida por el dueño.
+- [x] [CI de código `3502350f`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52073438633) aprobada en Ubuntu y macOS.
+- [x] [Aislamiento de chats J6](rebuild/qa/product-background-native-20261107-j6/SNAPSHOT.json)
+  y [publicación en el repositorio privado de QA](rebuild/PHASE_A_PRODUCT_COORDINATION.md#verificación-con-github-y-codex-reales).
+  Las comprobaciones restantes se siguen en A-64.
+
+</details>
 
 ## Fase B — después de acreditar A
 

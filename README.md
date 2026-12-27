@@ -12,6 +12,10 @@ núcleo experimental para dar por terminada esta fase.
 
 ## Estado real
 
+El [punto de reanudación](docs/rebuild/PHASE_A_BACKLOG.md#punto-de-reanudación)
+y la [matriz de cierre](docs/rebuild/OPENCLAW_BASELINE_PARITY.md) distinguen
+los recorridos acreditados de las comprobaciones y funciones pendientes.
+
 Está en construcción. El primer recorrido de desarrollo conecta sesiones SQLite,
 ejecución, eventos, IPC Unix autenticado y el cliente oficial Codex con ChatGPT.
 La app SwiftUI usa una ventana propia; no requiere buscar una pestaña del navegador.

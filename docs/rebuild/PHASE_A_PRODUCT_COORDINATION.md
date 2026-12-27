@@ -1,5 +1,12 @@
 # Producto, sesiones y coordinación avanzadas
 
+**Corte del 27 de diciembre.** El [caso J6](qa/product-background-native-20261107-j6/SNAPSHOT.json)
+acreditó el aislamiento entre chats. La [CI de `3502350f`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52073438633) aprobó
+la navegación a una solicitud sintética existente en macOS. En A-64 queda
+el recorrido desde la consulta inicial con destino simulado, además del
+vínculo local y otras transiciones de PR. Consultar el [backlog](PHASE_A_BACKLOG.md#casos-condicionados-por-el-entorno)
+antes de preparar una cuenta. Conservar la PR #2 sin repetir la subida.
+
 Seguimiento del 4 de noviembre: la [CI completa de `46c10a1`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/41890910372)
 terminó **fallida**, con Swift como único paso fallido. Ubuntu aprobó 4062
 pruebas Python (47 omitidas) y macOS 4109. Swift ejecutó 725 casos, una omisión
@@ -877,9 +884,10 @@ El registro durable contiene cuatro operaciones completadas y verificadas,
 una por efecto, todas ligadas al repositorio privado de QA.
 
 La lectura de la PR usó la API de GitHub por separado. La prueba no
-requiere consultar la API de Checks desde Jarvis. Otras transiciones
-de PR, la adopción de workspaces, los forks y los adjuntos nativos
-conservan su alcance pendiente en A-64.
+requiere consultar la API de Checks desde Jarvis. La [prueba posterior de la PR #2](qa/a64-pr2-adjunto-20261227.json)
+acreditó el transporte de un adjunto y sus bytes sin editar la PR.
+Quedan otras transiciones de PR y la adopción de la carpeta local.
+Los forks son una variante distinta.
 [PR privada de QA](https://github.com/GuillerJr/jarvis-qa-publicacion/pull/1)
 
 Los respaldos nuevos conservarán metadatos durables y blobs de snapshots en un

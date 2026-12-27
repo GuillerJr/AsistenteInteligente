@@ -122,8 +122,8 @@ la verificación de modos, la cancelación, el fallo de sincronización y dos
 decisiones independientes por IPC. El
 [contrato de revisión nativa](../../native/JarvisDesktop/Tests/AppLayoutTests/WorkspacePatchReviewTests.swift)
 comprueba la descripción de permisos y las restricciones de cada solicitud.
-La validación visual de la tarjeta y las operaciones con Codex real siguen
-pendientes.
+Tras el ensayo con Codex por IPC descrito arriba, queda comprobar en la
+ventana la presentación de las dos decisiones.
 
 ## Publicación de descargas revisadas
 

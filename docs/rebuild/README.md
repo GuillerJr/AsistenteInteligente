@@ -1,10 +1,11 @@
 # Variante propia inspirada en OpenClaw — base limpia
 
-El [incremento de acceso remoto, superficies y nodos](PHASE_A_REMOTE_NODES.md)
-implementa A-04, A-37, A-51 a A-53 y A-80 para el alcance macOS y Telegram.
-La matriz actual registra 66 familias parciales, 12 sin implementar y dos
-cualificadas con límites. Las pruebas físicas y la equivalencia amplia se
-registran por separado.
+Para continuar, leer el [punto de reanudación](PHASE_A_BACKLOG.md#punto-de-reanudación)
+y la [auditoría por familia](OPENCLAW_BASELINE_PARITY.md). El estado de
+entrega figura en `delivery_review` dentro de la [matriz](OPENCLAW_BASELINE_PARITY.json).
+Los informes de cada incremento conservan sus cifras y pendientes históricos.
+
+## Antecedentes de la base
 
 El [cierre de A-23](REA_OC31_A23_CODEX_USAGE_LIMITS.md#cualificación-de-a-23)
 acredita límites de uso en Jarvis con Codex real y revocación durante una
