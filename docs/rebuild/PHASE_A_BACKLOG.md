@@ -9,17 +9,16 @@ propias de la fase B esperan el cierre del alcance acordado de la fase A.
 
 ## Punto de reanudación
 
-**A-50 · Intercambio entre servicios Jarvis.** El recorrido privado de
-Telegram ya está acreditado. Conservar el límite de la prueba en que la cita
-a otro mensaje fue ambigua.
+**A-02 · Orden de eventos y errores de IPC.** Conservar la evidencia
+de deduplicación, conflicto de identidad y catálogo paginado. Localizar
+los casos de orden de eventos por ID de solicitud y el rechazo visible de
+método o versión inválidos. Verificar únicamente lo que falte.
 
-1. Estudiar con REA el contrato `a2a` de la referencia fijada. Definir el
-   transporte entre dos servicios Jarvis autenticados. Se pueden usar dos
-   perfiles aislados en el mismo Mac.
-2. Vincular la respuesta al agente, envío y turno exactos. Verificar el
-   rechazo de identidades desconocidas, respuestas repetidas, citas a otro
-   mensaje y respuestas tardías. Un transporte externo adicional requiere
-   elección.
+**A-50 cerrada en el mismo Mac.** El [acta de intercambio entre servicios](PHASE_A_AUTHENTICATED_EXCHANGE.md)
+recoge OC-43 y la prueba con dos procesos y perfiles aislados. Cada lado
+aprobó su enlace. La respuesta llegó una vez a la pregunta y al turno de
+origen. Un rechazo y la revocación posterior evitaron nuevas entradas.
+Conservar el resultado de Telegram y su límite sobre la cita ambigua.
 
 **A-15 cerrada en su alcance.** [Exportación Markdown](PHASE_A_CONVERSATION_EXPORT.md)
 desde Conversación o Gestionar. Un perfil aislado comprobó el documento,
@@ -37,8 +36,8 @@ originales y las 68 de base mantienen su alcance. La fase A sigue abierta.
 
 | Disposición de la entrega | Familias | Qué hacer |
 | --- | ---: | --- |
-| Recorridos cerrados | 45 | Conservar 43 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
-| Desarrollo identificado | 1 | A-50, intercambio autenticado entre servicios. |
+| Recorridos cerrados | 46 | Conservar 44 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
+| Desarrollo identificado | 0 | Registrar las nuevas brechas que se demuestren al verificar. |
 | Verificación | 14 | Buscar primero la evidencia que falta en el índice y comprobar solo la diferencia. |
 | Entorno | 8 | Avanzar los tramos autónomos y reservar los demás para el recurso disponible. |
 | Sin selección o aplazadas | 12 | Mantener el inventario sin activarlas ni contarlas como entregadas. |
@@ -79,8 +78,8 @@ trazabilidad se resuelve enlazando el caso existente cuando cubre el criterio.
 
 Conciliar las entradas aplicables de los catálogos y las diferencias con el
 [contrato de cierre](OPENCLAW_BASELINE_PARITY.md#cierre-de-fase). Los
-[151 lotes REA](REA_COVERAGE.json) sobre OpenClaw
-`1e3ff306abaff29f03e7668d53b01c07f10294ac` identifican 658 rutas TS/JS
+[152 lotes REA](REA_COVERAGE.json) sobre OpenClaw
+`1e3ff306abaff29f03e7668d53b01c07f10294ac` identifican 667 rutas TS/JS
 únicas. La referencia solo se estudió estáticamente. Quedan por conciliar los
 métodos, rutas, extensiones y variantes aplicables del
 [índice de referencia](OPENCLAW_BASELINE_PARITY.md#índice-de-la-referencia-por-familia)
@@ -124,7 +123,7 @@ límites del recorrido.
 | 3 `browser` | A-34 Navegador administrado, A-35 Navegador existente | Cargas, diálogos principales y lotes revisados en WebKit y CDP. Relay de Chrome con invitación de un uso, una pestaña y un chat. La versión 0.2.0 añade navegación del mismo origen y descarga limitada. [Relay](PHASE_A_BROWSER_AUTOMATION.md#enlace-de-una-pestaña-con-la-extensión-de-chrome) | Fuera del relay actual: otras pestañas o perfiles, grupos, otros orígenes y diálogos de otros marcos. | Chrome aislado con la 0.2.0 confirmó la [huella de descarga en CI](PHASE_A_BROWSER_AUTOMATION.md#chrome-aislado-en-ci). La [prueba con Codex y la extensión 0.2.0](PHASE_A_BROWSER_AUTOMATION.md#relay-020-con-codex-y-escritura-en-el-espacio-de-trabajo) verificó la navegación, el rechazo del lote obsoleto, la denegación sin tráfico y una sola escritura con huella correcta. Falta la acción individual con referencia obsoleta y Codex. Codex real comprobó WebKit, Chrome por CDP directo y Chrome por extensión. En el relay, la segunda pestaña no recibió efectos y se rechazó la referencia desde otro chat y después de revocar. [Evidencia del relay](PHASE_A_BROWSER_AUTOMATION.md#cualificación-del-relay-con-codex-real) |
 | 4 `canvas` | A-52 Superficies del nodo, A-62 Portales y vistas, A-61 relacionada | Mostrar, navegar y ocultar HTTPS público en WebKit aislado, con doble revisión. [Canvas remoto](PHASE_A_REMOTE_NODES.md#canvas-remoto) | El recorrido elegido está completo en código. Queda abierta la variante de canvas interactivo con contenido propio y otros destinos. | El nodo nativo abrió dos páginas, mantuvo la identidad de la ventana al navegar y la cerró por orden y al revocar. En dos equipos físicos queda repetirlo por LAN y confirmar la ventana y el cierre en el Mac de destino. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
 | 5 `computer` | A-36 Escritorio, A-37 Superficies | Registro y reproducción de hasta ocho acciones AX verificadas en una ventana. La corrección comprueba el foco antes de cada despacho. [Secuencias](PHASE_A_MAC_AUTOMATION.md#secuencias-de-interacción) | Grabación global y reproducción entre ventanas quedan fuera del contrato. | Codex real acreditó grabación, reproducción, parada por reemplazo y revocación entre pasos. El binario corregido detuvo la secuencia al cambiar el foco y completó una reproducción válida con Jarvis en primer plano. [Evidencia](PHASE_A_MAC_AUTOMATION.md#cualificación-de-secuencias-con-codex-real) |
-| 6 `conversations_turn` | A-50 Conversaciones externas y A2A | Envío aprobado por Telegram y retorno de la respuesta directa al turno exacto desde el acuse. [Intercambios](PHASE_A_TELEGRAM_VOICE_MEDIA.md#intercambios-correlacionados) | Falta el intercambio autenticado entre gateways de la familia amplia, con transporte por elegir. | Codex y un bot real acreditaron en una ruta privada la correlación, el descarte de un mensaje sin cita durante la espera y el de una cita exacta tras el vencimiento. La cita a un padre distinto quedó ambigua en real. Quedan las variantes de destinos y el intercambio entre gateways. [Evidencia](PHASE_A_TELEGRAM_VOICE_MEDIA.md#prueba-con-bot-real) |
+| 6 `conversations_turn` | A-50 Conversaciones externas y A2A | Envío aprobado por Telegram y retorno de la respuesta directa al turno exacto desde el acuse. [Intercambios](PHASE_A_TELEGRAM_VOICE_MEDIA.md#intercambios-correlacionados) | El [intercambio entre servicios](PHASE_A_AUTHENTICATED_EXCHANGE.md) usa dos perfiles del mismo Mac. | Codex y un bot real acreditaron en una ruta privada la correlación, el descarte de un mensaje sin cita durante la espera y el de una cita exacta tras el vencimiento. La cita a un padre distinto quedó ambigua en real. Destinos adicionales y otros equipos quedan fuera de esa prueba. [Evidencia](PHASE_A_TELEGRAM_VOICE_MEDIA.md#prueba-con-bot-real) |
 | 7 `dashboard` | A-61 Widgets y dashboards | Crea, ordena y enfoca pestañas y mueve o redimensiona widgets. [Dashboard](PHASE_A_PRODUCT_COORDINATION.md#pestañas-y-distribución-del-panel) | Admite una copia aprobada de widgets JSON desde plugins habilitados. [Codex por IPC](qa/paso-2-codex-20261226.json) confirmó el rechazo de duplicados y la persistencia de la copia tras desactivar y reiniciar. Quedan la importación en la ventana nativa, los presentadores dinámicos y los paneles remotos. | Codex real completó las cinco mutaciones. Se confirmó la persistencia tras reiniciar y el rechazo de una revisión obsoleta. REA observó el orden, el foco y el tamaño recuperados en la app nativa. [Evidencia](PHASE_A_PRODUCT_COORDINATION.md#cualificación-del-dashboard-con-codex-real) |
 | 8 `gateway` | A-04 Acceso remoto, A-05 Configuración, A-71 Actualización, A-01/A-02/A-06/A-72 relacionadas | Consulta de configuración pública y esquema por ruta, reinicio y limpieza del listener TLS, actualización local revisada con respaldo y [retirada de una copia antigua](PHASE_A_REMOTE_NODES.md#retirada-revisada-de-una-versión-local). [Gateway](PHASE_A_REMOTE_NODES.md#consultas-y-mantenimiento-del-gateway) | El supervisor gestiona el [reinicio completo del servicio local](PHASE_A_REMOTE_NODES.md#reinicio-del-servicio-local-desde-el-chat) solicitado por el chat. El chat admite [propuestas de actualización y reversión](PHASE_A_REMOTE_NODES.md#propuestas-de-versión-local-desde-el-chat) con selección del dueño y revisión separada. Falta la distribución remota firmada. | En loopback pasaron el enlace del nodo nativo, el rechazo de huella incorrecta, la reconexión al mismo endpoint tras reiniciar y el bloqueo tras revocar. En dos equipos físicos siguen pendientes Bonjour y permiso de red local, conexión por IPv4 privada y recuperación tras perder la LAN. Pasaron la actualización y reversión local y la [retirada de v1 con arranque de v2](PHASE_A_REMOTE_NODES.md#comprobación-nativa-de-la-retirada). Codex real y la app verificaron descarte, dos reinicios y bloqueo con un portal activo. Pasaron las [propuestas de ambas versiones con Codex real](PHASE_A_REMOTE_NODES.md#actualización-y-reversión-con-codex-real) y el arranque de v1 tras la reversión. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
 
@@ -192,7 +191,7 @@ comparación completa. Adoptarlas requiere ampliar el alcance.
 
 ## Participación del dueño
 
-Se puede comenzar A-50 con dos perfiles sintéticos. Las credenciales, los permisos
+A-02 se puede empezar con perfiles sintéticos. Las credenciales, los permisos
 de macOS y la aprobación de efectos reales corresponden al dueño. Pedirlos
 solo al llegar a la operación concreta. Reutilizar un mismo perfil de QA
 vigente cuando sea compatible con el aislamiento de la prueba.
@@ -994,8 +993,8 @@ cada recorrido.
   de wheel y sdist. Las pruebas usan transporte sintético y un cliente
   local firmado. Verifican la respuesta antes del acuse, el aislamiento,
   la deduplicación, la caducidad y la cancelación o revocación tras el envío.
-  A-50 conserva pendiente la equivalencia entre gateways y la comprobación
-  de este recorrido con un bot real.
+  En ese corte faltaban el bot real y el intercambio entre servicios.
+  El estado vigente figura en la matriz de A-50.
   [Ejecución de CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/42675597188)
 - **Bot real, `conversations_turn`**. Dos envíos confirmados en una ruta
   privada. En el segundo, la caducidad de la tarjeta acortó la espera y la

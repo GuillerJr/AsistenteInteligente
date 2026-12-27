@@ -64,6 +64,11 @@ struct ProductCoordinationView: View {
             if let snapshot = store.snapshot {
                 workspaceSection(snapshot)
                 collaborationSection(snapshot)
+                if snapshot.isOwner && !snapshot.binding.scope.temporary {
+                    ServiceExchangeSection(store: store.serviceExchange,
+                                           canManage: canManage && !store.blocksInteraction)
+                        .id(store.serviceExchange.generation)
+                }
                 budgetSection(snapshot)
                 messagesSection(snapshot)
                 composeSection(snapshot)

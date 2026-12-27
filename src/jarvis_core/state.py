@@ -720,6 +720,19 @@ class StateStore(SessionContextMixin, SessionSendRecords, SessionYieldRecords):
         with self._transaction(ref.temporary) as connection:
             return RunRecord(**dict(self._run(connection, ref, run_id)))
 
+    def latest_completed_foreground(self, ref: SessionRef) -> str | None:
+        """Return an anchor only when the most recent direct turn completed."""
+        self._ref(ref)
+        with self._transaction(ref.temporary, read_only=True) as db:
+            self._session(db, ref)
+            row = db.execute(
+                "SELECT run_id,status FROM runs WHERE session_id=? AND NOT EXISTS ("
+                "SELECT 1 FROM events WHERE events.run_id=runs.run_id "
+                "AND kind='run_background_delegation') "
+                "ORDER BY created_ns DESC,run_id DESC LIMIT 1", (ref.session_id,),
+            ).fetchone()
+            return row["run_id"] if row and row["status"] == "completed" else None
+
     def list_runs(self, ref: SessionRef, *, limit: int = 100,
                   offset: int = 0, foreground_only: bool = False) -> tuple[RunRecord, ...]:
         self._ref(ref)

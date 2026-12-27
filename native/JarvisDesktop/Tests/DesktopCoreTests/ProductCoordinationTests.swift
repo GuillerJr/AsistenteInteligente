@@ -2,7 +2,7 @@ import Foundation
 import XCTest
 @testable import DesktopCore
 
-private enum CoordinationFixture {
+enum CoordinationFixture {
     static let session = String(repeating: "a", count: 32)
     static let other = String(repeating: "b", count: 32)
     static let workspace = String(repeating: "c", count: 32)

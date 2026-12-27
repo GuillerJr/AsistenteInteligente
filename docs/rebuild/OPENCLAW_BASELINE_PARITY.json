@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 151 lotes REA con 658 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 152 lotes REA con 667 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -45,7 +45,7 @@
       "Contratos declarados y rutas UI no acreditan disponibilidad ni funcionamiento real.",
       "No se ejecutó OpenClaw ni se leyó configuración/cuenta del dueño."
     ],
-    "current_jarvis_state": "De 68 familias de base, 45 tienen recorrido cerrado dentro de sus límites, incluidas A-21 y A-23 con cualificación formal. Queda una con desarrollo identificado (A-50), 14 por verificar y ocho con dependencias de entorno. Otras 12 sin seleccionar. La fase A sigue abierta. Fase B posterior."
+    "current_jarvis_state": "De 68 familias de base, 46 tienen recorrido cerrado dentro de sus límites, incluidas A-21 y A-23 con cualificación formal. Quedan 14 por verificar y ocho con dependencias de entorno. Otras 12 sin seleccionar. La fase A sigue abierta y queda conciliar los catálogos. Fase B posterior."
   },
   "status_vocabulary": {
     "no_implementado": "Sin evidencia productiva propia de cierre.",
@@ -3044,7 +3044,7 @@
       "family": "channels",
       "name": "A2A, canales entre agentes y conversaciones externas",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-PRODUCT-COORDINATION",
@@ -3065,6 +3065,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "OC-38M/N. Los destinos adicionales de message amplían el envío dirigido de Telegram. Los temas de sólo salida no se incorporan a conversations_turn ni acreditan un intercambio entre gateways externos."
+        },
+        {
+          "progress_id": "P-AUTHENTICATED-EXCHANGE",
+          "scope": "Dos procesos independientes de Jarvis en macOS con perfiles, clientes, claves y sockets propios. Revisión bilateral y respuesta única ligada a la pregunta y al turno. Ver PHASE_A_AUTHENTICATED_EXCHANGE.md."
         }
       ],
       "acceptance": {
@@ -3079,9 +3083,10 @@
         "E076",
         "E289",
         "E290",
-        "E291"
+        "E291",
+        "E123"
       ],
-      "closure_status": "pendiente_desarrollo",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_analysis": [
         {
           "batch_id": "OC-28B",
@@ -3115,18 +3120,34 @@
           "parent_evidence_id": "ev_b7b96498b064f1c1a169638c6abd1effc9d5797b426c9463ee1f7dc58e8f4400",
           "summary_evidence_id": "ev_2019d4d85d052fbcfbd9b73eac8a6a65bcf39595606f3afe155d3f02dcae18f8",
           "scope": "Catálogo, despacho, operaciones de envío/edición y administración de temas. La selección estática no acredita el comportamiento del canal."
+        },
+        {
+          "batch_id": "OC-43",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_0872052f24bd9d46006dfa83afd0de0ac47cad63b75e37d7e89beba79ddbc6cb",
+          "summary_evidence_id": "ev_6baf9e1c0a1c68944b3b26d6420f4067e34a5198aafcb6de81ed335037a19b6e",
+          "scope": "Identidad de pares, contexto, deduplicación, consulta de tareas y entrega correlacionada. Nueve fuentes estáticas del canal A2A."
         }
       ],
       "delivery_review": {
-        "state": "desarrollo",
-        "verified": "Telegram enlazó respuesta, envío y turno exactos. Se descartaron un mensaje sin cita y una respuesta tardía. La cita a otro padre quedó ambigua en real. Hay mensajería local.",
-        "remaining": "Definir el transporte y completar el intercambio autenticado entre dos servicios Jarvis con identidad y respuesta correlacionadas. Rechazar desconocidos, repetición, padre distinto y respuesta tardía.",
-        "boundary": "Dos perfiles aislados permiten empezar en un Mac. El bot y el enlace de nodos tienen contratos distintos a A2A.",
+        "state": "cerrado",
+        "verified": "Dos servicios Jarvis en un Mac intercambiaron pregunta y respuesta con enlace bilateral, aprobación por acción, identidad de agente y turno de origen exacto. Se rechazaron emisor ajeno, repetición, padre o turno incorrecto y respuesta tardía. La revocación impidió el ingreso siguiente. Los historiales y las herramientas no cambiaron. Telegram ya acreditó la ruta privada.",
+        "remaining": null,
+        "boundary": "Mismo usuario de macOS, perfiles aislados y cliente firmado. Texto de prueba, inferencia sintética y buzón en memoria. Sin transporte público ni pruebas en dos equipos. La cita a otro padre en Telegram sigue siendo ambigua.",
         "evidence": [
           "PHASE_A_TELEGRAM_VOICE_MEDIA.md",
           "PHASE_A_PRODUCT_COORDINATION.md",
           "PHASE_A_TARGETS.md",
-          "../../src/jarvis_core/channel_catalog.py"
+          "../../src/jarvis_core/channel_catalog.py",
+          "PHASE_A_AUTHENTICATED_EXCHANGE.md",
+          "../../src/jarvis_core/agent_exchange.py",
+          "../../src/jarvis_core/agent_messages.py",
+          "../../src/jarvis_core/agent_link.py",
+          "../../tests/test_agent_exchange_profiles.py",
+          "../../tests/test_agent_exchange.py",
+          "../../tests/test_agent_link.py",
+          "../../native/JarvisDesktop/Tests/DesktopCoreTests/ServiceExchangeTests.swift",
+          "../../native/JarvisDesktop/Tests/AppLayoutTests/ServiceExchangeSheetTests.swift"
         ]
       }
     },
@@ -16784,7 +16805,7 @@
   },
   "progress_snapshot": {
     "date": "2026-12-27",
-    "revision_scope": "Actualización A-15 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
+    "revision_scope": "Actualización A-50 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
     "complete_capability_count": 2,
     "complete_reference_parity": false,
     "authenticated_inference_verified": true,
@@ -18133,13 +18154,50 @@
         "remaining": "Perfil aislado con datos sintéticos y servicio real. La copia se guarda en la carpeta autorizada, sin incrustar adjuntos ni exportar chats temporales. El filtrado de credenciales reconoce patrones conocidos. A-66 trata las reuniones.",
         "ci_run": 52169628370,
         "ci_commit": "ddc708dec50ef5facc9f4530bfe81dc4714a812d"
+      },
+      {
+        "id": "P-AUTHENTICATED-EXCHANGE",
+        "component": "Intercambio autenticado entre servicios del mismo Mac",
+        "status": "recorrido_verificado_con_limites",
+        "capability_ids": [
+          "A-50"
+        ],
+        "code": [
+          "src/jarvis_core/agent_exchange.py",
+          "src/jarvis_core/agent_messages.py",
+          "src/jarvis_core/agent_link.py",
+          "src/jarvis_core/service.py",
+          "src/jarvis_core/state.py",
+          "src/jarvis_core/host_profile.py",
+          "native/JarvisDesktop/Sources/DesktopCore/ServiceExchangeModels.swift",
+          "native/JarvisDesktop/Sources/DesktopCore/ServiceExchangeStore.swift",
+          "native/JarvisDesktop/Sources/DesktopCore/ProductCoordinationStore.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Views/ServiceExchangeSection.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Views/ProductCoordinationView.swift"
+        ],
+        "tests": [
+          "tests/test_agent_exchange_profiles.py",
+          "tests/test_agent_exchange.py",
+          "tests/test_agent_link.py",
+          "native/JarvisDesktop/Tests/DesktopCoreTests/ServiceExchangeTests.swift",
+          "native/JarvisDesktop/Tests/AppLayoutTests/ServiceExchangeSheetTests.swift"
+        ],
+        "verified_scope": "Dos servicios Jarvis en un Mac intercambiaron pregunta y respuesta con enlace bilateral, aprobación por acción, identidad de agente y turno de origen exacto. Se rechazaron emisor ajeno, repetición, padre o turno incorrecto y respuesta tardía. La revocación impidió el ingreso siguiente. Los historiales y las herramientas no cambiaron. Telegram ya acreditó la ruta privada.",
+        "remaining": "Mismo usuario de macOS, perfiles aislados y cliente firmado. Texto de prueba, inferencia sintética y buzón en memoria. Sin transporte público ni pruebas en dos equipos. La cita a otro padre en Telegram sigue siendo ambigua.",
+        "local_validation": {
+          "passed": 31,
+          "profile_processes": 2,
+          "peak_temporary_bytes": 3956736,
+          "cleanup": "confirmed"
+        },
+        "ci_workflow": ".github/workflows/ci.yml"
       }
     ],
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 151,
-      "unique_typescript_paths_in_completed_batches": 653,
+      "static_batches": 152,
+      "unique_typescript_paths_in_completed_batches": 662,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -18294,10 +18352,11 @@
         "OC-41B",
         "OC-41C",
         "OC-41D",
-        "OC-42"
+        "OC-42",
+        "OC-43"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 658,
+      "unique_ts_js_paths_in_completed_batches": 667,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -18322,8 +18381,8 @@
       "No cierra ninguna familia amplia ni revisión global de OpenClaw."
     ],
     "capability_status_counts": {
-      "recorrido_verificado_con_limites": 43,
-      "implementacion_parcial_contratos_probados": 23,
+      "recorrido_verificado_con_limites": 44,
+      "implementacion_parcial_contratos_probados": 22,
       "completa_cualificada": 2,
       "no_implementado": 12
     },
@@ -18359,7 +18418,7 @@
       "record": "PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json",
       "closeout": "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md"
     },
-    "latest_increment": "A-15",
+    "latest_increment": "A-50",
     "automation_qualification_basis": {
       "ci_commit": "14819831499ec4472bba506f820eb51f56b29149",
       "ci_run_id": 40877800263,
@@ -18431,12 +18490,12 @@
       "new_executions": true,
       "base_scope": "base_nativa_openclaw",
       "base_count": 68,
-      "open_base_count": 23,
+      "open_base_count": 22,
       "state_counts": {
-        "cerrado": 45,
+        "cerrado": 46,
         "verificacion": 14,
         "entorno": 8,
-        "desarrollo": 1,
+        "desarrollo": 0,
         "sin_seleccionar": 12
       },
       "formal_qualification_ids": [
@@ -18451,9 +18510,9 @@
         "sin_seleccionar": "Opción sin elegir, plataforma aplazada o proveedor adicional. Se conserva sin contabilizar como implementación."
       },
       "evidence_root": "docs/rebuild/",
-      "provenance": "La auditoría original reconstruyó el corte 3502350f (CI 52073438633) sin repetir pruebas. Esta revisión añade solo la integración de A-15 y la CI del código indicado. Cada acta conserva su entorno. Los criterios y catálogos originales siguen vigentes.",
+      "provenance": "La auditoría original reconstruyó el corte 3502350f. Los datos de CI con SHA corresponden al antecedente A-15. A-50 añade dos procesos reales en un Mac, sus pruebas focales y el flujo de CI por commit. Conservar el entorno de cada acta y los criterios y catálogos originales.",
       "remaining_scope": "El recuento es por familia y motivo principal. Además de los recorridos abiertos queda conciliar las entradas aplicables de los catálogos, los límites y las diferencias con el contrato de cierre. No se declara paridad universal.",
-      "resume": "A-50",
+      "resume": "A-02",
       "backlog": "PHASE_A_BACKLOG.md#punto-de-reanudación",
       "phase_a_complete": false,
       "phase_b_started": false,
@@ -18481,7 +18540,8 @@
         "static_review": "E297–E307 proceden de lectura de blobs Git del mismo commit. OC-42 incluye E304, E305 y E307 en el análisis de exportación. E306 corresponde a reuniones."
       }
     },
-    "conversation_export_increment_file": "docs/rebuild/PHASE_A_CONVERSATION_EXPORT.md"
+    "conversation_export_increment_file": "docs/rebuild/PHASE_A_CONVERSATION_EXPORT.md",
+    "authenticated_exchange_increment_file": "docs/rebuild/PHASE_A_AUTHENTICATED_EXCHANGE.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

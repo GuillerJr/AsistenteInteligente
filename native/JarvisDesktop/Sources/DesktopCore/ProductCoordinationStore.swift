@@ -4,9 +4,13 @@ import Observation
 @MainActor @Observable public final class ProductCoordinationStore {
     public private(set) var scope: SessionScope?
     public private(set) var runID: String?
-    public private(set) var snapshot: ProductCoordinationSnapshot?
+    public let serviceExchange = ServiceExchangeStore()
+    public private(set) var snapshot: ProductCoordinationSnapshot? {
+        didSet { serviceExchange.bind(snapshot, request: request) }
+    }
     public private(set) var isRequesting = false
-    public private(set) var isChanging = false
+    private var isCoordinating = false
+    public var isChanging: Bool { isCoordinating || serviceExchange.isChanging }
     public private(set) var responseUnconfirmed = false
     public private(set) var errorMessage: String?
     public private(set) var notice: String?
@@ -47,14 +51,14 @@ import Observation
         version += 1; mutationVersion += 1; self.request = request
         scope = nil; runID = nil; snapshot = nil; initialWorkspaces = []
         pending = [:]; observedSettled = [:]; uncertain = []; pendingRunID = nil; pendingRequestID = nil
-        isRequesting = false; isChanging = false; responseUnconfirmed = false
+        isRequesting = false; isCoordinating = false; responseUnconfirmed = false
         errorMessage = nil; notice = nil
     }
     public func setScope(_ scope: SessionScope?, runID: String? = nil) {
         guard self.scope != scope || self.runID != runID else { return }
         if self.scope != scope { messageReservation = nil }
         version += 1; self.scope = scope; self.runID = runID; snapshot = nil
-        initialWorkspaces = []; isRequesting = false; isChanging = false
+        initialWorkspaces = []; isRequesting = false; isCoordinating = false
         errorMessage = nil; notice = nil; pendingRunID = nil
         pendingRequestID = scope.flatMap { pending[$0] }
         responseUnconfirmed = scope.map { selected in uncertain.contains { $0.scope == selected } } ?? false
@@ -62,7 +66,7 @@ import Observation
     public func close() {
         messageReservation = nil
         version += 1; request = nil; scope = nil; runID = nil; snapshot = nil
-        initialWorkspaces = []; isRequesting = false; isChanging = false
+        initialWorkspaces = []; isRequesting = false; isCoordinating = false
         pendingRunID = nil; pendingRequestID = nil; responseUnconfirmed = false
     }
     private func parameters(_ scope: SessionScope) -> [String: RPCValue] {
@@ -158,15 +162,15 @@ import Observation
             return false
         }
         let current = version
-        mutationVersion += 1; isChanging = true; errorMessage = nil; notice = nil
+        mutationVersion += 1; isCoordinating = true; errorMessage = nil; notice = nil
         var params = parameters(scope)
         params["kind"] = .string(kind); params["arguments"] = .object(arguments)
-        defer { if current == version { isChanging = false } }
+        defer { if current == version { isCoordinating = false } }
         do {
             let response = try await request("product.coordination", params)
             try validate(response["result"])
             guard current == version, !Task.isCancelled else { return false }
-            isChanging = false; await refresh()
+            isCoordinating = false; await refresh()
             return current == version && !Task.isCancelled
         } catch {
             if MaintenanceResponsePolicy.submissionMayBeUnconfirmed(error) { uncertain.insert(key) }
@@ -293,12 +297,12 @@ import Observation
         do { key = try submission("message.send", arguments: arguments, scope: scope) }
         catch { errorMessage = Self.message(error); return nil }
         let current = version
-        mutationVersion += 1; isChanging = true; errorMessage = nil; notice = nil
+        mutationVersion += 1; isCoordinating = true; errorMessage = nil; notice = nil
         pending[scope] = id; pendingRequestID = id
         var params = parameters(scope)
         params["tool"] = .string("agent_message_send"); params["arguments"] = .object(arguments)
         params["request_id"] = .string(id)
-        defer { if current == version { isChanging = false } }
+        defer { if current == version { isCoordinating = false } }
         do {
             let result = try await request("product.tool.start", params)
             guard result["run_id"].string == id, let status = result["status"].string,

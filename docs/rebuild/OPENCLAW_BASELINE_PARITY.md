@@ -1,25 +1,25 @@
 # Jarvis · auditoría de cierre de la fase A
 
-**27 de diciembre de 2026, UTC** · [Reanudar en A-50](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
+**27 de diciembre de 2026, UTC** · [Reanudar en A-02](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
 
-La fase A sigue abierta. De las **68 familias de base**, 45 tienen un recorrido
-acreditado dentro de los límites de la tabla y 23 conservan trabajo concreto.
+La fase A sigue abierta. De las **68 familias de base**, 46 tienen un recorrido
+acreditado dentro de los límites de la tabla y 22 conservan trabajo concreto.
 Las otras 12 de las 80 familias corresponden a decisiones de alcance. Estas
 cifras cuentan familias por motivo principal, sin ponderar esfuerzo.
 
 | Estado de entrega | Familias | Interpretación |
 | --- | ---: | --- |
-| Cerrado | 43 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
-| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 45. |
-| Desarrollo | 1 | Falta una operación de la base identificada al contrastar los contratos con Jarvis. |
+| Cerrado | 44 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
+| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 46. |
+| Desarrollo | 0 | Registrar aquí las brechas funcionales que revele la verificación. |
 | Verificación | 14 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
 | Entorno | 8 | Al menos una comprobación depende de permisos, cuentas, dispositivos o destino. |
 | Sin elegir | 12 | Opción sin seleccionar o plataforma aplazada. Se conserva en el inventario. |
 
 La referencia es OpenClaw `1e3ff306abaff29f03e7668d53b01c07f10294ac`.
-Los [151 lotes REA](REA_COVERAGE.json) abarcan 658 rutas TS/JS únicas y
+Los [152 lotes REA](REA_COVERAGE.json) abarcan 667 rutas TS/JS únicas y
 conservan las incógnitas. No se ejecutó la referencia. Las actas describen
-el artefacto y entorno de cada ensayo. La [CI de Jarvis `ddc708de`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52169628370)
+el artefacto y entorno de cada ensayo. El [intercambio local A-50](PHASE_A_AUTHENTICATED_EXCHANGE.md) se comprobó en dos procesos. La [CI de Jarvis `ddc708de`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52169628370)
 pasó en Ubuntu y macOS. La [integración A-15](PHASE_A_CONVERSATION_EXPORT.md)
 actualiza el corte documental de `3502350f`. Las demás actas mantienen su
 artefacto y sus límites.
@@ -106,7 +106,7 @@ formales. El recuento de entrega está en `progress_snapshot.delivery_audit`.
 | A-47 · Hooks, webhooks y flujos reanudables | Cerrado | Evento local y webhook autenticado en loopback, rechazo de firma inválida y repetición. Secuencia editada en pausa y reanudada con Codex sin repetir el primer paso. [1](PHASE_A_AUTOMATION_CLOSEOUT.md) [2](PHASE_A_AUTOMATION.md) [3](qa/paso-2-codex-20261226.json) | Las tarjetas de gestión se siguen en A-60. Sin publicación del webhook en Internet. |
 | A-48 · Entrada/salida, routing y entrega multicanal | Entorno | Bot real, mensajes y documentos en privado y grupo, lectura con aprobación, entrega única revisada y recepción de voz. WAV local cerrado en A-55. [1](PHASE_A_TELEGRAM_VOICE_MEDIA.md) [2](PHASE_A_TTS.md) | **Verificar message.send_tts con bot real, destino y documento recibido contra la huella del WAV. Comprobar que el rechazo deja el destino intacto.** Requiere el bot de QA y confirmación de envío. La síntesis local ya está probada. |
 | A-49 · DM, grupos, menciones, pairing y acciones | Entorno | Emparejamiento, privado y grupo. Codex y el bot editaron, reaccionaron y borraron la misma burbuja de prueba. Separación de temas cubierta con dobles. [1](PHASE_A_TELEGRAM_VOICE_MEDIA.md) | **Acreditar aislamiento de salida entre dos temas distintos de General en un supergrupo de pruebas con el bot.** El grupo disponible carecía de temas. No modificar un grupo para fabricar evidencia. |
-| A-50 · A2A, canales entre agentes y conversaciones externas | Desarrollo | Telegram enlazó respuesta, envío y turno exactos. Se descartaron un mensaje sin cita y una respuesta tardía. La cita a otro padre quedó ambigua en real. Hay mensajería local. [1](PHASE_A_TELEGRAM_VOICE_MEDIA.md) [2](PHASE_A_PRODUCT_COORDINATION.md) [3](PHASE_A_TARGETS.md) [4](../../src/jarvis_core/channel_catalog.py) | **Definir el transporte y completar el intercambio autenticado entre dos servicios Jarvis con identidad y respuesta correlacionadas. Rechazar desconocidos, repetición, padre distinto y respuesta tardía.** Dos perfiles aislados permiten empezar en un Mac. El bot y el enlace de nodos tienen contratos distintos a A2A. |
+| A-50 · A2A, canales entre agentes y conversaciones externas | Cerrado | Dos servicios Jarvis en un Mac intercambiaron pregunta y respuesta con enlace bilateral, aprobación por acción, identidad de agente y turno de origen exacto. Se rechazaron emisor ajeno, repetición, padre o turno incorrecto y respuesta tardía. La revocación impidió el ingreso siguiente. Los historiales y las herramientas no cambiaron. Telegram ya acreditó la ruta privada. [1](PHASE_A_TELEGRAM_VOICE_MEDIA.md) [2](PHASE_A_PRODUCT_COORDINATION.md) [3](PHASE_A_TARGETS.md) [4](../../src/jarvis_core/channel_catalog.py) [5](PHASE_A_AUTHENTICATED_EXCHANGE.md) [6](../../src/jarvis_core/agent_exchange.py) [7](../../src/jarvis_core/agent_messages.py) [8](../../src/jarvis_core/agent_link.py) [9](../../tests/test_agent_exchange_profiles.py) [10](../../tests/test_agent_exchange.py) [11](../../tests/test_agent_link.py) [12](../../native/JarvisDesktop/Tests/DesktopCoreTests/ServiceExchangeTests.swift) [13](../../native/JarvisDesktop/Tests/AppLayoutTests/ServiceExchangeSheetTests.swift) | Mismo usuario de macOS, perfiles aislados y cliente firmado. Texto de prueba, inferencia sintética y buzón en memoria. Sin transporte público ni pruebas en dos equipos. La cita a otro padre en Telegram sigue siendo ambigua. |
 
 ### A-51 a A-60
 
@@ -183,7 +183,7 @@ sola no acredita que parámetros, permisos, eventos o resultados coincidan.
   Las 50 habilidades incluidas son referencias para A-44/A-45.
   Jarvis no importa en bloque esos paquetes.
 - **34 canales.** Telegram es el único seleccionado. Los otros 33 siguen
-  inventariados en A-80. La referencia `a2a` orienta A-50, sin habilitarla.
+  inventariados en A-80. El [lote OC-43](PHASE_A_AUTHENTICATED_EXCHANGE.md) estudia `a2a` para A-50 sin ejecutar la extensión.
 
 <details>
 <summary>Localizar las 554 entradas RPC y las rutas por sus identificadores en el JSON</summary>

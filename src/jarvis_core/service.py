@@ -21,6 +21,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 from uuid import uuid4
 
+from jarvis_core.agent_exchange import AgentExchanges
 from jarvis_core.automation_continuations import (
     AUTOMATION_RECEIPT_BYTES,
     AUTOMATIONS_TOOL,
@@ -402,6 +403,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.session_yields = SessionYieldTools(self)
         self.summaries = SessionSummaries(self)
         self.exports = ConversationExports(self)
+        self.agent_exchanges = AgentExchanges(self)
         self.authority = ApprovalAuthority()
         self.native_broker = NativeAutomationBroker(
             assert_owner=lambda owner: self.client_authority.lookup(owner, scope="owner"))
@@ -467,6 +469,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 "service.status", "provider.models", "provider.limits", "clients.status",
                 "sessions.compact_preview", "sessions.summary_plan", "sessions.summary_status",
                 "sessions.export.review", "sessions.export.decide",
+                "a2a.status", "a2a.review",
                 "channels.status", THEME_STATUS, "themes.import.review", "themes.import.decide",
             },
             recover_stale=self.profile_lease.assert_current,
@@ -664,6 +667,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self.service_restart.revoke(client_id)
         self.summaries.revoke(client_id)
         self.exports.revoke(client_id)
+        self.agent_exchanges.revoke(client_id)
         self.product.revoked(client_id)
         self._media_client_revoked(client_id)
         self._telegram_client_revoked(client_id)
@@ -1078,6 +1082,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         methods.update(self.management_handlers())
         methods.update(self.summaries.handlers())
         methods.update(self.exports.handlers())
+        methods.update(self.agent_exchanges.handlers())
         methods.update(self.product_handlers())
         methods.update(self.telegram_handlers())
         methods.update(self.delegation_handlers())
@@ -1110,6 +1115,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                         if (name != "sessions.compact_preview"
                                 and not name.startswith("sessions.summary_")
                                 and not name.startswith("sessions.export.")
+                                and not name.startswith("a2a.")
                                 and self.product.enabled and identity is not None
                                 and "session_id" in params and not name.startswith("product.")):
                             ref = self._ref(params)
@@ -1319,6 +1325,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                     temporary=ref.temporary)
             binding = self.product.binding(actor.client_id, ref)
             self.authority.revoke(ref.session_id)
+            self.agent_exchanges.revoke(ref=ref)
             self.automation_permissions.clear_session(ref.session_id)
             self.product.coordination.bind_session(actor.client_id, ref,
                 workspace_id=workspace_id, expected_revision=binding["revision"],
@@ -1664,6 +1671,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         ref = self._ref(params)
         count = self.authority.revoke(ref.session_id)
         count += self.exports.revoke(ref=ref)
+        count += self.agent_exchanges.revoke(ref=ref)
         return {"revoked": True, "count": count}
 
     async def list_memory(self, params: dict) -> dict:
@@ -1935,6 +1943,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             ref, title=params.get("title"), archived=params.get("archived")
         )
         if record.archived:
+            self.agent_exchanges.revoke(ref=ref)
             await self.portals.close_session(ref)
         return {"session": _session(record)}
 
@@ -1953,6 +1962,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             self.product.coordination.delete_session(owner, ref,
                 expected_revision=binding["revision"], check_only=True)
         self.authority.revoke(ref.session_id)
+        self.agent_exchanges.revoke(ref=ref)
         self.native_broker.assert_settled(ref.session_id)
         self.automation_permissions.clear_session(ref.session_id)
         self._retiring_sessions.add(ref)
@@ -2417,6 +2427,10 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
 
     async def _close_resources(self) -> None:
         resource_errors = []
+        try:
+            await self.agent_exchanges.aclose()
+        except Exception:
+            resource_errors.append(TimeoutError("service_cleanup_incomplete"))
         for handle in tuple(self._handles.values()):
             handle.cancel()
         try:

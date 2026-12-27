@@ -636,6 +636,14 @@ def _inventory(service, *, full_admission=True, staging=None):
         service.profile_lease.check_bootstrap_ready()
     else:
         service.profile_lease.assert_admission_current()
+    if "agents.sock" in entries:
+        try:
+            socket = os.stat("agents.sock", dir_fd=profile_directory.fd, follow_symlinks=False)
+        except OSError:
+            raise HostProfileError("profile_inventory_unclassified") from None
+        if (stat.S_ISSOCK(socket.st_mode) and socket.st_uid == os.getuid()
+                and stat.S_IMODE(socket.st_mode) == 0o600 and socket.st_nlink == 1):
+            root_allowed.add("agents.sock")
     if entries - root_allowed - runtime_directories:
         raise HostProfileError("profile_inventory_unclassified")
     # The bundled launcher creates these private HOME and TMPDIR directories.
@@ -1164,6 +1172,7 @@ READ_RPCS = frozenset({
     "themes.import.review", "themes.import.decide",
     # Ephemeral, owner-only. Only publication admits a workspace writer.
     "sessions.export.review", "sessions.export.decide",
+    "a2a.status", "a2a.review",
     "skills.metadata", "skills.versions", "skills.resource", "skills.invoke",
     "skills.inspect_library", "mcp.catalog", "mcp.content.result", "mcp.apps.document",
     "mcp.apps.poll", "mcp.oauth.status", "mcp.oauth.discover", "mcp.relay.status",

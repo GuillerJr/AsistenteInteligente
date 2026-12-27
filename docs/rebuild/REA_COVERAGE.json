@@ -13395,6 +13395,145 @@
           "evidence_id": "ev_0ea0749d5c7ecf49b9b0c52ab93d2eaeb08c51042463b77bd2e86aebb56ac758"
         }
       ]
+    },
+    {
+      "id": "OC-43",
+      "topic": "A-50 · Autenticación de pares, aislamiento, envío y correlación de tareas entre agentes",
+      "partition_sha256": "11ca5a9e0dcc1c453425f451da2cd68160ed6285412a6a782230dcda47a746c9",
+      "parent_evidence_id": "ev_0872052f24bd9d46006dfa83afd0de0ac47cad63b75e37d7e89beba79ddbc6cb",
+      "summary_evidence_id": "ev_6baf9e1c0a1c68944b3b26d6420f4067e34a5198aafcb6de81ed335037a19b6e",
+      "source_paths": [
+        "extensions/a2a/src/accounts.ts",
+        "extensions/a2a/src/channel.ts",
+        "extensions/a2a/src/channel-base.ts",
+        "extensions/a2a/src/config-schema.ts",
+        "extensions/a2a/src/inbound.ts",
+        "extensions/a2a/src/outbound.ts",
+        "extensions/a2a/src/protocol.ts",
+        "extensions/a2a/src/task-store.ts",
+        "extensions/a2a/src/types.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_AUTHENTICATED_EXCHANGE.md",
+      "execution_observed": false,
+      "coverage": "Nueve fuentes de la extensión A2A sobre identidad del par, alcance de la sesión, validación, despacho, consulta de tareas, duplicados y límites de espera. Quedan fuera el SDK, el transporte de red en vivo y la ejecución de OpenClaw.",
+      "source_files": [
+        {
+          "path": "extensions/a2a/src/accounts.ts",
+          "bytes": 2550,
+          "sha256": "2ce811364a4aefd0f05777e8d316efcafd040fc4a0a426f1be3952843cc25fb9",
+          "git_blob_sha1": "d2be2ad1902409bf60bc39765b829948581cbc8b"
+        },
+        {
+          "path": "extensions/a2a/src/channel.ts",
+          "bytes": 24371,
+          "sha256": "dff83a95c281d4937c89c373087696d0a50aabe778f05974daa322155a61ff88",
+          "git_blob_sha1": "7b7b3351dcc54a1bcba51747aedacf71ef8e0013"
+        },
+        {
+          "path": "extensions/a2a/src/channel-base.ts",
+          "bytes": 3353,
+          "sha256": "eb78812dae5bb7a8c7df4bda49df79e1718e0b12d6665f021f2495e29d4589c1",
+          "git_blob_sha1": "111a6714e545f0399f143b07b18e18d006716758"
+        },
+        {
+          "path": "extensions/a2a/src/config-schema.ts",
+          "bytes": 1688,
+          "sha256": "e2504aa2e60b6fdc520b5db416f76b3708bff34ff6634f19d38fdd28756a8f9d",
+          "git_blob_sha1": "a262b242c5a9f8244e09f64a5cc345f543d4894b"
+        },
+        {
+          "path": "extensions/a2a/src/inbound.ts",
+          "bytes": 4867,
+          "sha256": "5852a01352a821c55d3b2f6b1e5ecd48823434a4a5ec16be42174beeecb0a25d",
+          "git_blob_sha1": "72fe3b2a9acbacfd2717f74a2ea0d20aca9cb5d8"
+        },
+        {
+          "path": "extensions/a2a/src/outbound.ts",
+          "bytes": 4827,
+          "sha256": "b3316f0882108b6511f8cc478b2c963d40bfa3aa5bb63ca3d45d1e882181ff9e",
+          "git_blob_sha1": "8f4483f69a1e5c11a60939c60c5ac092e2406e98"
+        },
+        {
+          "path": "extensions/a2a/src/protocol.ts",
+          "bytes": 4951,
+          "sha256": "01f57b32172141934a288678a68e3b5396bf38a90c52ca86ac1a4f7eac4a8d7f",
+          "git_blob_sha1": "fd8844a1c4c46cc48e00654bfaf2ac1d9857942c"
+        },
+        {
+          "path": "extensions/a2a/src/task-store.ts",
+          "bytes": 5726,
+          "sha256": "6d06c3a338a561d87487a5fe7d274b0a987f7114cbd9b04d3835b9db1a59888e",
+          "git_blob_sha1": "a573a091d827cc9a0e64a30b89562aae3d553f26"
+        },
+        {
+          "path": "extensions/a2a/src/types.ts",
+          "bytes": 721,
+          "sha256": "97b116762600de340eccadeb756a5ad8fabd7dabf5116c1311f171c51e25c7bf",
+          "git_blob_sha1": "731662803be450c57f0c9c25286621225e423654"
+        }
+      ],
+      "statistics": {
+        "relevant_files": 9,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 53054,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 9,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 6326,
+        "findings": 154,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "semantic_unknowns": 1254,
+      "selected_observations": [
+        {
+          "source_path": "extensions/a2a/src/accounts.ts",
+          "node_id": "jag_node_29e36c42d3fdfbf3eb54217729fc9c26cb3d80759d789e14efa317c94b2648d4",
+          "evidence_id": "ev_24cb6d70706855b201f75998cf8d0a3b7c5396724a6c452da5b13245e04e8c59"
+        },
+        {
+          "source_path": "extensions/a2a/src/channel.ts",
+          "node_id": "jag_node_e737c8cd388c5fde33a82c3a630708a3b95583cff3e3fa50a5e6b950705f5eac",
+          "evidence_id": "ev_24cb6d70706855b201f75998cf8d0a3b7c5396724a6c452da5b13245e04e8c59"
+        },
+        {
+          "source_path": "extensions/a2a/src/channel-base.ts",
+          "node_id": "jag_node_4740ac9273677cdd8b23ad56371ec91840af7040242974d4544ae44e75c78497",
+          "evidence_id": "ev_24cb6d70706855b201f75998cf8d0a3b7c5396724a6c452da5b13245e04e8c59"
+        },
+        {
+          "source_path": "extensions/a2a/src/config-schema.ts",
+          "node_id": "jag_node_7217de9392748bd5faac30e369fb39bdd8af5554dca23242de7185d562ecb155",
+          "evidence_id": "ev_24cb6d70706855b201f75998cf8d0a3b7c5396724a6c452da5b13245e04e8c59"
+        },
+        {
+          "source_path": "extensions/a2a/src/inbound.ts",
+          "node_id": "jag_node_fd829d607ac6997c87454de2a9076005c5e3825885d9bac49fe9d14104db548e",
+          "evidence_id": "ev_24cb6d70706855b201f75998cf8d0a3b7c5396724a6c452da5b13245e04e8c59"
+        },
+        {
+          "source_path": "extensions/a2a/src/outbound.ts",
+          "node_id": "jag_node_99334e729433524a6925136d193cb585351b51d990a7eb63890e8d20e8e6bca2",
+          "evidence_id": "ev_24cb6d70706855b201f75998cf8d0a3b7c5396724a6c452da5b13245e04e8c59"
+        },
+        {
+          "source_path": "extensions/a2a/src/protocol.ts",
+          "node_id": "jag_node_32c4747a26075ae4b811a06cc4512193d264bbe7db367506253c18ab2d9bd9b6",
+          "evidence_id": "ev_24cb6d70706855b201f75998cf8d0a3b7c5396724a6c452da5b13245e04e8c59"
+        },
+        {
+          "source_path": "extensions/a2a/src/task-store.ts",
+          "node_id": "jag_node_55ba31572c0576184dc5fe5f0dd524b232a0748b735924bfa4e4a66ef36216b9",
+          "evidence_id": "ev_24cb6d70706855b201f75998cf8d0a3b7c5396724a6c452da5b13245e04e8c59"
+        },
+        {
+          "source_path": "extensions/a2a/src/types.ts",
+          "node_id": "jag_node_6986dafab827c54720eb21ecb5ce649b3fc572a3d8e778340f4074770efe5fdc",
+          "evidence_id": "ev_24cb6d70706855b201f75998cf8d0a3b7c5396724a6c452da5b13245e04e8c59"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -13612,10 +13751,19 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 658,
+  "rea_parsed_unique_source_files": 667,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
+    "extensions/a2a/src/accounts.ts",
+    "extensions/a2a/src/channel-base.ts",
+    "extensions/a2a/src/channel.ts",
+    "extensions/a2a/src/config-schema.ts",
+    "extensions/a2a/src/inbound.ts",
+    "extensions/a2a/src/outbound.ts",
+    "extensions/a2a/src/protocol.ts",
+    "extensions/a2a/src/task-store.ts",
+    "extensions/a2a/src/types.ts",
     "extensions/active-memory/config.ts",
     "extensions/active-memory/recall-run.ts",
     "extensions/active-memory/recall-state.ts",
