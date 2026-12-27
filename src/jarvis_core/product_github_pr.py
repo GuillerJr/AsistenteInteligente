@@ -205,6 +205,13 @@ def _require_action(pull, action):
         raise ProjectError("github_pr_not_mergeable")
 
 
+def attachment_target(row, owner, repository, number):
+    """Validate the same preconditions used immediately before an attachment upload."""
+    pull = _pull(row, owner, repository, number)
+    _require_action(pull, "upload_evidence")
+    return pull
+
+
 class GitHubPullRequestManagement:
     """Share the official transport, volatile authority and durable mutation ledger."""
 

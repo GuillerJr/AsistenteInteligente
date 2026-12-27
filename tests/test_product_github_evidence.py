@@ -228,11 +228,28 @@ async def test_api_vault_reference_cannot_authorize_the_attachment_origin(tmp_pa
                                 repository_scope=("jarvis", "prueba"))
     assert backend.attachment_upload_allowed and not restricted.attachment_upload_allowed
     with pytest.raises(ProjectError, match="github_upload_origin_not_authorized"):
+        await restricted.attachment_destination("jarvis", "prueba", 7, authorize=lambda: None)
+    with pytest.raises(ProjectError, match="github_upload_origin_not_authorized"):
         await restricted.manage_pull_request(
             args, session_id="chat", run_id="run", authorize=lambda: None,
             evidence_reader=lambda: pytest.fail("No leer el archivo con origen no autorizado"),
         )
     assert not peer.reads and not peer.writes and not store.unconfirmed()
+
+
+async def test_attachment_target_rejects_a_replaced_credential_after_the_first_read(tmp_path):
+    backend, peer, store, _, _ = fixture(tmp_path)
+    read = peer.request
+
+    async def replace_during_read(*args):
+        response = await read(*args)
+        backend.credentials.install("new-synthetic-credential")
+        return response
+
+    peer.request = replace_during_read
+    with pytest.raises(ProjectError, match="github_credential_changed"):
+        await backend.attachment_destination("jarvis", "prueba", 7, authorize=lambda: None)
+    assert peer.reads == 1 and not peer.writes and not store.unconfirmed()
 
 
 async def test_mp4_has_a_distinct_media_type_and_keeps_its_exact_bytes(tmp_path):

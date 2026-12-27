@@ -596,6 +596,22 @@ selección de archivos y la conservación del índice y HEAD.
 
 #### Subir un adjunto nativo de GitHub
 
+**Criterio de A-64 para credenciales acotadas, 27 de diciembre de 2026.**
+El flujo anterior consultaba siempre `check-runs` para leer la PR. GitHub
+[documenta la lectura de Checks para tokens de aplicación](https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference).
+No enumera los tokens personales de granularidad fina en ese apartado.
+Para preparar un adjunto, la consulta de Jarvis debe poder limitarse a la
+PR abierta del mismo repositorio, indicar que omitió archivos y controles
+de CI y detectar cambios entre lecturas. Conservar la consulta completa
+como opción independiente. No usar una denegación para ampliar permisos.
+
+REA volvió a examinar las seis fuentes de OC-41A en `1e3ff306`. La
+partición conserva la huella `9a4f7bd0193e3fa2cef08ed97ca061875abe26c7f58e5395d1e8e9376413c9bf`.
+El análisis `ev_0286ea92534069829ebb69fee819d5afc0cefc772c4ce90d3f5455fa87953d51`
+identifica en `src/gateway/github-publication-evidence.ts` la comprobación
+del repositorio y una preparación final del efecto antes del envío.
+Esa fuente por sí sola no acredita los permisos efectivos de GitHub.
+
 **Punto 9, A-64.** Criterio de aceptación para `github_publish` tras
 contrastar OC-38L y OC-41A de OpenClaw `1e3ff30`. El dueño puede aprobar
 una sola subida de una imagen o vídeo del espacio de trabajo del chat o
@@ -610,9 +626,15 @@ la cuenta en Proyectos y GitHub y consulta `github_connection`. La marca
 de bóveda restringida a `api.github.com`. Esta última no habilita el origen
 de subida. La marca tampoco confirma los permisos concedidos por GitHub.
 
-1. Revisa la PR con `github_pull_request`. Debe estar abierta y sus ramas
-   deben pertenecer al mismo repositorio. La revisión fija el ID del
-   repositorio, la cuenta, la conexión, el número, el HEAD y la huella de la PR.
+1. En el chat usa `github_pull_request` con `purpose=upload_evidence` y
+   sin `project_id`. En Proyectos y GitHub elige «Comprobar destino del
+   adjunto…». Se lee dos veces la PR y se contrasta su revisión. Debe estar
+   abierta y compartir repositorio entre ramas. La lectura devuelve el
+   destino, título, estado, ramas, HEAD y huella. Omite el cuerpo de la
+   descripción, los cambios de archivos y los controles de CI. Las marcas
+   `files_complete` y `checks_complete` quedan en falso. La consulta
+   habitual sin `purpose` sigue solicitando las comprobaciones y el diff.
+   Un error en ella no activa la consulta limitada.
 2. Con `evidence_source=workspace`, consulta `github_publication_files` con
    solo `evidence_path` relativa. Calcula tamaño y SHA-256 por bloques sin
    entregar el contenido. Con `evidence_source=composer`, usa el

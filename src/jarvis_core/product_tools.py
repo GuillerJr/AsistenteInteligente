@@ -312,6 +312,7 @@ CONTRACTS = {
     "github_pull_request": (
         {
             "number": {"type": "integer", "minimum": 1},
+            "purpose": {"type": "string", "enum": ["upload_evidence"]},
             "project_id": ID,
             "owner": S,
             "repository": S,
@@ -440,7 +441,9 @@ DESCRIPTIONS = {
         "ajenos. Las copias conservan originales y los efectos inciertos no se repiten."
     ),
     "github_pull_request": (
-        "Leer PR, checks y diff del repositorio elegido. Con project_id revisa además la "
+        "Para adjuntos usa purpose=upload_evidence sin project_id. Solo consulta el destino "
+        "y la revisión de la PR abierta, sin archivos ni checks. No autoriza subir nada. "
+        "Sin purpose lee PR, checks y diff del repositorio. Con project_id revisa además la "
         "carpeta Git limpia del chat privado actual y devuelve workspace_review para vincularla."
     ),
     "github_connection": (
@@ -467,7 +470,8 @@ DESCRIPTIONS = {
         "edit usa title o body; request_review usa reviewers; attach_evidence usa evidence_path "
         "y evidence_sha del archivo del commit, y note opcional; ready, close y merge completan "
         "el conjunto. merge exige merge_method. upload_evidence sube a GitHub una imagen o "
-        "vídeo de hasta 10 MB. En chat privado usa evidence_source=workspace y evidence_path "
+        "vídeo de hasta 10 MB. Obtén la revisión con github_pull_request y "
+        "purpose=upload_evidence. En chat privado usa evidence_source=workspace y evidence_path "
         "relativa con sha256 y byte_length de github_publication_files, o "
         "evidence_source=composer con attachment_id, evidence_path (nombre), sha256 y "
         "byte_length del adjunto elegido para este turno. No cambia la PR. Enlazar la URL "
@@ -539,6 +543,8 @@ class ProductTools:
         if name == "github_publication_files" and set(arguments) not in (
             {"project_id", "paths"}, {"evidence_path"},
         ):
+            raise ToolError("invalid_product_arguments")
+        if name == "github_pull_request" and "purpose" in arguments and "project_id" in arguments:
             raise ToolError("invalid_product_arguments")
         if name == GITHUB_PUBLISH_TOOL:
             action = arguments.get("action", "create_pr")
@@ -798,6 +804,10 @@ class ProductTools:
                         view_truncated=True,
                         read_only=True,
                         verified=False,
+                    )
+                elif name == "github_pull_request" and value.get("purpose") == "upload_evidence":
+                    result = await backend.attachment_destination(
+                        entry["owner"], entry["repository"], value["number"], authorize=github_guard
                     )
                 elif name == "github_pull_request":
                     result = await backend.pull_request(

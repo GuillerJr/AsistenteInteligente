@@ -207,6 +207,7 @@ private struct ApprovalCard: View {
 
     private var fallbackTitle: String {
         switch operation.toolName {
+        case "github_pull_request": pullRequestReadTitle
         case "agents_delegate": operation.isBackgroundDelegation
             ? "Delegar en segundo plano" : "Delegar tareas"
         case SessionsToolReview.toolName: "Gestionar conversaciones"
@@ -219,6 +220,17 @@ private struct ApprovalCard: View {
         case WebSearchReview.toolName: "Buscar fuentes en la web"
         default: operation.toolName
         }
+    }
+
+    private var pullRequestReadTitle: String {
+        guard let fields = try? JSONDecoder().decode(RPCValue.self, from: Data(operation.argumentsJSON.utf8)),
+              let owner = fields["owner"].string, let repository = fields["repository"].string,
+              ProductProjectValidation.repository(owner: owner, name: repository),
+              let number = fields["number"].integer, number > 0 else { return "Consultar pull request" }
+        let target = "\(owner)/\(repository) #\(number)"
+        return fields["purpose"].string == "upload_evidence"
+            ? "Comprobar el destino \(target) sin subir archivos"
+            : "Consultar \(target) con archivos y controles de CI"
     }
 
     private var unavailableReview: String {

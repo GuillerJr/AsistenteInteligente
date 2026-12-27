@@ -21,25 +21,34 @@ from test_product_service import (
 from test_product_service import product_connection as product_connection
 from test_service_media import imported
 
+from jarvis_core.product_github_pr import pr_management_view
 from jarvis_core.product_projects_github import GitHubHTTPS, GitHubResponse
+from jarvis_core.product_tools import ProductTools
 from jarvis_core.protocol import RpcError
+from jarvis_core.tools import ToolError
 
 _URL = "https://github.com/user-attachments/assets/12345678-1234-1234-1234-123456789abc"
+_PULL = "/repos/jarvis/prueba/pulls/7"
 _TOKEN = "jarvis-synthetic-only"
 _FILE = "evidencia QA.png"
 _PAYLOAD = synthetic_png()
 
 
 @pytest.fixture
-async def evidence(product_connection, monkeypatch):
+async def connected(product_connection, monkeypatch):
     service, client, model, _, identity, _ = product_connection
     http = Peer("upload_evidence")
     uploads = []
+    f = SimpleNamespace(client=client, model=model, http=http, uploads=uploads, interrupt=None,
+                        reads=[], deny_checks=False)
 
     async def request(_self, method, path, headers, body, *, before_dispatch):
         assert method == "GET"  # No commit, edit or comment is part of this approval.
         before_dispatch()
+        f.reads.append(path)
         if path.endswith("/check-runs?per_page=100"):
+            if f.deny_checks:
+                return GitHubResponse(403, b'{"message":"missing check permissions"}')
             return GitHubResponse(200, b'{"total_count":0,"check_runs":[]}')
         if path.endswith("/pulls/7/files?per_page=100"):
             return GitHubResponse(200, b"[]")
@@ -66,6 +75,28 @@ async def evidence(product_connection, monkeypatch):
             "token": _TOKEN, "owner": "jarvis", "repository": "prueba",
         },
     }))["result"]
+    f.backend = service.product.github[identity.client_id]["backend"]
+    f.source, f.ref = source, ref
+    f.destination = {"owner": "jarvis", "repository": "prueba", "login": "jarvis-ci",
+                     "account_id": 23, "connection_id": connection["credential_id"]}
+    f.reads.clear()
+    return f
+
+
+def _upload_arguments(f, pr):
+    return {
+        **f.destination, "action": "upload_evidence",
+        "repository_id": pr["repository_id"], "number": pr["number"],
+        "expected_head_sha": pr["head_sha"], "expected_pr_revision": pr["pr_revision"],
+        "evidence_source": "workspace", "evidence_path": "qa/" + _FILE,
+        "sha256": hashlib.sha256(_PAYLOAD).hexdigest(), "byte_length": len(_PAYLOAD),
+    }
+
+
+@pytest.fixture
+async def evidence(connected):
+    f = connected
+    client, ref = f.client, f.ref
     review = (await client.call("product.tool.start", {
         **ref, "tool": "github_pull_request", "request_id": uuid4().hex,
         "arguments": {"number": 7},
@@ -74,17 +105,8 @@ async def evidence(product_connection, monkeypatch):
     assert (await decide(client, ref, card))["accepted"]
     await settle(client, ref, review)
     pr = (await client.call("product.tool.result", {**ref, "run_id": review}))["payload"]
-    args = {
-        "action": "upload_evidence", "owner": pr["owner"], "repository": pr["repository"],
-        "repository_id": pr["repository_id"], "number": pr["number"],
-        "expected_head_sha": pr["head_sha"], "expected_pr_revision": pr["pr_revision"],
-        "connection_id": connection["credential_id"], "login": "jarvis-ci", "account_id": 23,
-        "evidence_source": "workspace", "evidence_path": "qa/" + _FILE,
-        "sha256": hashlib.sha256(_PAYLOAD).hexdigest(), "byte_length": len(_PAYLOAD),
-    }
-    backend = service.product.github[identity.client_id]["backend"]
-    f = SimpleNamespace(client=client, ref=ref, model=model, http=http, args=args, source=source,
-                        review=card, backend=backend, uploads=uploads, interrupt=None)
+    assert (pr["owner"], pr["repository"]) == ("jarvis", "prueba")
+    f.review, f.args = card, _upload_arguments(f, pr)
     return f
 
 
@@ -100,6 +122,86 @@ async def _proposal(f, *, attachments=()):
     assert card["digest"] != f.review["digest"] and _TOKEN not in card["arguments_json"]
     assert not f.uploads
     return request, card
+
+
+async def _read_pr(f, *, destination_only=True):
+    args = {**f.destination, "number": 7}
+    if destination_only:
+        args["purpose"] = "upload_evidence"
+    message = "Comprobar destino " + uuid4().hex
+    f.model.scoped_calls[message] = [("github_pull_request", args)]
+    run = (await f.client.call("runs.start", {**f.ref, "message": message}))["run_id"]
+    card = await pending_approval(f.client, f.ref, run)
+    assert card["tool_name"] == "github_pull_request" and card["arguments"] == args
+    assert not f.reads
+    assert (await decide(f.client, f.ref, card))["accepted"]
+    [receipt] = (await settle(f.client, f.ref, run))["action_receipts"]
+    assert not f.uploads and not f.http.writes
+    return card, receipt, message
+
+
+async def test_upload_destination_requires_only_the_pr_and_a_separate_upload_approval(connected):
+    f = connected
+    f.deny_checks = True
+    f.review, receipt, message = await _read_pr(f)
+    assert receipt["succeeded"] and f.reads == [_PULL, _PULL]
+    [reply] = f.model.scoped_outputs[message]
+    pr = model_tool_output(reply)
+    assert pr["purpose"] == "upload_evidence" and pr["body"] == ""
+    assert f.http.pull["body"] not in json.dumps(reply)
+    assert pr["files"] == [] and pr["checks"] == []
+    assert pr["files_complete"] is False and pr["checks_complete"] is False
+    assert pr["view_truncated"] is True and "workspace_review" not in pr
+    assert (pr["repository_id"], pr["number"], pr["head_sha"]) == (42, 7, "a" * 40)
+    full = pr_management_view(f.http.pull, "jarvis", "prueba", 7)
+    assert pr["pr_revision"] == full["pr_revision"]
+    f.args = _upload_arguments(f, pr)
+    request, card = await _proposal(f)
+    assert not (await decide(f.client, f.ref, f.review))["accepted"]
+    assert (await decide(f.client, f.ref, card))["accepted"]
+    [upload] = (await settle(f.client, f.ref, request["request_id"]))["action_receipts"]
+    assert upload["succeeded"] and not upload["verified"]
+    assert [data for _, data in f.uploads] == [_PAYLOAD] and not f.http.writes
+    assert set(f.reads) == {_PULL, "/user", "/repos/jarvis/prueba"}
+
+
+async def test_full_pr_review_never_falls_back_to_destination_when_checks_denied(connected):
+    f = connected
+    f.deny_checks = True
+    _, receipt, _ = await _read_pr(f, destination_only=False)
+    assert not receipt["succeeded"] and receipt["error"] == "github_request_rejected"
+    checks = "/repos/jarvis/prueba/commits/" + "a" * 40 + "/check-runs?per_page=100"
+    assert f.reads == [_PULL, checks]
+
+
+@pytest.mark.parametrize(("change", "error"), [
+    ("title", "github_review_changed"),
+    ("closed", "github_pr_not_open"),
+    ("fork", "github_pr_scope_invalid"),
+])
+async def test_upload_destination_rejects_unusable_or_changed_pull(connected, change, error):
+    f = connected
+    if change == "title":
+        f.http.change_on_second_read = True
+    elif change == "closed":
+        f.http.pull["state"] = "closed"
+    else:
+        f.http.pull["head"]["repo"]["id"] += 1
+    _, receipt, _ = await _read_pr(f)
+    assert not receipt["succeeded"] and receipt["error"] == error
+    assert set(f.reads) == {_PULL}
+    if change == "title":
+        assert f.reads == [_PULL, _PULL]
+
+
+def test_upload_destination_cannot_request_a_workspace_review_or_another_purpose():
+    tools = ProductTools(None)
+    args = {"number": 7, "owner": "jarvis", "repository": "prueba", "login": "jarvis-ci",
+            "account_id": 23, "connection_id": "d" * 32, "purpose": "upload_evidence"}
+    tools.validate("github_pull_request", args)
+    for extra in ({"project_id": "a" * 32}, {"purpose": "edit"}):
+        with pytest.raises(ToolError):
+            tools.validate("github_pull_request", {**args, **extra})
 
 
 @pytest.mark.parametrize("origin", ["workspace", "composer"])

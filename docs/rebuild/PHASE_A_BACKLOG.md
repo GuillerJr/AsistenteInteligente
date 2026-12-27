@@ -247,7 +247,13 @@ falta otra PR abierta entre ramas del mismo repositorio de QA. Usar el
 artefacto verificado de CI y un perfil nuevo. El dueño conecta la cuenta
 y autoriza los efectos externos.
 
-1. Fijar el destino y el estado de la PR. Preparar un adjunto sintético,
+1. Conectar únicamente el repositorio de QA con la credencial directa
+   introducida por el dueño. Dejar vacío el campo de repositorio hasta
+   elegir el destino. La identificación de la cuenta no prueba el acceso
+   a la PR. Usar `github_pull_request` con `purpose=upload_evidence` para
+   fijar el destino sin pedir permisos de lectura de Checks. El recibo
+   acotado omite archivos y CI. Conservar ambos identificadores y la huella
+   de la revisión, sin registrar secretos. Preparar un adjunto sintético,
    anotar su SHA-256 y rechazar el primer envío. Verificar que no haya
    publicación ni cambios en la PR.
 2. Con una segunda solicitud, comprobar la aprobación, el recibo y los

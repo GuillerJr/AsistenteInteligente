@@ -156,6 +156,7 @@ public struct ProductGitHubFile: Identifiable, Equatable, Sendable {
 }
 
 public struct ProductGitHubReview: Equatable, Sendable {
+    public let isAttachmentTarget: Bool
     public let owner: String
     public let repository: String
     public let number: Int
@@ -184,7 +185,20 @@ public struct ProductGitHubReview: Equatable, Sendable {
         self.filesComplete = filesComplete && !truncated; self.checksComplete = checksComplete && !truncated
         title = try ProductProjectValidation.text(value["title"], limit: 1024)
         body = value["body"] == .null ? "" : try ProductProjectValidation.text(value["body"], limit: 65536, empty: true)
-        state = "No incluido en este recibo"
+        isAttachmentTarget = value["purpose"].string == "upload_evidence"
+        if isAttachmentTarget {
+            guard truncated, !filesComplete, !checksComplete,
+                  value["files"] == .array([]), value["checks"] == .array([]),
+                  value["body"] == .string(""), value["state"].string == "open",
+                  value["merged"].bool == false, let draft = value["draft"].bool,
+                  let id = value["repository_id"].integer, id > 0,
+                  let revision = value["pr_revision"].string, ManagementValidation.hash(revision)
+            else { throw RPCFailure.invalidResponse }
+            state = draft ? "Borrador abierto" : "Abierto"
+        } else {
+            guard value["purpose"] == .null else { throw RPCFailure.invalidResponse }
+            state = "No incluido en este recibo"
+        }
         let expected = "https://github.com/\(owner)/\(repository)/pull/\(number)"
         guard let url = URL(string: expected) else { throw RPCFailure.invalidResponse }
         self.url = url

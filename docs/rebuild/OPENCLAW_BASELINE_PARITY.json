@@ -3401,7 +3401,7 @@
         },
         {
           "progress_id": "P-PRODUCT-COORDINATION",
-          "scope": "github_publish con upload_evidence admite imágenes y vídeos de la carpeta seleccionada o adjuntos locales del turno, con aprobación individual, revisión de PR y comprobación de bytes. Enlazar el resultado es independiente. Falta validar la subida en GitHub real."
+          "scope": "github_publish con upload_evidence admite imágenes y vídeos de la carpeta seleccionada o adjuntos locales del turno, con aprobación individual, revisión de PR y comprobación de bytes. github_pull_request con purpose=upload_evidence coteja dos lecturas del destino sin pedir checks, diffs ni aprobación de escritura. Enlazar el resultado es independiente. Falta validar la subida en GitHub real."
         }
       ],
       "acceptance": {

@@ -26,7 +26,7 @@ from .product_github_evidence import (
     EvidenceUpload,
     uploaded_url,
 )
-from .product_github_pr import GitHubPullRequestManagement, pr_management_view
+from .product_github_pr import GitHubPullRequestManagement, attachment_target, pr_management_view
 from .product_projects import ProjectError, _hash, _id, _json, _text
 from .web import tls_context
 
@@ -537,6 +537,33 @@ class GitHubProjects(GitHubBranchPublication, GitHubPullRequestManagement):
         path = _repository(owner, repository)
         data = await self._request("GET", path, self.credentials.current())
         return _repository_identity(data, owner, repository)
+
+    async def attachment_destination(self, owner, repository, number, *, authorize):
+        """Pin an open, same-repository PR without fetching diffs or check runs."""
+        if type(number) is not int or not 1 <= number < 2**31:
+            raise ProjectError("github_pull_invalid")
+        if not callable(authorize):
+            raise ProjectError("github_authority_required")
+        if not self.attachment_upload_allowed:
+            raise ProjectError("github_upload_origin_not_authorized")
+        endpoint = _repository(owner, repository) + f"/pulls/{number}"
+        credential = self.credentials.current()
+
+        async def read():
+            raw = await self._request("GET", endpoint, credential, authorize=authorize)
+            authorize()
+            return attachment_target(raw, owner, repository, number)
+
+        before = await read()
+        after = await read()
+        if before.revision != after.revision:
+            raise ProjectError("github_review_changed")
+        return {
+            **before.public(), "owner": owner, "repository": repository, "number": number,
+            "purpose": "upload_evidence", "title": before.title[:1024], "body": "",
+            "files": [], "checks": [], "files_complete": False, "checks_complete": False,
+            "view_truncated": True, "content_trust": "github_data",
+        }
 
     async def pull_request(self, owner, repository, number):
         prefix = _repository(owner, repository)

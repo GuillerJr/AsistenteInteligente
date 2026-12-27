@@ -149,6 +149,50 @@ final class ProductProjectsTests: XCTestCase {
         XCTAssertThrowsError(try ProductGitHubConnection(ProjectsFixture.replacing(ProjectsFixture.connection(), ["token": .string("synthetic-secret")])))
     }
 
+    func testAttachmentDestinationRequiresOpenPinnedPRWithoutFilesOrChecks() throws {
+        let target = ProjectsFixture.replacing(ProjectsFixture.pull(), [
+            "purpose": .string("upload_evidence"), "state": .string("open"),
+            "merged": .bool(false), "draft": .bool(true), "repository_id": .number(42),
+            "pr_revision": .string(String(repeating: "c", count: 64)),
+            "body": .string(""), "files": .array([]), "checks": .array([]),
+            "files_complete": .bool(false), "checks_complete": .bool(false)
+        ])
+        let receipt = try ProductGitHubReview(target)
+        XCTAssertTrue(receipt.isAttachmentTarget)
+        XCTAssertEqual(receipt.state, "Borrador abierto")
+        XCTAssertFalse(receipt.filesComplete)
+        XCTAssertFalse(receipt.checksComplete)
+        let invalid: [String: RPCValue] = [
+            "state": .string("closed"), "merged": .bool(true), "pr_revision": .null,
+            "repository_id": .number(0), "purpose": .string("other"),
+            "files_complete": .bool(true), "checks_complete": .bool(true),
+            "checks": ProjectsFixture.pull()["checks"], "files": ProjectsFixture.pull()["files"],
+            "body": .string("unexpected"), "view_truncated": .bool(false)
+        ]
+        for (key, field) in invalid {
+            XCTAssertThrowsError(try ProductGitHubReview(ProjectsFixture.replacing(target, [key: field])), key)
+        }
+    }
+
+    @MainActor func testCheckingAttachmentDestinationStartsOnlyTheRequestedRead() async {
+        for limited in [false, true] {
+            let wire = ProjectsWire(), store = ProductProjectsStore()
+            store.configure(request: { try await wire.request($0, $1) })
+            store.setScope(ProjectsFixture.scope)
+            await store.refresh()
+            _ = await store.connectGithub(token: "synthetic-memory-only", owner: "synthetic", repository: "jarvis-test")
+            let id = await store.readPullRequest(number: 7, forAttachment: limited)
+            XCTAssertNotNil(id)
+            let start = await wire.start
+            XCTAssertEqual(start.0, "github_pull_request")
+            var expected: [String: RPCValue] = ["number": .number(7)]
+            if limited { expected["purpose"] = .string("upload_evidence") }
+            XCTAssertEqual(start.1, expected)
+            let count = await wire.count("product.tool.start")
+            XCTAssertEqual(count, 1)
+        }
+    }
+
     func testRepositoryReceiptPreservesBoundedReadOnlyUnverifiedScope() throws {
         let value = ProjectsFixture.repositoryReview(), review = try ProductGitHubRepositoryReview(value)
         XCTAssertEqual(review.referenceName, "refs/heads/main"); XCTAssertEqual(review.repositoryID, 42)

@@ -242,9 +242,11 @@ import Observation
         return await start("project_operation", arguments: ["project_id": .string(selected.id),
             "kind": .string(kind), "arguments": .object(arguments)])
     }
-    public func readPullRequest(number: Int) async -> String? {
+    public func readPullRequest(number: Int, forAttachment: Bool = false) async -> String? {
         guard github?.configured == true, (1..<2_147_483_648).contains(number) else { return nil }
-        return await start("github_pull_request", arguments: ["number": .number(Double(number))])
+        var arguments: [String: RPCValue] = ["number": .number(Double(number))]
+        if forAttachment { arguments["purpose"] = .string("upload_evidence") }
+        return await start("github_pull_request", arguments: arguments)
     }
     public func readRepository(ref: String? = nil) async -> String? {
         guard github?.configured == true,
@@ -297,8 +299,11 @@ import Observation
             repositoryReview = try ProductGitHubRepositoryReview(payload)
             resultSummary = "Referencia del repositorio consultada en modo de sólo lectura. Revisa su alcance y su commit exacto."
         } else if tool == "github_pull_request" {
-            githubReview = try ProductGitHubReview(payload)
-            resultSummary = "Pull request consultado para una revisión concreta de su head."
+            let review = try ProductGitHubReview(payload)
+            githubReview = review
+            resultSummary = review.isAttachmentTarget
+                ? "Destino del adjunto comprobado. Subir el archivo requiere otra aprobación."
+                : "Se consultó la revisión seleccionada del pull request."
         } else if tool == "project_register" {
             let project = try ProductProjectDescriptor(payload)
             resultSummary = "Proyecto registrado: \(project.name)."

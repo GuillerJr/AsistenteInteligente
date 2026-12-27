@@ -16,7 +16,7 @@ struct ProductProjectsView: View {
     @State private var relativePath = ""
     @State private var expectedFileSHA = ""
     @State private var githubOwner = "GuillerJr"
-    @State private var githubRepository = "ecommerce"
+    @State private var githubRepository = ""
     @State private var githubToken = ""
     @State private var confirmingGithub = false
     @State private var githubConfirmationIdentity: String?
@@ -249,7 +249,7 @@ struct ProductProjectsView: View {
             if let connection = store.github, connection.configured {
                 LabeledContent("Cuenta comprobada", value: connection.login ?? "No informada")
                 LabeledContent("Destino", value: connection.destination ?? "No informado")
-                Text("Credencial sólo en memoria. El acceso se limita a la cuenta y repositorio elegidos.")
+                Text("El token se conserva en memoria. La conexión confirma la cuenta. El acceso al repositorio se comprueba al consultarlo.")
                     .font(.caption).foregroundStyle(.secondary)
                 Button("Desconectar GitHub") { githubToken = ""; Task { await store.disconnectGithub() } }
                     .disabled(!canManage || store.isChanging || store.isRequesting)
@@ -271,10 +271,18 @@ struct ProductProjectsView: View {
     private var githubActionsSection: some View {
         Section("Pull requests del destino elegido") {
             TextField("Número de pull request", text: $pullNumber)
-            Button("Revisar consulta de pull request…") {
-                guard let number = Int(pullNumber) else { return }
-                Task { _ = await store.readPullRequest(number: number) }
+            Group {
+                Button("Revisar consulta de pull request…") {
+                    guard let number = Int(pullNumber) else { return }
+                    Task { _ = await store.readPullRequest(number: number) }
+                }
+                Button("Comprobar destino del adjunto…") {
+                    guard let number = Int(pullNumber) else { return }
+                    Task { _ = await store.readPullRequest(number: number, forAttachment: true) }
+                }
             }.disabled(!mayChange || Int(pullNumber).map { !(1..<2_147_483_648).contains($0) } != false)
+            Text("Para preparar un adjunto, comprueba solo el destino. Jarvis omitirá los archivos y los controles de CI. La subida se autoriza aparte en el chat.")
+                .font(.caption).foregroundStyle(.secondary)
             DisclosureGroup("Preparar publicación de pull request") {
                 Text("Utiliza una rama que ya exista en GitHub y su SHA exacto. La publicación no crea commits ni sube código.")
                     .font(.caption).foregroundStyle(.secondary)
@@ -350,7 +358,10 @@ struct ProductProjectsView: View {
             Text(review.headSHA).font(.caption.monospaced()).textSelection(.enabled)
             Link("Abrir pull request en GitHub", destination: review.url)
             if !review.body.isEmpty { Text(review.body).textSelection(.enabled) }
-            if !review.filesComplete || !review.checksComplete {
+            if review.isAttachmentTarget {
+                Text("Solo se comprobó el destino. No se consultaron archivos ni controles de CI.")
+                    .font(.callout).foregroundStyle(.secondary)
+            } else if !review.filesComplete || !review.checksComplete {
                 Text("Consulta parcial: GitHub no devolvió todos los archivos o comprobaciones en este recorrido.")
                     .font(.callout).foregroundStyle(.secondary)
             }
@@ -369,7 +380,7 @@ struct ProductProjectsView: View {
 
     private func clearDrafts() {
         choosingProject = false; folderIdentity = nil; folderScope = nil; githubConfirmationIdentity = nil
-        githubToken = ""; confirmingGithub = false; githubOwner = "GuillerJr"; githubRepository = "ecommerce"
+        githubToken = ""; confirmingGithub = false; githubOwner = "GuillerJr"; githubRepository = ""
         worktreeName = ""; reference = ""; snapshotID = ""; relativePath = ""; expectedFileSHA = ""
         pullNumber = ""; pullTitle = ""; pullBody = ""; headBranch = ""; baseBranch = "main"; expectedHeadSHA = ""
         repositoryReference = ""
