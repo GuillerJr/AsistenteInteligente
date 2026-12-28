@@ -62,6 +62,10 @@ La medición local usa el volumen APFS completo mediante descriptor, sin recorre
 ni cambiar permisos de los fixtures mientras corren. En CI se vigila la caída de
 espacio libre del runner: es un presupuesto de vigilancia, no una cuota física.
 
+En el flujo principal de CI, la suite Swift completa dispone de 900 segundos
+para compilar y ejecutar los casos con el mismo presupuesto de 6.144 MiB.
+El diagnóstico focal de medios y el perfil local conservan sus plazos.
+
 En CI, las pruebas Swift conservan al inicio del diagnóstico los nombres
 de hasta 20 casos fallidos de XCTest. Si XCTest informa dónde falló
 una aserción, añaden el nombre del archivo Swift y la primera línea

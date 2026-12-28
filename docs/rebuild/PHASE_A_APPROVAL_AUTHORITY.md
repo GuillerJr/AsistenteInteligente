@@ -59,9 +59,16 @@ semánticas. Es una lectura estática. No se ejecutó OpenClaw.
 
 ## Validación y límites
 
-El cierre se supedita a que pase el [flujo de CI](../../.github/workflows/ci.yml)
-de esta revisión en Ubuntu y macOS. El último resultado previo registrado
+La [primera ejecución de A-10](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52355605341)
+aprobó en Ubuntu 5.830 casos de Python con 48 omisiones, los 11 del relay
+y la instalación aislada. En macOS pasaron el paquete autocontenido y
+`testApprovalBindsExactOperationAndArgumentsBeforeDecision`. El supervisor
+interrumpió la suite Swift a los 600,3 segundos por plazo y confirmó la limpieza.
+La validación completa requiere el [flujo de CI](../../.github/workflows/ci.yml)
+del commit que concede 900 segundos a Swift en CI. El presupuesto de 6.144 MiB
+y los límites locales se conservan. La última CI completa anterior registrada
 en la matriz corresponde a [A-05](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52348794796).
+
 El cruce usa servicios, archivos y conexiones locales en perfiles aislados.
 Las propuestas, las decisiones y los extremos de prueba son sintéticos.
 Se conserva el [rechazo real de la subida a la PR 2](qa/a64-pr2-adjunto-20261227.json)

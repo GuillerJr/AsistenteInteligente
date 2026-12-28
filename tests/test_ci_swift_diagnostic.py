@@ -170,7 +170,9 @@ def test_swift_diagnostic_preserves_guard_arguments_output_and_exit_status(
     )
 
     assert result.returncode == wrapper_status
-    assert arguments.read_text().splitlines() == ["--full", "--budget-mib", "6144"]
+    assert arguments.read_text().splitlines() == [
+        "--full", "--budget-mib", "6144", "--deadline", "900",
+    ]
     expected = "swift-diagnostic-stdout-marker\nswift-diagnostic-stderr-marker\n"
     assert result.stdout == expected
     assert result.stderr == ""

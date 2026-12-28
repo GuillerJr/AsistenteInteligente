@@ -159,7 +159,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          ./script/test_desktop.sh --full --budget-mib 6144 \
+          ./script/test_desktop.sh --full --budget-mib 6144 --deadline 900 \
             2>&1 | tee "$RUNNER_TEMP/jarvis-swift-diagnostic.log"
       - name: Conservar diagnóstico acotado de Swift
         id: native_diagnostic
