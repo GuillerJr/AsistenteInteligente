@@ -7,7 +7,7 @@ import stat
 
 import pytest
 
-from jarvis_core.config import ConfigError, ProfileConfig
+from jarvis_core.config import ConfigError, ConfigWriteError, ProfileConfig
 from jarvis_core.state import StateError
 
 SESSION = "a" * 32
@@ -129,7 +129,7 @@ def test_failed_atomic_replace_preserves_bytes_memory_and_bindings(profile, tmp_
         raise OSError("synthetic failure")
 
     monkeypatch.setattr(os, "replace", fail)
-    with pytest.raises((ConfigError, OSError)):
+    with pytest.raises(ConfigWriteError):
         profile.forget(SESSION)
     assert profile.path.read_bytes() == previous
     assert profile.binding_matches(SESSION, DIGEST)
@@ -144,10 +144,53 @@ def test_failed_temp_fsync_preserves_previous_configuration(profile, monkeypatch
         raise OSError("synthetic failure")
 
     monkeypatch.setattr(os, "fsync", fail)
-    with pytest.raises((ConfigError, OSError)):
+    with pytest.raises(ConfigWriteError):
         profile.bind(OTHER, DIGEST)
     assert profile.path.read_bytes() == previous
     assert not profile.binding_matches(OTHER, DIGEST)
+    assert not list(profile.directory.glob(".configuration-*"))
+
+
+def test_staged_close_failure_does_not_leave_a_partial_document(profile, monkeypatch):
+    profile.bind(SESSION, DIGEST)
+    previous = profile.path.read_bytes()
+    close = os.close
+    failed = []
+
+    def close_with_error(fd):
+        info = os.fstat(fd)
+        close(fd)
+        if any(os.path.samestat(info, path.stat())
+               for path in profile.directory.glob(".configuration-*")):
+            failed.append(fd)
+            raise OSError("synthetic close failure")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "close", close_with_error)
+        with pytest.raises(ConfigWriteError):
+            profile.forget(SESSION)
+    assert len(failed) == 1
+    assert profile.path.read_bytes() == previous
+    assert not list(profile.directory.glob(".configuration-*"))
+
+
+def test_binding_writer_does_not_overwrite_an_independent_edit_during_staging(
+        profile, monkeypatch):
+    profile.bind(SESSION, DIGEST)
+    stage = profile._write_temporary
+    changed = {**valid_data("/fixture/new"), "bindings": {SESSION: DIGEST}}
+
+    def edit_after_staging(parent, data):
+        name = stage(parent, data)
+        external = profile.directory / "independent.json"
+        write_private(external, changed)
+        os.replace(external, profile.path)
+        return name
+
+    monkeypatch.setattr(profile, "_write_temporary", edit_after_staging)
+    with pytest.raises(ConfigError, match="changed"):
+        profile.bind(OTHER, DIGEST)
+    assert json.loads(profile.path.read_bytes()) == changed
     assert not list(profile.directory.glob(".configuration-*"))
 
 

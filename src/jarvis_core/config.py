@@ -18,11 +18,15 @@ from pathlib import Path
 from uuid import uuid4
 
 from jarvis_core.profile_themes import initial_themes, update_themes, validate_themes
-from jarvis_core.state import ensure_private_directory
+from jarvis_core.state import StateError, ensure_private_directory
 
 
 class ConfigError(ValueError):
     pass
+
+
+class ConfigWriteError(ConfigError):
+    """The write failed and the proposed document was never published."""
 
 
 def _object(pairs):
@@ -193,20 +197,46 @@ class ProfileConfig:
             name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=parent
         )
         try:
-            os.fchmod(descriptor, 0o600)
-            remaining = memoryview(data)
-            while remaining:
-                written = os.write(descriptor, remaining)
-                if written <= 0:
-                    raise OSError("configuration_write_failed")
-                remaining = remaining[written:]
-            os.fsync(descriptor)
+            try:
+                os.fchmod(descriptor, 0o600)
+                remaining = memoryview(data)
+                while remaining:
+                    written = os.write(descriptor, remaining)
+                    if written <= 0:
+                        raise OSError("configuration_write_failed")
+                    remaining = remaining[written:]
+                os.fsync(descriptor)
+            finally:
+                os.close(descriptor)
         except BaseException:
             os.unlink(name, dir_fd=parent)
             raise
-        finally:
-            os.close(descriptor)
         return name
+
+    def _publish(self, parent, name, current, before_publish):
+        staged = os.stat(name, dir_fd=parent, follow_symlinks=False)
+        if self._load_at(parent) != current:
+            raise ConfigError("profile_workspace_changed")
+        self._check_parent(parent)
+        if before_publish is not None:
+            before_publish()
+        try:
+            os.replace(name, "configuration.json", src_dir_fd=parent, dst_dir_fd=parent)
+        except OSError:
+            # Consuming an approval does not prove that rename took effect.
+            # Only classify a definite failure while holding the writer lock.
+            try:
+                pending = os.stat(name, dir_fd=parent, follow_symlinks=False)
+                unchanged = os.path.samestat(staged, pending) and self._load_at(parent) == current
+            except (OSError, ConfigError, StateError):
+                unchanged = False
+            if unchanged:
+                raise ConfigWriteError("profile_configuration_unavailable") from None
+            raise ConfigError("profile_configuration_durability_uncertain") from None
+        try:
+            os.fsync(parent)
+        except OSError:
+            raise ConfigError("profile_configuration_durability_uncertain") from None
 
     def _update(self, change: Callable[[dict], dict], *, before_publish=None) -> None:
         with self._parent() as parent:
@@ -234,19 +264,12 @@ class ProfileConfig:
                 data = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
                 if len(data) > 131072:
                     raise ConfigError("profile_configuration_limit")
-                name = self._write_temporary(parent, data)
                 try:
-                    observed = self._load_at(parent)
-                    self._check_parent(parent)
-                    if before_publish is not None:
-                        if observed != current:
-                            raise ConfigError("profile_workspace_changed")
-                        before_publish()
-                    os.replace(name, "configuration.json", src_dir_fd=parent, dst_dir_fd=parent)
-                    try:
-                        os.fsync(parent)
-                    except OSError:
-                        raise ConfigError("profile_configuration_durability_uncertain") from None
+                    name = self._write_temporary(parent, data)
+                except OSError as error:
+                    raise ConfigWriteError("profile_configuration_unavailable") from error
+                try:
+                    self._publish(parent, name, current, before_publish)
                 finally:
                     try:
                         os.unlink(name, dir_fd=parent)

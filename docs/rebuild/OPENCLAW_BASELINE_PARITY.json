@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 153 lotes REA con 678 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 154 lotes REA con 691 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -45,7 +45,7 @@
       "Contratos declarados y rutas UI no acreditan disponibilidad ni funcionamiento real.",
       "No se ejecutó OpenClaw ni se leyó configuración/cuenta del dueño."
     ],
-    "current_jarvis_state": "De 68 familias de base, 47 tienen recorrido cerrado dentro de sus límites, incluidas A-21 y A-23 con cualificación formal. Quedan 13 por verificar y ocho con dependencias de entorno. Otras 12 sin seleccionar. La fase A sigue abierta y queda conciliar los catálogos. Fase B posterior."
+    "current_jarvis_state": "De 68 familias de base, 48 tienen recorrido cerrado dentro de sus límites, incluidas A-21 y A-23 con cualificación formal. Quedan 12 por verificar y ocho con dependencias de entorno. Otras 12 sin seleccionar. La fase A sigue abierta y queda conciliar los catálogos. Fase B posterior."
   },
   "status_vocabulary": {
     "no_implementado": "Sin evidencia productiva propia de cierre.",
@@ -351,7 +351,7 @@
       "family": "gateway",
       "name": "Configuración, esquema y recarga transaccional",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-TOOLS",
@@ -368,6 +368,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Estado y esquema público del gateway para el modelo. Secciones cerradas y sin endpoints o credenciales."
+        },
+        {
+          "progress_id": "P-CONFIG-RELOAD",
+          "scope": "Carpeta predeterminada aprobada, observación por otro cliente, reinicio en un proceso nuevo y recuperación ante fallos con bóveda separada."
         }
       ],
       "acceptance": {
@@ -385,18 +389,33 @@
         "E300",
         "E301"
       ],
-      "closure_status": "pendiente_verificacion",
+      "closure_status": "recorrido_cerrado_con_limites",
       "delivery_review": {
-        "state": "verificacion",
-        "verified": "Consulta de valores y esquema por ruta. El asistente conservó la carpeta elegida y distinguió rechazo y aplicación.",
-        "remaining": "Comprobar desde otro cliente una preferencia aprobada tras reiniciar y la conservación del valor al fallar la escritura o caducar la revisión.",
-        "boundary": "El gateway solo consulta. Existen escrituras por área. No exigir un editor universal para comprobar esta preferencia.",
+        "state": "cerrado",
+        "verified": "Consulta y esquema por ruta. Dos clientes firmados observan la carpeta aprobada en caliente y tras reiniciar el servicio. Una ruta inválida, revisión obsoleta, caducidad o escritura fallida conservan la última configuración válida. La bóveda arranca bloqueada. Una publicación incierta impide reintentar.",
+        "remaining": null,
+        "boundary": "Perfil aislado, disco e IPC locales reales, aprobaciones y fallos sintéticos. El gateway solo consulta. Se acredita la preferencia del asistente, sin simular pérdida eléctrica.",
         "evidence": [
           "PHASE_A_REMOTE_NODES.md",
           "PHASE_A_SYSTEM_ASSISTANT.md",
-          "../../src/jarvis_core/config.py"
+          "../../src/jarvis_core/config.py",
+          "PHASE_A_CONFIG_RELOAD.md",
+          "../../tests/test_config_restart.py",
+          "../../tests/test_setup_assistant.py",
+          "../../tests/test_config.py",
+          "../../tests/test_secret_management.py",
+          "../../tests/test_device_model_tools.py"
         ]
-      }
+      },
+      "reference_analysis": [
+        {
+          "batch_id": "OC-45",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_2f16774b315ce2785c7273c08d6ee0d48d6cc5c89825aa1d2af14021e2d27d4e",
+          "summary_evidence_id": "ev_499677685299b5d4b08a7dd6d6ad76e28f84de39741b0d8a2c441dc8e025e85f",
+          "scope": "Revisión de partida, publicación, activación al arrancar y recuperación condicionada a la versión en disco. Lectura estática de trece fuentes."
+        }
+      ]
     },
     {
       "id": "A-06",
@@ -16824,7 +16843,7 @@
   },
   "progress_snapshot": {
     "date": "2026-12-28",
-    "revision_scope": "Actualización A-02 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
+    "revision_scope": "Actualización A-05 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
     "complete_capability_count": 2,
     "complete_reference_parity": false,
     "authenticated_inference_verified": true,
@@ -18252,14 +18271,41 @@
         ],
         "verified_scope": "Catálogo y solicitud firmada con el mismo ID en dos conexiones. Una sola escritura aprobada. Eventos contiguos por turno hasta el cierre, incluso con varias páginas. Errores de versión, método y parámetros visibles y acotados. Si se pierde el acuse, se consulta el turno original sin repetir la escritura. Los dos clientes rechazan recibos contradictorios antes de leer eventos.",
         "remaining": "Socket privado y almacenamiento reales con proveedor y decisiones sintéticos. No acredita los 554 métodos de referencia ni el transporte WebSocket.",
+        "ci_workflow": ".github/workflows/ci.yml",
+        "ci_run": 52223949489,
+        "ci_commit": "abfc3c24c90dac5b98c48a3843eb1a59dc47bcd7"
+      },
+      {
+        "id": "P-CONFIG-RELOAD",
+        "component": "Persistencia y recuperación de la carpeta predeterminada del perfil",
+        "status": "recorrido_verificado_con_limites",
+        "capability_ids": [
+          "A-05"
+        ],
+        "code": [
+          "src/jarvis_core/config.py",
+          "src/jarvis_core/setup_assistant.py",
+          "src/jarvis_core/service.py",
+          "src/jarvis_core/product_management.py",
+          "src/jarvis_core/secret_management.py"
+        ],
+        "tests": [
+          "tests/test_config_restart.py",
+          "tests/test_setup_assistant.py",
+          "tests/test_config.py",
+          "tests/test_secret_management.py",
+          "tests/test_device_model_tools.py"
+        ],
+        "verified_scope": "Consulta y esquema por ruta. Dos clientes firmados observan la carpeta aprobada en caliente y tras reiniciar el servicio. Una ruta inválida, revisión obsoleta, caducidad o escritura fallida conservan la última configuración válida. La bóveda arranca bloqueada. Una publicación incierta impide reintentar.",
+        "remaining": "Perfil aislado, disco e IPC locales reales, aprobaciones y fallos sintéticos. El gateway solo consulta. Se acredita la preferencia del asistente, sin simular pérdida eléctrica.",
         "ci_workflow": ".github/workflows/ci.yml"
       }
     ],
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 153,
-      "unique_typescript_paths_in_completed_batches": 673,
+      "static_batches": 154,
+      "unique_typescript_paths_in_completed_batches": 686,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -18416,10 +18462,11 @@
         "OC-41D",
         "OC-42",
         "OC-43",
-        "OC-44"
+        "OC-44",
+        "OC-45"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 678,
+      "unique_ts_js_paths_in_completed_batches": 691,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -18444,8 +18491,8 @@
       "No cierra ninguna familia amplia ni revisión global de OpenClaw."
     ],
     "capability_status_counts": {
-      "recorrido_verificado_con_limites": 45,
-      "implementacion_parcial_contratos_probados": 21,
+      "recorrido_verificado_con_limites": 46,
+      "implementacion_parcial_contratos_probados": 20,
       "completa_cualificada": 2,
       "no_implementado": 12
     },
@@ -18481,7 +18528,7 @@
       "record": "PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json",
       "closeout": "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md"
     },
-    "latest_increment": "A-02",
+    "latest_increment": "A-05",
     "automation_qualification_basis": {
       "ci_commit": "14819831499ec4472bba506f820eb51f56b29149",
       "ci_run_id": 40877800263,
@@ -18505,8 +18552,8 @@
     "product_coordination_latest_ci_status": "success",
     "product_coordination_latest_ci_run_id": 52073438633,
     "product_coordination_os_notification_click_verified": true,
-    "latest_ci_commit": "fa63e085b0dd0803de022fd8d07d52373fdfd943",
-    "latest_ci_run": 52217731454,
+    "latest_ci_commit": "abfc3c24c90dac5b98c48a3843eb1a59dc47bcd7",
+    "latest_ci_run": 52223949489,
     "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
     "tool_crosswalk": {
       "file": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
@@ -18533,19 +18580,19 @@
     "web_search_increment_file": "PHASE_A_WEB_SEARCH.md",
     "delivery_audit": {
       "date_utc": "2026-12-28",
-      "code_commit": "fa63e085b0dd0803de022fd8d07d52373fdfd943",
-      "ci_run": 52217731454,
-      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52217731454",
+      "code_commit": "abfc3c24c90dac5b98c48a3843eb1a59dc47bcd7",
+      "ci_run": 52223949489,
+      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52223949489",
       "ci_result": {
         "ubuntu": {
-          "python_passed": 5783,
+          "python_passed": 5792,
           "python_skipped": 48,
           "relay_passed": 11
         },
         "macos": {
-          "python_passed": 5830,
+          "python_passed": 5839,
           "python_skipped": 1,
-          "swift_passed": 1066
+          "swift_passed": 1067
         },
         "self_contained_bundle": "success",
         "wheel_sdist_isolated_install": "success"
@@ -18553,10 +18600,10 @@
       "new_executions": true,
       "base_scope": "base_nativa_openclaw",
       "base_count": 68,
-      "open_base_count": 21,
+      "open_base_count": 20,
       "state_counts": {
-        "cerrado": 47,
-        "verificacion": 13,
+        "cerrado": 48,
+        "verificacion": 12,
         "entorno": 8,
         "desarrollo": 0,
         "sin_seleccionar": 12
@@ -18573,9 +18620,9 @@
         "sin_seleccionar": "Opción sin elegir, plataforma aplazada o proveedor adicional. Se conserva sin contabilizar como implementación."
       },
       "evidence_root": "docs/rebuild/",
-      "provenance": "La auditoría original reconstruyó el corte 3502350f. La CI registrada corresponde al cierre de la recuperación del acuse en fa63e085. Las comprobaciones adicionales de coherencia de recibos corresponden a la CI del commit que las incorpora. Se conserva el entorno de cada acta.",
+      "provenance": "La auditoría original reconstruyó el corte 3502350f. La CI registrada corresponde al antecedente A-02 en abfc3c24. Para A-05 se exige la CI del commit que incorpora la prueba de recarga. Se conserva el entorno de cada acta.",
       "remaining_scope": "El recuento es por familia y motivo principal. Además de los recorridos abiertos queda conciliar las entradas aplicables de los catálogos, los límites y las diferencias con el contrato de cierre. No se declara paridad universal.",
-      "resume": "A-05",
+      "resume": "A-10",
       "backlog": "PHASE_A_BACKLOG.md#punto-de-reanudación",
       "phase_a_complete": false,
       "phase_b_started": false,
@@ -18605,7 +18652,8 @@
     },
     "conversation_export_increment_file": "docs/rebuild/PHASE_A_CONVERSATION_EXPORT.md",
     "authenticated_exchange_increment_file": "docs/rebuild/PHASE_A_AUTHENTICATED_EXCHANGE.md",
-    "ipc_order_increment_file": "docs/rebuild/PHASE_A_IPC_ORDER.md"
+    "ipc_order_increment_file": "docs/rebuild/PHASE_A_IPC_ORDER.md",
+    "config_reload_increment_file": "docs/rebuild/PHASE_A_CONFIG_RELOAD.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

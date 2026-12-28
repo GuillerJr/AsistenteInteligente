@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from uuid import uuid4
 
 from jarvis_core.client_identity import ClientIdentityError
-from jarvis_core.config import ConfigError
+from jarvis_core.config import ConfigError, ConfigWriteError
 from jarvis_core.host_profile import HostProfileError, service_blockers
 from jarvis_core.protocol import RpcError, authenticated_client
 from jarvis_core.runtime import ToolDefinition, ToolResult
@@ -294,8 +294,12 @@ class SetupAssistant:
             else:
                 row.status = "cancelled"
         except Exception as error:
-            if committed:
+            if isinstance(error, ConfigWriteError) and not service._closing:
+                row.status, row.error_code = "failed", "setup_workspace_unavailable"
+            elif committed:
                 row.status, row.error_code = "unknown", "setup_workspace_outcome_unknown"
+            elif isinstance(error, ToolError) and str(error) == "setup_workspace_review_expired":
+                row.status, row.error_code = "expired", "setup_workspace_review_expired"
             elif isinstance(error, (ConfigError, WorkspaceError, HostProfileError,
                                     ClientIdentityError, ToolError)):
                 row.status, row.error_code = "failed", "setup_workspace_changed"

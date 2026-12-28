@@ -13697,6 +13697,193 @@
           "evidence_id": "ev_e52208e64e1aaa28d6a3c69ed7281382021ce5efda0c12b7fc7cec1090891a89"
         }
       ]
+    },
+    {
+      "id": "OC-45",
+      "topic": "A-05 · Persistencia, revisión y recuperación de escrituras de configuración",
+      "partition_sha256": "ba4500874ab92d8f793fb4e51a83e90a439d1b3d5b13fb366db384b494e9cf9a",
+      "parent_evidence_id": "ev_2f16774b315ce2785c7273c08d6ee0d48d6cc5c89825aa1d2af14021e2d27d4e",
+      "summary_evidence_id": "ev_499677685299b5d4b08a7dd6d6ad76e28f84de39741b0d8a2c441dc8e025e85f",
+      "source_paths": [
+        "src/gateway/server-methods/config-write-snapshot.ts",
+        "src/gateway/server-methods/config-write-flow.ts",
+        "src/config/io.write.ts",
+        "src/config/io.runtime-write-finalization.ts",
+        "src/config/io.observe-recovery.ts",
+        "src/config/io.load.ts",
+        "src/config/backup-rotation.ts",
+        "src/gateway/config-reload.ts",
+        "src/gateway/config-reload-initial-source.ts",
+        "src/config/mutate.ts",
+        "src/config/io.snapshot.ts",
+        "src/config/io.write-safety.ts",
+        "src/config/io.write-errors.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_CONFIG_RELOAD.md",
+      "execution_observed": false,
+      "coverage": "Trece fuentes de configuración y del gateway. Contraste de revisión y escritura, copia anterior, recuperación condicionada a la versión publicada, carga y conciliación inicial. La lectura estática no verifica el comportamiento del sistema de archivos en ejecución ni todas las dependencias.",
+      "source_files": [
+        {
+          "path": "src/gateway/server-methods/config-write-snapshot.ts",
+          "bytes": 1933,
+          "sha256": "d521b1fc0026631938edaf74f52559e31323b8632258ecc3c34ea8f4dee1a761",
+          "git_blob_sha1": "f5814f9609f486c4d5f6417a10d27ffc495dc156"
+        },
+        {
+          "path": "src/gateway/server-methods/config-write-flow.ts",
+          "bytes": 11276,
+          "sha256": "72e39984a9b7fe5d4f8918daa981c951c5183d13eab6e53732f3a3d666f3706f",
+          "git_blob_sha1": "1af5d704ff88429442182bbacfa53578fba6e037"
+        },
+        {
+          "path": "src/config/io.write.ts",
+          "bytes": 27640,
+          "sha256": "fbd523472de14ac13e682b7387b2e861a859911fc291b2012dad39d13c4d5029",
+          "git_blob_sha1": "a22dd3943daa954f567380dc70c11b3c4a7abe78"
+        },
+        {
+          "path": "src/config/io.runtime-write-finalization.ts",
+          "bytes": 8349,
+          "sha256": "9d4ec8e031becb3573687f3d3e8d67d9c06d3d7da2d3886c0d89f1d5a95a819d",
+          "git_blob_sha1": "79c1f64f496717702b8db3122a3c77bdbd48f5ab"
+        },
+        {
+          "path": "src/config/io.observe-recovery.ts",
+          "bytes": 18936,
+          "sha256": "381d8ed12a4a2b9b6855f98c554b9b6908bf20f12763fd86517f0e29afb4f352",
+          "git_blob_sha1": "e9270257ec593c500acb34f0d88ef0f7f326a37e"
+        },
+        {
+          "path": "src/config/io.load.ts",
+          "bytes": 10496,
+          "sha256": "3d3dbaabea01a432175313850c51918b91640488763b5674ba87b2ccc02ed2c3",
+          "git_blob_sha1": "114d6d822f04c57ff7053f9a9d99484ad284c490"
+        },
+        {
+          "path": "src/config/backup-rotation.ts",
+          "bytes": 8029,
+          "sha256": "79599eb943ec8c2611f411e7431827de89fe534dcd60b6f60e3596f836a5c5aa",
+          "git_blob_sha1": "0bb34731a20f426a7b0f63fd7cbfa9930979695c"
+        },
+        {
+          "path": "src/gateway/config-reload.ts",
+          "bytes": 56529,
+          "sha256": "85a15bfdab0e56c259515c168932edef908ba9c75fd824255a15def1c5782d69",
+          "git_blob_sha1": "f95ff27a95296f83567c02c559066ddedd97a12e"
+        },
+        {
+          "path": "src/gateway/config-reload-initial-source.ts",
+          "bytes": 1612,
+          "sha256": "a24b785bd4fda969a6c4ca1ba3c781aa96d63a17a5a83c0b89ece0d656d1b244",
+          "git_blob_sha1": "9af9b583b2402c4abd8f01c77664209f55ce68ce"
+        },
+        {
+          "path": "src/config/mutate.ts",
+          "bytes": 41903,
+          "sha256": "427b854e17c2d87a8185118c76bbe98ed5fd4e8b849e27ebe097f714f7c8f212",
+          "git_blob_sha1": "4b1e48d3bc925f45393a32399b7e0a043e8b2bbb"
+        },
+        {
+          "path": "src/config/io.snapshot.ts",
+          "bytes": 25522,
+          "sha256": "13b7af355b0fbc63fedd67cd638bb6dcda2a16370a5fc3a3292f36db96def2ab",
+          "git_blob_sha1": "4287346b3ec0f335d9d78ce84440201188084f52"
+        },
+        {
+          "path": "src/config/io.write-safety.ts",
+          "bytes": 20622,
+          "sha256": "5770feb5b32b3077770077538bad89620a4f7e14729aca62cfaf2f0e5708ce39",
+          "git_blob_sha1": "a74de9eb90cbfa837967c81eec1134f807b6a2dd"
+        },
+        {
+          "path": "src/config/io.write-errors.ts",
+          "bytes": 6452,
+          "sha256": "a2908611e4ff9d2571d512ce6f63be2c1d5597072681a2a9a1d4fe61c9e1b019",
+          "git_blob_sha1": "b27f40dc239c8b03a0c3d47c444f05a8732b8f2a"
+        }
+      ],
+      "statistics": {
+        "relevant_files": 13,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 239299,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 13,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 25474,
+        "findings": 779,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "semantic_unknowns": 4758,
+      "selected_observations": [
+        {
+          "source_path": "src/gateway/server-methods/config-write-snapshot.ts",
+          "node_id": "jag_node_d0654c16a87f8babcf9219c79ca958932d9dcd7d608fe232196aefc2cad3a85d",
+          "evidence_id": "ev_096ef38dad4be06fade9ad8d5de29d31151b8b80128d4d20d279075efab79b90"
+        },
+        {
+          "source_path": "src/gateway/server-methods/config-write-flow.ts",
+          "node_id": "jag_node_a09d50a7a589bb102b1867f878d42cbbe5ea3dc6744659e7482cd79f115d1f1b",
+          "evidence_id": "ev_096ef38dad4be06fade9ad8d5de29d31151b8b80128d4d20d279075efab79b90"
+        },
+        {
+          "source_path": "src/config/io.write.ts",
+          "node_id": "jag_node_f732720170eac3eb063479b14225d3c2c5787d1abe1a662c28e5759ba35a6a1b",
+          "evidence_id": "ev_096ef38dad4be06fade9ad8d5de29d31151b8b80128d4d20d279075efab79b90"
+        },
+        {
+          "source_path": "src/config/io.runtime-write-finalization.ts",
+          "node_id": "jag_node_c8ba9ed455c2a208895f92eff4382c6b24e955a2a4a1b3825860a0db063f39a9",
+          "evidence_id": "ev_096ef38dad4be06fade9ad8d5de29d31151b8b80128d4d20d279075efab79b90"
+        },
+        {
+          "source_path": "src/config/io.observe-recovery.ts",
+          "node_id": "jag_node_797e06d1d5c7089f8429dbeb8247aed544532f6421bb647987ebde5bf6e7081a",
+          "evidence_id": "ev_096ef38dad4be06fade9ad8d5de29d31151b8b80128d4d20d279075efab79b90"
+        },
+        {
+          "source_path": "src/config/io.load.ts",
+          "node_id": "jag_node_44db68b5359078970bb942d46bfbd2bd1e5125096fbf13c5e244ce0f7f630d05",
+          "evidence_id": "ev_096ef38dad4be06fade9ad8d5de29d31151b8b80128d4d20d279075efab79b90"
+        },
+        {
+          "source_path": "src/config/backup-rotation.ts",
+          "node_id": "jag_node_8fe6a266a96eb039afef18f7e2c9d6918dbcecd9906d338ea860b0acc04e83a8",
+          "evidence_id": "ev_096ef38dad4be06fade9ad8d5de29d31151b8b80128d4d20d279075efab79b90"
+        },
+        {
+          "source_path": "src/gateway/config-reload.ts",
+          "node_id": "jag_node_7b3a03a4988c4032d432c6384739be69d9bb16936edcb060d4b632a25b83910a",
+          "evidence_id": "ev_096ef38dad4be06fade9ad8d5de29d31151b8b80128d4d20d279075efab79b90"
+        },
+        {
+          "source_path": "src/gateway/config-reload-initial-source.ts",
+          "node_id": "jag_node_a7fab80caeda31472fba8d5aeb387f9919c7c5fd119ab6c87de4c137512cf8e6",
+          "evidence_id": "ev_096ef38dad4be06fade9ad8d5de29d31151b8b80128d4d20d279075efab79b90"
+        },
+        {
+          "source_path": "src/config/mutate.ts",
+          "node_id": "jag_node_cf645b9858d040683eceb2eed3ea987adc7cb2dc8148e697fcc84cabb913bd28",
+          "evidence_id": "ev_096ef38dad4be06fade9ad8d5de29d31151b8b80128d4d20d279075efab79b90"
+        },
+        {
+          "source_path": "src/config/io.snapshot.ts",
+          "node_id": "jag_node_e500d7732a6b633ecd20d02c5c811f0dd3290596359d6f28f17309710edfc25f",
+          "evidence_id": "ev_096ef38dad4be06fade9ad8d5de29d31151b8b80128d4d20d279075efab79b90"
+        },
+        {
+          "source_path": "src/config/io.write-safety.ts",
+          "node_id": "jag_node_00c03284e0ca4f246ad94ff1e19ff46289e6a51ad4f36edbecfbd52e742e3ae6",
+          "evidence_id": "ev_096ef38dad4be06fade9ad8d5de29d31151b8b80128d4d20d279075efab79b90"
+        },
+        {
+          "source_path": "src/config/io.write-errors.ts",
+          "node_id": "jag_node_598150dd6e2c134b470119a8aeace39e994b6f80f14478b57d844aa36513808b",
+          "evidence_id": "ev_096ef38dad4be06fade9ad8d5de29d31151b8b80128d4d20d279075efab79b90"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -13914,7 +14101,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 678,
+  "rea_parsed_unique_source_files": 691,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -14299,7 +14486,16 @@
     "src/commands/update-automatic-cleanup.ts",
     "src/commands/update-capture-cleanup.ts",
     "src/commands/update-cleanup-types.ts",
+    "src/config/backup-rotation.ts",
     "src/config/gateway-portal-ingress.ts",
+    "src/config/io.load.ts",
+    "src/config/io.observe-recovery.ts",
+    "src/config/io.runtime-write-finalization.ts",
+    "src/config/io.snapshot.ts",
+    "src/config/io.write-errors.ts",
+    "src/config/io.write-safety.ts",
+    "src/config/io.write.ts",
+    "src/config/mutate.ts",
     "src/config/sessions/session-accessor.sqlite-owner.ts",
     "src/config/sessions/session-parent-fork.ts",
     "src/cron/active-hours.ts",
@@ -14314,6 +14510,8 @@
     "src/cron/service/wake.ts",
     "src/cron/store/run-recovery.kernel.ts",
     "src/gateway/call-device-auth.ts",
+    "src/gateway/config-reload-initial-source.ts",
+    "src/gateway/config-reload.ts",
     "src/gateway/conversation-turn.test.ts",
     "src/gateway/conversation-turn.ts",
     "src/gateway/credentials-secret-inputs.ts",
@@ -14355,6 +14553,8 @@
     "src/gateway/server-methods/chat-send-pre-admission.ts",
     "src/gateway/server-methods/chat-send-user-turn.ts",
     "src/gateway/server-methods/chat.ts",
+    "src/gateway/server-methods/config-write-flow.ts",
+    "src/gateway/server-methods/config-write-snapshot.ts",
     "src/gateway/server-methods/config.ts",
     "src/gateway/server-methods/cron-history.ts",
     "src/gateway/server-methods/cron-job-access.ts",

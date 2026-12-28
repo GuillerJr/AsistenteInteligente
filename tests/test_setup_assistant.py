@@ -96,6 +96,12 @@ async def workspace_result(owner, review):
             await asyncio.sleep(0.01)
 
 
+async def approve_workspace(owner, review):
+    decision = await owner.call("setup.workspace.decide", {**proof(review), "allow": True})
+    assert decision["accepted"]
+    return await workspace_result(owner, review)
+
+
 def folder(root, name):
     path = root / name
     path.mkdir(mode=0o700)
@@ -331,14 +337,86 @@ async def test_revoked_client_cannot_publish_workspace(assistant):
     assert service.config.workspace is None
 
 
-async def test_workspace_publication_without_durable_ack_remains_unknown(assistant, monkeypatch):
+@pytest.mark.parametrize("fault", ["expiry", "partial_write", "replace"])
+async def test_workspace_failure_requires_new_review_and_preserves_selection(
+        assistant, monkeypatch, fault):
+    service, owner, _, root, _ = assistant
+    initial = folder(root, "aprobada")
+    selected = await owner.call("setup.workspace.review", {"path": str(initial)})
+    assert (await approve_workspace(owner, selected))["status"] == "applied"
+    config = service.config._resource
+    config.bind("a" * 32, "b" * 64)
+    previous, identity = config.path.read_bytes(), config.path.stat()
+    candidate = {"path": str(folder(root, "propuesta"))}
+    review = await owner.call("setup.workspace.review", candidate)
+    stage, write, replace = config._write_temporary, os.write, os.replace
+    now = service.setup_assistant.clock()
+    hits = []
+
+    def partial_write(fd, data):
+        if not hits:
+            hits.append("prefix")
+            return write(fd, data[:8])
+        hits.append("partial_write")
+        raise OSError("synthetic short write")
+
+    def fail_replace(src, dst, **kwargs):
+        if dst == config.path.name:
+            hits.append("replace")
+            raise OSError("synthetic rename failure")
+        return replace(src, dst, **kwargs)
+
+    def stage_with_fault(parent, data):
+        if fault == "partial_write":
+            with monkeypatch.context() as io:
+                io.setattr(os, "write", partial_write)
+                return stage(parent, data)
+        name = stage(parent, data)
+        hits.append("expiry")
+        patch.setattr(service.setup_assistant, "clock", lambda: now + 121)
+        return name
+
+    with monkeypatch.context() as patch:
+        if fault == "replace":
+            patch.setattr(os, "replace", fail_replace)
+        else:
+            patch.setattr(config, "_write_temporary", stage_with_fault)
+        result = await approve_workspace(owner, review)
+    assert hits == (["prefix", fault] if fault == "partial_write" else [fault])
+    assert result == {**proof(review), "workspace": None,
+                      "status": "expired" if fault == "expiry" else "failed",
+                      "error_code": ("setup_workspace_review_expired" if fault == "expiry"
+                                     else "setup_workspace_unavailable")}
+    with pytest.raises(RpcError, match="setup_workspace_review_stale"):
+        await owner.call("setup.workspace.decide", {**proof(review), "allow": True})
+    assert os.path.samestat(identity, config.path.stat()) and config.path.read_bytes() == previous
+    assert config.binding_matches("a" * 32, "b" * 64)
+    assert not list(service.directory.glob(".configuration-*"))
+    assert (await owner.call("workspace.get"))["workspace"]["path"] == str(initial)
+    retry = await owner.call("setup.workspace.review", candidate)
+    assert proof(retry) != proof(review)
+    assert (await approve_workspace(owner, retry))["status"] == "applied"
+    assert config.workspace == candidate["path"]
+    assert not config.binding_matches("a" * 32, "b" * 64)
+
+
+@pytest.mark.parametrize("fault", ["directory_sync", "replace_ack"])
+async def test_workspace_publication_without_durable_ack_remains_unknown(
+        assistant, monkeypatch, fault):
     service, owner, _, root, _ = assistant
     selected = folder(root, "escritura-incierta")
     review = await owner.call("setup.workspace.review", {"path": str(selected)})
     profile_info = service.directory.stat()
     configuration = service.config.path
     original_fsync = os.fsync
+    original_replace = os.replace
     lost_acks = []
+
+    def lose_replace_ack(src, dst, **kwargs):
+        original_replace(src, dst, **kwargs)
+        if dst == configuration.name:
+            lost_acks.append(True)
+            raise OSError("synthetic lost acknowledgement after rename")
 
     def lose_profile_directory_ack(descriptor):
         opened = os.fstat(descriptor)
@@ -349,7 +427,10 @@ async def test_workspace_publication_without_durable_ack_remains_unknown(assista
         return original_fsync(descriptor)
 
     with monkeypatch.context() as patch:
-        patch.setattr(os, "fsync", lose_profile_directory_ack)
+        if fault == "directory_sync":
+            patch.setattr(os, "fsync", lose_profile_directory_ack)
+        else:
+            patch.setattr(os, "replace", lose_replace_ack)
         assert (await owner.call("setup.workspace.decide", {**proof(review), "allow": True}))[
             "accepted"
         ]
@@ -359,6 +440,7 @@ async def test_workspace_publication_without_durable_ack_remains_unknown(assista
                       "error_code": "setup_workspace_outcome_unknown"}
     assert json.loads(configuration.read_bytes())["workspace"] == str(selected)
     assert service._configured_workspace is None
+    assert service._closing
     published = configuration.stat()
     with pytest.raises(RpcError, match="setup_workspace_review_stale"):
         await owner.call("setup.workspace.decide", {**proof(review), "allow": True})

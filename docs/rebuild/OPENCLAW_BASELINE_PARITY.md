@@ -1,25 +1,28 @@
 # Jarvis · auditoría de cierre de la fase A
 
-**28 de diciembre de 2026, UTC** · [Reanudar en A-05](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
+**28 de diciembre de 2026, UTC** · [Reanudar en A-10](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
 
-La fase A sigue abierta. De las **68 familias de base**, 47 tienen un recorrido
-acreditado dentro de los límites de la tabla y 21 conservan trabajo concreto.
+La fase A sigue abierta. De las **68 familias de base**, 48 tienen un recorrido
+acreditado dentro de los límites de la tabla y 20 conservan trabajo concreto.
 Las otras 12 de las 80 familias corresponden a decisiones de alcance. Estas
 cifras cuentan familias por motivo principal, sin ponderar esfuerzo.
 
 | Estado de entrega | Familias | Interpretación |
 | --- | ---: | --- |
-| Cerrado | 45 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
-| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 47. |
+| Cerrado | 46 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
+| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 48. |
 | Desarrollo | 0 | Registrar aquí las brechas funcionales que revele la verificación. |
-| Verificación | 13 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
+| Verificación | 12 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
 | Entorno | 8 | Al menos una comprobación depende de permisos, cuentas, dispositivos o destino. |
 | Sin elegir | 12 | Opción sin seleccionar o plataforma aplazada. Se conserva en el inventario. |
 
 La referencia es OpenClaw `1e3ff306abaff29f03e7668d53b01c07f10294ac`.
-Los [153 lotes REA](REA_COVERAGE.json) abarcan 678 rutas TS/JS únicas y
+Los [154 lotes REA](REA_COVERAGE.json) abarcan 691 rutas TS/JS únicas y
 conservan las incógnitas. No se ejecutó la referencia. Las actas describen
-el artefacto y entorno de cada ensayo. El [acta de IPC A-02](PHASE_A_IPC_ORDER.md) enlaza las pruebas de orden, repetición y rechazo.
+el artefacto y entorno de cada ensayo. El [acta de configuración A-05](PHASE_A_CONFIG_RELOAD.md)
+vincula la recarga en otro proceso con la conservación del último valor aprobado y de la bóveda.
+El [acta de IPC A-02](PHASE_A_IPC_ORDER.md) enlaza las pruebas de orden, repetición y rechazo.
+La [CI de coherencia de recibos en `abfc3c24`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52223949489) pasó en ambos sistemas.
 La [CI inicial de A-02 `8cc0a876`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52204859707) y la [recuperación del acuse en `fa63e085`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52217731454) pasaron en Ubuntu y macOS.
 El [intercambio local A-50](PHASE_A_AUTHENTICATED_EXCHANGE.md) se comprobó en dos procesos. La [CI de A-50 `05da07ee`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52190580513)
 pasó en Ubuntu y macOS. La [integración A-15](PHASE_A_CONVERSATION_EXPORT.md)
@@ -43,7 +46,7 @@ formales. El recuento de entrega está en `progress_snapshot.delivery_audit`.
 | A-02 · API tipada, descubrimiento, eventos e idempotencia | Cerrado | Catálogo y solicitud firmada con el mismo ID en dos conexiones. Una sola escritura aprobada. Eventos contiguos por turno hasta el cierre, incluso con varias páginas. Errores de versión, método y parámetros visibles y acotados. Si se pierde el acuse, se consulta el turno original sin repetir la escritura. Los dos clientes rechazan recibos contradictorios antes de leer eventos. [1](PHASE_A_CORE_SERVICE.md) [2](PHASE_A_CORE_SESSIONS.md) [3](PHASE_A_PRODUCT_COORDINATION.md) [4](../../tests/test_product_client.py) [5](../../tests/test_product_acp.py) [6](PHASE_A_IPC_ORDER.md) [7](../../tests/test_ipc_order.py) [8](../../native/JarvisDesktop/Tests/DesktopCoreTests/RunEventReaderTests.swift) [9](../../native/JarvisDesktop/Tests/DesktopCoreTests/ConversationQueueIntegrationTests.swift) [10](../../native/JarvisDesktop/Tests/DesktopCoreTests/RPCFrameTests.swift) | Socket privado y almacenamiento reales con proveedor y decisiones sintéticos. No acredita los 554 métodos de referencia ni el transporte WebSocket. |
 | A-03 · Autenticación, ámbitos, pairing y revocación | Cerrado | Alta nativa de un cliente lector, lectura firmada, rechazo de mutaciones, revocación persistente y continuidad del propietario. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_CORE_SERVICE.md) | Identidades locales. El modelo de este ensayo era sintético. |
 | A-04 · Acceso remoto seguro y descubrimiento | Entorno | Dos perfiles, TLS local, huella incorrecta rechazada, reconexión y revocación. Canvas y archivos comprobados en el nodo Mac. [1](PHASE_A_REMOTE_NODES.md) | **En dos equipos físicos, descubrir por Bonjour, conceder red local, conectar por IP privada y comprobar corte, cola, recuperación y revocación sin redirigir efectos.** Un segundo perfil en el mismo Mac no demuestra la LAN. |
-| A-05 · Configuración, esquema y recarga transaccional | Verificación | Consulta de valores y esquema por ruta. El asistente conservó la carpeta elegida y distinguió rechazo y aplicación. [1](PHASE_A_REMOTE_NODES.md) [2](PHASE_A_SYSTEM_ASSISTANT.md) [3](../../src/jarvis_core/config.py) | **Comprobar desde otro cliente una preferencia aprobada tras reiniciar y la conservación del valor al fallar la escritura o caducar la revisión.** El gateway solo consulta. Existen escrituras por área. No exigir un editor universal para comprobar esta preferencia. |
+| A-05 · Configuración, esquema y recarga transaccional | Cerrado | Consulta y esquema por ruta. Dos clientes firmados observan la carpeta aprobada en caliente y tras reiniciar el servicio. Una ruta inválida, revisión obsoleta, caducidad o escritura fallida conservan la última configuración válida. La bóveda arranca bloqueada. Una publicación incierta impide reintentar. [1](PHASE_A_REMOTE_NODES.md) [2](PHASE_A_SYSTEM_ASSISTANT.md) [3](../../src/jarvis_core/config.py) [4](PHASE_A_CONFIG_RELOAD.md) [5](../../tests/test_config_restart.py) [6](../../tests/test_setup_assistant.py) [7](../../tests/test_config.py) [8](../../tests/test_secret_management.py) [9](../../tests/test_device_model_tools.py) | Perfil aislado, disco e IPC locales reales, aprobaciones y fallos sintéticos. El gateway solo consulta. Se acredita la preferencia del asistente, sin simular pérdida eléctrica. |
 | A-06 · Supervisión y recuperación del servicio | Cerrado | Tras la caída del servicio propio, el supervisor recuperó la identidad, retiró la tarjeta y dejó la escritura interrumpida sin repetir. Se comprobó el cierre del residente. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_CORE_SERVICE.md) [3](PHASE_A_DISTRIBUTION_RESIDENT.md) | Servicio hijo de macOS. Los límites de reintentos tienen pruebas de contrato. |
 | A-07 · Ciclo de agente con herramientas y streaming | Cerrado | Chat con Codex oficial, llamada autorizada, uso del resultado y tratamiento de la desconexión sin repetir el turno. [1](BASELINE_VERTICAL_SLICE.md) [2](PHASE_A_TOOLS_MEMORY_MCP.md) [3](PHASE_A_A21_QUALIFICATION_PLAN.md) | Un proveedor elegido. Casos de protocolo inválido con dobles. |
 | A-08 · Cancelación, asentamiento y efectos inciertos | Cerrado | Cancelación de generación y escritura pendiente, limpieza y siguiente turno con Codex. La caída controlada conservó el estado incierto sin repetir el efecto. [1](BASELINE_VERTICAL_SLICE.md) [2](PHASE_A_CORE_CLOSEOUT.md) [3](PHASE_A_SYSTEM_ASSISTANT.md) | El escenario de caída usó servicio real y proveedor simulado. |

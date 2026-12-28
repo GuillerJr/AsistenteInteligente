@@ -9,11 +9,17 @@ propias de la fase B esperan el cierre del alcance acordado de la fase A.
 
 ## Punto de reanudación
 
-**A-05 · Configuración, esquema y recarga transaccional.** Elegir una
-preferencia que ya tenga escritura con aprobación. Comprobar su valor
-desde un segundo cliente tras reiniciar. Simular el fallo de escritura y
-dejar caducar otra revisión. Ambos deben conservar el último valor aprobado.
-Reutilizar los casos de consulta por ruta y esquema.
+**A-10 · Autoridad y aprobación exacta.** Cruzar cada entrada que produce
+un efecto con las pruebas de argumentos modificados, reutilización de una
+aprobación y revocación antes del despacho. Añadir casos solo donde falte
+evidencia. Conservar el rechazo documentado de la subida en la PR #2.
+
+**A-05 cerrada para la carpeta predeterminada.** El [acta de recarga](PHASE_A_CONFIG_RELOAD.md)
+vincula OC-45 con dos clientes firmados y el reinicio del servicio en un
+proceso nuevo. Un fallo confirmado conserva la selección y permite una
+revisión nueva. Si falta el acuse después del reemplazo, detener los cambios
+y releer al reiniciar. Conservar las comprobaciones de caducidad y bóveda.
+Reabrir si cambia el contrato o falla su prueba de integración en CI.
 
 **A-02 cerrada en IPC local.** El [acta de orden y errores](PHASE_A_IPC_ORDER.md)
 vincula OC-44 con el catálogo, la escritura única entre dos conexiones,
@@ -23,7 +29,7 @@ cliente bloquea el reenvío y ACP conserva la sesión pendiente. El rechazo de
 una trama local antes de enviarla sigue siendo definitivo. Python y Swift
 comprueban el estado y el resultado del turno antes de leer sus eventos.
 Conservar los casos válidos de fallo y cancelación con resultado conocido
-o incierto. Mantener A-05 como siguiente punto. Reabrir A-02 si cambia el
+o incierto. Reabrir A-02 si cambia el
 contrato o falla la CI.
 
 **A-50 cerrada en el mismo Mac.** El [acta de intercambio entre servicios](PHASE_A_AUTHENTICATED_EXCHANGE.md)
@@ -48,9 +54,9 @@ originales y las 68 de base mantienen su alcance. La fase A sigue abierta.
 
 | Disposición de la entrega | Familias | Qué hacer |
 | --- | ---: | --- |
-| Recorridos cerrados | 47 | Conservar 45 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
+| Recorridos cerrados | 48 | Conservar 46 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
 | Desarrollo identificado | 0 | Registrar las nuevas brechas que se demuestren al verificar. |
-| Verificación | 13 | Buscar primero la evidencia que falta en el índice y comprobar solo la diferencia. |
+| Verificación | 12 | Buscar primero la evidencia que falta en el índice y comprobar solo la diferencia. |
 | Entorno | 8 | Avanzar los tramos autónomos y reservar los demás para el recurso disponible. |
 | Sin selección o aplazadas | 12 | Mantener el inventario sin activarlas ni contarlas como entregadas. |
 
@@ -58,19 +64,18 @@ originales y las 68 de base mantienen su alcance. La fase A sigue abierta.
 La [CI inicial de A-02 `8cc0a876`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52204859707)
 y la [CI del acuse perdido `fa63e085`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52217731454)
 pasaron en ambas plataformas. El [acta de IPC](PHASE_A_IPC_ORDER.md#coherencia-del-recibo-antes-de-leer-eventos)
-detalla el control adicional de los recibos.
+detalla el control adicional de los recibos, validado en [`abfc3c24`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52223949489).
 El [acta de A-15](PHASE_A_CONVERSATION_EXPORT.md#validación) incluye el
 alcance y los recuentos. El corte anterior de [`3502350f`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52073438633)
 se conserva como antecedente. Cada acta acredita su propia revisión.
 
 ### Verificaciones que se pueden preparar con un Mac
 
-Las filas siguientes son las 13 familias de verificación. Una falta de
+Las filas siguientes son las 12 familias de verificación. Una falta de
 trazabilidad se resuelve enlazando el caso existente cuando cubre el criterio.
 
 | Familias | Evidencia que falta reunir |
 | --- | --- |
-| A-05 | Preferencia visible en otro cliente tras reiniciar y conservación del valor anterior ante un fallo de escritura o una revisión caducada. |
 | A-10, A-70, A-73 | Cruzar autorizaciones, rechazo y revocación por entrada de efecto. La denegación de la PR #2 ya está trazada. Cotejar un fallo posterior al despacho, la consulta de cambios del asistente, el tráfico con telemetría desactivada y las defensas usando las pruebas enlazadas. |
 | A-11, A-12 | Descubrimiento, uso y retirada de herramienta con Codex. Mostrar la síntesis y verificar el límite de contexto real con presupuesto acotado. El rechazo de 32.001 bytes es un límite local. |
 | A-14, A-17, A-19 | Ventana de sesiones, grupos, árbol Git y atribución a solicitante y aprobador. Retirada de membresía, fallo de persistencia y aislamiento conjunto de dos agentes, archivos, memoria y credenciales. Reutilizar el lote y los recibos existentes. |
@@ -207,7 +212,7 @@ comparación completa. Adoptarlas requiere ampliar el alcance.
 
 ## Participación del dueño
 
-A-05 se puede empezar con perfiles sintéticos. Las credenciales, los permisos
+A-10 se puede empezar con perfiles sintéticos. Las credenciales, los permisos
 de macOS y la aprobación de efectos reales corresponden al dueño. Pedirlos
 solo al llegar a la operación concreta. Reutilizar un mismo perfil de QA
 vigente cuando sea compatible con el aislamiento de la prueba.
