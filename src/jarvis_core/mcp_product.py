@@ -63,17 +63,10 @@ def _ui(tool):
     value = tool.metadata.get("ui", {})
     if not isinstance(value, Mapping):
         return {"resource_uri": None, "visibility": []}
-    visibility = value.get("visibility", ("model", "app"))
-    if (
-        not isinstance(visibility, (tuple, list))
-        or not visibility
-        or any(item not in {"model", "app"} for item in visibility)
-    ):
-        visibility = ()
     uri = value.get("resourceUri")
     if not isinstance(uri, str) or not uri.lower().startswith("ui://") or len(uri.encode()) > 4096:
         uri = None
-    return {"resource_uri": uri, "visibility": list(visibility)}
+    return {"resource_uri": uri, "visibility": list(tool.visibility)}
 
 
 @dataclass

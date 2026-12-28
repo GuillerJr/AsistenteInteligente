@@ -17,13 +17,15 @@ cifras cuentan familias por motivo principal, sin ponderar esfuerzo.
 | Sin elegir | 12 | Opción sin seleccionar o plataforma aplazada. Se conserva en el inventario. |
 
 La referencia es OpenClaw `1e3ff306abaff29f03e7668d53b01c07f10294ac`.
-Los [156 lotes REA](REA_COVERAGE.json) abarcan 707 rutas TS/JS únicas y
+Los [157 lotes REA](REA_COVERAGE.json) abarcan 717 rutas TS/JS únicas y
 conservan las incógnitas. No se ejecutó la referencia. Las actas describen
-el artefacto y entorno de cada ensayo. El [acta de A-10](PHASE_A_APPROVAL_AUTHORITY.md)
+el artefacto y entorno de cada ensayo. El [acta de A-11](PHASE_A_TOOL_DISCOVERY.md)
+registra la visibilidad común de las herramientas y la prueba de retirada.
+El [acta de A-10](PHASE_A_APPROVAL_AUTHORITY.md)
 cruza argumentos, consumo único y revocación por entrada de efecto.
-La [CI de A-10 en `bbf38d6c`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52360633340)
+La [CI inicial de A-10 en `bbf38d6c`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52360633340)
 pasó en Ubuntu y macOS. La misma fila incorpora el control de permisos
-recordados entre clientes y conversaciones.
+recordados entre clientes y conversaciones, validado en [`aa5f64c6`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52369702036).
 El [acta de configuración A-05](PHASE_A_CONFIG_RELOAD.md)
 recoge la [primera integración en `ba24cc5b`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52297864996)
 y la [verificación del reinicio tras una publicación incierta en `2e6d82aa`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52348794796).
@@ -63,7 +65,7 @@ formales. El recuento de entrega está en `progress_snapshot.delivery_audit`.
 
 | Familia | Estado | Recorrido acreditado y fuentes | Pendiente o límite |
 | --- | --- | --- | --- |
-| A-11 · Catálogo efectivo, perfiles y tool search | Verificación | Búsqueda y descripción de herramientas elegibles implementadas, con filtrado bajo prueba sintética. [1](OPENCLAW_TOOL_CROSSWALK.md) [2](../../src/jarvis_core/tool_discovery.py) [3](../../tests/test_delegation.py) [4](../../tests/test_tool_offer_limits.py) | **Acreditar búsqueda, descripción, uso y retirada de una herramienta con Codex en el mismo chat. La invocación por nombre tras retirarla debe fallar.** Enumerar el catálogo no acredita descubrimiento efectivo. |
+| A-11 · Catálogo efectivo, perfiles y tool search | Verificación | Búsqueda y descripción sobre la oferta efectiva del turno. El registro MCP y el catálogo aplican la misma visibilidad ante declaraciones inválidas. Se añadieron controles por nombre y por catálogo tras la desconexión y la retirada. [1](OPENCLAW_TOOL_CROSSWALK.md) [2](../../src/jarvis_core/tool_discovery.py) [3](../../tests/test_delegation.py) [4](../../tests/test_tool_offer_limits.py) [5](PHASE_A_TOOL_DISCOVERY.md) [6](../../tests/test_tool_discovery_service.py) [7](../../tests/test_service_mcp.py) [8](../../tests/test_mcp_product.py) [9](../../tests/test_codex_tools.py) | Acreditar búsqueda, descripción, uso y retirada de una herramienta con Codex en el mismo chat. La invocación por nombre tras retirarla debe fallar. Las pruebas de regresión por IPC usan un proveedor sintético y un servidor de prueba. Enumerar el catálogo no acredita descubrimiento efectivo. |
 | A-12 · Contexto, instrucciones y compactación | Verificación | Compactación nativa local. Con Codex por IPC se comprobaron síntesis, descarte, cancelación, huella inválida, aplicación y recuperación tras reinicio. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_CORE_SESSIONS.md) [3](qa/fase-a-codex-20261226.json) | **Revisar la síntesis en la ventana y el límite real de contexto del proveedor conservando decisiones, referencias y recibos.** El rechazo local de 32.001 bytes no agotó la ventana de Codex. Controlar el consumo antes de ensayar ese límite. |
 | A-13 · Recibos, procedencia y resultado verificado | Cerrado | Se distinguieron texto del modelo, acuse, efecto conocido, incertidumbre y verificación externa por bytes. Un informe MCP no se promovió a hecho verificado. [1](PHASE_A_TOOLS_MEMORY_MCP.md) [2](PHASE_A_MAC_BROWSER_CLOSEOUT.md) [3](qa/a64-pr2-adjunto-20261227.json) | La descarga independiente del PNG no cambia el campo verified del recibo. |
 | A-14 · Sesiones persistentes, temporales y catálogo | Verificación | Chat temporal ausente al reiniciar. Lotes, grupos, orden, fijación, carpeta, árbol Git y revisiones obsoletas verificados por IPC con Codex. [1](BASELINE_VERTICAL_SLICE.md) [2](PHASE_A_SESSIONS.md) [3](qa/sessions-codex-ipc-20261114.json) [4](qa/paso-2-codex-20261226.json) | **Cotejar en la interfaz el catálogo tras renombrar, buscar y archivar, la presentación de grupo y árbol y el fallo de persistencia sin resucitar una sesión.** Conservar los recibos de lote. No repetir las asignaciones válidas. |

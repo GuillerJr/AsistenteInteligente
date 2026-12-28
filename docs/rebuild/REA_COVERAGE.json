@@ -14138,6 +14138,181 @@
           "evidence_id": "ev_6dc95ce27cc8968b4e60895d4c329d0358fdc2cbf1bbe895187933d119d46062"
         }
       ]
+    },
+    {
+      "id": "OC-48",
+      "topic": "A-11 · Descubrimiento y retirada de herramientas",
+      "partition_sha256": "bf96044e02daf93152ad6ed57d2fef13b05abc4d2ea06398b3f0a8f425ff5f03",
+      "parent_evidence_id": "ev_8a7bcc100c9d5e533b33eabe332c1c91cc83ba4948dd682d317baf1278125c46",
+      "summary_evidence_id": "ev_733372c2e1df3799759cb1dedddb0695702f2a87c452c6400852ab4832e296ee",
+      "source_paths": [
+        "src/agents/tool-search-catalog.ts",
+        "src/agents/tool-search-directory.ts",
+        "src/agents/tool-search-directory.test.ts",
+        "src/agents/tool-search-index.ts",
+        "src/agents/tool-search-recovery.ts",
+        "src/agents/tool-search-request.ts",
+        "src/agents/tool-search-runtime.ts",
+        "src/agents/tool-search-runtime.refusal.test.ts",
+        "src/agents/tool-search-selection.ts",
+        "src/agents/tool-search-selection.test.ts",
+        "src/agents/tool-search-control-result.ts",
+        "src/agents/tool-search-config.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_TOOL_DISCOVERY.md",
+      "execution_observed": false,
+      "coverage": "Análisis estático de búsqueda, selección, descripción, actualización del catálogo y rechazo. No ejecuta OpenClaw ni acredita paridad fuera de A-11.",
+      "source_files": [
+        {
+          "path": "src/agents/tool-search-catalog.ts",
+          "bytes": 24379,
+          "sha256": "45417ea8df0fd6a268e6d48354a8b11b6fa1574150d73c095ab9bfc525a756d3",
+          "git_blob_sha1": "cac0fe00807cc4202531fb17cda8372f2c1d3226"
+        },
+        {
+          "path": "src/agents/tool-search-directory.ts",
+          "bytes": 9703,
+          "sha256": "4ff7652f1b17d76ad959206c16c958e9007a1962ebf20ea0d1669fce31275b40",
+          "git_blob_sha1": "64f8c3443e7553560d69531e1ae19db75c6bb784"
+        },
+        {
+          "path": "src/agents/tool-search-directory.test.ts",
+          "bytes": 3784,
+          "sha256": "90643f6219f6e048060d48f7d6a529478fb1952f83ab65960db5ccc4270b5688",
+          "git_blob_sha1": "7ce0b46351e2f72ad55555a708e22b4540f151a1"
+        },
+        {
+          "path": "src/agents/tool-search-index.ts",
+          "bytes": 4431,
+          "sha256": "04c8c2578e677b8aa705ef20502c94e4cd57fdcbcaf9ec2fb885802920e201b0",
+          "git_blob_sha1": "b3dd8b0e847a282516de2ca37690fb2d2e49818e"
+        },
+        {
+          "path": "src/agents/tool-search-recovery.ts",
+          "bytes": 8678,
+          "sha256": "8d8a7017b4c24be31ca88fb2e77966ec25f9089f9dbdc7102e44445dacf4cbce",
+          "git_blob_sha1": "60a691c958bf17fb6d2ffdf57d07d14ea96c9deb"
+        },
+        {
+          "path": "src/agents/tool-search-request.ts",
+          "bytes": 8488,
+          "sha256": "c539aeed65d96b70a6c3ac7124ebfc73a5b7cdf9f2c72ccdea24346863513744",
+          "git_blob_sha1": "9f9c7ccb4af642c7524649abfbaa90a04fc608d8"
+        },
+        {
+          "path": "src/agents/tool-search-runtime.ts",
+          "bytes": 24459,
+          "sha256": "9a594de1e9541f1bea286179899f0db1691d4b0a3c8b613ec9edc0bc201bf85d",
+          "git_blob_sha1": "bda8e4439fef90b3059b1ee9d72054a31f8d0d5e"
+        },
+        {
+          "path": "src/agents/tool-search-runtime.refusal.test.ts",
+          "bytes": 6762,
+          "sha256": "ece5baa786c571b4594e0252e63c8d8062d488ad6fdb89cc0869e2cfc27f19ea",
+          "git_blob_sha1": "7707efd40ef54b5e04b6a249ef3ae3e084006973"
+        },
+        {
+          "path": "src/agents/tool-search-selection.ts",
+          "bytes": 1396,
+          "sha256": "322b211346c8de09d56990d4e6414b9698be6e8bb293e9f2f21e6c98bad42abd",
+          "git_blob_sha1": "b9fb8c65bc6ca523cba64ac09f04df31abf3572c"
+        },
+        {
+          "path": "src/agents/tool-search-selection.test.ts",
+          "bytes": 17744,
+          "sha256": "cee4b1228529840468ebf85bc5e560d55564eaea6d3fd8216befe790f322d267",
+          "git_blob_sha1": "ad20aa1e6a80a7611c9e28e9a7db54ecb1ce2a72"
+        },
+        {
+          "path": "src/agents/tool-search-control-result.ts",
+          "bytes": 1010,
+          "sha256": "3a7f62d4f6e18b831ae8b1ee143066ce67e95c8eb5e94450fec79460bbe3595b",
+          "git_blob_sha1": "94501f6e0c407e9ee8a31cafc866bbcbcec5d395"
+        },
+        {
+          "path": "src/agents/tool-search-config.ts",
+          "bytes": 1145,
+          "sha256": "9d89afbe4cb1add37704c42812c91322ea9b93ead3fb3a8b989dce4cc43f15e6",
+          "git_blob_sha1": "de84bc892de376db74579cbd3d2d02f7b67a9d1c"
+        }
+      ],
+      "statistics": {
+        "relevant_files": 12,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 111979,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 12,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 14386,
+        "findings": 346,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "semantic_unknowns": 3073,
+      "selected_observations": [
+        {
+          "source_path": "src/agents/tool-search-catalog.ts",
+          "node_id": "jag_node_0285d504792b2fcb818bb187a122c41eeb09687b915d343a8835fd190c2a5113",
+          "evidence_id": "ev_65dff5a145095d3ab7032962948bb46f3a5403dfc7edd427a8854b1a42117923"
+        },
+        {
+          "source_path": "src/agents/tool-search-directory.ts",
+          "node_id": "jag_node_68b211d7b88ccb71a19860dc5156dc652def9dd7f6332175a73be58c989ef2ff",
+          "evidence_id": "ev_65dff5a145095d3ab7032962948bb46f3a5403dfc7edd427a8854b1a42117923"
+        },
+        {
+          "source_path": "src/agents/tool-search-directory.test.ts",
+          "node_id": "jag_node_2985c0e758c641c19dd91aa5f943e37cc35cbf0fdddefb34cd66eb8e33405bea",
+          "evidence_id": "ev_65dff5a145095d3ab7032962948bb46f3a5403dfc7edd427a8854b1a42117923"
+        },
+        {
+          "source_path": "src/agents/tool-search-index.ts",
+          "node_id": "jag_node_23467ca0de9b07402522e9836ba71ea78b5b5c67429e26b56537c0b6cbfdc5cf",
+          "evidence_id": "ev_65dff5a145095d3ab7032962948bb46f3a5403dfc7edd427a8854b1a42117923"
+        },
+        {
+          "source_path": "src/agents/tool-search-recovery.ts",
+          "node_id": "jag_node_9c2424109d97154de18bb89bf650fab3944222024b56efaf6485fb600aa47a79",
+          "evidence_id": "ev_65dff5a145095d3ab7032962948bb46f3a5403dfc7edd427a8854b1a42117923"
+        },
+        {
+          "source_path": "src/agents/tool-search-request.ts",
+          "node_id": "jag_node_09ccf9610d9463413f8582cba1280f5d1777b5234a4460f7a65ec6ba43132cc5",
+          "evidence_id": "ev_65dff5a145095d3ab7032962948bb46f3a5403dfc7edd427a8854b1a42117923"
+        },
+        {
+          "source_path": "src/agents/tool-search-runtime.ts",
+          "node_id": "jag_node_f15a1700ca1a9fe6b56f3a8db7803ee46149d6b6c109849a5a4ae3a169c41549",
+          "evidence_id": "ev_65dff5a145095d3ab7032962948bb46f3a5403dfc7edd427a8854b1a42117923"
+        },
+        {
+          "source_path": "src/agents/tool-search-runtime.refusal.test.ts",
+          "node_id": "jag_node_46f1b0885f75f151beae8062889a6f15eab653dae94aa7479a8368b48d240a95",
+          "evidence_id": "ev_65dff5a145095d3ab7032962948bb46f3a5403dfc7edd427a8854b1a42117923"
+        },
+        {
+          "source_path": "src/agents/tool-search-selection.ts",
+          "node_id": "jag_node_c60835307516dd3848e76c321412f9c5618d89f5c9cfbfa5d62afe5ed35a198a",
+          "evidence_id": "ev_65dff5a145095d3ab7032962948bb46f3a5403dfc7edd427a8854b1a42117923"
+        },
+        {
+          "source_path": "src/agents/tool-search-selection.test.ts",
+          "node_id": "jag_node_1daec1b629f12f3bb86defa14908549120ef0bd8361251e09a10f6ee0f6d3146",
+          "evidence_id": "ev_65dff5a145095d3ab7032962948bb46f3a5403dfc7edd427a8854b1a42117923"
+        },
+        {
+          "source_path": "src/agents/tool-search-control-result.ts",
+          "node_id": "jag_node_dafaf4d590d3d55ca3cf55a4cd810c5ddae9d68f8aa8893eecf18763bea52d6f",
+          "evidence_id": "ev_65dff5a145095d3ab7032962948bb46f3a5403dfc7edd427a8854b1a42117923"
+        },
+        {
+          "source_path": "src/agents/tool-search-config.ts",
+          "node_id": "jag_node_e3dfde39ba608e52ab55f38a859277cd7e3e4e92b316148918a86fe02ea69ab9",
+          "evidence_id": "ev_65dff5a145095d3ab7032962948bb46f3a5403dfc7edd427a8854b1a42117923"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -14355,7 +14530,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 707,
+  "rea_parsed_unique_source_files": 717,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -14624,7 +14799,17 @@
     "src/agents/tool-policy-pipeline.ts",
     "src/agents/tool-policy.ts",
     "src/agents/tool-search-catalog.ts",
+    "src/agents/tool-search-config.ts",
+    "src/agents/tool-search-control-result.ts",
+    "src/agents/tool-search-directory.test.ts",
+    "src/agents/tool-search-directory.ts",
+    "src/agents/tool-search-index.ts",
     "src/agents/tool-search-ranking.ts",
+    "src/agents/tool-search-recovery.ts",
+    "src/agents/tool-search-request.ts",
+    "src/agents/tool-search-runtime.refusal.test.ts",
+    "src/agents/tool-search-runtime.ts",
+    "src/agents/tool-search-selection.test.ts",
     "src/agents/tool-search-selection.ts",
     "src/agents/tool-search.ts",
     "src/agents/tools/agents-list-tool.ts",

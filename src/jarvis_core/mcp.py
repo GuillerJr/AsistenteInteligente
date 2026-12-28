@@ -89,6 +89,19 @@ class McpTool:
     # Remote readOnlyHint/destructiveHint never grant authority.
     requires_confirmation: Literal[True] = field(default=True, init=False)
 
+    @property
+    def visibility(self) -> tuple[str, ...]:
+        """Use the same audiences for the model offer and the MCP App catalog."""
+        ui = self.metadata.get("ui", {})
+        if not isinstance(ui, Mapping):
+            return ()
+        audiences = ui.get("visibility", ("model", "app"))
+        if not isinstance(audiences, (tuple, list)) or any(
+            item not in ("model", "app") for item in audiences
+        ):
+            return ()
+        return tuple(audiences)
+
 
 @dataclass(frozen=True)
 class McpCallResult:

@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 156 lotes REA con 707 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 157 lotes REA con 717 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -783,6 +783,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Búsqueda y descripción sobre la oferta efectiva de cada ejecución. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md."
+        },
+        {
+          "progress_id": "P-TOOL-DISCOVERY",
+          "scope": "Catálogo por turno, descripción por ID y uso con aprobación. Filtrado común de visibilidad y rechazo del nombre anterior después de retirar el servidor."
         }
       ],
       "acceptance": {
@@ -800,16 +804,30 @@
       "closure_status": "pendiente_verificacion",
       "delivery_review": {
         "state": "verificacion",
-        "verified": "Búsqueda y descripción de herramientas elegibles implementadas, con filtrado bajo prueba sintética.",
+        "verified": "Búsqueda y descripción sobre la oferta efectiva del turno. El registro MCP y el catálogo aplican la misma visibilidad ante declaraciones inválidas. Se añadieron controles por nombre y por catálogo tras la desconexión y la retirada.",
         "remaining": "Acreditar búsqueda, descripción, uso y retirada de una herramienta con Codex en el mismo chat. La invocación por nombre tras retirarla debe fallar.",
-        "boundary": "Enumerar el catálogo no acredita descubrimiento efectivo.",
+        "boundary": "Las pruebas de regresión por IPC usan un proveedor sintético y un servidor de prueba. Enumerar el catálogo no acredita descubrimiento efectivo.",
         "evidence": [
           "OPENCLAW_TOOL_CROSSWALK.md",
           "../../src/jarvis_core/tool_discovery.py",
           "../../tests/test_delegation.py",
-          "../../tests/test_tool_offer_limits.py"
+          "../../tests/test_tool_offer_limits.py",
+          "PHASE_A_TOOL_DISCOVERY.md",
+          "../../tests/test_tool_discovery_service.py",
+          "../../tests/test_service_mcp.py",
+          "../../tests/test_mcp_product.py",
+          "../../tests/test_codex_tools.py"
         ]
-      }
+      },
+      "reference_analysis": [
+        {
+          "batch_id": "OC-48",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_8a7bcc100c9d5e533b33eabe332c1c91cc83ba4948dd682d317baf1278125c46",
+          "summary_evidence_id": "ev_733372c2e1df3799759cb1dedddb0695702f2a87c452c6400852ab4832e296ee",
+          "scope": "Análisis estático de búsqueda, selección, descripción, actualización del catálogo y rechazo. No ejecuta OpenClaw ni acredita paridad fuera de A-11."
+        }
+      ]
     },
     {
       "id": "A-12",
@@ -16873,7 +16891,7 @@
   },
   "progress_snapshot": {
     "date": "2026-12-28",
-    "revision_scope": "Actualización A-10 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
+    "revision_scope": "Actualización A-11 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
     "complete_capability_count": 2,
     "complete_reference_parity": false,
     "authenticated_inference_verified": true,
@@ -18377,14 +18395,46 @@
         "remaining": "Integración en perfiles aislados con archivos, IPC, MCP y TLS locales. Propuestas y decisiones de prueba. La firma compartida identifica al cliente del perfil, no a la persona. Un efecto ya despachado puede quedar incierto.",
         "ci_workflow": ".github/workflows/ci.yml",
         "initial_ci_commit": "bbf38d6caeec087001c4b562479b04bc378e6d95",
-        "initial_ci_run": 52360633340
+        "initial_ci_run": 52360633340,
+        "ci_run": 52369702036,
+        "ci_commit": "aa5f64c605c89e5240e5c110233e78bd06a6d404"
+      },
+      {
+        "id": "P-TOOL-DISCOVERY",
+        "component": "Oferta efectiva, descubrimiento y retirada en un mismo chat",
+        "status": "implementacion_parcial_contratos_probados",
+        "capability_ids": [
+          "A-11"
+        ],
+        "code": [
+          "src/jarvis_core/tool_discovery.py",
+          "src/jarvis_core/service.py",
+          "src/jarvis_core/runtime.py",
+          "src/jarvis_core/mcp.py",
+          "src/jarvis_core/mcp_registry.py",
+          "src/jarvis_core/mcp_product.py",
+          "src/jarvis_core/codex.py"
+        ],
+        "tests": [
+          "tests/test_tool_discovery_service.py",
+          "tests/test_service_mcp.py",
+          "tests/test_delegation.py",
+          "tests/test_tool_offer_limits.py",
+          "tests/test_mcp_product.py",
+          "tests/test_codex_tools.py",
+          "tests/test_plugins.py",
+          "tests/test_runtime.py"
+        ],
+        "verified_scope": "Búsqueda y descripción sobre la oferta efectiva del turno. El registro MCP y el catálogo aplican la misma visibilidad ante declaraciones inválidas. Se añadieron controles por nombre y por catálogo tras la desconexión y la retirada.",
+        "remaining": "Acreditar búsqueda, descripción, uso y retirada de una herramienta con Codex en el mismo chat. La invocación por nombre tras retirarla debe fallar.",
+        "ci_workflow": ".github/workflows/ci.yml"
       }
     ],
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 156,
-      "unique_typescript_paths_in_completed_batches": 702,
+      "static_batches": 157,
+      "unique_typescript_paths_in_completed_batches": 712,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -18544,10 +18594,11 @@
         "OC-44",
         "OC-45",
         "OC-46",
-        "OC-47"
+        "OC-47",
+        "OC-48"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 707,
+      "unique_ts_js_paths_in_completed_batches": 717,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -18609,7 +18660,7 @@
       "record": "PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json",
       "closeout": "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md"
     },
-    "latest_increment": "A-10",
+    "latest_increment": "A-11",
     "automation_qualification_basis": {
       "ci_commit": "14819831499ec4472bba506f820eb51f56b29149",
       "ci_run_id": 40877800263,
@@ -18633,8 +18684,8 @@
     "product_coordination_latest_ci_status": "success",
     "product_coordination_latest_ci_run_id": 52073438633,
     "product_coordination_os_notification_click_verified": true,
-    "latest_ci_commit": "bbf38d6caeec087001c4b562479b04bc378e6d95",
-    "latest_ci_run": 52360633340,
+    "latest_ci_commit": "aa5f64c605c89e5240e5c110233e78bd06a6d404",
+    "latest_ci_run": 52369702036,
     "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
     "tool_crosswalk": {
       "file": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
@@ -18661,17 +18712,17 @@
     "web_search_increment_file": "PHASE_A_WEB_SEARCH.md",
     "delivery_audit": {
       "date_utc": "2026-12-28",
-      "code_commit": "bbf38d6caeec087001c4b562479b04bc378e6d95",
-      "ci_run": 52360633340,
-      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52360633340",
+      "code_commit": "aa5f64c605c89e5240e5c110233e78bd06a6d404",
+      "ci_run": 52369702036,
+      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52369702036",
       "ci_result": {
         "ubuntu": {
-          "python_passed": 5830,
+          "python_passed": 5834,
           "python_skipped": 48,
           "relay_passed": 11
         },
         "macos": {
-          "python_passed": 5877,
+          "python_passed": 5881,
           "python_skipped": 1,
           "swift_passed": 1068
         },
@@ -18701,7 +18752,7 @@
         "sin_seleccionar": "Opción sin elegir, plataforma aplazada o proveedor adicional. Se conserva sin contabilizar como implementación."
       },
       "evidence_root": "docs/rebuild/",
-      "provenance": "La auditoría original reconstruyó el corte 3502350f. La CI registrada corresponde a A-10 en bbf38d6c. El control adicional de permisos recordados se verifica en la CI del commit que incorpora sus pruebas.",
+      "provenance": "La auditoría original reconstruyó el corte 3502350f. El último resultado de CI incorporado es el cierre de A-10 en aa5f64c6. A-11 en PHASE_A_TOOL_DISCOVERY.md exige la CI de su propio commit.",
       "remaining_scope": "El recuento es por familia y motivo principal. Además de los recorridos abiertos queda conciliar las entradas aplicables de los catálogos, los límites y las diferencias con el contrato de cierre. No se declara paridad universal.",
       "resume": "A-11",
       "backlog": "PHASE_A_BACKLOG.md#punto-de-reanudación",
@@ -18735,7 +18786,8 @@
     "authenticated_exchange_increment_file": "docs/rebuild/PHASE_A_AUTHENTICATED_EXCHANGE.md",
     "ipc_order_increment_file": "docs/rebuild/PHASE_A_IPC_ORDER.md",
     "config_reload_increment_file": "docs/rebuild/PHASE_A_CONFIG_RELOAD.md",
-    "approval_authority_increment_file": "docs/rebuild/PHASE_A_APPROVAL_AUTHORITY.md"
+    "approval_authority_increment_file": "docs/rebuild/PHASE_A_APPROVAL_AUTHORITY.md",
+    "tool_discovery_increment_file": "docs/rebuild/PHASE_A_TOOL_DISCOVERY.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

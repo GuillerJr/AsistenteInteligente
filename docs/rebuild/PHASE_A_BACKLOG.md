@@ -13,6 +13,9 @@ propias de la fase B esperan el cierre del alcance acordado de la fase A.
 Codex la búsqueda, descripción, uso y retirada de una herramienta. Después
 de retirarla, pedirla por nombre y comprobar que falla sin producir efecto.
 Conservar las pruebas de filtrado y distinguir la búsqueda del listado.
+El [acta de descubrimiento](PHASE_A_TOOL_DISCOVERY.md) reúne OC-48, el
+filtro común de visibilidad MCP y las regresiones por IPC para retirar o
+desconectar el servidor. El proveedor de esas regresiones es sintético.
 
 **A-10 cerrada en las rutas de autorización.** El [acta de aprobaciones](PHASE_A_APPROVAL_AUTHORITY.md)
 vincula OC-47 con los casos de argumentos modificados, decisión repetida y
@@ -22,7 +25,8 @@ en la PR #2. La [CI inicial completa](https://github.com/GuillerJr/AsistenteInte
 pasó en ambos sistemas. El [cruce adicional de permisos recordados](PHASE_A_APPROVAL_AUTHORITY.md#permisos-recordados-entre-clientes-y-conversaciones)
 cubre la retirada antes de escribir, las revisiones obsoletas, la aprobación
 entre clientes y el aislamiento del otro chat. Se cuenta una sola vez dentro
-de A-10. Reabrir solo si cambia el contrato o falla la integración.
+de A-10. La [CI de `aa5f64c6`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52369702036)
+pasó en ambas plataformas. Reabrir solo si cambia el contrato o falla la integración.
 
 **A-05 cerrada para la carpeta predeterminada.** El [acta de recarga](PHASE_A_CONFIG_RELOAD.md)
 vincula OC-45 y OC-46 con dos clientes firmados y un proceso nuevo. La

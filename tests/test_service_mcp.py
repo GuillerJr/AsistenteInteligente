@@ -63,6 +63,13 @@ for line in sys.stdin:
                   'annotations':{'readOnlyHint':True},
                   'inputSchema':{'type':'object', 'properties':{'text':{'type':'string'}},
                                  'required':['text'],'additionalProperties':False}}]}
+        if mode == 'visibility':
+            tool = result['tools'][0]
+            for suffix, audience in [('app', ['app']), ('string', 'model'), ('null', None),
+                                     ('nested', ['model', {}]), ('empty', []),
+                                     ('unknown', ['model', 'other']), ('model', ['model'])]:
+                result['tools'].append({**tool, 'name':'audience_' + suffix,
+                                         '_meta':{'ui':{'visibility':audience}}})
     elif method == 'tools/call':
         with open(effect_name, 'a') as effect:
             effect.write(request['params']['arguments']['text'] + '\n')

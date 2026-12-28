@@ -388,11 +388,7 @@ class McpRegistry:
 
     def model_visible(self, public_name: str) -> bool:
         binding = self._bindings.get(public_name)
-        if binding is None:
-            return True
-        ui = binding.tool.metadata.get("ui", {})
-        visibility = ui.get("visibility", ("model", "app")) if isinstance(ui, Mapping) else ()
-        return "model" in visibility
+        return binding is None or "model" in binding.tool.visibility
 
     def _validate(self, binding: _Binding, arguments: Mapping) -> None:
         self._assert_binding(binding)
