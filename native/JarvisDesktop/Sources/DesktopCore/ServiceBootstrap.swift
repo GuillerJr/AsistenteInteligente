@@ -15,11 +15,13 @@ public enum ServiceBootstrap {
                 guard isRunning() else { throw RPCFailure.serviceExited }
                 do {
                     let health = try await client.call("health")
-                    guard health["service"].string == "jarvis", health["version"].integer == 1 else {
-                        throw RPCFailure.invalidResponse
-                    }
+                    try RPCFrame.validateHealth(health)
                     await client.close()
                     return
+                } catch RPCFailure.incompatibleProtocol {
+                    throw RPCFailure.incompatibleProtocol
+                } catch RPCFailure.remote(let code, let message) where [-32600, -32601, -32602].contains(code) {
+                    throw RPCFailure.remote(code, message)
                 } catch {
                     lastError = error
                 }

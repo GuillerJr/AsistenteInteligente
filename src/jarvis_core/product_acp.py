@@ -206,10 +206,16 @@ class ACPBridge:
         if scope.session_id in self.active:
             raise ACPError(-32011, "Esta sesión todavía tiene un turno pendiente de cierre.")
         message = _content(params["prompt"])
-        meta = params.get("_meta") or {}
+        meta = params.get("_meta", {})
         if type(meta) is not dict or type(meta.get("jarvis", {})) is not dict:
             raise ACPError(-32602, "Los metadatos ACP no son válidos.")
-        request_id = _identity(meta.get("jarvis", {}).get("request_id") or uuid4().hex)
+        supplied = meta.get("jarvis", {})
+        try:
+            request_id = (
+                _identity(supplied["request_id"]) if "request_id" in supplied else uuid4().hex
+            )
+        except ProductClientError:
+            raise ACPError(-32602, "El identificador de la solicitud ACP no es válido.") from None
         if request_id in self.used_runs:
             raise ACPError(-32602, "La identidad de este turno ya se utilizó; no se reenviará.")
         self.used_runs.add(request_id)

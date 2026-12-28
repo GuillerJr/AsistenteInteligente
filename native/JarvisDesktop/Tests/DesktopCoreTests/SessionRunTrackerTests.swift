@@ -20,6 +20,7 @@ final class SessionRunTrackerTests: XCTestCase {
         let returned = tracker.select(first)
         XCTAssertTrue(tracker.accepts(scope: first, runID: one, generation: returned))
         try tracker.append(scope: first, runID: one, sequence: 1, delta: "Duplicado")
+        XCTAssertThrowsError(try tracker.append(scope: first, runID: one, sequence: 3, delta: "Salto"))
         try tracker.append(scope: first, runID: one, sequence: 2, delta: " y siguiente")
         XCTAssertEqual(tracker.observations[first]?.streamingText, "Primero y siguiente")
         XCTAssertEqual(tracker.observations[first]?.lastSequence, 2)

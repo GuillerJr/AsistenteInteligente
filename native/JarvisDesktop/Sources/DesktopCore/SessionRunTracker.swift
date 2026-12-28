@@ -59,7 +59,7 @@ public struct SessionRunObservation: Equatable, Sendable {
         do {
             var params = scope.params; params["run_id"] = .string(runID)
             let response = try await request("runs.get", params)
-            let receipt = try ConversationRun(response["run"], expectedID: runID)
+            let receipt = try ConversationRun(response["run"], expectedID: runID, expectedScope: scope)
             guard observations[scope]?.runID == runID, !Task.isCancelled else { return nil }
             record(scope: scope, runID: runID, phase: receipt.status)
             return receipt
@@ -68,6 +68,7 @@ public struct SessionRunObservation: Equatable, Sendable {
     public func append(scope: SessionScope, runID: String, sequence: Int, delta: String?) throws {
         guard var value = observations[scope], value.runID == runID, value.isActive,
               sequence > value.lastSequence else { return }
+        guard sequence == value.lastSequence + 1 else { throw RPCFailure.invalidResponse }
         if let delta { value.streamingText = try RunPresentation.appendDelta(delta, to: value.streamingText) }
         value.lastSequence = sequence; observations[scope] = value
     }

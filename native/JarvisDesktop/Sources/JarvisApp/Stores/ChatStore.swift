@@ -1297,20 +1297,21 @@ final class ChatStore {
         streamingText = ""
         do {
             let result = try await rpc("runs.start", params)
-            guard let runID = result["run_id"].string, ManagementValidation.identifier(runID),
-                  spokenContext == nil || runID == requestID else { throw RPCFailure.invalidResponse }
+            let start = try RunInputReply(started: result, requestID: requestID)
+            let runID = start.runID
             if let reservation { productCoordination.removeMessageReservation(reservation) }
             activeRunID = runID
             if spokenContext != nil { talkRunID = runID }
             attachments.didSubmit(attachmentIDs, scope: session.scope)
             observedConversationRunID = runID
-            runPhase = result["status"].string ?? "queued"
+            runPhase = start.status
             if draft == submission.text || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { draft = "" }
             activities = []
             receipts = []
             // A confirmed run identity starts polling even if refreshing history fails.
             watchRun(runID, session: session)
-            try await refreshMessages(session)
+            do { try await refreshMessages(session) }
+            catch { report(error) } // A read error does not reject the accepted start.
         } catch {
             report(error)
             if RunPresentation.startWasRejected(error) {
@@ -1336,38 +1337,29 @@ final class ChatStore {
         polling = Task { [weak self] in
             guard let self else { return }
             var after = self.runTracker.observations[session.scope]?.lastSequence ?? 0
-            var params = self.scope(session); params["run_id"] = .string(runID)
             while !Task.isCancelled {
                 do {
-                    var eventParams = params; eventParams["after"] = .number(Double(after))
-                    let events = try await self.rpc("events.poll", eventParams)
-                    guard self.runViewIsCurrent(watchID, runID: runID, scope: session.scope) else { return }
-                    if let rows = events["events"].array {
-                        for row in rows {
-                            if let sequence = row["sequence"].integer, sequence > after,
-                               let kind = row["kind"].string {
-                                try self.runTracker.append(scope: session.scope, runID: runID,
-                                    sequence: sequence, delta: kind == "answer.delta" ? row["payload"]["text"].string : nil)
-                                self.activities.append(RunActivity(id: sequence, kind: kind))
-                                if self.activities.count > 500 { self.activities.removeFirst() }
-                                self.streamingText = self.runTracker.observations[session.scope]?.streamingText ?? ""
-                                after = sequence
-                                let goalParentRunID: String? = switch kind {
-                                case "coordination.created": runID
-                                case "coordination.background_started": row["payload"]["parent_run_id"].string
-                                default: nil
-                                }
-                                if let goalParentRunID, let goalID = row["payload"]["goal_id"].string {
-                                    await self.delegation.observe(scope: session.scope, parentRunID: goalParentRunID, goalID: goalID)
-                                    guard self.runViewIsCurrent(watchID, runID: runID, scope: session.scope) else { return }
-                                }
-                            }
+                    let receipt = try await RunEventReader.poll(
+                        scope: session.scope, runID: runID, after: after,
+                        request: { try await self.rpc($0, $1) },
+                        isCurrent: { self.runViewIsCurrent(watchID, runID: runID, scope: session.scope) }
+                    ) { event in
+                        try self.runTracker.append(scope: session.scope, runID: runID,
+                                                   sequence: event.sequence, delta: event.delta)
+                        self.activities.append(RunActivity(id: event.sequence, kind: event.kind))
+                        if self.activities.count > 500 { self.activities.removeFirst() }
+                        self.streamingText = self.runTracker.observations[session.scope]?.streamingText ?? ""
+                        after = event.sequence
+                        let goalParentRunID: String? = switch event.kind {
+                        case "coordination.created": runID
+                        case "coordination.background_started": event.payload["parent_run_id"].string
+                        default: nil
+                        }
+                        if let goalParentRunID, let goalID = event.payload["goal_id"].string {
+                            await self.delegation.observe(scope: session.scope, parentRunID: goalParentRunID, goalID: goalID)
                         }
                     }
-                    let result = try await self.rpc("runs.get", params)
                     guard self.runViewIsCurrent(watchID, runID: runID, scope: session.scope) else { return }
-                    let receipt = try ConversationRun(result["run"], expectedID: runID,
-                                                      expectedScope: session.scope)
                     try await self.access.refreshApprovals(runID: runID)
                     guard self.runViewIsCurrent(watchID, runID: runID, scope: session.scope) else { return }
                     self.runPhase = receipt.status

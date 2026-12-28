@@ -2050,6 +2050,11 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                                "reservation_tokens", "reservation_cost", "expected_workspace_id",
                                "expected_security_generation", "expected_budget_revision"},
                 {"session_id", "message"})
+        request_id = params.get("request_id")
+        if "request_id" in params and (
+            type(request_id) is not str or not re.fullmatch(r"[a-f0-9]{32}", request_id)
+        ):
+            raise RpcError(-32602, "El identificador de la solicitud no es válido.")
         if "expected_budget_revision" in params and (
                 not self.product.enabled or authenticated_client.get() is None
                 or self.host_tools.pending.get() is not None):
@@ -2087,7 +2092,6 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if not isinstance(message, str) or not message.strip() or len(message.encode()) > 32000:
             raise RpcError(-32602, "El mensaje debe tener entre 1 y 32000 bytes.")
         media_selection = self._media_selection(ref, params.get("attachment_ids", []))
-        request_id = params.get("request_id")
         if request_id is not None:
             if request_id in self._refs and self._refs[request_id] != ref:
                 raise RpcError(-32012, "La identidad de solicitud ya está en uso.")
@@ -2349,19 +2353,28 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     async def events(self, params: dict) -> dict:
         _params(params, _BASE | {"run_id", "after"}, {"session_id", "run_id"})
         ref = self._ref(params)
-        records = self.store.list_events(
-            ref, params["run_id"], after=params.get("after", 0), limit=50
-        )
+        run_id, after = params["run_id"], params.get("after", 0)
+        if (type(run_id) is not str or not re.fullmatch(r"[a-f0-9]{32}", run_id)
+                or type(after) is not int or not 0 <= after <= 1_000_000):
+            raise RpcError(-32602, "El turno o el cursor de eventos no es válido.")
+        records = self.store.list_events(ref, run_id, after=after, limit=51)
+        # Bound pages by encoded bytes as well as row count. Never split a
+        # record or skip it to make room for a later, smaller event.
+        remaining = 256 * 1024 - 2048  # reserve the envelope and JSON-RPC ID
+        rows = []
+        for record in records[:50]:
+            row = {"sequence": record.sequence, "kind": record.kind,
+                   "payload": self._event_payload(record)}
+            size = len(json.dumps(row, ensure_ascii=True, separators=(",", ":"))) + 1
+            if size > remaining:
+                if not rows:
+                    raise RpcError(-32004, "El evento excede el límite de lectura.")
+                break
+            rows.append(row)
+            remaining -= size
         return {
-            "events": [
-                {
-                    "sequence": record.sequence,
-                    "kind": record.kind,
-                    "payload": self._event_payload(record),
-                }
-                for record in records
-            ],
-            "has_more": len(records) == 50,
+            "session_id": ref.session_id, "temporary": ref.temporary, "run_id": run_id,
+            "events": rows, "has_more": len(rows) < len(records),
         }
 
     @staticmethod

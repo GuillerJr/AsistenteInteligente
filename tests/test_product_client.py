@@ -59,7 +59,8 @@ class Wire:
         if method == "runs.start":
             return {"run_id": params["request_id"], "status": "queued"}
         if method == "events.poll":
-            return {"events": [], "has_more": False}
+            return {k: params[k] for k in ("session_id", "run_id", "temporary")} | {
+                "events": [], "has_more": False}
         if method == "runs.cancel":
             self.cancelled = True
             return {"run_id": RUN, "accepted": True}
@@ -244,3 +245,93 @@ async def test_approval_review_rejects_foreign_scope_or_invalid_digest(changed):
     assert "SYNTHETIC_PRIVATE_ARGUMENT" not in str(captured.value)
     assert calls == [("approvals.list", {"session_id": SESSION, "temporary": False,
                                          "run_id": RUN})]
+
+
+async def test_terminal_observation_drains_last_delta_and_all_pages_before_return():
+    scope = ClientSession(SESSION)
+    settled, polls, updates = False, [], []
+
+    async def wire(method, params):
+        nonlocal settled
+        assert params["run_id"] == RUN
+        if method == "runs.get":
+            # The final transaction becomes visible on this read. A client
+            # polling events first would have seen an empty page and stopped.
+            settled = True
+            return {"run": {"run_id": RUN, "status": "completed",
+                            "outcome": "known", "answer": "último"}}
+        assert method == "events.poll"
+        polls.append(params["after"])
+        page = {**scope.params, "run_id": RUN, "events": [], "has_more": False}
+        if not settled:
+            return page
+        if params["after"] == 0:
+            return {**page, "events": [
+                {"sequence": 1, "kind": "answer.delta", "payload": {"text": "último"}}
+            ], "has_more": True}
+        return {**page, "events": [{"sequence": 2, "kind": "run_settled", "payload": {}}]}
+
+    async def consume(event):
+        updates.append(event)
+
+    receipt = await ProductClient(wire).wait_run(scope, RUN, on_update=consume)
+    assert receipt["settled"] and polls == [0, 1]
+    assert updates == [{"run_id": RUN, "sequence": 1, "kind": "answer.delta", "text": "último"},
+                       {"run_id": RUN, "sequence": 2, "kind": "run_settled"}]
+
+
+@pytest.mark.parametrize("change", [
+    {"run_id": SESSION}, {"session_id": RUN}, {"temporary": True}, {"temporary": 0},
+    {"events": [], "has_more": True}, {"has_more": 1}, {"sequence": 3},
+    {"sequence": 1}, {"sequence": 0}, {"sequence": 2.0}, {"kind": "invalid name"},
+    {"extra": True}, {"payload": []},
+])
+async def test_invalid_event_page_never_delivers_even_its_valid_prefix(change):
+    scope = ClientSession(SESSION)
+    updates = []
+
+    async def wire(method, _params):
+        if method == "runs.get":
+            return {"run": {"run_id": RUN, "status": "completed", "outcome": "known"}}
+        assert method == "events.poll"
+        row = {"sequence": 2, "kind": "run_settled", "payload": {}}
+        page = {**scope.params, "run_id": RUN, "has_more": False, "events": [
+            {"sequence": 1, "kind": "answer.delta", "payload": {"text": "prefijo"}}, row]}
+        (row if set(change) & row.keys() else page).update(change)
+        return page
+
+    async def consume(event):
+        updates.append(event)
+
+    with pytest.raises(ProductClientError, match="response_invalid") as captured:
+        await ProductClient(wire).wait_run(scope, RUN, on_update=consume)
+    assert not updates
+    assert captured.value.unknown and captured.value.request_id == RUN
+
+
+@pytest.mark.parametrize("bad", ["", False, 0, [], {}])
+async def test_invalid_request_id_is_not_replaced_with_a_fresh_operation(bad):
+    wire = Wire()
+    client = wire.client()
+    with pytest.raises(ProductClientError, match="identity_invalid"):
+        await client.start_prompt(ClientSession(SESSION), "consulta", request_id=bad)
+    with pytest.raises(ProductClientError, match="identity_invalid"):
+        await client.project_tool(ClientSession(SESSION), "project_register", {}, request_id=bad)
+    assert not wire.calls
+
+
+@pytest.mark.parametrize("code", [-32600, -32601, -32602])
+async def test_cli_shows_safe_rpc_error_without_echoing_the_service_text(code):
+    from jarvis_core.protocol import RpcError
+
+    async def rejected(method, params):
+        raise RpcError(code, "PRIVATE_MARKER")
+
+    with pytest.raises(ProductClientError) as failure:
+        await ProductClient(rejected).start_prompt(
+            ClientSession(SESSION), "mensaje", request_id=RUN
+        )
+    receipt = failure.value.receipt()
+    assert receipt["rpc_code"] == code and receipt["request_id"] == RUN
+    assert receipt["message"] and "PRIVATE_MARKER" not in str(receipt)
+    assert receipt["outcome"] == "rejected" and not receipt["permits_replay"]

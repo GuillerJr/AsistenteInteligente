@@ -43,6 +43,7 @@ public enum RPCValue: Codable, Equatable, Sendable {
 
 public enum RPCFailure: Error, LocalizedError, Equatable, Sendable {
     case configuration, insecurePath, unavailable, disconnected, invalidResponse, oversized, serviceExited, startupUnconfirmed
+    case incompatibleProtocol
     case remote(Int, String)
 
     public var errorDescription: String? {
@@ -54,6 +55,8 @@ public enum RPCFailure: Error, LocalizedError, Equatable, Sendable {
         case .startupUnconfirmed: return "El arranque del servicio local aún no está confirmado. Jarvis seguirá consultando su estado."
         case .disconnected: return "La conexión se interrumpió. La operación no se repetirá automáticamente."
         case .invalidResponse: return "El servicio devolvió una respuesta no válida."
+        case .incompatibleProtocol:
+            return "La versión del protocolo local es incompatible. Usa la app y el servicio de la misma versión de Jarvis."
         case .oversized: return "El mensaje supera el límite permitido."
         case .remote(_, let message): return message
         }
@@ -63,11 +66,22 @@ public enum RPCFailure: Error, LocalizedError, Equatable, Sendable {
 public enum RPCFrame {
     public static let limit = 1_048_576
 
+    static func validateHealth(_ health: RPCValue) throws {
+        guard health["service"].string == "jarvis" else { throw RPCFailure.invalidResponse }
+        guard health["protocol"].string == "jarvis-local-rpc", health["version"].integer == 1 else {
+            throw RPCFailure.incompatibleProtocol
+        }
+    }
+
+    static func validMethod(_ name: String) -> Bool {
+        name.range(of: #"^[a-z][a-z0-9_.]{0,95}\z"#, options: .regularExpression) != nil
+    }
+
     public static func request(id: Int, method: String, params: [String: RPCValue],
                                token: String) throws -> Data {
         guard id > 0, id <= 9_007_199_254_740_991,
-              method.range(of: "^[a-z][a-z0-9_.]{0,95}$", options: .regularExpression) != nil,
-              token.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil
+              validMethod(method),
+              token.range(of: #"^[a-f0-9]{64}\z"#, options: .regularExpression) != nil
         else { throw RPCFailure.configuration }
         let value = RPCValue.object(["jsonrpc": .string("2.0"), "id": .number(Double(id)),
                                      "method": .string(method), "params": .object(params),
@@ -83,16 +97,18 @@ public enum RPCFrame {
         guard frame.last == 10, !frame.dropLast().contains(10) else {
             throw RPCFailure.invalidResponse
         }
-        let value = try JSONDecoder().decode(RPCValue.self, from: frame)
-        guard let object = value.object, value["jsonrpc"] == .string("2.0"),
+        guard let value = try? JSONDecoder().decode(RPCValue.self, from: frame),
+              let object = value.object, let version = value["jsonrpc"].string,
               value["id"].integer == expectedID else { throw RPCFailure.invalidResponse }
+        guard version == "2.0" else { throw RPCFailure.incompatibleProtocol }
         if let result = object["result"], Set(object.keys) == ["jsonrpc", "id", "result"] {
             return result
         }
         guard Set(object.keys) == ["jsonrpc", "id", "error"],
               let error = value["error"].object, Set(error.keys) == ["code", "message"],
               let code = value["error"]["code"].integer,
-              let message = value["error"]["message"].string else {
+              let message = value["error"]["message"].string,
+              ManagementValidation.text(message, limit: 4096) else {
             throw RPCFailure.invalidResponse
         }
         throw RPCFailure.remote(code, message)

@@ -1,25 +1,26 @@
 # Jarvis · auditoría de cierre de la fase A
 
-**27 de diciembre de 2026, UTC** · [Reanudar en A-02](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
+**28 de diciembre de 2026, UTC** · [Reanudar en A-05](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
 
-La fase A sigue abierta. De las **68 familias de base**, 46 tienen un recorrido
-acreditado dentro de los límites de la tabla y 22 conservan trabajo concreto.
+La fase A sigue abierta. De las **68 familias de base**, 47 tienen un recorrido
+acreditado dentro de los límites de la tabla y 21 conservan trabajo concreto.
 Las otras 12 de las 80 familias corresponden a decisiones de alcance. Estas
 cifras cuentan familias por motivo principal, sin ponderar esfuerzo.
 
 | Estado de entrega | Familias | Interpretación |
 | --- | ---: | --- |
-| Cerrado | 44 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
-| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 46. |
+| Cerrado | 45 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
+| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 47. |
 | Desarrollo | 0 | Registrar aquí las brechas funcionales que revele la verificación. |
-| Verificación | 14 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
+| Verificación | 13 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
 | Entorno | 8 | Al menos una comprobación depende de permisos, cuentas, dispositivos o destino. |
 | Sin elegir | 12 | Opción sin seleccionar o plataforma aplazada. Se conserva en el inventario. |
 
 La referencia es OpenClaw `1e3ff306abaff29f03e7668d53b01c07f10294ac`.
-Los [152 lotes REA](REA_COVERAGE.json) abarcan 667 rutas TS/JS únicas y
+Los [153 lotes REA](REA_COVERAGE.json) abarcan 678 rutas TS/JS únicas y
 conservan las incógnitas. No se ejecutó la referencia. Las actas describen
-el artefacto y entorno de cada ensayo. El [intercambio local A-50](PHASE_A_AUTHENTICATED_EXCHANGE.md) se comprobó en dos procesos. La [CI de Jarvis `ddc708de`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52169628370)
+el artefacto y entorno de cada ensayo. El [acta de IPC A-02](PHASE_A_IPC_ORDER.md) enlaza las pruebas de orden, repetición y rechazo.
+El [intercambio local A-50](PHASE_A_AUTHENTICATED_EXCHANGE.md) se comprobó en dos procesos. La [CI de A-50 `05da07ee`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52190580513)
 pasó en Ubuntu y macOS. La [integración A-15](PHASE_A_CONVERSATION_EXPORT.md)
 actualiza el corte documental de `3502350f`. Las demás actas mantienen su
 artefacto y sus límites.
@@ -38,7 +39,7 @@ formales. El recuento de entrega está en `progress_snapshot.delivery_audit`.
 | Familia | Estado | Recorrido acreditado y fuentes | Pendiente o límite |
 | --- | --- | --- | --- |
 | A-01 · Servicio único, arranque y apagado | Cerrado | La app y el cliente local identifican al servicio del perfil. Se comprobaron residencia, cierre, liberación del bloqueo y dos reinicios con Codex. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_DISTRIBUTION_RESIDENT.md) [3](qa/relay-portales-reinicio-20261226.json) | Servicio hijo del perfil. El arranque al iniciar sesión se trata en A-72. |
-| A-02 · API tipada, descubrimiento, eventos e idempotencia | Verificación | IPC firmado y recuperación de recibos. Hay casos de deduplicación durable, conflicto de identidad, parámetros inválidos y catálogo paginado. [1](PHASE_A_CORE_SERVICE.md) [2](PHASE_A_CORE_SESSIONS.md) [3](PHASE_A_PRODUCT_COORDINATION.md) [4](../../tests/test_product_client.py) [5](../../tests/test_product_acp.py) | **Vincular el orden de eventos al ID de solicitud y documentar el rechazo visible de método o versión inválidos. Conservar los casos de deduplicación.** El catálogo de 554 métodos de referencia no demuestra implementación. |
+| A-02 · API tipada, descubrimiento, eventos e idempotencia | Cerrado | Catálogo y solicitud firmada con el mismo ID en dos conexiones. Una sola escritura aprobada. Eventos contiguos por turno hasta el cierre, incluso con varias páginas. Errores de versión, método y parámetros visibles y acotados. [1](PHASE_A_CORE_SERVICE.md) [2](PHASE_A_CORE_SESSIONS.md) [3](PHASE_A_PRODUCT_COORDINATION.md) [4](../../tests/test_product_client.py) [5](../../tests/test_product_acp.py) [6](PHASE_A_IPC_ORDER.md) [7](../../tests/test_ipc_order.py) [8](../../native/JarvisDesktop/Tests/DesktopCoreTests/RunEventReaderTests.swift) [9](../../native/JarvisDesktop/Tests/DesktopCoreTests/ConversationQueueIntegrationTests.swift) [10](../../native/JarvisDesktop/Tests/DesktopCoreTests/RPCFrameTests.swift) | Socket privado y almacenamiento reales con proveedor y decisiones sintéticos. No acredita los 554 métodos de referencia ni el transporte WebSocket. |
 | A-03 · Autenticación, ámbitos, pairing y revocación | Cerrado | Alta nativa de un cliente lector, lectura firmada, rechazo de mutaciones, revocación persistente y continuidad del propietario. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_CORE_SERVICE.md) | Identidades locales. El modelo de este ensayo era sintético. |
 | A-04 · Acceso remoto seguro y descubrimiento | Entorno | Dos perfiles, TLS local, huella incorrecta rechazada, reconexión y revocación. Canvas y archivos comprobados en el nodo Mac. [1](PHASE_A_REMOTE_NODES.md) | **En dos equipos físicos, descubrir por Bonjour, conceder red local, conectar por IP privada y comprobar corte, cola, recuperación y revocación sin redirigir efectos.** Un segundo perfil en el mismo Mac no demuestra la LAN. |
 | A-05 · Configuración, esquema y recarga transaccional | Verificación | Consulta de valores y esquema por ruta. El asistente conservó la carpeta elegida y distinguió rechazo y aplicación. [1](PHASE_A_REMOTE_NODES.md) [2](PHASE_A_SYSTEM_ASSISTANT.md) [3](../../src/jarvis_core/config.py) | **Comprobar desde otro cliente una preferencia aprobada tras reiniciar y la conservación del valor al fallar la escritura o caducar la revisión.** El gateway solo consulta. Existen escrituras por área. No exigir un editor universal para comprobar esta preferencia. |

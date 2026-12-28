@@ -18,7 +18,9 @@ final class ConversationQueueIntegrationTests: XCTestCase {
       async def chat(self,message,*,on_thread,on_tool_call,**options):
         self.calls.append(message)
         on_thread(options.get('thread_id') or 'synthetic_'+uuid4().hex)
-        if message=='PRIMERO_ESPERA': await self.first.wait()
+        if message=='EVENTOS_A02':
+          for i in range(60): options['on_event']('answer.delta',{'text':str(i)+' '})
+        elif message=='PRIMERO_ESPERA': await self.first.wait()
         elif message in ('SEGUNDO_APROBACION','INCIERTO'):
           await on_tool_call('workspace_write',{'path':'cola.txt','text':'EFECTO UNA VEZ'})
         elif message=='TERCERO_ESPERA': await self.third.wait()
@@ -140,6 +142,55 @@ final class ConversationQueueIntegrationTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(10))
         }
         throw RPCFailure.unavailable
+    }
+
+    @MainActor
+    func testAuthenticatedRPCRejectsBadCallsAndDrainsSettledTurnByRequestID() async throws {
+        let profile = try directory(), host = try await startHost(profile)
+        let transport = LocalRPCClient(stateDirectory: profile)
+        let errors: [(String, [String: RPCValue], Int, String)] = [
+            ("desconocido.a02", [:], -32601, "El método solicitado no está disponible."),
+            ("health", ["extra": .string("DATO-PRIVADO")], -32602, "La consulta de estado no admite parámetros.")
+        ]
+        for (method, arguments, code, message) in errors {
+            do {
+                _ = try await transport.call(method, params: arguments)
+                XCTFail("La solicitud no es válida")
+            } catch {
+                XCTAssertEqual(error as? RPCFailure, .remote(code, message))
+                XCTAssertEqual(CapabilityPresentation.errorMessage(error), message)
+                XCTAssertTrue(RunPresentation.startWasRejected(error))
+            }
+        }
+        let scope = try await createSession(transport)
+        let id = identity()
+        var params = scope.params
+        params["message"] = .string("EVENTOS_A02")
+        params["request_id"] = .string(id)
+        let accepted = try await transport.call("runs.start", params: params)
+        let start = try RunInputReply(started: accepted, requestID: id)
+        _ = try await terminal(transport, scope, runID: start.runID)
+        let again = try await transport.call("runs.start", params: params)
+        XCTAssertEqual(try RunInputReply(started: again, requestID: id).status, "completed")
+        let trace = try await transport.call("fixture.queue.trace")
+        XCTAssertEqual(trace["calls"], .array([.string("EVENTOS_A02")]))
+        var cursors: [Int] = [], events: [RunEvent] = []
+        let receipt = try await RunEventReader.poll(scope: scope, runID: id, after: 0, request: { method, args in
+            XCTAssertEqual(args["run_id"], .string(id))
+            if method == "events.poll" { cursors.append(try XCTUnwrap(args["after"]?.integer)) }
+            return try await transport.call(method, params: args)
+        }, isCurrent: { true }, accept: { events.append($0) })
+        XCTAssertEqual(receipt.id, id)
+        XCTAssertEqual(receipt.status, "completed")
+        XCTAssertGreaterThanOrEqual(cursors.count, 2)
+        XCTAssertEqual(cursors.first, 0)
+        XCTAssertEqual(events.first?.kind, "run_queued")
+        XCTAssertEqual(events.last?.kind, "run_settled")
+        XCTAssertEqual(events.map(\.sequence), Array(1..<(events.count + 1)))
+        XCTAssertEqual(events.compactMap(\.delta), (0..<60).map { "\($0) " })
+        await transport.close()
+        let stopped = await host.stop()
+        XCTAssertEqual(stopped, .stopped)
     }
 
     @MainActor

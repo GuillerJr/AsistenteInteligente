@@ -52,7 +52,8 @@ class ACPWire:
             return {"run_id": params["run_id"], "accepted": True}
         if method == "events.poll":
             rows = [{"sequence": 1, "kind": "answer.delta", "payload": {"text": "Res"}}]
-            return {"events": rows if params["after"] == 0 else [], "has_more": False}
+            return {k: params[k] for k in ("session_id", "run_id", "temporary")} | {
+                "events": rows if params["after"] == 0 else [], "has_more": False}
         if method == "runs.get":
             pending = ((self.mode == "cancel" and not self.cancelled)
                        or (self.mode == "permission" and not self.permission_seen))
@@ -237,3 +238,14 @@ async def test_stdio_rejects_duplicate_request_ids_and_bad_frames_without_raw_lo
     assert writer.frames[2]["error"]["code"] == -32700
     assert "raw_secret" not in json.dumps(writer.frames)
     assert len([method for method, _ in wire.calls if method == "product.initialize"]) == 1
+
+
+@pytest.mark.parametrize("bad", ["", False, None, 0, []])
+async def test_invalid_explicit_request_id_does_not_dispatch_a_fresh_turn(bad):
+    wire, bridge, _ = await bridge_fixture()
+    await initialize(bridge)
+    await new(bridge)
+    with pytest.raises(ACPError) as rejected:
+        await bridge.prompt(prompt_params(_meta={"jarvis": {"request_id": bad}}))
+    assert rejected.value.code == -32602
+    assert not wire.started.is_set() and not bridge.active

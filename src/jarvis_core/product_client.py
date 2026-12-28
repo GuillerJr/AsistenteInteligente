@@ -24,7 +24,7 @@ from uuid import uuid4
 
 from jarvis_core.channel_catalog import valid_connector_id
 from jarvis_core.client_identity import ClientIdentity
-from jarvis_core.protocol import LocalRpcClient, RpcError
+from jarvis_core.protocol import IncompatibleServiceError, LocalRpcClient, RpcError
 from jarvis_core.recovery_fs import Directory
 
 _ID = re.compile(r"[a-f0-9]{32}\Z")
@@ -40,13 +40,22 @@ _WRITE = frozenset({"sessions.create", "runs.start", "runs.cancel", "product.ini
 class ProductClientError(ValueError):
     """Public errors retain stable metadata, never raw input or remote errors."""
 
-    def __init__(self, code, *, request_id=None, unknown=False):
+    def __init__(self, code, *, request_id=None, unknown=False, rpc_code=None):
         super().__init__(code)
         self.code, self.request_id, self.unknown = code, request_id, unknown
+        self.rpc_code = rpc_code
 
     def receipt(self):
-        return {"error": self.code, "request_id": self.request_id,
-                "outcome": "unknown" if self.unknown else "rejected", "permits_replay": False}
+        receipt = {"error": self.code, "request_id": self.request_id,
+                   "outcome": "unknown" if self.unknown else "rejected", "permits_replay": False}
+        explanations = {
+            -32600: "La solicitud o la versión de JSON-RPC no es compatible.",
+            -32601: "El método solicitado no está disponible.",
+            -32602: "Los parámetros de la solicitud no son válidos.",
+        }
+        if self.rpc_code in explanations:
+            receipt.update(rpc_code=self.rpc_code, message=explanations[self.rpc_code])
+        return receipt
 
 
 def _fail(code, **kwargs):
@@ -189,6 +198,8 @@ class ProductClient:
             transport = LocalRpcClient(state, identity=identity, timeout=limits.timeout,
                                        max_frame_bytes=limits.max_frame_bytes)
             await transport.connect()
+        except IncompatibleServiceError:
+            _fail("incompatible_service")
         except (ValueError, OSError, RpcError, TimeoutError):
             _fail("connection_unavailable")
         return cls(transport.call, close=transport.aclose, limits=limits)
@@ -216,8 +227,8 @@ class ProductClient:
             if mutation and key is not None:
                 self._unknown.add(key)
             raise
-        except RpcError:
-            _fail("rpc_rejected", request_id=request_id)
+        except RpcError as error:
+            _fail("rpc_rejected", request_id=request_id, rpc_code=error.code)
         except (ValueError, OSError, RuntimeError, TimeoutError):
             if mutation:
                 if key is not None:
@@ -343,7 +354,8 @@ class ProductClient:
                            expected_workspace_id=None, expected_security_generation=None):
         if type(scope) is not ClientSession:
             _fail("scope_invalid")
-        message, request_id = _text(message, 32000), _identity(request_id or uuid4().hex)
+        message = _text(message, 32000)
+        request_id = uuid4().hex if request_id is None else _identity(request_id)
         params = {**scope.params, "message": message, "request_id": request_id}
         if (expected_workspace_id is None) != (expected_security_generation is None):
             _fail("selection_invalid")
@@ -376,21 +388,29 @@ class ProductClient:
         return row
 
     async def events(self, scope, run_id, *, after=0):
-        if (type(scope) is not ClientSession or type(after) is not int or after < 0):
+        if (type(scope) is not ClientSession or type(after) is not int
+                or not 0 <= after <= 1_000_000):
             _fail("scope_invalid")
         value = await self._call("events.poll", {**scope.params, "run_id": _identity(run_id),
                                                 "after": after})
         rows = value.get("events")
-        if (type(rows) is not list or len(rows) > 50
-                or type(value.get("has_more")) is not bool):
+        if (set(value) != {"session_id", "temporary", "run_id", "events", "has_more"}
+                or value.get("session_id") != scope.session_id or value.get("run_id") != run_id
+                or value.get("temporary") is not scope.temporary
+                or type(rows) is not list or len(rows) > 50
+                or type(value.get("has_more")) is not bool or (not rows and value["has_more"])):
             _fail("response_invalid")
         output = []
         for row in rows:
-            if (type(row) is not dict or type(row.get("sequence")) is not int
-                    or row["sequence"] <= after or type(row.get("payload")) is not dict):
+            if (type(row) is not dict or set(row) != {"sequence", "kind", "payload"}
+                    or type(row.get("sequence")) is not int
+                    or row["sequence"] != after + 1 or row["sequence"] > 1_000_000
+                    or type(row.get("kind")) is not str
+                    or not re.fullmatch(r"[a-z][a-z0-9_.]{0,63}", row["kind"])
+                    or type(row.get("payload")) is not dict):
                 _fail("response_invalid")
             after = row["sequence"]
-            item = {"sequence": after, "kind": _text(row.get("kind"), 128)}
+            item = {"run_id": run_id, "sequence": after, "kind": row["kind"]}
             if item["kind"] == "answer.delta":
                 item["text"] = _text(row["payload"].get("text"), 32000, empty=True)
             output.append(item)
@@ -409,13 +429,17 @@ class ProductClient:
         except TimeoutError:
             _fail("run_deadline", request_id=run_id, unknown=True)
         except ProductClientError as error:
-            raise ProductClientError(error.code, request_id=run_id, unknown=True) from None
+            raise ProductClientError(error.code, request_id=run_id, unknown=True,
+                                     rpc_code=error.rpc_code) from None
 
     async def _observe_run(self, scope, run_id, *, on_update=None, deadline):
         run_id = _identity(run_id)
         end = self.clock() + deadline
         after, count, output = 0, 0, 0
         while self.clock() < end:
+            # A terminal receipt and its last event are committed together.
+            # Only a page read AFTER observing that receipt can close the stream.
+            run = await self.get_run(scope, run_id)
             events = await self.events(scope, run_id, after=after)
             after = events["after"]
             for event in events["events"]:
@@ -425,10 +449,9 @@ class ProductClient:
                     _fail("output_limit", request_id=run_id, unknown=True)
                 if on_update is not None:
                     await on_update(event)
-            run = await self.get_run(scope, run_id)
+            if events["has_more"]:
+                continue
             if run["status"] in _TERMINAL:
-                if events["has_more"]:
-                    continue
                 return {**run, "settled": True, "permits_replay": False}
             if run["status"] == "waiting_approval" and on_update is not None:
                 await on_update({"kind": "approval.pending", **await self.approvals(scope, run_id)})
@@ -452,7 +475,7 @@ class ProductClient:
         if tool not in {"project_inspect", "project_log", "project_worktrees", "project_register",
                         "project_operation"} or type(arguments) is not dict:
             _fail("project_action_invalid")
-        identity = _identity(request_id or uuid4().hex)
+        identity = uuid4().hex if request_id is None else _identity(request_id)
         value = await self._call("product.tool.start", {**scope.params, "tool": tool,
             "arguments": arguments, "request_id": identity}, request_id=identity)
         if value.get("run_id") != identity:

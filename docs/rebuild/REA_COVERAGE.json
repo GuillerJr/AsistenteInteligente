@@ -13534,6 +13534,169 @@
           "evidence_id": "ev_24cb6d70706855b201f75998cf8d0a3b7c5396724a6c452da5b13245e04e8c59"
         }
       ]
+    },
+    {
+      "id": "OC-44",
+      "topic": "A-02 · Identidad de solicitudes, orden de eventos y errores de protocolo del gateway",
+      "partition_sha256": "e1c49879a2cb1f643728c574253334b71036bc47c5d025d2a2d1b9418f31a891",
+      "parent_evidence_id": "ev_949129f809b83cb6abee54b5a0dad4acae3ece5f2db2ab72c498da17264d0a41",
+      "summary_evidence_id": "ev_a5a750083898cba2b089610f0f9a493cf2cfa426cf8ad9506f34778fcd04d78c",
+      "source_paths": [
+        "packages/gateway-protocol/src/schema/frames.ts",
+        "packages/gateway-client/src/pending-request.ts",
+        "packages/gateway-client/src/protocol-client.ts",
+        "src/gateway/server/ws-connection/connect-admission.ts",
+        "src/gateway/server/ws-connection/message-handler.ts",
+        "src/gateway/server/ws-connection/authenticated-request-dispatch.ts",
+        "src/gateway/server-methods.ts",
+        "src/gateway/server-methods/validation.ts",
+        "src/gateway/server-methods/chat-send-pre-admission.ts",
+        "src/gateway/server-broadcast.ts",
+        "src/gateway/server-chat.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_IPC_ORDER.md",
+      "execution_observed": false,
+      "coverage": "Once fuentes del protocolo de gateway, cliente y servidor. Peticiones y respuestas, negociación de versión, despacho, validación, secuencias por conexión y por ejecución, control de huecos y deduplicación de chat. La lectura no cubre todas las dependencias ni prueba la actividad de red o la ejecución de OpenClaw.",
+      "source_files": [
+        {
+          "path": "packages/gateway-protocol/src/schema/frames.ts",
+          "bytes": 8918,
+          "sha256": "e6b32e28aec00e451c887f5ddbeac152a8e6a9691ea188f5b8c9601a3466de13",
+          "git_blob_sha1": "9e873bcd6000f1725fd415a620fe1cdc9e5f269b"
+        },
+        {
+          "path": "packages/gateway-client/src/pending-request.ts",
+          "bytes": 13909,
+          "sha256": "ae12c0f4d771712d93baaf7ac3ab6f0bb11d1274a0dcaac57ec61ae6aca31426",
+          "git_blob_sha1": "d23a272fd2f2f8235b7cea8c1af4b0b7fa81ef88"
+        },
+        {
+          "path": "packages/gateway-client/src/protocol-client.ts",
+          "bytes": 24350,
+          "sha256": "61180c96afe1ffc040a66739bb90dcde74047b64a583eff88a87aba063ad071b",
+          "git_blob_sha1": "813d4935a13019adb18705f743ba22e80088b293"
+        },
+        {
+          "path": "src/gateway/server/ws-connection/connect-admission.ts",
+          "bytes": 15580,
+          "sha256": "c622780d1af6bf4ca84a31017e8aa62cf067cdd13e10b60ff7776232271178a6",
+          "git_blob_sha1": "1b661c362b564ab0b4d2ecde04750a20e762f9b7"
+        },
+        {
+          "path": "src/gateway/server/ws-connection/message-handler.ts",
+          "bytes": 26717,
+          "sha256": "ba9f1f0a90c25f66f450bf8de5db1428a5c3de8d6ceae04332cbd1f981987f9c",
+          "git_blob_sha1": "a8fd4a035860babfc9c160cbcf394486d0510843"
+        },
+        {
+          "path": "src/gateway/server/ws-connection/authenticated-request-dispatch.ts",
+          "bytes": 24165,
+          "sha256": "9985b90099726e415b515719a6fd8aac932a5cbb42eadbfd0aa099183210ce4a",
+          "git_blob_sha1": "6053beae236cf74baa362a45d8d816e260b9d0b4"
+        },
+        {
+          "path": "src/gateway/server-methods.ts",
+          "bytes": 24851,
+          "sha256": "489630f884d0307bd012a09231cd43d92eeab82eb831ad90b02162bfec0c310e",
+          "git_blob_sha1": "5bebd34bd2b3e5765947fb58a5b71be98588c10a"
+        },
+        {
+          "path": "src/gateway/server-methods/validation.ts",
+          "bytes": 2746,
+          "sha256": "3efd859f9ef53d74bb40463c64f10aec37145ee19141164511eafb8452266f6b",
+          "git_blob_sha1": "499cdf4a73d9e7a8c2a71b27da16ecf9c4fc82b4"
+        },
+        {
+          "path": "src/gateway/server-methods/chat-send-pre-admission.ts",
+          "bytes": 26298,
+          "sha256": "256eb8ead4cdcb0f0a5d0f6a307204c43a9541d2991a6f15f1855f239f379962",
+          "git_blob_sha1": "606d1b8bd72d32c41cb44aab68e726665a55f430"
+        },
+        {
+          "path": "src/gateway/server-broadcast.ts",
+          "bytes": 31970,
+          "sha256": "8c8cbce5f7683bb319689f1ae1ec67302a4fadfcba9eaa022c1c013b549071c8",
+          "git_blob_sha1": "ba9faa7c7f55bdc4332d7cdb9f52139d75487107"
+        },
+        {
+          "path": "src/gateway/server-chat.ts",
+          "bytes": 56564,
+          "sha256": "4797fb89e0a29dce81265038a3b27654696a29c6dfbd6aaa1a8b104487393d95",
+          "git_blob_sha1": "79c0c0dbf78c046416395e64dc82b0cec0f2baf9"
+        }
+      ],
+      "statistics": {
+        "relevant_files": 11,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 256068,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 11,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 28025,
+        "findings": 701,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "semantic_unknowns": 5323,
+      "selected_observations": [
+        {
+          "source_path": "packages/gateway-protocol/src/schema/frames.ts",
+          "node_id": "jag_node_545ccea54f96c165ea4cdfb102fbb25fc4fe8b58ceab17ffd0d55182566b10c8",
+          "evidence_id": "ev_e52208e64e1aaa28d6a3c69ed7281382021ce5efda0c12b7fc7cec1090891a89"
+        },
+        {
+          "source_path": "packages/gateway-client/src/pending-request.ts",
+          "node_id": "jag_node_523e1a35ac3d79116a5e7e32cb13921b03f605c805a7b6d37ed8b1733a572267",
+          "evidence_id": "ev_e52208e64e1aaa28d6a3c69ed7281382021ce5efda0c12b7fc7cec1090891a89"
+        },
+        {
+          "source_path": "packages/gateway-client/src/protocol-client.ts",
+          "node_id": "jag_node_83e841247d2b287f3c0a995cdfe4e51aa2a551fc088b3e6372b6d13c9f91ecc9",
+          "evidence_id": "ev_e52208e64e1aaa28d6a3c69ed7281382021ce5efda0c12b7fc7cec1090891a89"
+        },
+        {
+          "source_path": "src/gateway/server/ws-connection/connect-admission.ts",
+          "node_id": "jag_node_e2facdbc4b53aa32d22afa496d2248031a1b5cb8d07b49416ac7c977f7ac4020",
+          "evidence_id": "ev_e52208e64e1aaa28d6a3c69ed7281382021ce5efda0c12b7fc7cec1090891a89"
+        },
+        {
+          "source_path": "src/gateway/server/ws-connection/message-handler.ts",
+          "node_id": "jag_node_fe724d676378e3876a70223b3b7b8d8cd67c04d27c9d68e8d1daeb86614b0264",
+          "evidence_id": "ev_e52208e64e1aaa28d6a3c69ed7281382021ce5efda0c12b7fc7cec1090891a89"
+        },
+        {
+          "source_path": "src/gateway/server/ws-connection/authenticated-request-dispatch.ts",
+          "node_id": "jag_node_3b3ab2e7213f6d45e0510ffa59f54ba8fc47f8c14e9ace0fb16e70d9f6ddad84",
+          "evidence_id": "ev_e52208e64e1aaa28d6a3c69ed7281382021ce5efda0c12b7fc7cec1090891a89"
+        },
+        {
+          "source_path": "src/gateway/server-methods.ts",
+          "node_id": "jag_node_4120ef6a0aab458206886a74209695805e4489b595dd927856177a297bdaeb02",
+          "evidence_id": "ev_e52208e64e1aaa28d6a3c69ed7281382021ce5efda0c12b7fc7cec1090891a89"
+        },
+        {
+          "source_path": "src/gateway/server-methods/validation.ts",
+          "node_id": "jag_node_09001a29b20251c1ec3e45c60e4107121c426a8b819283c2fd1e78408c19c3a4",
+          "evidence_id": "ev_e52208e64e1aaa28d6a3c69ed7281382021ce5efda0c12b7fc7cec1090891a89"
+        },
+        {
+          "source_path": "src/gateway/server-methods/chat-send-pre-admission.ts",
+          "node_id": "jag_node_a712fca0e2e609f94d203e48622edfe69bfbb4cde56e25e333386e0928854358",
+          "evidence_id": "ev_e52208e64e1aaa28d6a3c69ed7281382021ce5efda0c12b7fc7cec1090891a89"
+        },
+        {
+          "source_path": "src/gateway/server-broadcast.ts",
+          "node_id": "jag_node_5ae9009228837c0025ec2f3e733ee35416f637a9d6c5b549bd049a2051b2c2cb",
+          "evidence_id": "ev_e52208e64e1aaa28d6a3c69ed7281382021ce5efda0c12b7fc7cec1090891a89"
+        },
+        {
+          "source_path": "src/gateway/server-chat.ts",
+          "node_id": "jag_node_3eefdf3a98fd047891c83671981078ac732593d4c070f2d8f9ef8675a5783a8a",
+          "evidence_id": "ev_e52208e64e1aaa28d6a3c69ed7281382021ce5efda0c12b7fc7cec1090891a89"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -13751,7 +13914,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 667,
+  "rea_parsed_unique_source_files": 678,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -13912,8 +14075,11 @@
     "extensions/telegram/src/update-offset-store.ts",
     "extensions/telegram/update-offset-runtime-api.ts",
     "gateway-shutdown-budget.mjs",
+    "packages/gateway-client/src/pending-request.ts",
+    "packages/gateway-client/src/protocol-client.ts",
     "packages/gateway-protocol/src/schema/board.ts",
     "packages/gateway-protocol/src/schema/desktop.ts",
+    "packages/gateway-protocol/src/schema/frames.ts",
     "packages/gateway-protocol/src/schema/portals.ts",
     "packages/gateway-protocol/src/schema/secrets.ts",
     "packages/gateway-protocol/src/schema/session-github-publication.ts",
@@ -14177,12 +14343,16 @@
     "src/gateway/portals/portal-service.ts",
     "src/gateway/portals/portal-tls-hostname.ts",
     "src/gateway/portals/portal.test-support.ts",
+    "src/gateway/server-broadcast.ts",
+    "src/gateway/server-chat.ts",
     "src/gateway/server-close.ts",
     "src/gateway/server-discovery-runtime.ts",
+    "src/gateway/server-methods.ts",
     "src/gateway/server-methods/agent-runtime-authority.ts",
     "src/gateway/server-methods/board.ts",
     "src/gateway/server-methods/canvas.ts",
     "src/gateway/server-methods/channels.ts",
+    "src/gateway/server-methods/chat-send-pre-admission.ts",
     "src/gateway/server-methods/chat-send-user-turn.ts",
     "src/gateway/server-methods/chat.ts",
     "src/gateway/server-methods/config.ts",
@@ -14235,6 +14405,7 @@
     "src/gateway/server-methods/update-status-sentinel.test.ts",
     "src/gateway/server-methods/update.ts",
     "src/gateway/server-methods/user-preference-events.ts",
+    "src/gateway/server-methods/validation.ts",
     "src/gateway/server-methods/worktrees.ts",
     "src/gateway/server-runtime-state.portals.test.ts",
     "src/gateway/server-shutdown.ts",
@@ -14242,6 +14413,9 @@
     "src/gateway/server.ts",
     "src/gateway/server/hooks-event-dispatch.ts",
     "src/gateway/server/hooks-request-handler.ts",
+    "src/gateway/server/ws-connection/authenticated-request-dispatch.ts",
+    "src/gateway/server/ws-connection/connect-admission.ts",
+    "src/gateway/server/ws-connection/message-handler.ts",
     "src/gateway/session-automation-index.ts",
     "src/gateway/session-group-catalog.kernel.ts",
     "src/gateway/session-group-defaults-access.ts",

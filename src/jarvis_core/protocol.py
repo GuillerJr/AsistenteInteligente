@@ -41,6 +41,9 @@ _TOKEN = re.compile(rb"[a-f0-9]{64}\Z")
 _SOCKET_NAME = "service.sock"
 _TOKEN_NAME = "transport.token"
 _MAX_ID = 2**53 - 1
+_RPC_VERSION_ERROR = "La versión de JSON-RPC no es compatible."
+_SERVICE_PROTOCOL = "jarvis-local-rpc"
+_SERVICE_VERSION = 1
 authenticated_client = ContextVar("jarvis_authenticated_rpc_client", default=None)
 
 
@@ -55,6 +58,10 @@ class RpcError(Exception):
 
 class TransportSecurityError(ValueError):
     """A local path or credential did not satisfy the transport contract."""
+
+
+class IncompatibleServiceError(ValueError):
+    """A signed connection did not negotiate the expected local protocol."""
 
 
 def _check_directory(directory: Path, *, create: bool = False) -> None:
@@ -384,9 +391,10 @@ class LocalRpcServer:
             or not hmac.compare_digest(credential.encode("utf-8"), token.encode("ascii"))
         ):
             return _error(request_id, -32001, "No se autorizó la conexión local.")
+        if request.get("jsonrpc") != "2.0":
+            return _error(request_id, -32600, _RPC_VERSION_ERROR)
         if (
-            request.get("jsonrpc") != "2.0"
-            or set(request) - {"jsonrpc", "id", "method", "params", "auth"}
+            set(request) - {"jsonrpc", "id", "method", "params", "auth"}
             or not isinstance(request.get("method"), str)
             or not _METHOD.fullmatch(request["method"])
         ):
@@ -418,13 +426,19 @@ class LocalRpcServer:
                 inner = _decode(body)
                 if (not isinstance(inner, dict)
                         or set(inner) != {"jsonrpc", "id", "method", "params"}
-                        or inner["jsonrpc"] != "2.0" or inner["id"] != request_id
+                        or type(inner["id"]) is not type(request_id)
+                        or inner["id"] != request_id
                         or not isinstance(inner["method"], str)
                         or not _METHOD.fullmatch(inner["method"])
-                        or not isinstance(inner["params"], dict)
                         or inner["method"] in {"client.request", "client.challenge"}):
                     raise ClientIdentityError("client_body_invalid")
+                # Once authenticated, a rejected call still consumes its counter.
+                # A valid next call can proceed without resending this frame.
                 identity_session["sequence"] = params["sequence"]
+                if inner["jsonrpc"] != "2.0":
+                    return _error(request_id, -32600, _RPC_VERSION_ERROR)
+                if not isinstance(inner["params"], dict):
+                    return _error(request_id, -32602, "Los parámetros deben ser un objeto JSON.")
                 method, params = inner["method"], inner["params"]
                 if row["scope"] != "owner" and method not in self._read_methods:
                     return _error(request_id, -32003, "El cliente no tiene este ámbito.")
@@ -454,7 +468,10 @@ class LocalRpcServer:
             except Exception:
                 return _error(request_id, -32001, "La identidad local no está disponible.")
         if method == "health":
-            result: Any = {"service": "jarvis", "protocol": "jarvis-local-rpc", "version": 1}
+            if params:
+                return _error(request_id, -32602, "La consulta de estado no admite parámetros.")
+            result: Any = {"service": "jarvis", "protocol": _SERVICE_PROTOCOL,
+                           "version": _SERVICE_VERSION}
         elif method not in self._handlers:
             return _error(request_id, -32601, "El método solicitado no está disponible.")
         else:
@@ -564,6 +581,13 @@ class LocalRpcClient:
                                or re.fullmatch(r"[a-f0-9]{64}", self._challenge[key]) is None
                                for key in self._challenge)):
                     raise TransportSecurityError("El desafío de identidad local no coincide.")
+                health = await self.call("health")
+                if (not isinstance(health, dict) or health.get("service") != "jarvis"
+                        or health.get("protocol") != _SERVICE_PROTOCOL
+                        or type(health.get("version")) is not int
+                        or health["version"] != _SERVICE_VERSION):
+                    raise IncompatibleServiceError(
+                        "El protocolo o la versión del servicio local no es compatible.")
         except BaseException:
             await self.aclose()
             raise

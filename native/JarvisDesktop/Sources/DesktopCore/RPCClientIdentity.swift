@@ -100,7 +100,8 @@ public struct RPCClientIdentity: Sendable {
 
     public func signedFrame(id: Int, method: String, params: [String: RPCValue], token: String,
                             challenge: RPCValue, sequence: Int) throws -> Data {
-        guard sequence > 0 else { throw RPCFailure.configuration }
+        guard sequence > 0, RPCFrame.validMethod(method), method != "client.request", method != "client.challenge"
+        else { throw RPCFailure.configuration }
         let inner = RPCValue.object(["jsonrpc": .string("2.0"), "id": .number(Double(id)),
                                      "method": .string(method), "params": .object(params)])
         let body = try JSONEncoder().encode(inner)

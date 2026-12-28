@@ -9,10 +9,16 @@ propias de la fase B esperan el cierre del alcance acordado de la fase A.
 
 ## Punto de reanudación
 
-**A-02 · Orden de eventos y errores de IPC.** Conservar la evidencia
-de deduplicación, conflicto de identidad y catálogo paginado. Localizar
-los casos de orden de eventos por ID de solicitud y el rechazo visible de
-método o versión inválidos. Verificar únicamente lo que falte.
+**A-05 · Configuración, esquema y recarga transaccional.** Elegir una
+preferencia que ya tenga escritura con aprobación. Comprobar su valor
+desde un segundo cliente tras reiniciar. Simular el fallo de escritura y
+dejar caducar otra revisión. Ambos deben conservar el último valor aprobado.
+Reutilizar los casos de consulta por ruta y esquema.
+
+**A-02 cerrada en IPC local.** El [acta de orden y errores](PHASE_A_IPC_ORDER.md)
+vincula OC-44 con el catálogo, la escritura única entre dos conexiones,
+el orden por turno y los rechazos visibles. Conservar la distinción entre
+rechazo y resultado incierto. Reabrir si cambia el contrato o falla la CI.
 
 **A-50 cerrada en el mismo Mac.** El [acta de intercambio entre servicios](PHASE_A_AUTHENTICATED_EXCHANGE.md)
 recoge OC-43 y la prueba con dos procesos y perfiles aislados. Cada lado
@@ -27,7 +33,7 @@ comprobó revisión, rechazo y guardado. El cliente ajeno, el cambio de chat,
 la ruta no admitida y el adjunto retirado no autorizan una copia. Conservar
 estos resultados salvo regresión o cambio de contrato.
 
-## Auditoría de cierre · 27 de diciembre de 2026 UTC
+## Auditoría de cierre · 28 de diciembre de 2026 UTC
 
 La [matriz legible](OPENCLAW_BASELINE_PARITY.md) registra cada fuente y
 límite. En el [JSON](OPENCLAW_BASELINE_PARITY.json) manda `delivery_review`
@@ -36,25 +42,26 @@ originales y las 68 de base mantienen su alcance. La fase A sigue abierta.
 
 | Disposición de la entrega | Familias | Qué hacer |
 | --- | ---: | --- |
-| Recorridos cerrados | 46 | Conservar 44 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
+| Recorridos cerrados | 47 | Conservar 45 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
 | Desarrollo identificado | 0 | Registrar las nuevas brechas que se demuestren al verificar. |
-| Verificación | 14 | Buscar primero la evidencia que falta en el índice y comprobar solo la diferencia. |
+| Verificación | 13 | Buscar primero la evidencia que falta en el índice y comprobar solo la diferencia. |
 | Entorno | 8 | Avanzar los tramos autónomos y reservar los demás para el recurso disponible. |
 | Sin selección o aplazadas | 12 | Mantener el inventario sin activarlas ni contarlas como entregadas. |
 
-**Base probatoria.** La [CI de `ddc708de`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52169628370) pasó en Ubuntu y macOS.
+**Base probatoria.** La [CI de A-50 `05da07ee`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52190580513) pasó en Ubuntu y macOS.
+Para A-02 consultar la [CI del commit correspondiente](https://github.com/GuillerJr/AsistenteInteligente/actions/workflows/ci.yml).
 El [acta de A-15](PHASE_A_CONVERSATION_EXPORT.md#validación) incluye el
 alcance y los recuentos. El corte anterior de [`3502350f`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52073438633)
 se conserva como antecedente. Cada acta acredita su propia revisión.
 
 ### Verificaciones que se pueden preparar con un Mac
 
-Las filas siguientes son las 14 familias de verificación. Una falta de
+Las filas siguientes son las 13 familias de verificación. Una falta de
 trazabilidad se resuelve enlazando el caso existente cuando cubre el criterio.
 
 | Familias | Evidencia que falta reunir |
 | --- | --- |
-| A-02, A-05 | Orden de eventos y errores de método o versión. Ya hay casos de catálogo y deduplicación. Preferencia visible en otro cliente tras reiniciar y conservación del valor anterior ante fallo o revisión obsoleta. |
+| A-05 | Preferencia visible en otro cliente tras reiniciar y conservación del valor anterior ante un fallo de escritura o una revisión caducada. |
 | A-10, A-70, A-73 | Cruzar autorizaciones, rechazo y revocación por entrada de efecto. La denegación de la PR #2 ya está trazada. Cotejar un fallo posterior al despacho, la consulta de cambios del asistente, el tráfico con telemetría desactivada y las defensas usando las pruebas enlazadas. |
 | A-11, A-12 | Descubrimiento, uso y retirada de herramienta con Codex. Mostrar la síntesis y verificar el límite de contexto real con presupuesto acotado. El rechazo de 32.001 bytes es un límite local. |
 | A-14, A-17, A-19 | Ventana de sesiones, grupos, árbol Git y atribución a solicitante y aprobador. Retirada de membresía, fallo de persistencia y aislamiento conjunto de dos agentes, archivos, memoria y credenciales. Reutilizar el lote y los recibos existentes. |
@@ -191,7 +198,7 @@ comparación completa. Adoptarlas requiere ampliar el alcance.
 
 ## Participación del dueño
 
-A-02 se puede empezar con perfiles sintéticos. Las credenciales, los permisos
+A-05 se puede empezar con perfiles sintéticos. Las credenciales, los permisos
 de macOS y la aprobación de efectos reales corresponden al dueño. Pedirlos
 solo al llegar a la operación concreta. Reutilizar un mismo perfil de QA
 vigente cuando sea compatible con el aislamiento de la prueba.

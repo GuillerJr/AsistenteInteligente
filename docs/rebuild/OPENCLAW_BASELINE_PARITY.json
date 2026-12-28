@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 152 lotes REA con 667 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 153 lotes REA con 678 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -45,7 +45,7 @@
       "Contratos declarados y rutas UI no acreditan disponibilidad ni funcionamiento real.",
       "No se ejecutó OpenClaw ni se leyó configuración/cuenta del dueño."
     ],
-    "current_jarvis_state": "De 68 familias de base, 46 tienen recorrido cerrado dentro de sus límites, incluidas A-21 y A-23 con cualificación formal. Quedan 14 por verificar y ocho con dependencias de entorno. Otras 12 sin seleccionar. La fase A sigue abierta y queda conciliar los catálogos. Fase B posterior."
+    "current_jarvis_state": "De 68 familias de base, 47 tienen recorrido cerrado dentro de sus límites, incluidas A-21 y A-23 con cualificación formal. Quedan 13 por verificar y ocho con dependencias de entorno. Otras 12 sin seleccionar. La fase A sigue abierta y queda conciliar los catálogos. Fase B posterior."
   },
   "status_vocabulary": {
     "no_implementado": "Sin evidencia productiva propia de cierre.",
@@ -163,7 +163,7 @@
       "family": "gateway",
       "name": "API tipada, descubrimiento, eventos e idempotencia",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-IPC",
@@ -184,6 +184,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "2fde21fc. qa/relay-portales-reinicio-20261226.json. OC-40W/X. Cinco propuestas con Codex real y generación verificada. Se comprobó separación de turnos y bloqueo por portal activo de otro chat, sin perder la solicitud, el enlace ni el borrador."
+        },
+        {
+          "progress_id": "P-IPC-ORDER",
+          "scope": "OC-44. IPC local firmado, identidad estable y paginación por turno. Validación de páginas completas en Python y Swift y rechazo de solicitudes inválidas."
         }
       ],
       "acceptance": {
@@ -198,7 +202,7 @@
         "E007",
         "E008"
       ],
-      "closure_status": "pendiente_verificacion",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_analysis": [
         {
           "batch_id": "OC-38I",
@@ -213,19 +217,31 @@
           "parent_evidence_id": "ev_b7f65b41ffa308dd318521f0e8e951da9c9195ddb3ed9560fadbe673b583d183",
           "summary_evidence_id": "ev_7bbc98e22fc9f8cc28418c11a53925f53f3e04c971a2226edf6346c96834aee8",
           "scope": "Punto 8. Solicitud de reinicio del servicio local en gateway. Solo se ofrece al mismo dueño en el chat originario tras el recibo durable y la limpieza del turno. Control firmado de estado, descarte y reserva única por perfil, proceso y generación."
+        },
+        {
+          "batch_id": "OC-44",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_949129f809b83cb6abee54b5a0dad4acae3ece5f2db2ab72c498da17264d0a41",
+          "summary_evidence_id": "ev_a5a750083898cba2b089610f0f9a493cf2cfa426cf8ad9506f34778fcd04d78c",
+          "scope": "Orden de conexión y de ejecución, idempotencia, negociación y errores de admisión en once fuentes del gateway. Análisis estático."
         }
       ],
       "delivery_review": {
-        "state": "verificacion",
-        "verified": "IPC firmado y recuperación de recibos. Hay casos de deduplicación durable, conflicto de identidad, parámetros inválidos y catálogo paginado.",
-        "remaining": "Vincular el orden de eventos al ID de solicitud y documentar el rechazo visible de método o versión inválidos. Conservar los casos de deduplicación.",
-        "boundary": "El catálogo de 554 métodos de referencia no demuestra implementación.",
+        "state": "cerrado",
+        "verified": "Catálogo y solicitud firmada con el mismo ID en dos conexiones. Una sola escritura aprobada. Eventos contiguos por turno hasta el cierre, incluso con varias páginas. Errores de versión, método y parámetros visibles y acotados.",
+        "remaining": null,
+        "boundary": "Socket privado y almacenamiento reales con proveedor y decisiones sintéticos. No acredita los 554 métodos de referencia ni el transporte WebSocket.",
         "evidence": [
           "PHASE_A_CORE_SERVICE.md",
           "PHASE_A_CORE_SESSIONS.md",
           "PHASE_A_PRODUCT_COORDINATION.md",
           "../../tests/test_product_client.py",
-          "../../tests/test_product_acp.py"
+          "../../tests/test_product_acp.py",
+          "PHASE_A_IPC_ORDER.md",
+          "../../tests/test_ipc_order.py",
+          "../../native/JarvisDesktop/Tests/DesktopCoreTests/RunEventReaderTests.swift",
+          "../../native/JarvisDesktop/Tests/DesktopCoreTests/ConversationQueueIntegrationTests.swift",
+          "../../native/JarvisDesktop/Tests/DesktopCoreTests/RPCFrameTests.swift"
         ]
       }
     },
@@ -16804,8 +16820,8 @@
     ]
   },
   "progress_snapshot": {
-    "date": "2026-12-27",
-    "revision_scope": "Actualización A-50 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
+    "date": "2026-12-28",
+    "revision_scope": "Actualización A-02 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
     "complete_capability_count": 2,
     "complete_reference_parity": false,
     "authenticated_inference_verified": true,
@@ -18190,14 +18206,56 @@
           "peak_temporary_bytes": 3956736,
           "cleanup": "confirmed"
         },
+        "ci_workflow": ".github/workflows/ci.yml",
+        "ci_run": 52190580513,
+        "ci_commit": "05da07ee5209b2088f8cc47f5d54a37477aad35d"
+      },
+      {
+        "id": "P-IPC-ORDER",
+        "component": "Orden de eventos, idempotencia y errores de IPC local",
+        "status": "recorrido_verificado_con_limites",
+        "capability_ids": [
+          "A-02"
+        ],
+        "code": [
+          "src/jarvis_core/protocol.py",
+          "src/jarvis_core/service.py",
+          "src/jarvis_core/product_client.py",
+          "src/jarvis_core/product_acp.py",
+          "src/jarvis_core/state.py",
+          "native/JarvisDesktop/Sources/DesktopCore/RPCClientIdentity.swift",
+          "native/JarvisDesktop/Sources/DesktopCore/RPCValue.swift",
+          "native/JarvisDesktop/Sources/DesktopCore/ServiceBootstrap.swift",
+          "native/JarvisDesktop/Sources/DesktopCore/RecoveryBootstrap.swift",
+          "native/JarvisDesktop/Sources/DesktopCore/RunInputReply.swift",
+          "native/JarvisDesktop/Sources/DesktopCore/RunEventReader.swift",
+          "native/JarvisDesktop/Sources/DesktopCore/SessionRunTracker.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Stores/ChatStore.swift"
+        ],
+        "tests": [
+          "tests/test_ipc_order.py",
+          "tests/test_product_client.py",
+          "tests/test_product_acp.py",
+          "tests/test_service.py",
+          "tests/test_service_capabilities.py",
+          "tests/test_service_crash_recovery.py",
+          "tests/test_state.py",
+          "tests/test_codex.py",
+          "native/JarvisDesktop/Tests/DesktopCoreTests/RunEventReaderTests.swift",
+          "native/JarvisDesktop/Tests/DesktopCoreTests/ConversationQueueIntegrationTests.swift",
+          "native/JarvisDesktop/Tests/DesktopCoreTests/RPCFrameTests.swift",
+          "native/JarvisDesktop/Tests/DesktopCoreTests/SessionRunTrackerTests.swift"
+        ],
+        "verified_scope": "Catálogo y solicitud firmada con el mismo ID en dos conexiones. Una sola escritura aprobada. Eventos contiguos por turno hasta el cierre, incluso con varias páginas. Errores de versión, método y parámetros visibles y acotados.",
+        "remaining": "Socket privado y almacenamiento reales con proveedor y decisiones sintéticos. No acredita los 554 métodos de referencia ni el transporte WebSocket.",
         "ci_workflow": ".github/workflows/ci.yml"
       }
     ],
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 152,
-      "unique_typescript_paths_in_completed_batches": 662,
+      "static_batches": 153,
+      "unique_typescript_paths_in_completed_batches": 673,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -18353,10 +18411,11 @@
         "OC-41C",
         "OC-41D",
         "OC-42",
-        "OC-43"
+        "OC-43",
+        "OC-44"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 667,
+      "unique_ts_js_paths_in_completed_batches": 678,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -18381,8 +18440,8 @@
       "No cierra ninguna familia amplia ni revisión global de OpenClaw."
     ],
     "capability_status_counts": {
-      "recorrido_verificado_con_limites": 44,
-      "implementacion_parcial_contratos_probados": 22,
+      "recorrido_verificado_con_limites": 45,
+      "implementacion_parcial_contratos_probados": 21,
       "completa_cualificada": 2,
       "no_implementado": 12
     },
@@ -18418,7 +18477,7 @@
       "record": "PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json",
       "closeout": "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md"
     },
-    "latest_increment": "A-50",
+    "latest_increment": "A-02",
     "automation_qualification_basis": {
       "ci_commit": "14819831499ec4472bba506f820eb51f56b29149",
       "ci_run_id": 40877800263,
@@ -18442,8 +18501,8 @@
     "product_coordination_latest_ci_status": "success",
     "product_coordination_latest_ci_run_id": 52073438633,
     "product_coordination_os_notification_click_verified": true,
-    "latest_ci_commit": "ddc708dec50ef5facc9f4530bfe81dc4714a812d",
-    "latest_ci_run": 52169628370,
+    "latest_ci_commit": "05da07ee5209b2088f8cc47f5d54a37477aad35d",
+    "latest_ci_run": 52190580513,
     "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
     "tool_crosswalk": {
       "file": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
@@ -18469,20 +18528,20 @@
     "tts_increment_file": "PHASE_A_TTS.md",
     "web_search_increment_file": "PHASE_A_WEB_SEARCH.md",
     "delivery_audit": {
-      "date_utc": "2026-12-27",
-      "code_commit": "ddc708dec50ef5facc9f4530bfe81dc4714a812d",
-      "ci_run": 52169628370,
-      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52169628370",
+      "date_utc": "2026-12-28",
+      "code_commit": "05da07ee5209b2088f8cc47f5d54a37477aad35d",
+      "ci_run": 52190580513,
+      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52190580513",
       "ci_result": {
         "ubuntu": {
-          "python_passed": 5705,
+          "python_passed": 5736,
           "python_skipped": 48,
           "relay_passed": 11
         },
         "macos": {
-          "python_passed": 5752,
+          "python_passed": 5783,
           "python_skipped": 1,
-          "swift_passed": 1053
+          "swift_passed": 1059
         },
         "self_contained_bundle": "success",
         "wheel_sdist_isolated_install": "success"
@@ -18490,10 +18549,10 @@
       "new_executions": true,
       "base_scope": "base_nativa_openclaw",
       "base_count": 68,
-      "open_base_count": 22,
+      "open_base_count": 21,
       "state_counts": {
-        "cerrado": 46,
-        "verificacion": 14,
+        "cerrado": 47,
+        "verificacion": 13,
         "entorno": 8,
         "desarrollo": 0,
         "sin_seleccionar": 12
@@ -18510,9 +18569,9 @@
         "sin_seleccionar": "Opción sin elegir, plataforma aplazada o proveedor adicional. Se conserva sin contabilizar como implementación."
       },
       "evidence_root": "docs/rebuild/",
-      "provenance": "La auditoría original reconstruyó el corte 3502350f. Los datos de CI con SHA corresponden al antecedente A-15. A-50 añade dos procesos reales en un Mac, sus pruebas focales y el flujo de CI por commit. Conservar el entorno de cada acta y los criterios y catálogos originales.",
+      "provenance": "La auditoría original reconstruyó el corte 3502350f. Los datos de CI con SHA corresponden al antecedente A-50. A-02 añade casos de IPC firmado entre clientes y servicio en perfiles sintéticos. Comprobar su ejecución en la CI del commit correspondiente. Se conserva el entorno de cada acta.",
       "remaining_scope": "El recuento es por familia y motivo principal. Además de los recorridos abiertos queda conciliar las entradas aplicables de los catálogos, los límites y las diferencias con el contrato de cierre. No se declara paridad universal.",
-      "resume": "A-02",
+      "resume": "A-05",
       "backlog": "PHASE_A_BACKLOG.md#punto-de-reanudación",
       "phase_a_complete": false,
       "phase_b_started": false,
@@ -18541,7 +18600,8 @@
       }
     },
     "conversation_export_increment_file": "docs/rebuild/PHASE_A_CONVERSATION_EXPORT.md",
-    "authenticated_exchange_increment_file": "docs/rebuild/PHASE_A_AUTHENTICATED_EXCHANGE.md"
+    "authenticated_exchange_increment_file": "docs/rebuild/PHASE_A_AUTHENTICATED_EXCHANGE.md",
+    "ipc_order_increment_file": "docs/rebuild/PHASE_A_IPC_ORDER.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

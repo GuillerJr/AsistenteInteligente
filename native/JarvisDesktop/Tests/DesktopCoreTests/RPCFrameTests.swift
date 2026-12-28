@@ -73,11 +73,56 @@ final class RPCFrameTests: XCTestCase {
     func testRequestLimitsAndInvalidMethods() {
         let token = String(repeating: "a", count: 64)
         XCTAssertThrowsError(try RPCFrame.request(id: 1, method: "eval(code)", params: [:], token: token))
+        XCTAssertThrowsError(try RPCFrame.request(id: 1, method: "health\n", params: [:], token: token))
         XCTAssertThrowsError(try RPCFrame.request(id: 0, method: "health", params: [:], token: token))
         XCTAssertThrowsError(try RPCFrame.request(id: 1, method: "health", params: [:], token: "short"))
         XCTAssertThrowsError(try RPCFrame.request(id: 1, method: "echo", params: [
             "text": .string(String(repeating: "a", count: RPCFrame.limit))
         ], token: token))
+    }
+
+    func testProtocolMismatchAndRemoteRejectionsAreDistinctAndBounded() {
+        let frame = Data(#"{"jsonrpc":"1.0","id":8,"result":{}}"#.utf8) + Data([10])
+        XCTAssertThrowsError(try RPCFrame.response(frame, expectedID: 8)) { error in
+            XCTAssertEqual(error as? RPCFailure, .incompatibleProtocol)
+            XCTAssertTrue(CapabilityPresentation.errorMessage(error).contains("versión"))
+            XCTAssertFalse(RunPresentation.startWasRejected(error))
+        }
+        for (code, message) in [(-32600, "La versión de JSON-RPC no es compatible."),
+                                (-32601, "El método solicitado no está disponible."),
+                                (-32602, "Los parámetros deben ser un objeto JSON.")] {
+            let body = Data("{\"jsonrpc\":\"2.0\",\"id\":8,\"error\":{\"code\":\(code),\"message\":\"\(message)\"}}\n".utf8)
+            XCTAssertThrowsError(try RPCFrame.response(body, expectedID: 8)) { error in
+                XCTAssertEqual(CapabilityPresentation.errorMessage(error), message)
+                XCTAssertTrue(RunPresentation.startWasRejected(error))
+            }
+            XCTAssertThrowsError(try RPCFrame.response(body, expectedID: 9)) { error in
+                XCTAssertEqual(error as? RPCFailure, .invalidResponse)
+                XCTAssertFalse(RunPresentation.startWasRejected(error))
+            }
+        }
+        let long = String(repeating: "á", count: 2049)
+        let body = Data("{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32601,\"message\":\"\(long)\"}}\n".utf8)
+        XCTAssertThrowsError(try RPCFrame.response(body, expectedID: 1)) { error in
+            XCTAssertEqual(error as? RPCFailure, .invalidResponse)
+        }
+    }
+
+    func testServiceAndRecoveryValidateProtocolBeforeReadingProfile() async {
+        for (name, revision) in [("jarvis-local-rpc", 2), ("other", 1)] {
+            let health = RPCValue.object(["service": .string("jarvis"), "protocol": .string(name),
+                                          "version": .number(Double(revision))])
+            do {
+                _ = try await RecoveryBootstrap.inspect { method, _ in
+                    XCTAssertEqual(method, "health")
+                    return health
+                }
+                XCTFail("Se aceptó un protocolo incompatible")
+            } catch {
+                XCTAssertEqual(error as? RPCFailure, .incompatibleProtocol)
+                XCTAssertTrue(CapabilityPresentation.errorMessage(error).contains("protocolo local"))
+            }
+        }
     }
 
     func testLaunchRequiresFourExplicitAbsolutePaths() throws {

@@ -5,9 +5,7 @@ import Foundation
 public enum RecoveryBootstrap {
     public static func inspect(request: MaintenanceClient.Request) async throws -> LocalProfileStatus {
         let health = try await request("health", [:])
-        guard health["service"].string == "jarvis",
-              health["protocol"].string == "jarvis-local-rpc",
-              health["version"].integer == 1 else { throw RPCFailure.invalidResponse }
+        try RPCFrame.validateHealth(health)
         return try await LocalProfileStatus(request("service.local_status", [:]))
     }
 }
