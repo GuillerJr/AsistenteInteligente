@@ -7,7 +7,13 @@ from dataclasses import replace
 import pytest
 
 from jarvis_core.product_acp import ACPBridge, ACPError, _content, serve
-from jarvis_core.product_client import ProductClient, ProductClientLimits, bounded_json
+from jarvis_core.product_client import (
+    ProductClient,
+    ProductClientError,
+    ProductClientLimits,
+    bounded_json,
+)
+from jarvis_core.protocol import RpcError
 
 SESSION = "a" * 32
 RUN = "b" * 32
@@ -249,3 +255,36 @@ async def test_invalid_explicit_request_id_does_not_dispatch_a_fresh_turn(bad):
         await bridge.prompt(prompt_params(_meta={"jarvis": {"request_id": bad}}))
     assert rejected.value.code == -32602
     assert not wire.started.is_set() and not bridge.active
+
+
+@pytest.mark.parametrize("code", [-32002, -32603, -32004, -32602])
+async def test_only_a_definitive_start_rejection_releases_the_acp_session(code):
+    wire, bridge, _ = await bridge_fixture()
+    await initialize(bridge)
+    await new(bridge)
+    attempts = []
+
+    async def request(method, params):
+        if method == "runs.start":
+            attempts.append(params["request_id"])
+            if len(attempts) == 1:
+                raise RpcError(code, "PRIVATE_A02")
+        return await wire.request(method, params)
+
+    bridge.client.request = request
+    with pytest.raises(ProductClientError) as failure:
+        await bridge.prompt(prompt_params())
+    receipt = failure.value.receipt()
+    assert receipt["request_id"] == RUN and "PRIVATE_A02" not in str(receipt)
+    subsequent = prompt_params(_meta={"jarvis": {"request_id": "f" * 32}})
+    if code == -32602:
+        assert receipt["outcome"] == "rejected" and SESSION not in bridge.active
+        assert (await bridge.prompt(subsequent))["stopReason"] == "end_turn"
+        assert attempts == [RUN, "f" * 32]
+    else:
+        assert receipt["outcome"] == "unknown" and not receipt["permits_replay"]
+        assert bridge.active[SESSION].request_id == RUN
+        with pytest.raises(ACPError, match="pendiente de cierre"):
+            await bridge.prompt(subsequent)
+        assert attempts == [RUN]
+    await bridge.close()

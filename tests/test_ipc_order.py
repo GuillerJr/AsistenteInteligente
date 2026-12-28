@@ -9,7 +9,7 @@ import pytest
 from test_service_management import management as management
 from test_service_management import pending, run, session, settled, synthetic_decision
 
-from jarvis_core.product_client import ClientSession, ProductClient
+from jarvis_core.product_client import ClientSession, ProductClient, ProductClientError
 from jarvis_core.protocol import IncompatibleServiceError, LocalRpcClient, RpcError
 from jarvis_core.state import SessionRef
 
@@ -125,6 +125,100 @@ async def test_signed_rejections_are_bounded_and_leave_no_turn(management):
         assert sentinel not in str(failure.value) and 1 <= len(str(failure.value)) <= 128
     assert not peer.calls and not service.store.list_runs(SessionRef(**ref))
     assert (await owner.call("health"))["version"] == 1
+
+
+@pytest.mark.parametrize("failure", ["timeout", "internal", "encoding", "eof", "overrun"])
+async def test_lost_reply_after_signed_start_keeps_one_effect_and_one_id(
+    management, monkeypatch, failure
+):
+    service, owner, peer, _ = management
+    ref = await session(owner)
+    key, scope = uuid4().hex, ClientSession(**ref)
+    path = service._workspace_path / "acuse.txt"
+    peer.plans["escribe"] = [("workspace_write", {"path": path.name, "text": "A02"})]
+    original = service.server._handlers["runs.start"]
+    dispatches = []
+
+    async def lose_reply(params):
+        accepted = await original(params)
+        dispatches.append(accepted["run_id"])
+        if failure == "timeout":
+            raise TimeoutError
+        if failure == "internal":
+            raise RuntimeError("PRIVATE_A02")
+        if failure == "encoding":
+            return object()  # The handler succeeded, but _send cannot encode this result.
+        if failure == "overrun":
+            return {**accepted, "private": "x" * 8192}
+        return accepted
+
+    monkeypatch.setitem(service.server._handlers, "runs.start", lose_reply)
+    if failure == "eof":
+        send = service.server._send
+
+        async def truncate(writer, response):
+            if response.get("result", {}).get("run_id") == key:
+                writer.write(b'{"jsonrpc":"2.0","result":"PRIVATE_A02')
+                await writer.drain()
+                writer.close()
+                return
+            await send(writer, response)
+
+        monkeypatch.setattr(service.server, "_send", truncate)
+
+    async with LocalRpcClient(
+        service.directory, identity=owner.identity, max_frame_bytes=4096
+    ) as sender:
+        attempts = []
+
+        async def request(method, params):
+            attempts.append(method)
+            return await sender.call(method, params)
+
+        client = ProductClient(request)
+        for _ in range(2):
+            with pytest.raises(ProductClientError, match="mutation_unconfirmed") as captured:
+                await client.start_prompt(scope, "escribe", request_id=key)
+            receipt = captured.value.receipt()
+            assert receipt["outcome"] == "unknown" and not receipt["permits_replay"]
+            assert receipt["request_id"] == key and "PRIVATE_A02" not in str(receipt)
+            assert "Revísalo en Jarvis" in receipt["message"]
+        assert attempts == ["runs.start"] and dispatches == [key]
+
+    # Recover using the original ID on a separate signed connection.
+    ticket = await pending(owner, ref, key)
+    assert not path.exists()
+    assert (await synthetic_decision(owner, ref, ticket))["accepted"]
+    events = []
+
+    async def collect(event):
+        if "sequence" in event:
+            events.append(event)
+
+    result = await ProductClient(owner.call).wait_run(scope, key, deadline=10, on_update=collect)
+    assert result["run_id"] == key and result["status"] == "completed"
+    assert [e["sequence"] for e in events] == list(range(1, len(events) + 1))
+    assert all(e["run_id"] == key for e in events)
+    assert events[0]["kind"] == "run_queued" and events[-1]["kind"] == "run_settled"
+    effect, = result["action_receipts"]
+    assert effect["verified"] and path.read_bytes() == b"A02"
+    assert len(peer.calls) == len(peer.replies) == 1
+
+
+async def test_local_size_rejection_precedes_dispatch_and_preserves_signed_counter(management):
+    service, owner, peer, _ = management
+    ref = await session(owner)
+    key, scope = uuid4().hex, ClientSession(**ref)
+    async with LocalRpcClient(
+        service.directory, identity=owner.identity, max_frame_bytes=4096
+    ) as sender:
+        client = ProductClient(sender.call)
+        with pytest.raises(ProductClientError, match="rpc_rejected") as rejected:
+            await client.start_prompt(scope, "x" * 3000, request_id=key)
+        receipt = rejected.value.receipt()
+        assert receipt["rpc_code"] == -32004 and receipt["outcome"] == "rejected"
+        assert not service.store.list_runs(SessionRef(**ref)) and not peer.calls
+        assert (await sender.call("health"))["version"] == 1
 
 
 async def test_real_wire_version_inner_id_and_bad_arguments_never_dispatch(management):

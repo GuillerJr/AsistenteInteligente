@@ -187,7 +187,7 @@
         },
         {
           "progress_id": "P-IPC-ORDER",
-          "scope": "OC-44. IPC local firmado, identidad estable y paginación por turno. Validación de páginas completas en Python y Swift y rechazo de solicitudes inválidas."
+          "scope": "OC-44. IPC local firmado, identidad estable y paginación por turno. Validación de páginas completas en Python y Swift y rechazo de solicitudes inválidas. Ante un fallo después de la admisión, el cliente conserva el ID y bloquea el reenvío. ACP mantiene la sesión pendiente."
         }
       ],
       "acceptance": {
@@ -223,12 +223,13 @@
           "summary_record": "REA_COVERAGE.json",
           "parent_evidence_id": "ev_949129f809b83cb6abee54b5a0dad4acae3ece5f2db2ab72c498da17264d0a41",
           "summary_evidence_id": "ev_a5a750083898cba2b089610f0f9a493cf2cfa426cf8ad9506f34778fcd04d78c",
-          "scope": "Orden de conexión y de ejecución, idempotencia, negociación y errores de admisión en once fuentes del gateway. Análisis estático."
+          "scope": "Orden de conexión y de ejecución, idempotencia, negociación y errores de admisión en once fuentes del gateway. Análisis estático.",
+          "retry_view_evidence_id": "ev_064079a10326302672b7e94a44a0c0b5614521fed5381a3eea8be8e3402bee71"
         }
       ],
       "delivery_review": {
         "state": "cerrado",
-        "verified": "Catálogo y solicitud firmada con el mismo ID en dos conexiones. Una sola escritura aprobada. Eventos contiguos por turno hasta el cierre, incluso con varias páginas. Errores de versión, método y parámetros visibles y acotados.",
+        "verified": "Catálogo y solicitud firmada con el mismo ID en dos conexiones. Una sola escritura aprobada. Eventos contiguos por turno hasta el cierre, incluso con varias páginas. Errores de versión, método y parámetros visibles y acotados. Si se pierde el acuse, se consulta el turno original sin repetir la escritura.",
         "remaining": null,
         "boundary": "Socket privado y almacenamiento reales con proveedor y decisiones sintéticos. No acredita los 554 métodos de referencia ni el transporte WebSocket.",
         "evidence": [
@@ -18246,7 +18247,7 @@
           "native/JarvisDesktop/Tests/DesktopCoreTests/RPCFrameTests.swift",
           "native/JarvisDesktop/Tests/DesktopCoreTests/SessionRunTrackerTests.swift"
         ],
-        "verified_scope": "Catálogo y solicitud firmada con el mismo ID en dos conexiones. Una sola escritura aprobada. Eventos contiguos por turno hasta el cierre, incluso con varias páginas. Errores de versión, método y parámetros visibles y acotados.",
+        "verified_scope": "Catálogo y solicitud firmada con el mismo ID en dos conexiones. Una sola escritura aprobada. Eventos contiguos por turno hasta el cierre, incluso con varias páginas. Errores de versión, método y parámetros visibles y acotados. Si se pierde el acuse, se consulta el turno original sin repetir la escritura.",
         "remaining": "Socket privado y almacenamiento reales con proveedor y decisiones sintéticos. No acredita los 554 métodos de referencia ni el transporte WebSocket.",
         "ci_workflow": ".github/workflows/ci.yml"
       }
@@ -18501,8 +18502,8 @@
     "product_coordination_latest_ci_status": "success",
     "product_coordination_latest_ci_run_id": 52073438633,
     "product_coordination_os_notification_click_verified": true,
-    "latest_ci_commit": "05da07ee5209b2088f8cc47f5d54a37477aad35d",
-    "latest_ci_run": 52190580513,
+    "latest_ci_commit": "8cc0a87654af66efaca56727d0b81c2972b64f60",
+    "latest_ci_run": 52204859707,
     "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
     "tool_crosswalk": {
       "file": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
@@ -18529,19 +18530,19 @@
     "web_search_increment_file": "PHASE_A_WEB_SEARCH.md",
     "delivery_audit": {
       "date_utc": "2026-12-28",
-      "code_commit": "05da07ee5209b2088f8cc47f5d54a37477aad35d",
-      "ci_run": 52190580513,
-      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52190580513",
+      "code_commit": "8cc0a87654af66efaca56727d0b81c2972b64f60",
+      "ci_run": 52204859707,
+      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52204859707",
       "ci_result": {
         "ubuntu": {
-          "python_passed": 5736,
+          "python_passed": 5771,
           "python_skipped": 48,
           "relay_passed": 11
         },
         "macos": {
-          "python_passed": 5783,
+          "python_passed": 5818,
           "python_skipped": 1,
-          "swift_passed": 1059
+          "swift_passed": 1066
         },
         "self_contained_bundle": "success",
         "wheel_sdist_isolated_install": "success"
@@ -18569,7 +18570,7 @@
         "sin_seleccionar": "Opción sin elegir, plataforma aplazada o proveedor adicional. Se conserva sin contabilizar como implementación."
       },
       "evidence_root": "docs/rebuild/",
-      "provenance": "La auditoría original reconstruyó el corte 3502350f. Los datos de CI con SHA corresponden al antecedente A-50. A-02 añade casos de IPC firmado entre clientes y servicio en perfiles sintéticos. Comprobar su ejecución en la CI del commit correspondiente. Se conserva el entorno de cada acta.",
+      "provenance": "La auditoría original reconstruyó el corte 3502350f. La CI registrada corresponde al primer cierre de A-02 en 8cc0a876. El seguimiento del acuse perdido se comprueba en la CI de su propio commit. Se conserva el entorno de cada acta.",
       "remaining_scope": "El recuento es por familia y motivo principal. Además de los recorridos abiertos queda conciliar las entradas aplicables de los catálogos, los límites y las diferencias con el contrato de cierre. No se declara paridad universal.",
       "resume": "A-05",
       "backlog": "PHASE_A_BACKLOG.md#punto-de-reanudación",

@@ -24,7 +24,12 @@ from uuid import uuid4
 
 from jarvis_core.channel_catalog import valid_connector_id
 from jarvis_core.client_identity import ClientIdentity
-from jarvis_core.protocol import IncompatibleServiceError, LocalRpcClient, RpcError
+from jarvis_core.protocol import (
+    IncompatibleServiceError,
+    LocalRpcClient,
+    OutgoingFrameTooLarge,
+    RpcError,
+)
 from jarvis_core.recovery_fs import Directory
 
 _ID = re.compile(r"[a-f0-9]{32}\Z")
@@ -35,6 +40,10 @@ _READ = frozenset({"service.local_status", "sessions.list", "sessions.messages",
                    "channels.catalog", "channels.status"})
 _WRITE = frozenset({"sessions.create", "runs.start", "runs.cancel", "product.initialize",
                     "product.tool.start", "product.interaction"})
+# The host may already have committed an effect when its handler times out,
+# raises, or fails to encode the reply. None of these confirms a rejection.
+_UNCERTAIN_RPC_CODES = frozenset({-32002, -32603, -32004})
+_TRANSPORT_ERRORS = (ValueError, OSError, RuntimeError, EOFError, asyncio.LimitOverrunError)
 
 
 class ProductClientError(ValueError):
@@ -52,8 +61,11 @@ class ProductClientError(ValueError):
             -32600: "La solicitud o la versión de JSON-RPC no es compatible.",
             -32601: "El método solicitado no está disponible.",
             -32602: "Los parámetros de la solicitud no son válidos.",
+            -32004: "El mensaje excede el límite permitido.",
         }
-        if self.rpc_code in explanations:
+        if self.unknown:
+            receipt["message"] = "No se confirmó el resultado. Revísalo en Jarvis."
+        elif self.rpc_code in explanations:
             receipt.update(rpc_code=self.rpc_code, message=explanations[self.rpc_code])
         return receipt
 
@@ -200,7 +212,7 @@ class ProductClient:
             await transport.connect()
         except IncompatibleServiceError:
             _fail("incompatible_service")
-        except (ValueError, OSError, RpcError, TimeoutError):
+        except (*_TRANSPORT_ERRORS, RpcError):
             _fail("connection_unavailable")
         return cls(transport.call, close=transport.aclose, limits=limits)
 
@@ -228,13 +240,15 @@ class ProductClient:
                 self._unknown.add(key)
             raise
         except RpcError as error:
-            _fail("rpc_rejected", request_id=request_id, rpc_code=error.code)
-        except (ValueError, OSError, RuntimeError, TimeoutError):
-            if mutation:
-                if key is not None:
-                    self._unknown.add(key)
-                _fail("mutation_unconfirmed", request_id=request_id, unknown=True)
-            _fail("read_unavailable")
+            if (not mutation or isinstance(error, OutgoingFrameTooLarge)
+                    or error.code not in _UNCERTAIN_RPC_CODES):
+                _fail("rpc_rejected", request_id=request_id, rpc_code=error.code)
+        except _TRANSPORT_ERRORS:
+            if not mutation:
+                _fail("read_unavailable")
+        if key is not None:
+            self._unknown.add(key)
+        _fail("mutation_unconfirmed", request_id=request_id, unknown=True)
 
     async def status(self):
         return await self._call("service.local_status", {})

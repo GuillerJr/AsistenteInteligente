@@ -56,6 +56,10 @@ class RpcError(Exception):
         self.message = message
 
 
+class OutgoingFrameTooLarge(RpcError):
+    """The local encoder rejected the frame before the socket write."""
+
+
 class TransportSecurityError(ValueError):
     """A local path or credential did not satisfy the transport contract."""
 
@@ -184,7 +188,7 @@ def _decode(frame: bytes) -> Any:
 def _encode(value: Any, limit: int) -> bytes:
     frame = json.dumps(value, ensure_ascii=True, allow_nan=False, separators=(",", ":")).encode()
     if len(frame) + 1 > limit:
-        raise RpcError(-32004, "El mensaje excede el límite permitido.")
+        raise OutgoingFrameTooLarge(-32004, "El mensaje excede el límite permitido.")
     return frame + b"\n"
 
 

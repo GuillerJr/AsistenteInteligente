@@ -82,11 +82,34 @@ parámetros inválidos (`-32602`). La comprobación del servicio requiere
 `jarvis`, `jarvis-local-rpc` y versión 1. Una respuesta que no permite
 confirmar el inicio conserva la incertidumbre y no autoriza repetirlo.
 
+### Si el servicio acepta el turno y falla el acuse
+
+La vista REA `ev_064079a10326302672b7e94a44a0c0b5614521fed5381a3eea8be8e3402bee71`
+recupera las referencias de `chat-send-pre-admission.ts` de OC-44, entre
+ellas las funciones de comparación de reintentos y detección de conflictos.
+Es una consulta al lote conservado. Se mantienen las 11 fuentes originales
+y las limitaciones del análisis estático.
+
+En Jarvis, un plazo agotado (`-32002`), un error interno (`-32603`) o una
+respuesta imposible de codificar (`-32004`) pueden aparecer después de
+que el servicio cree el turno. Una lectura interrumpida o una respuesta
+mayor que el límite del lector tampoco confirman el resultado. El cliente
+devuelve `outcome=unknown`, conserva el ID y bloquea un nuevo envío de esa
+misma operación. ACP mantiene la sesión pendiente. Otra conexión autorizada
+puede consultar el turno por su ID original y leer sus eventos.
+
+El mismo código `-32004` puede surgir al codificar localmente una petición
+antes de escribir en el socket. En ese caso el cliente confirma el rechazo
+y conserva el contador de la conexión. Esta distinción depende del punto
+donde ocurrió el error.
+
 ## Evidencia de aceptación
 
 | Caso | Qué comprueba la prueba |
 | --- | --- |
 | [Socket firmado](../../tests/test_ipc_order.py) | Lee el esquema y la exigencia de aprobación de `workspace_write`. Repite la solicitud durante la espera y tras el cierre desde otra conexión. Verifica una llamada al proveedor, una escritura, un recibo y el archivo intacto. Rechaza el conflicto y la consulta desde otro chat. |
+| [Acuse perdido](../../tests/test_ipc_order.py) | Provoca cinco fallos tras admitir el turno. Comprueba que un segundo intento se detiene antes del transporte. Otra conexión recupera la solicitud y verifica el orden, la aprobación sintética y el efecto único. Una petición demasiado grande se rechaza antes de llegar al servicio. |
+| [Sesión ACP](../../tests/test_product_acp.py) | Tras un resultado incierto impide iniciar otro turno incluso con otra clave. Un rechazo por parámetros inválidos permite corregir la solicitud. |
 | [Páginas sobre SQLite](../../tests/test_ipc_order.py) | Inserta 106 eventos de prueba durante la espera, fuerza páginas cortas por bytes y páginas por número de filas. Compara cada posición y tipo con el registro, desde `run_queued` hasta `run_settled`. Comprueba el límite de un evento indivisible. |
 | [Cliente de producto](../../tests/test_product_client.py) y [ACP](../../tests/test_product_acp.py) | Reproduce el cierre entre lecturas, rechaza páginas ajenas o discontinuas sin entregar el prefijo y descarta IDs explícitos inválidos antes del despacho. Comprueba códigos y mensajes sin copiar datos de error del servidor. |
 | [Identidad y versión](../../tests/test_ipc_order.py) | Prueba versiones de la envoltura y del cuerpo firmado, cambio de tipo del ID, repetición de contador y argumentos no válidos. Comprueba la ausencia de ejecuciones, la continuidad tras un rechazo y el cierre ante un servicio incompatible. |
@@ -98,8 +121,11 @@ Se conservan los casos de [colisión entre sesiones](../../tests/test_service.py
 [efecto incierto](../../tests/test_service_capabilities.py) y
 [paginación del catálogo de modelos](../../tests/test_codex.py).
 
-La [CI del commit de A-02 en main](https://github.com/GuillerJr/AsistenteInteligente/actions/workflows/ci.yml)
-ejecuta las suites y compilaciones. Los perfiles son temporales. La prueba
+La [CI de `8cc0a876`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52204859707)
+aprobó el recorrido inicial en Ubuntu y macOS, incluidas 1.066 pruebas
+Swift. Los casos de pérdida del acuse se añadieron después y se validan
+en la [CI de su commit](https://github.com/GuillerJr/AsistenteInteligente/actions/workflows/ci.yml).
+Los perfiles son temporales. La prueba
 usa socket privado, SQLite y archivos reales, con inferencia y decisiones
 sintéticas. La comprobación visual se limita a los mensajes de presentación
 del cliente. No requiere una cuenta del dueño ni prueba los 554 métodos de

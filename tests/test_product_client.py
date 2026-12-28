@@ -124,6 +124,25 @@ async def test_connect_uses_only_explicit_identity_no_fallback(tmp_path, monkeyp
         await ProductClient.connect(Path("relative"), key_path)
 
 
+@pytest.mark.parametrize("failure", ["eof", "overrun"])
+async def test_handshake_and_read_failures_expose_no_partial_frame(tmp_path, monkeypatch, failure):
+    directory = tmp_path / "selected"
+    create_identity(directory)
+
+    async def interrupted(*_args):
+        if failure == "eof":
+            raise asyncio.IncompleteReadError(b"PRIVATE_A02", None)
+        raise asyncio.LimitOverrunError("PRIVATE_A02", 100)
+
+    monkeypatch.setattr("jarvis_core.product_client.LocalRpcClient.connect", interrupted)
+    with pytest.raises(ProductClientError, match="connection_unavailable") as connect:
+        await ProductClient.connect(tmp_path, directory / "identity.key")
+    with pytest.raises(ProductClientError, match="read_unavailable") as read:
+        await ProductClient(interrupted).status()
+    for error in (connect.value, read.value):
+        assert not error.unknown and "PRIVATE_A02" not in str(error.receipt())
+
+
 async def test_prompt_preserves_exact_text_scope_and_request_identity_without_retry():
     wire = Wire()
     client = wire.client()
