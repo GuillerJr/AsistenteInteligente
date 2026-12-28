@@ -20,8 +20,11 @@ vincula OC-44 con el catálogo, la escritura única entre dos conexiones,
 el orden por turno y los rechazos visibles. Si el servicio acepta el turno
 y falla la respuesta, consultar el ID original desde otra conexión. El
 cliente bloquea el reenvío y ACP conserva la sesión pendiente. El rechazo de
-una trama local antes de enviarla sigue siendo definitivo. Mantener A-05
-como siguiente punto. Reabrir A-02 si cambia el contrato o falla la CI.
+una trama local antes de enviarla sigue siendo definitivo. Python y Swift
+comprueban el estado y el resultado del turno antes de leer sus eventos.
+Conservar los casos válidos de fallo y cancelación con resultado conocido
+o incierto. Mantener A-05 como siguiente punto. Reabrir A-02 si cambia el
+contrato o falla la CI.
 
 **A-50 cerrada en el mismo Mac.** El [acta de intercambio entre servicios](PHASE_A_AUTHENTICATED_EXCHANGE.md)
 recoge OC-43 y la prueba con dos procesos y perfiles aislados. Cada lado
@@ -53,8 +56,9 @@ originales y las 68 de base mantienen su alcance. La fase A sigue abierta.
 
 **Base probatoria.** La [CI de A-50 `05da07ee`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52190580513) pasó en Ubuntu y macOS.
 La [CI inicial de A-02 `8cc0a876`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52204859707)
-pasó en ambas plataformas. La comprobación adicional del acuse perdido
-tiene su propia [CI por commit](https://github.com/GuillerJr/AsistenteInteligente/actions/workflows/ci.yml).
+y la [CI del acuse perdido `fa63e085`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52217731454)
+pasaron en ambas plataformas. El [acta de IPC](PHASE_A_IPC_ORDER.md#coherencia-del-recibo-antes-de-leer-eventos)
+detalla el control adicional de los recibos.
 El [acta de A-15](PHASE_A_CONVERSATION_EXPORT.md#validación) incluye el
 alcance y los recuentos. El corte anterior de [`3502350f`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52073438633)
 se conserva como antecedente. Cada acta acredita su propia revisión.

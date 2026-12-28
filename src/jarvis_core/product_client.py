@@ -395,7 +395,10 @@ class ProductClient:
         if (type(row) is not dict or row.get("run_id") != run_id
                 or type(row.get("status")) is not str or row["status"] not in _ACTIVE | _TERMINAL
                 or type(row.get("outcome")) is not str
-                or row["outcome"] not in {"pending", "known", "unknown"}):
+                or row["outcome"] not in {"pending", "known", "unknown"}
+                or (row["status"] in _ACTIVE) != (row["outcome"] == "pending")
+                or (row["status"] == "completed" and row["outcome"] != "known")
+                or (row["status"] == "interrupted" and row["outcome"] != "unknown")):
             _fail("response_invalid")
         if row.get("answer") is not None:
             _text(row["answer"], self.limits.max_output_bytes, empty=True)

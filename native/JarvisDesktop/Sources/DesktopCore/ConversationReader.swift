@@ -33,7 +33,9 @@ public struct ConversationRun: Equatable, Sendable {
               let status = value["status"].string,
               (activeStates + ["completed", "failed", "cancelled", "interrupted"]).contains(status),
               let outcome = value["outcome"].string, ["pending", "known", "unknown"].contains(outcome),
-              activeStates.contains(status) == (outcome == "pending"), status != "completed" || outcome == "known" else {
+              activeStates.contains(status) == (outcome == "pending"),
+              status != "completed" || outcome == "known",
+              status != "interrupted" || outcome == "unknown" else {
             throw RPCFailure.invalidResponse
         }
         let receipts = try ManagementValidation.rows(value["action_receipts"], limit: 256, parse: ActionReceipt.init)

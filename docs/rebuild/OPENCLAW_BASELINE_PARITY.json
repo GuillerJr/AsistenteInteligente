@@ -187,7 +187,7 @@
         },
         {
           "progress_id": "P-IPC-ORDER",
-          "scope": "OC-44. IPC local firmado, identidad estable y paginación por turno. Validación de páginas completas en Python y Swift y rechazo de solicitudes inválidas. Ante un fallo después de la admisión, el cliente conserva el ID y bloquea el reenvío. ACP mantiene la sesión pendiente."
+          "scope": "OC-44. IPC local firmado, identidad estable y paginación por turno. Validación de páginas completas en Python y Swift y rechazo de solicitudes inválidas. Ante un fallo después de la admisión, el cliente conserva el ID y bloquea el reenvío. ACP mantiene la sesión pendiente. Validación de 27 combinaciones de estado y resultado en los lectores de Python y Swift."
         }
       ],
       "acceptance": {
@@ -224,12 +224,14 @@
           "parent_evidence_id": "ev_949129f809b83cb6abee54b5a0dad4acae3ece5f2db2ab72c498da17264d0a41",
           "summary_evidence_id": "ev_a5a750083898cba2b089610f0f9a493cf2cfa426cf8ad9506f34778fcd04d78c",
           "scope": "Orden de conexión y de ejecución, idempotencia, negociación y errores de admisión en once fuentes del gateway. Análisis estático.",
-          "retry_view_evidence_id": "ev_064079a10326302672b7e94a44a0c0b5614521fed5381a3eea8be8e3402bee71"
+          "retry_view_evidence_id": "ev_064079a10326302672b7e94a44a0c0b5614521fed5381a3eea8be8e3402bee71",
+          "client_view_evidence_id": "ev_0cffcb42333fa2ff8ca5f5510fc6fc543100fdaed9ce28cd3ad485cbe057613f",
+          "event_view_evidence_id": "ev_253fca70fb59fd3e86e44d4e7afff44cefcbeaefa2acfdd0a1bb42ec29716194"
         }
       ],
       "delivery_review": {
         "state": "cerrado",
-        "verified": "Catálogo y solicitud firmada con el mismo ID en dos conexiones. Una sola escritura aprobada. Eventos contiguos por turno hasta el cierre, incluso con varias páginas. Errores de versión, método y parámetros visibles y acotados. Si se pierde el acuse, se consulta el turno original sin repetir la escritura.",
+        "verified": "Catálogo y solicitud firmada con el mismo ID en dos conexiones. Una sola escritura aprobada. Eventos contiguos por turno hasta el cierre, incluso con varias páginas. Errores de versión, método y parámetros visibles y acotados. Si se pierde el acuse, se consulta el turno original sin repetir la escritura. Los dos clientes rechazan recibos contradictorios antes de leer eventos.",
         "remaining": null,
         "boundary": "Socket privado y almacenamiento reales con proveedor y decisiones sintéticos. No acredita los 554 métodos de referencia ni el transporte WebSocket.",
         "evidence": [
@@ -18229,6 +18231,7 @@
           "native/JarvisDesktop/Sources/DesktopCore/ServiceBootstrap.swift",
           "native/JarvisDesktop/Sources/DesktopCore/RecoveryBootstrap.swift",
           "native/JarvisDesktop/Sources/DesktopCore/RunInputReply.swift",
+          "native/JarvisDesktop/Sources/DesktopCore/ConversationReader.swift",
           "native/JarvisDesktop/Sources/DesktopCore/RunEventReader.swift",
           "native/JarvisDesktop/Sources/DesktopCore/SessionRunTracker.swift",
           "native/JarvisDesktop/Sources/JarvisApp/Stores/ChatStore.swift"
@@ -18247,7 +18250,7 @@
           "native/JarvisDesktop/Tests/DesktopCoreTests/RPCFrameTests.swift",
           "native/JarvisDesktop/Tests/DesktopCoreTests/SessionRunTrackerTests.swift"
         ],
-        "verified_scope": "Catálogo y solicitud firmada con el mismo ID en dos conexiones. Una sola escritura aprobada. Eventos contiguos por turno hasta el cierre, incluso con varias páginas. Errores de versión, método y parámetros visibles y acotados. Si se pierde el acuse, se consulta el turno original sin repetir la escritura.",
+        "verified_scope": "Catálogo y solicitud firmada con el mismo ID en dos conexiones. Una sola escritura aprobada. Eventos contiguos por turno hasta el cierre, incluso con varias páginas. Errores de versión, método y parámetros visibles y acotados. Si se pierde el acuse, se consulta el turno original sin repetir la escritura. Los dos clientes rechazan recibos contradictorios antes de leer eventos.",
         "remaining": "Socket privado y almacenamiento reales con proveedor y decisiones sintéticos. No acredita los 554 métodos de referencia ni el transporte WebSocket.",
         "ci_workflow": ".github/workflows/ci.yml"
       }
@@ -18502,8 +18505,8 @@
     "product_coordination_latest_ci_status": "success",
     "product_coordination_latest_ci_run_id": 52073438633,
     "product_coordination_os_notification_click_verified": true,
-    "latest_ci_commit": "8cc0a87654af66efaca56727d0b81c2972b64f60",
-    "latest_ci_run": 52204859707,
+    "latest_ci_commit": "fa63e085b0dd0803de022fd8d07d52373fdfd943",
+    "latest_ci_run": 52217731454,
     "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
     "tool_crosswalk": {
       "file": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
@@ -18530,17 +18533,17 @@
     "web_search_increment_file": "PHASE_A_WEB_SEARCH.md",
     "delivery_audit": {
       "date_utc": "2026-12-28",
-      "code_commit": "8cc0a87654af66efaca56727d0b81c2972b64f60",
-      "ci_run": 52204859707,
-      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52204859707",
+      "code_commit": "fa63e085b0dd0803de022fd8d07d52373fdfd943",
+      "ci_run": 52217731454,
+      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52217731454",
       "ci_result": {
         "ubuntu": {
-          "python_passed": 5771,
+          "python_passed": 5783,
           "python_skipped": 48,
           "relay_passed": 11
         },
         "macos": {
-          "python_passed": 5818,
+          "python_passed": 5830,
           "python_skipped": 1,
           "swift_passed": 1066
         },
@@ -18570,7 +18573,7 @@
         "sin_seleccionar": "Opción sin elegir, plataforma aplazada o proveedor adicional. Se conserva sin contabilizar como implementación."
       },
       "evidence_root": "docs/rebuild/",
-      "provenance": "La auditoría original reconstruyó el corte 3502350f. La CI registrada corresponde al primer cierre de A-02 en 8cc0a876. El seguimiento del acuse perdido se comprueba en la CI de su propio commit. Se conserva el entorno de cada acta.",
+      "provenance": "La auditoría original reconstruyó el corte 3502350f. La CI registrada corresponde al cierre de la recuperación del acuse en fa63e085. Las comprobaciones adicionales de coherencia de recibos corresponden a la CI del commit que las incorpora. Se conserva el entorno de cada acta.",
       "remaining_scope": "El recuento es por familia y motivo principal. Además de los recorridos abiertos queda conciliar las entradas aplicables de los catálogos, los límites y las diferencias con el contrato de cierre. No se declara paridad universal.",
       "resume": "A-05",
       "backlog": "PHASE_A_BACKLOG.md#punto-de-reanudación",

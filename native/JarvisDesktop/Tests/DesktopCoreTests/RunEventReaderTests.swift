@@ -34,6 +34,35 @@ final class RunEventReaderTests: XCTestCase {
         XCTAssertThrowsError(try RunInputReply(started: .object(["run_id": .string(runID)]), requestID: runID))
     }
 
+    @MainActor func testInconsistentOutcomeStopsBeforeReadingEvents() async throws {
+        let cases: [(String, Set<String>)] = [
+            ("queued", ["pending"]), ("running", ["pending"]), ("waiting_approval", ["pending"]),
+            ("cancelling", ["pending"]), ("cleaning", ["pending"]), ("completed", ["known"]),
+            ("failed", ["known", "unknown"]), ("cancelled", ["known", "unknown"]),
+            ("interrupted", ["unknown"])
+        ]
+        for (status, allowed) in cases {
+            for outcome in ["pending", "known", "unknown"] {
+                let row = RPCValue.object(["run_id": .string(runID), "status": .string(status),
+                    "outcome": .string(outcome), "action_receipts": .array([])])
+                if allowed.contains(outcome) {
+                    let parsed = try ConversationRun(row, expectedID: runID, expectedScope: scope)
+                    XCTAssertEqual(parsed.outcome, outcome)
+                    continue
+                }
+                var calls: [String] = []
+                do {
+                    _ = try await RunEventReader.poll(scope: scope, runID: runID, after: 0, request: { method, _ in
+                        calls.append(method)
+                        return .object(["run": row])
+                    }, isCurrent: { true }) { _ in XCTFail("Se entregó un evento con recibo contradictorio") }
+                    XCTFail("Se aceptó \(status) con resultado \(outcome)")
+                } catch { XCTAssertEqual(error as? RPCFailure, .invalidResponse) }
+                XCTAssertEqual(calls, ["runs.get"])
+            }
+        }
+    }
+
     @MainActor func testReadReceiptThenDrainShortPagesAtOriginalCursor() async throws {
         var order: [String] = []
         var fragments: [String] = []

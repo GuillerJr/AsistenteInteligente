@@ -266,6 +266,35 @@ async def test_approval_review_rejects_foreign_scope_or_invalid_digest(changed):
                                          "run_id": RUN})]
 
 
+@pytest.mark.parametrize("status, allowed", [
+    ("queued", {"pending"}), ("running", {"pending"}), ("waiting_approval", {"pending"}),
+    ("cancelling", {"pending"}), ("cleaning", {"pending"}), ("completed", {"known"}),
+    ("failed", {"known", "unknown"}), ("cancelled", {"known", "unknown"}),
+    ("interrupted", {"unknown"}),
+])
+async def test_run_outcome_must_agree_with_status_before_polling_events(status, allowed):
+    scope = ClientSession(SESSION)
+    calls = []
+
+    async def wire(method, params):
+        calls.append(method)
+        assert method == "runs.get" and params["run_id"] == RUN
+        return {"run": {"run_id": RUN, "status": status, "outcome": outcome}}
+
+    client = ProductClient(wire)
+    for outcome in ("pending", "known", "unknown"):
+        calls.clear()
+        if outcome in allowed:
+            assert (await client.get_run(scope, RUN))["outcome"] == outcome
+        else:
+            with pytest.raises(ProductClientError, match="response_invalid") as rejected:
+                await client.wait_run(scope, RUN)
+            receipt = rejected.value.receipt()
+            assert receipt["request_id"] == RUN and receipt["outcome"] == "unknown"
+            assert not receipt["permits_replay"]
+        assert calls == ["runs.get"]
+
+
 async def test_terminal_observation_drains_last_delta_and_all_pages_before_return():
     scope = ClientSession(SESSION)
     settled, polls, updates = False, [], []

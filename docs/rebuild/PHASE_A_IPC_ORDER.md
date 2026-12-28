@@ -103,6 +103,36 @@ antes de escribir en el socket. En ese caso el cliente confirma el rechazo
 y conserva el contador de la conexión. Esta distinción depende del punto
 donde ocurrió el error.
 
+### Coherencia del recibo antes de leer eventos
+
+Dos vistas del lote OC-44 conservado permiten localizar el cliente de
+protocolo y el manejador de eventos de la referencia sin repetir su análisis.
+
+| Fuente | Referencias de módulo | Evidencia REA |
+| --- | ---: | --- |
+| `packages/gateway-client/src/protocol-client.ts` | 21 | `ev_0cffcb42333fa2ff8ca5f5510fc6fc543100fdaed9ce28cd3ad485cbe057613f` |
+| `src/gateway/server-chat.ts` | 76 | `ev_253fca70fb59fd3e86e44d4e7afff44cefcbeaefa2acfdd0a1bb42ec29716194` |
+
+Las combinaciones que admite Jarvis proceden de su [almacén de estados](../../src/jarvis_core/state.py)
+y del [cierre de turnos del servicio](../../src/jarvis_core/service.py).
+Antes, Python validaba los dos campos por separado y podía dar por terminado
+un turno con resultado pendiente. Swift permitía que una interrupción se
+presentase con resultado conocido.
+
+| Estado del turno | Resultado admitido |
+| --- | --- |
+| `queued`, `running`, `waiting_approval`, `cancelling`, `cleaning` | `pending` |
+| `completed` | `known` |
+| `interrupted` | `unknown` |
+| `failed`, `cancelled` | `known` o `unknown` |
+
+Las pruebas de [Python](../../tests/test_product_client.py) y
+[Swift](../../native/JarvisDesktop/Tests/DesktopCoreTests/RunEventReaderTests.swift)
+cruzan los nueve estados con los tres resultados. Cada cliente acepta las
+11 combinaciones válidas y detiene la lectura en `runs.get` para las otras
+16, antes de consultar `events.poll` o entregar texto. El cliente Python
+conserva el ID del turno y la incertidumbre al interrumpir la espera.
+
 ## Evidencia de aceptación
 
 | Caso | Qué comprueba la prueba |
@@ -123,12 +153,14 @@ Se conservan los casos de [colisión entre sesiones](../../tests/test_service.py
 
 La [CI de `8cc0a876`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52204859707)
 aprobó el recorrido inicial en Ubuntu y macOS, incluidas 1.066 pruebas
-Swift. Los casos de pérdida del acuse se añadieron después y se validan
-en la [CI de su commit](https://github.com/GuillerJr/AsistenteInteligente/actions/workflows/ci.yml).
+Swift.
 En la [primera ejecución de seguimiento](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52216295654)
 el simulador de desconexión cortó también la lectura de eventos al compartir
 el ID de turno. La prueba corregida corta únicamente la respuesta de inicio
 y exige que ese corte ocurra exactamente una vez.
+La [CI de `fa63e085`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52217731454)
+aprobó la recuperación del acuse en ambos sistemas. La validación de las
+combinaciones de estado y resultado corresponde a la CI de la revisión posterior.
 
 Los perfiles son temporales. La prueba
 usa socket privado, SQLite y archivos reales, con inferencia y decisiones
