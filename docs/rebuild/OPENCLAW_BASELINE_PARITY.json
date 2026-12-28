@@ -45,7 +45,7 @@
       "Contratos declarados y rutas UI no acreditan disponibilidad ni funcionamiento real.",
       "No se ejecutó OpenClaw ni se leyó configuración/cuenta del dueño."
     ],
-    "current_jarvis_state": "De 68 familias de base, 49 tienen recorrido cerrado dentro de sus límites, incluidas A-21 y A-23 con cualificación formal. Quedan 11 por verificar y ocho con dependencias de entorno. Otras 12 sin seleccionar. La fase A sigue abierta y queda conciliar los catálogos. Fase B posterior."
+    "current_jarvis_state": "De 68 familias de base, 50 tienen recorrido cerrado dentro de sus límites, incluidas A-21 y A-23 con cualificación formal. Quedan 10 por verificar y ocho con dependencias de entorno. Otras 12 sin seleccionar. La fase A sigue abierta y queda conciliar los catálogos. Fase B posterior."
   },
   "status_vocabulary": {
     "no_implementado": "Sin evidencia productiva propia de cierre.",
@@ -766,7 +766,7 @@
       "family": "policy",
       "name": "Catálogo efectivo, perfiles y tool search",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-MCP",
@@ -801,18 +801,19 @@
         "E020",
         "E002"
       ],
-      "closure_status": "pendiente_verificacion",
+      "closure_status": "recorrido_cerrado_con_limites",
       "delivery_review": {
-        "state": "verificacion",
-        "verified": "Búsqueda y descripción sobre la oferta efectiva del turno. El registro MCP y el catálogo aplican la misma visibilidad ante declaraciones inválidas. Se añadieron controles por nombre y por catálogo tras la desconexión y la retirada.",
-        "remaining": "Acreditar búsqueda, descripción, uso y retirada de una herramienta con Codex en el mismo chat. La invocación por nombre tras retirarla debe fallar.",
-        "boundary": "Las pruebas de regresión por IPC usan un proveedor sintético y un servidor de prueba. Enumerar el catálogo no acredita descubrimiento efectivo.",
+        "state": "cerrado",
+        "verified": "En seis turnos del mismo chat, Codex encontró y describió la herramienta MCP. Una aprobación produjo una sola llamada. Tras la retirada, la búsqueda quedó vacía y la consulta por ID devolvió tool_not_offered.",
+        "remaining": null,
+        "boundary": "Al retirar la herramienta cambió el hilo de Codex. Al pedirla por nombre, Codex comprobó su disponibilidad sin ejecutarla. CI verificó el rechazo de la llamada directa con un proveedor sintético.",
         "evidence": [
           "OPENCLAW_TOOL_CROSSWALK.md",
           "../../src/jarvis_core/tool_discovery.py",
           "../../tests/test_delegation.py",
           "../../tests/test_tool_offer_limits.py",
           "PHASE_A_TOOL_DISCOVERY.md",
+          "qa/a11-codex-20261228.json",
           "../../tests/test_tool_discovery_service.py",
           "../../tests/test_service_mcp.py",
           "../../tests/test_mcp_product.py",
@@ -18402,7 +18403,7 @@
       {
         "id": "P-TOOL-DISCOVERY",
         "component": "Oferta efectiva, descubrimiento y retirada en un mismo chat",
-        "status": "implementacion_parcial_contratos_probados",
+        "status": "recorrido_verificado_con_limites",
         "capability_ids": [
           "A-11"
         ],
@@ -18425,9 +18426,11 @@
           "tests/test_plugins.py",
           "tests/test_runtime.py"
         ],
-        "verified_scope": "Búsqueda y descripción sobre la oferta efectiva del turno. El registro MCP y el catálogo aplican la misma visibilidad ante declaraciones inválidas. Se añadieron controles por nombre y por catálogo tras la desconexión y la retirada.",
-        "remaining": "Acreditar búsqueda, descripción, uso y retirada de una herramienta con Codex en el mismo chat. La invocación por nombre tras retirarla debe fallar.",
-        "ci_workflow": ".github/workflows/ci.yml"
+        "verified_scope": "En seis turnos del mismo chat, Codex encontró y describió la herramienta MCP. Una aprobación produjo una sola llamada. Tras la retirada, la búsqueda quedó vacía y la consulta por ID devolvió tool_not_offered.",
+        "remaining": "Al retirar la herramienta cambió el hilo de Codex. Al pedirla por nombre, Codex comprobó su disponibilidad sin ejecutarla. CI verificó el rechazo de la llamada directa con un proveedor sintético.",
+        "ci_workflow": ".github/workflows/ci.yml",
+        "ci_run": 52383057960,
+        "ci_commit": "81c511225154080ed5096ba4cd5ec34d06343480"
       }
     ],
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
@@ -18623,8 +18626,8 @@
       "No cierra ninguna familia amplia ni revisión global de OpenClaw."
     ],
     "capability_status_counts": {
-      "recorrido_verificado_con_limites": 47,
-      "implementacion_parcial_contratos_probados": 19,
+      "recorrido_verificado_con_limites": 48,
+      "implementacion_parcial_contratos_probados": 18,
       "completa_cualificada": 2,
       "no_implementado": 12
     },
@@ -18684,8 +18687,8 @@
     "product_coordination_latest_ci_status": "success",
     "product_coordination_latest_ci_run_id": 52073438633,
     "product_coordination_os_notification_click_verified": true,
-    "latest_ci_commit": "aa5f64c605c89e5240e5c110233e78bd06a6d404",
-    "latest_ci_run": 52369702036,
+    "latest_ci_commit": "81c511225154080ed5096ba4cd5ec34d06343480",
+    "latest_ci_run": 52383057960,
     "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
     "tool_crosswalk": {
       "file": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
@@ -18712,17 +18715,17 @@
     "web_search_increment_file": "PHASE_A_WEB_SEARCH.md",
     "delivery_audit": {
       "date_utc": "2026-12-28",
-      "code_commit": "aa5f64c605c89e5240e5c110233e78bd06a6d404",
-      "ci_run": 52369702036,
-      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52369702036",
+      "code_commit": "81c511225154080ed5096ba4cd5ec34d06343480",
+      "ci_run": 52383057960,
+      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52383057960",
       "ci_result": {
         "ubuntu": {
-          "python_passed": 5834,
+          "python_passed": 5837,
           "python_skipped": 48,
           "relay_passed": 11
         },
         "macos": {
-          "python_passed": 5881,
+          "python_passed": 5884,
           "python_skipped": 1,
           "swift_passed": 1068
         },
@@ -18732,10 +18735,10 @@
       "new_executions": true,
       "base_scope": "base_nativa_openclaw",
       "base_count": 68,
-      "open_base_count": 19,
+      "open_base_count": 18,
       "state_counts": {
-        "cerrado": 49,
-        "verificacion": 11,
+        "cerrado": 50,
+        "verificacion": 10,
         "entorno": 8,
         "desarrollo": 0,
         "sin_seleccionar": 12
@@ -18752,9 +18755,9 @@
         "sin_seleccionar": "Opción sin elegir, plataforma aplazada o proveedor adicional. Se conserva sin contabilizar como implementación."
       },
       "evidence_root": "docs/rebuild/",
-      "provenance": "La auditoría original reconstruyó el corte 3502350f. El último resultado de CI incorporado es el cierre de A-10 en aa5f64c6. A-11 en PHASE_A_TOOL_DISCOVERY.md exige la CI de su propio commit.",
+      "provenance": "La auditoría original reconstruyó el corte 3502350f. A-11 identifica el código verificado en 81c51122 y su CI remota. El acta PHASE_A_TOOL_DISCOVERY.md distingue la integración de las pruebas sintéticas.",
       "remaining_scope": "El recuento es por familia y motivo principal. Además de los recorridos abiertos queda conciliar las entradas aplicables de los catálogos, los límites y las diferencias con el contrato de cierre. No se declara paridad universal.",
-      "resume": "A-11",
+      "resume": "A-12",
       "backlog": "PHASE_A_BACKLOG.md#punto-de-reanudación",
       "phase_a_complete": false,
       "phase_b_started": false,

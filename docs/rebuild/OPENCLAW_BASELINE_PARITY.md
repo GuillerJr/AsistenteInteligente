@@ -1,18 +1,18 @@
 # Jarvis · auditoría de cierre de la fase A
 
-**28 de diciembre de 2026, UTC** · [Reanudar en A-11](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
+**28 de diciembre de 2026, UTC** · [Reanudar en A-12](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
 
-La fase A sigue abierta. De las **68 familias de base**, 49 tienen un recorrido
-acreditado dentro de los límites de la tabla y 19 conservan trabajo concreto.
+La fase A sigue abierta. De las **68 familias de base**, 50 tienen un recorrido
+acreditado dentro de los límites de la tabla y 18 conservan trabajo concreto.
 Las otras 12 de las 80 familias corresponden a decisiones de alcance. Estas
 cifras cuentan familias por motivo principal, sin ponderar esfuerzo.
 
 | Estado de entrega | Familias | Interpretación |
 | --- | ---: | --- |
-| Cerrado | 47 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
-| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 49. |
+| Cerrado | 48 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
+| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 50. |
 | Desarrollo | 0 | Registrar aquí las brechas funcionales que revele la verificación. |
-| Verificación | 11 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
+| Verificación | 10 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
 | Entorno | 8 | Al menos una comprobación depende de permisos, cuentas, dispositivos o destino. |
 | Sin elegir | 12 | Opción sin seleccionar o plataforma aplazada. Se conserva en el inventario. |
 
@@ -20,7 +20,8 @@ La referencia es OpenClaw `1e3ff306abaff29f03e7668d53b01c07f10294ac`.
 Los [157 lotes REA](REA_COVERAGE.json) abarcan 717 rutas TS/JS únicas y
 conservan las incógnitas. No se ejecutó la referencia. Las actas describen
 el artefacto y entorno de cada ensayo. El [acta de A-11](PHASE_A_TOOL_DISCOVERY.md)
-registra la visibilidad común de las herramientas y la prueba de retirada.
+enlaza los [seis turnos con Codex](qa/a11-codex-20261228.json) y la
+[CI de `81c51122`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52383057960).
 El [acta de A-10](PHASE_A_APPROVAL_AUTHORITY.md)
 cruza argumentos, consumo único y revocación por entrada de efecto.
 La [CI inicial de A-10 en `bbf38d6c`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52360633340)
@@ -65,7 +66,7 @@ formales. El recuento de entrega está en `progress_snapshot.delivery_audit`.
 
 | Familia | Estado | Recorrido acreditado y fuentes | Pendiente o límite |
 | --- | --- | --- | --- |
-| A-11 · Catálogo efectivo, perfiles y tool search | Verificación | Búsqueda y descripción sobre la oferta efectiva del turno. El registro MCP y el catálogo aplican la misma visibilidad ante declaraciones inválidas. Se añadieron controles por nombre y por catálogo tras la desconexión y la retirada. [1](OPENCLAW_TOOL_CROSSWALK.md) [2](../../src/jarvis_core/tool_discovery.py) [3](../../tests/test_delegation.py) [4](../../tests/test_tool_offer_limits.py) [5](PHASE_A_TOOL_DISCOVERY.md) [6](../../tests/test_tool_discovery_service.py) [7](../../tests/test_service_mcp.py) [8](../../tests/test_mcp_product.py) [9](../../tests/test_codex_tools.py) | Acreditar búsqueda, descripción, uso y retirada de una herramienta con Codex en el mismo chat. La invocación por nombre tras retirarla debe fallar. Las pruebas de regresión por IPC usan un proveedor sintético y un servidor de prueba. Enumerar el catálogo no acredita descubrimiento efectivo. |
+| A-11 · Catálogo efectivo, perfiles y tool search | Cerrado | En seis turnos del mismo chat, Codex encontró y describió la herramienta MCP. Una aprobación produjo una sola llamada. Tras la retirada, la búsqueda quedó vacía y la consulta por ID devolvió tool_not_offered. [1](OPENCLAW_TOOL_CROSSWALK.md) [2](../../src/jarvis_core/tool_discovery.py) [3](../../tests/test_delegation.py) [4](../../tests/test_tool_offer_limits.py) [5](PHASE_A_TOOL_DISCOVERY.md) [6](qa/a11-codex-20261228.json) [7](../../tests/test_tool_discovery_service.py) [8](../../tests/test_service_mcp.py) [9](../../tests/test_mcp_product.py) [10](../../tests/test_codex_tools.py) | Al retirar la herramienta cambió el hilo de Codex. Al pedirla por nombre, Codex comprobó su disponibilidad sin ejecutarla. CI verificó el rechazo de la llamada directa con un proveedor sintético. |
 | A-12 · Contexto, instrucciones y compactación | Verificación | Compactación nativa local. Con Codex por IPC se comprobaron síntesis, descarte, cancelación, huella inválida, aplicación y recuperación tras reinicio. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_CORE_SESSIONS.md) [3](qa/fase-a-codex-20261226.json) | **Revisar la síntesis en la ventana y el límite real de contexto del proveedor conservando decisiones, referencias y recibos.** El rechazo local de 32.001 bytes no agotó la ventana de Codex. Controlar el consumo antes de ensayar ese límite. |
 | A-13 · Recibos, procedencia y resultado verificado | Cerrado | Se distinguieron texto del modelo, acuse, efecto conocido, incertidumbre y verificación externa por bytes. Un informe MCP no se promovió a hecho verificado. [1](PHASE_A_TOOLS_MEMORY_MCP.md) [2](PHASE_A_MAC_BROWSER_CLOSEOUT.md) [3](qa/a64-pr2-adjunto-20261227.json) | La descarga independiente del PNG no cambia el campo verified del recibo. |
 | A-14 · Sesiones persistentes, temporales y catálogo | Verificación | Chat temporal ausente al reiniciar. Lotes, grupos, orden, fijación, carpeta, árbol Git y revisiones obsoletas verificados por IPC con Codex. [1](BASELINE_VERTICAL_SLICE.md) [2](PHASE_A_SESSIONS.md) [3](qa/sessions-codex-ipc-20261114.json) [4](qa/paso-2-codex-20261226.json) | **Cotejar en la interfaz el catálogo tras renombrar, buscar y archivar, la presentación de grupo y árbol y el fallo de persistencia sin resucitar una sesión.** Conservar los recibos de lote. No repetir las asignaciones válidas. |

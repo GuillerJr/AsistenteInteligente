@@ -9,13 +9,19 @@ propias de la fase B esperan el cierre del alcance acordado de la fase A.
 
 ## Punto de reanudación
 
-**A-11 · Descubrimiento de herramientas.** Acreditar en el mismo chat con
-Codex la búsqueda, descripción, uso y retirada de una herramienta. Después
-de retirarla, pedirla por nombre y comprobar que falla sin producir efecto.
-Conservar las pruebas de filtrado y distinguir la búsqueda del listado.
-El [acta de descubrimiento](PHASE_A_TOOL_DISCOVERY.md) reúne OC-48, el
-filtro común de visibilidad MCP y las regresiones por IPC para retirar o
-desconectar el servidor. El proveedor de esas regresiones es sintético.
+**A-12 · Contexto, instrucciones y compactación.** Revisar la síntesis en
+la ventana nativa y comprobar el límite real de contexto de Codex con
+presupuesto acotado. Verificar que se conserven decisiones, referencias y
+recibos. Retomar la [evidencia por IPC](qa/fase-a-codex-20261226.json)
+sin repetir los casos de síntesis, descarte, cancelación y reinicio.
+
+**A-11 cerrada con límites.** El [acta de descubrimiento](PHASE_A_TOOL_DISCOVERY.md)
+y los [seis turnos con Codex](qa/a11-codex-20261228.json) acreditan una sola
+llamada aprobada en el mismo chat. Tras retirar el servidor MCP, la búsqueda
+quedó vacía y las dos consultas por ID devolvieron `tool_not_offered`.
+La [CI de `81c51122`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52383057960)
+cubre también la propuesta directa forzada con el nombre retirado. Reabrir
+solo si cambia el contrato o aparece una regresión.
 
 **A-10 cerrada en las rutas de autorización.** El [acta de aprobaciones](PHASE_A_APPROVAL_AUTHORITY.md)
 vincula OC-47 con los casos de argumentos modificados, decisión repetida y
@@ -71,9 +77,9 @@ originales y las 68 de base mantienen su alcance. La fase A sigue abierta.
 
 | Disposición de la entrega | Familias | Qué hacer |
 | --- | ---: | --- |
-| Recorridos cerrados | 49 | Conservar 47 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
+| Recorridos cerrados | 50 | Conservar 48 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
 | Desarrollo identificado | 0 | Registrar las nuevas brechas que se demuestren al verificar. |
-| Verificación | 11 | Buscar primero la evidencia que falta en el índice y comprobar solo la diferencia. |
+| Verificación | 10 | Buscar primero la evidencia que falta en el índice y comprobar solo la diferencia. |
 | Entorno | 8 | Avanzar los tramos autónomos y reservar los demás para el recurso disponible. |
 | Sin selección o aplazadas | 12 | Mantener el inventario sin activarlas ni contarlas como entregadas. |
 
@@ -88,13 +94,13 @@ se conserva como antecedente. Cada acta acredita su propia revisión.
 
 ### Verificaciones que se pueden preparar con un Mac
 
-Las filas siguientes son las 11 familias de verificación. Una falta de
+Las filas siguientes son las 10 familias de verificación. Una falta de
 trazabilidad se resuelve enlazando el caso existente cuando cubre el criterio.
 
 | Familias | Evidencia que falta reunir |
 | --- | --- |
 | A-70, A-73 | Cotejar un fallo posterior al despacho, la consulta de cambios del asistente, el tráfico con telemetría desactivada y las defensas usando las pruebas enlazadas. |
-| A-11, A-12 | Descubrimiento, uso y retirada de herramienta con Codex. Mostrar la síntesis y verificar el límite de contexto real con presupuesto acotado. El rechazo de 32.001 bytes es un límite local. |
+| A-12 | Mostrar la síntesis y verificar el límite de contexto real con presupuesto acotado. El rechazo de 32.001 bytes es un límite local. |
 | A-14, A-17, A-19 | Ventana de sesiones, grupos, árbol Git y atribución a solicitante y aprobador. Retirada de membresía, fallo de persistencia y aislamiento conjunto de dos agentes, archivos, memoria y credenciales. Reutilizar el lote y los recibos existentes. |
 | A-29, A-35 | Presentación nativa del parche binario y del cambio de modo. En el relay falta la acción individual con referencia obsoleta y Codex. El lote ya pasó. |
 | A-60, A-61 | Cuatro paneles con Codex, acceso por teclado a inspector y tarjetas de tareas y flujos. Importación visual de widgets y de temas por selector, extensión y HTTPS real. Conservar la evidencia de diseño y persistencia. |
@@ -229,9 +235,8 @@ comparación completa. Adoptarlas requiere ampliar el alcance.
 
 ## Participación del dueño
 
-Para A-11 reutilizar una conexión de prueba de Codex si sigue vigente.
-Las credenciales, los permisos
-de macOS y la aprobación de efectos reales corresponden al dueño. Pedirlos
+Las credenciales, los permisos de macOS y la aprobación de efectos reales
+corresponden al dueño. Pedirlos
 solo al llegar a la operación concreta. Reutilizar un mismo perfil de QA
 vigente cuando sea compatible con el aislamiento de la prueba.
 

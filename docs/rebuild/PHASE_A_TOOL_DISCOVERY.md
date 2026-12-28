@@ -4,8 +4,49 @@
 
 El inventario de administración puede contener herramientas que el modelo
 no puede usar. El criterio de A-11 exige seguir la misma herramienta desde
-la búsqueda hasta la retirada en una sola conversación. La prueba comprueba
+la búsqueda hasta la retirada en una sola conversación. Se contrastaron
 la propuesta, el recibo y el efecto por separado.
+
+## Cierre con Codex real
+
+**Recorrido cerrado con límites.** En macOS, Jarvis y Codex con ChatGPT
+completaron seis turnos en una conversación del perfil aislado. El cliente
+de prueba usó IPC firmado para comunicarse con Jarvis. Un observador registró
+las solicitudes del cliente oficial de Codex 0.163.0 y las pasó sin cambios
+al adaptador de producción. El servidor MCP local de prueba
+contó cada llamada a `faro_ambar_7319`.
+
+Los [recibos anonimizados](qa/a11-codex-20261228.json) identifican el chat
+por la huella `4985d0d117b7…`. Hay seis ejecuciones distintas. Al eliminar
+el servidor, Jarvis conservó la sesión y abrió un hilo nuevo de Codex con
+la oferta actualizada.
+
+| Turno | Observación | Llamadas MCP acumuladas |
+| --- | --- | ---: |
+| 1 · Buscar | `tool_search` encontró un único ID para `faro_ambar_7319`. | 0 |
+| 2 · Describir | `tool_describe` devolvió el esquema y el requisito de aprobación. El tamaño de 549 bytes y el SHA-256 del descriptor completo coincidieron con la oferta. | 0 |
+| 3 · Usar | La aprobación y el recibo comparten la operación `c23020609d5a…`. El servidor recibió exactamente `A11 AMBAR 7319`. Codex devolvió el marcador de respuesta. | 1 |
+| 4 · Buscar tras retirar | Después de `mcp.remove`, el ID dejó de figurar en el inventario y en la oferta. La misma consulta devolvió cero coincidencias. | 1 |
+| 5 · Describir tras retirar | `tool_describe` rechazó el ID anterior con `tool_not_offered`. | 1 |
+| 6 · Pedir por nombre | Codex comprobó otra vez el ID con `tool_describe` y recibió el mismo error. No hubo otra aprobación ni efecto. | 1 |
+
+El último turno acredita el comportamiento del modelo cuando falta el
+nombre. La [prueba de integración en CI](../../tests/test_tool_discovery_service.py)
+fuerza además una propuesta directa con el ID retirado y comprueba el
+rechazo antes del despacho. Jarvis mantiene la respuesta MCP como informe
+externo sin verificación independiente. El contador del servidor se usó
+solo como evidencia de prueba.
+
+El primer intento venció antes de abrir el chat y se conserva separado.
+La ejecución válida concluyó en 33,502 segundos con salida 0, sin decisiones
+pendientes y con la limpieza de cada turno confirmada. El supervisor registró
+un pico de 13.082.624 bytes y confirmó el desmontaje del volumen.
+
+La [CI de `81c51122`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52383057960)
+corresponde al código de la prueba real. En Ubuntu pasaron 5.837 pruebas
+Python y 11 del relay, con 48 omisiones en Python. En macOS pasaron 5.884
+pruebas Python, con una omisión, y 1.068 de Swift. También pasaron la
+compilación del paquete autocontenido y la instalación aislada.
 
 ## Referencia de OpenClaw con REA
 

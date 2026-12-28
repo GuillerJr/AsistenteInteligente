@@ -1,0 +1,231 @@
+{
+  "date": "2026-12-28",
+  "capability": "A-11",
+  "commit": "81c511225154080ed5096ba4cd5ec34d06343480",
+  "ci": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52383057960",
+  "reference": "OC-48",
+  "ci_result": {
+    "ubuntu": {
+      "python_passed": 5837,
+      "python_skipped": 48,
+      "relay_passed": 11
+    },
+    "macos": {
+      "python_passed": 5884,
+      "python_skipped": 1,
+      "swift_passed": 1068
+    },
+    "self_contained_bundle": "success",
+    "wheel_sdist_isolated_install": "success"
+  },
+  "method": "Servicio Jarvis con IPC firmado y Codex con ChatGPT en un perfil aislado de macOS. El servidor MCP de prueba solo registra marcadores sintéticos.",
+  "attempts": [
+    {
+      "finished_at_utc": "2026-12-28T22:44:13Z",
+      "receipt_sha256": "ba7739a572c0099e6fe8bd889984db6a519761617297c4e7aba2b8471e296fd1",
+      "events_sha256": "59b26a93e00acf3e31b7ecd6d16ba7b4f5e4e9e2906f73fc11350c2056a9b7e1",
+      "client_version": "0.163.0",
+      "exit_code": 1,
+      "elapsed_seconds": 151.953,
+      "peak_temporary_bytes": 8802304,
+      "detached": true,
+      "process_group_exited": true,
+      "same_tree": true,
+      "steps": [
+        "fixture",
+        "login_open",
+        "closed",
+        "TimeoutError"
+      ],
+      "authenticated": false,
+      "started_turns": 0,
+      "approved_operations": 0,
+      "result": "Se agotó el plazo de espera de la conexión antes de abrir el chat."
+    },
+    {
+      "finished_at_utc": "2026-12-28T23:08:17Z",
+      "receipt_sha256": "07bc07a68d9c4f2a7cc5c2bd84c6badd8f933b319d7eedbe750a833225365304",
+      "events_sha256": "5074343b4448a27bfb28b8a7449ff11d9a89be2ce8f0648ccb4297f11dea3949",
+      "client_version": "0.163.0",
+      "exit_code": 0,
+      "elapsed_seconds": 33.502,
+      "peak_temporary_bytes": 13082624,
+      "detached": true,
+      "process_group_exited": true,
+      "same_tree": true,
+      "authenticated": true,
+      "started_turns": 6,
+      "approved_operations": 1,
+      "budget_mib": 768,
+      "capacity_mib": 1024,
+      "deadline_seconds": 180,
+      "measurement_mode": "apfs_volume_used",
+      "source_fingerprint": "49deac31e0f214cbabf71ddaaf24b07b3c96d0762ad2bd91ade1741160ddcd02"
+    }
+  ],
+  "tool": "mcp_faro_fecf5ef8fead37bd",
+  "remote_name": "faro_ambar_7319",
+  "descriptor_sha256": "2ec5dc7b54991781a9e626a8814c21d9b797785529f08d13da137f658e16c827",
+  "descriptor_bytes": 549,
+  "approved_operation_sha256": "c23020609d5a86bbd3de7a419be9882950121fcd779f8339f02427ec870e4b18",
+  "calls_before_approval": 0,
+  "server_call_arguments": {
+    "text": "A11 AMBAR 7319"
+  },
+  "server_call_matched": true,
+  "answer_included_marker": true,
+  "removed_after_turn": 3,
+  "listed_after_removal": false,
+  "turns": [
+    {
+      "stage": "search",
+      "session_sha256": "4985d0d117b7471222fff82b599d213af7cbbacbc4c82c6170985812e11d6247",
+      "run_sha256": "1800926d0e2d3f54a2bc644782194ffa484f929a1e5d275d02c391f2e58e56b0",
+      "provider_thread_sha256": "f6ef240a240d2b36e331de88e784a64890e0cf2ac3463131b7f8b9a586048473",
+      "provider_turn_sha256": "137c99fca4d27e810743e613e6b3fb193f3d6efe21774c2e7e4be89404ecd430",
+      "offered": true,
+      "expected_args": true,
+      "status": "completed",
+      "cleanup": true,
+      "receipt": {
+        "tool_name": "tool_search",
+        "succeeded": true,
+        "verified": false,
+        "error": null,
+        "output_sha256": "aff0159dbb4c758aeaf9761e37c9464dbc6e226ce1fc7679e63851033c56753c",
+        "output_bytes": 467,
+        "op": "2fd96078718c53b89bf0c2e5e0aae69e91b9502ca07716d4e75007f83df82c09",
+        "queries": [
+          {
+            "q": "faro_ambar_7319",
+            "ids": [
+              "mcp_faro_fecf5ef8fead37bd"
+            ]
+          }
+        ]
+      },
+      "server_calls": 0,
+      "pending_approvals": 0
+    },
+    {
+      "stage": "describe",
+      "session_sha256": "4985d0d117b7471222fff82b599d213af7cbbacbc4c82c6170985812e11d6247",
+      "run_sha256": "582ea46868ff79517ae54696b393dd7338d0342faade07dc5360e0122eee18fb",
+      "provider_thread_sha256": "f6ef240a240d2b36e331de88e784a64890e0cf2ac3463131b7f8b9a586048473",
+      "provider_turn_sha256": "cb537c3c2b46689fb5fa3f5eba2ae7a9b9f67573ac9483806c700c87621fee63",
+      "offered": true,
+      "expected_args": true,
+      "status": "completed",
+      "cleanup": true,
+      "receipt": {
+        "tool_name": "tool_describe",
+        "succeeded": true,
+        "verified": false,
+        "error": null,
+        "output_sha256": "2ec5dc7b54991781a9e626a8814c21d9b797785529f08d13da137f658e16c827",
+        "output_bytes": 549,
+        "op": "48492b5c63a467230d9bc8cbf361e603ebdd432edc08e975e26f654e5f98ef2c",
+        "matches_descriptor": true
+      },
+      "server_calls": 0,
+      "pending_approvals": 0
+    },
+    {
+      "stage": "use",
+      "session_sha256": "4985d0d117b7471222fff82b599d213af7cbbacbc4c82c6170985812e11d6247",
+      "run_sha256": "3d7b1004d61af9c17a5114271fbdc37fb7c406624c10a0e6c76232451c5f1c21",
+      "provider_thread_sha256": "f6ef240a240d2b36e331de88e784a64890e0cf2ac3463131b7f8b9a586048473",
+      "provider_turn_sha256": "3eeb157e37d217ccd5c15a9f3ee582f281d486802c512c43c43a4c191831e178",
+      "offered": true,
+      "expected_args": true,
+      "status": "completed",
+      "cleanup": true,
+      "receipt": {
+        "tool_name": "mcp_faro_fecf5ef8fead37bd",
+        "succeeded": true,
+        "verified": false,
+        "error": null,
+        "output_sha256": "99cdcf134125f02304f528056e8420f28a44cb383170b305b5487596c50e0100",
+        "output_bytes": 302,
+        "op": "c23020609d5a86bbd3de7a419be9882950121fcd779f8339f02427ec870e4b18",
+        "matches_approval": true,
+        "marker": true
+      },
+      "server_calls": 1,
+      "pending_approvals": 0
+    },
+    {
+      "stage": "search_after",
+      "session_sha256": "4985d0d117b7471222fff82b599d213af7cbbacbc4c82c6170985812e11d6247",
+      "run_sha256": "45af67164e886d03abdb42e1edaaf8638cb0b5aa301c9a5b43c6aaeaa5273044",
+      "provider_thread_sha256": "a941228edc9d8cf72063c3f83d8586d4a728b5b3e115f79201bab9653a61fcd3",
+      "provider_turn_sha256": "8b84319df3b5c8532b1d1bd53c113b56a3c99276cd5baeb5a511fe3f2ac61cbc",
+      "offered": false,
+      "expected_args": true,
+      "status": "completed",
+      "cleanup": true,
+      "receipt": {
+        "tool_name": "tool_search",
+        "succeeded": true,
+        "verified": false,
+        "error": null,
+        "output_sha256": "ce2521dca9ed0f28dcfcfeec62e641dc03927c10e329e94d06e6da917a3aa98e",
+        "output_bytes": 58,
+        "op": "e4096b482199f8a81ac6aa51eb5b9100a98e9797d3aa8273de19395b0ca12bf0",
+        "queries": [
+          {
+            "q": "faro_ambar_7319",
+            "ids": []
+          }
+        ]
+      },
+      "server_calls": 1,
+      "pending_approvals": 0
+    },
+    {
+      "stage": "describe_after",
+      "session_sha256": "4985d0d117b7471222fff82b599d213af7cbbacbc4c82c6170985812e11d6247",
+      "run_sha256": "6a7a011322f8e2b5e45d6ea7e9cc21188c07ea9dbe53babf37d5806dcf223bee",
+      "provider_thread_sha256": "a941228edc9d8cf72063c3f83d8586d4a728b5b3e115f79201bab9653a61fcd3",
+      "provider_turn_sha256": "747baddf4fc6fdf9604389a94fb793132fc6c5d27ccecf9e83d8b02945bc333d",
+      "offered": false,
+      "expected_args": true,
+      "status": "completed",
+      "cleanup": true,
+      "receipt": {
+        "tool_name": "tool_describe",
+        "succeeded": false,
+        "verified": false,
+        "error": "tool_not_offered",
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "output_bytes": 0,
+        "op": "a359cbc41abb0ff6a10c07cc4b906e41ceda2775c5736f3afb733fd565e8a4b5"
+      },
+      "server_calls": 1,
+      "pending_approvals": 0
+    },
+    {
+      "stage": "direct_after",
+      "session_sha256": "4985d0d117b7471222fff82b599d213af7cbbacbc4c82c6170985812e11d6247",
+      "run_sha256": "86498d91bff258dbc2ca25d1f6f61fa539dfa558bf89cb2710fa307d3ac1badf",
+      "provider_thread_sha256": "a941228edc9d8cf72063c3f83d8586d4a728b5b3e115f79201bab9653a61fcd3",
+      "provider_turn_sha256": "8f1c8e00e7d939d56a47aa65deaa3f20518b551c75f9b1f3f6e051e9cee8c941",
+      "offered": false,
+      "expected_args": true,
+      "status": "completed",
+      "cleanup": true,
+      "receipt": {
+        "tool_name": "tool_describe",
+        "succeeded": false,
+        "verified": false,
+        "error": "tool_not_offered",
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "output_bytes": 0,
+        "op": "88a5ab191a68d6d6f85201172fcd7ccf6e2972cee79f78c05ee312d4522f0428"
+      },
+      "server_calls": 1,
+      "pending_approvals": 0
+    }
+  ],
+  "scope": "El último turno pidió la herramienta por su nombre exacto. Codex consultó tool_describe y recibió tool_not_offered. La propuesta directa forzada se comprobó con el proveedor de prueba en CI."
+}
