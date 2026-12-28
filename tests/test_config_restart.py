@@ -13,7 +13,7 @@ from test_product_service import initialize, new_session
 from test_product_service import product_connection as product_connection
 from test_secret_management import GH_TARGET, GH_VALUE, PASS, open_vault, save, state
 from test_service_crash_recovery import ready
-from test_setup_assistant import admit, approve_workspace, folder, proof
+from test_setup_assistant import admit, approve_workspace, folder, proof, workspace_result
 
 from jarvis_core.protocol import LocalRpcClient, RpcError
 
@@ -79,9 +79,20 @@ async def test_signed_workspace_reload_and_recovery_with_separate_vault(
     assert invalid.value.code == -32602
     assert config.read_bytes() == initial and vault.read_bytes() == encrypted
 
-    stale = await owner.call("setup.workspace.review", {"path": str(candidate)})
+    # Creating a chat invalidates the host grant before file revision checks.
+    superseded = await owner.call("setup.workspace.review", {"path": str(candidate)})
     session = await new_session(owner)
+    assert service.profile_lease.scope.generation > superseded["generation"]
+    with pytest.raises(RpcError, match="setup_workspace_review_stale"):
+        await owner.call("setup.workspace.decide", {**proof(superseded), "allow": True})
+    invalidated = await workspace_result(owner, superseded)
+    assert invalidated["status"] == "failed" and invalidated["workspace"] is None
+    assert config.read_bytes() == initial and vault.read_bytes() == encrypted
+
+    # Now change only the document, keeping the host generation fixed.
+    stale = await owner.call("setup.workspace.review", {"path": str(candidate)})
     service.config.bind(session["session_id"], "e" * 64)
+    assert service.profile_lease.scope.generation == stale["generation"]
     saved = config.read_bytes()
     assert saved != initial and json.loads(saved)["workspace"] == str(selected)
     changed = await approve_workspace(owner, stale)
@@ -134,8 +145,9 @@ async def test_signed_workspace_reload_and_recovery_with_separate_vault(
 
     assert json.loads(config.read_bytes())["workspace"] == str(candidate)
     assert vault.read_bytes() == encrypted
-    receipts = json.dumps([review, applied, stale, changed, pending, failed, retry, recovered],
-                          ensure_ascii=False).encode()
+    receipts = json.dumps([
+        review, applied, superseded, invalidated, stale, changed, pending, failed, retry, recovered,
+    ], ensure_ascii=False).encode()
     for raw in (saved, config.read_bytes(), receipts, encrypted):
         assert PASS.encode() not in raw and GH_VALUE.encode() not in raw
         assert GH_TARGET.encode() not in raw

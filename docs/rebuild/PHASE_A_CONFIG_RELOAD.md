@@ -79,7 +79,11 @@ sincronizar el directorio.
 
 La [integración de reinicio](../../tests/test_config_restart.py) comprueba
 el cambio por IPC firmado en disco real. Introduce una referencia sintética
-en la bóveda y simula `ENOSPC` exclusivamente al reemplazar el documento.
+en la bóveda. La [primera ejecución](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52289055115)
+mostró que crear un chat durante la revisión cambia la generación del
+perfil. Se comprueba por separado el rechazo de esa decisión y el de una
+edición del documento con la generación estable. La prueba simula
+`ENOSPC` exclusivamente al reemplazar el documento.
 Cierra el servicio, inicia el CLI en otro proceso y verifica su PID y la
 identidad física del perfil. Las dos identidades se vuelven a conectar.
 Se comprueban los bytes del documento y la bóveda, el arranque bloqueado,
