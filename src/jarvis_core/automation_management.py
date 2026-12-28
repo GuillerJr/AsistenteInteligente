@@ -97,23 +97,32 @@ class AutomationAPI:
         )
         if row is None or row["client_id"] != client:
             raise RpcError(-32003, "Este cliente no posee el permiso.")
-        if (
-            type(value["expected_revision"]) is not int
-            or value["expected_revision"] != data["revision"]
-        ):
+        session_id = row.get("session_id")
+        session_revision = value.get("expected_session_revision")
+        if (type(value["expected_revision"]) is not int
+                or value["expected_revision"] != data["revision"]
+                or (session_id is not None and (
+                    type(session_revision) is not int
+                    or session_revision != data["session_revision"]))):
             raise RpcError(-32602, "La revisión del permiso cambió.")
-        # Revocation invalidates issued leases even for an already connected worker.
+        # Reject stale decisions before cancelling any work. A conversation
+        # rule cannot affect other sessions, even on the same native worker.
+        affected = set()
         for run_id, owner in tuple(self._run_clients.items()):
-            if owner == client:
-                ref = self._refs.get(run_id)
-                if ref is not None:
-                    self.authority.revoke(ref.session_id)
-                handle = self._handles.get(run_id)
-                if handle is not None:
-                    handle.cancel()
-        self.native_broker.cancel_all()
+            if owner != client:
+                continue
+            ref = self._refs.get(run_id)
+            if session_id is not None and (ref is None or ref.session_id != session_id):
+                continue
+            affected.add(run_id)
+            if ref is not None:
+                self.authority.revoke(ref.session_id)
+            handle = self._handles.get(run_id)
+            if handle is not None:
+                handle.cancel()
+        self.native_broker.cancel_runs(affected)
         self.automation_permissions.revoke(
-            value["id"], value["expected_revision"], value.get("expected_session_revision")
+            value["id"], value["expected_revision"], session_revision
         )
         return {"revoked": True, "revision": self.automation_permissions.snapshot()["revision"]}
 

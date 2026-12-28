@@ -709,7 +709,7 @@
         },
         {
           "progress_id": "P-APPROVAL-AUTHORITY",
-          "scope": "Identidad y consumo único en IPC, Swift, catálogo, ejecución, ACP, MCP y nodos. Revocación en la frontera del efecto y recibo por operación."
+          "scope": "Identidad y consumo único en IPC, Swift, catálogo, ejecución, ACP, MCP y nodos. Revocación en la frontera del efecto y recibo por operación. Permisos recordados de sesión y permanentes, revisión vigente e identidad del cliente."
         }
       ],
       "acceptance": {
@@ -731,7 +731,7 @@
       "closure_status": "recorrido_cerrado_con_limites",
       "delivery_review": {
         "state": "cerrado",
-        "verified": "La decisión vincula sesión, turno, operación, herramienta y argumentos. El servicio, ACP, MCP y el nodo rechazan cambios, reutilización y revocación previa al efecto. El recibo se contrasta por operación. Se conserva el rechazo de la subida a GitHub.",
+        "verified": "La decisión vincula sesión, turno, operación, herramienta y argumentos. El servicio, ACP, MCP y el nodo rechazan cambios, reutilización y revocación previa al efecto. El recibo se contrasta por operación. Un cliente distinto solo puede aprobar esa operación. Una retirada obsoleta no cancela trabajo y revocar una regla de sesión conserva las demás conversaciones. Se conserva el rechazo de la subida a GitHub.",
         "remaining": null,
         "boundary": "Integración en perfiles aislados con archivos, IPC, MCP y TLS locales. Propuestas y decisiones de prueba. La firma compartida identifica al cliente del perfil, no a la persona. Un efecto ya despachado puede quedar incierto.",
         "evidence": [
@@ -746,7 +746,9 @@
           "../../tests/test_product_client_service.py",
           "../../tests/test_mcp_remote_qualification.py",
           "../../tests/test_device_nodes.py",
-          "../../native/JarvisDesktop/Tests/DesktopCoreTests/CapabilityModelsTests.swift"
+          "../../native/JarvisDesktop/Tests/DesktopCoreTests/CapabilityModelsTests.swift",
+          "../../tests/test_product_service.py",
+          "../../tests/test_native_automation.py"
         ]
       },
       "reference_analysis": [
@@ -18348,7 +18350,10 @@
           "src/jarvis_core/mcp_http.py",
           "src/jarvis_core/mcp_product.py",
           "src/jarvis_core/device_nodes.py",
-          "native/JarvisDesktop/Sources/DesktopCore/CapabilityModels.swift"
+          "native/JarvisDesktop/Sources/DesktopCore/CapabilityModels.swift",
+          "src/jarvis_core/automation_management.py",
+          "src/jarvis_core/automation_permissions.py",
+          "src/jarvis_core/native_automation.py"
         ],
         "tests": [
           "tests/test_approval_effects.py",
@@ -18364,11 +18369,15 @@
           "tests/test_device_node_model_effects.py",
           "tests/test_host_authority.py",
           "tests/test_service_client_revocation.py",
-          "native/JarvisDesktop/Tests/DesktopCoreTests/CapabilityModelsTests.swift"
+          "native/JarvisDesktop/Tests/DesktopCoreTests/CapabilityModelsTests.swift",
+          "tests/test_automation_permissions.py",
+          "tests/test_native_automation.py"
         ],
-        "verified_scope": "La decisión vincula sesión, turno, operación, herramienta y argumentos. El servicio, ACP, MCP y el nodo rechazan cambios, reutilización y revocación previa al efecto. El recibo se contrasta por operación. Se conserva el rechazo de la subida a GitHub.",
+        "verified_scope": "La decisión vincula sesión, turno, operación, herramienta y argumentos. El servicio, ACP, MCP y el nodo rechazan cambios, reutilización y revocación previa al efecto. El recibo se contrasta por operación. Un cliente distinto solo puede aprobar esa operación. Una retirada obsoleta no cancela trabajo y revocar una regla de sesión conserva las demás conversaciones. Se conserva el rechazo de la subida a GitHub.",
         "remaining": "Integración en perfiles aislados con archivos, IPC, MCP y TLS locales. Propuestas y decisiones de prueba. La firma compartida identifica al cliente del perfil, no a la persona. Un efecto ya despachado puede quedar incierto.",
-        "ci_workflow": ".github/workflows/ci.yml"
+        "ci_workflow": ".github/workflows/ci.yml",
+        "initial_ci_commit": "bbf38d6caeec087001c4b562479b04bc378e6d95",
+        "initial_ci_run": 52360633340
       }
     ],
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
@@ -18624,8 +18633,8 @@
     "product_coordination_latest_ci_status": "success",
     "product_coordination_latest_ci_run_id": 52073438633,
     "product_coordination_os_notification_click_verified": true,
-    "latest_ci_commit": "2e6d82aa9985db1618a3591d6621118d314e62e7",
-    "latest_ci_run": 52348794796,
+    "latest_ci_commit": "bbf38d6caeec087001c4b562479b04bc378e6d95",
+    "latest_ci_run": 52360633340,
     "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
     "tool_crosswalk": {
       "file": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
@@ -18652,19 +18661,19 @@
     "web_search_increment_file": "PHASE_A_WEB_SEARCH.md",
     "delivery_audit": {
       "date_utc": "2026-12-28",
-      "code_commit": "2e6d82aa9985db1618a3591d6621118d314e62e7",
-      "ci_run": 52348794796,
-      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52348794796",
+      "code_commit": "bbf38d6caeec087001c4b562479b04bc378e6d95",
+      "ci_run": 52360633340,
+      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52360633340",
       "ci_result": {
         "ubuntu": {
-          "python_passed": 5806,
+          "python_passed": 5830,
           "python_skipped": 48,
           "relay_passed": 11
         },
         "macos": {
-          "python_passed": 5853,
+          "python_passed": 5877,
           "python_skipped": 1,
-          "swift_passed": 1067
+          "swift_passed": 1068
         },
         "self_contained_bundle": "success",
         "wheel_sdist_isolated_install": "success"
@@ -18692,7 +18701,7 @@
         "sin_seleccionar": "Opción sin elegir, plataforma aplazada o proveedor adicional. Se conserva sin contabilizar como implementación."
       },
       "evidence_root": "docs/rebuild/",
-      "provenance": "La auditoría original reconstruyó el corte 3502350f. El último resultado incorporado es el cierre de A-05 en 2e6d82aa. El cruce de A-10 en PHASE_A_APPROVAL_AUTHORITY.md exige la CI de su propio commit.",
+      "provenance": "La auditoría original reconstruyó el corte 3502350f. La CI registrada corresponde a A-10 en bbf38d6c. El control adicional de permisos recordados se verifica en la CI del commit que incorpora sus pruebas.",
       "remaining_scope": "El recuento es por familia y motivo principal. Además de los recorridos abiertos queda conciliar las entradas aplicables de los catálogos, los límites y las diferencias con el contrato de cierre. No se declara paridad universal.",
       "resume": "A-11",
       "backlog": "PHASE_A_BACKLOG.md#punto-de-reanudación",

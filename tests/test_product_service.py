@@ -330,6 +330,21 @@ async def test_approval_events_attribute_signed_requester_and_approver_without_i
     approval = await pending_approval(owner, ref, started["run_id"])
     assert approval["requester_client_id"] == requester.client_id
     assert approval["requester_client_id"] != owner_key.client_id
+    assert approval["requires_fresh_approval"] is True
+    original = await pending_approval(other, ref, started["run_id"])
+    assert original["approval_id"] == approval["approval_id"]
+    assert original["requires_fresh_approval"] is False
+    # The approver may authorize a single operation. It cannot install a
+    # session or persistent permission in the other client's name.
+    snapshot = await owner.call("automation.permissions.list")
+    for mode in ("session", "always"):
+        with pytest.raises(RpcError) as forbidden:
+            await owner.call("approvals.decide", {
+                **ref, "approval_id": approval["approval_id"], "digest": approval["digest"],
+                "allow": True, "remember": mode,
+            })
+        assert forbidden.value.code == -32602
+    assert await owner.call("automation.permissions.list") == snapshot
     destination = Path(workspace["path"]) / "approved-by-owner.txt"
     assert not destination.exists()
     # A mismatched digest cannot produce an approval event or release the effect.
@@ -343,6 +358,7 @@ async def test_approval_events_attribute_signed_requester_and_approver_without_i
     assert receipt["status"] == "completed" and receipt["cleanup_confirmed"] is True
     assert destination.read_text() == "Efecto sintético aprobado"
     assert receipt["action_receipts"][0]["operation_id"] == approval["operation_id"]
+    assert await owner.call("automation.permissions.list") == snapshot
     events = (await owner.call("events.poll", {**ref, "run_id": started["run_id"]}))["events"]
     requested = [row["payload"] for row in events if row["kind"] == "approval.decision_requested"]
     recorded = [row["payload"] for row in events if row["kind"] == "approval.decision_recorded"]

@@ -270,6 +270,22 @@ async def test_client_revocation_is_checked_again_before_native_effect(native):
     assert not (await task).succeeded
 
 
+async def test_permission_revocation_only_cancels_selected_native_runs(native):
+    first, second = uuid4().hex, uuid4().hex
+    task, _, work = await begin(native, run_id=first)
+    native.broker.cancel_runs({second})
+    assert (await claim(native, work))["claimed"]
+    await finish(native, work)
+    assert (await task).succeeded
+
+    task, _, work = await begin(native, run_id=second)
+    native.broker.cancel_runs({second})
+    with pytest.raises(RpcError):
+        await claim(native, work)
+    receipt = await task
+    assert not receipt.succeeded and receipt.effect_status == "known"
+
+
 async def test_exact_authority_revoke_prevents_dispatch_after_worker_claim(native):
     task, _, work = await begin(native)
     await claim(native, work)

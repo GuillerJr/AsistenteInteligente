@@ -374,6 +374,11 @@ class NativeAutomationBroker:
         for row in self.work.values():
             self._cancel(row)
 
+    def cancel_runs(self, run_ids):
+        for row in self.work.values():
+            if row.run_id in run_ids:
+                self._cancel(row)
+
     async def execute(
         self, tool, command, arguments, original, cancellation, *, session_id, run_id, guard,
         timeout=None, upload_payload=None,

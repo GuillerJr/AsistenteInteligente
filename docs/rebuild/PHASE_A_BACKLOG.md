@@ -18,7 +18,11 @@ Conservar las pruebas de filtrado y distinguir la búsqueda del listado.
 vincula OC-47 con los casos de argumentos modificados, decisión repetida y
 revocación antes del efecto en API, ejecución, ACP, MCP y nodos. Conservar
 el control positivo por operación y el rechazo documentado de la subida
-en la PR #2. Reabrir solo si cambia el contrato o falla la integración.
+en la PR #2. La [CI inicial completa](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52360633340)
+pasó en ambos sistemas. El [cruce adicional de permisos recordados](PHASE_A_APPROVAL_AUTHORITY.md#permisos-recordados-entre-clientes-y-conversaciones)
+cubre la retirada antes de escribir, las revisiones obsoletas, la aprobación
+entre clientes y el aislamiento del otro chat. Se cuenta una sola vez dentro
+de A-10. Reabrir solo si cambia el contrato o falla la integración.
 
 **A-05 cerrada para la carpeta predeterminada.** El [acta de recarga](PHASE_A_CONFIG_RELOAD.md)
 vincula OC-45 y OC-46 con dos clientes firmados y un proceso nuevo. La

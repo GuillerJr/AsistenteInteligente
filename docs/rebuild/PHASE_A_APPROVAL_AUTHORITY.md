@@ -57,6 +57,35 @@ semánticas. Es una lectura estática. No se ejecutó OpenClaw.
   coteja la solicitud antes de entregarla y conserva en memoria la identidad
   del trabajo del modelo hasta la comprobación previa al efecto.
 
+## Permisos recordados entre clientes y conversaciones
+
+La revisión adicional reutiliza OC-47. REA cotejó las huellas de los 12
+módulos con el registro. En OpenClaw, la [autoridad del solicitante](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/gateway/server-methods/approval-request-authority.ts#L169-L209)
+comprueba la identidad y la revisión de acceso. La [vista MCP](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/gateway/mcp-app-tool-approval.ts#L25-L38)
+busca permisos por solicitante, servidor y herramienta. Jarvis aplica sus
+propias reglas de alcance y revocación en el servicio local.
+
+- **Dos clientes firmados.** Si el dueño de un chat aprueba la escritura
+  solicitada por otro cliente admitido, solo puede autorizar esa operación.
+  Antes podía dejar una regla a nombre del otro cliente sin poder retirarla.
+  El [servicio](../../src/jarvis_core/service.py) indica que la aprobación
+  es de un uso y rechaza recordar la decisión antes de registrar el evento.
+  La [prueba de atribución](../../tests/test_product_service.py) conserva
+  el caso positivo y verifica que ambos intentos de recordar dejan intactas
+  las reglas.
+- **Revisión obsoleta.** El [control de permisos](../../src/jarvis_core/automation_management.py)
+  comprueba la revisión de la sesión antes de cancelar trabajo. Si falta,
+  es inválida o está desactualizada, la tarjeta y la regla siguen vigentes.
+  Una revocación válida de sesión deja disponibles los demás chats.
+  El [trabajador nativo](../../tests/test_native_automation.py) solo cancela
+  las ejecuciones indicadas. Una regla permanente puede abarcar varias
+  conversaciones del cliente, por lo que se detienen sus turnos en curso.
+- **Permiso concedido y aún sin usar.** La [prueba de IPC](../../tests/test_approval_effects.py)
+  detiene la escritura tras obtener el permiso de sesión o permanente.
+  Retirarlo en ese intervalo cancela el turno sin escribir. Al repetir
+  exactamente los argumentos se requiere una tarjeta nueva. La escritura
+  con argumentos distintos también requiere revisión para esta herramienta.
+
 ## Validación y límites
 
 La [primera ejecución de A-10](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52355605341)
@@ -64,10 +93,12 @@ aprobó en Ubuntu 5.830 casos de Python con 48 omisiones, los 11 del relay
 y la instalación aislada. En macOS pasaron el paquete autocontenido y
 `testApprovalBindsExactOperationAndArgumentsBeforeDecision`. El supervisor
 interrumpió la suite Swift a los 600,3 segundos por plazo y confirmó la limpieza.
-La validación completa requiere el [flujo de CI](../../.github/workflows/ci.yml)
-del commit que concede 900 segundos a Swift en CI. El presupuesto de 6.144 MiB
-y los límites locales se conservan. La última CI completa anterior registrada
-en la matriz corresponde a [A-05](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52348794796).
+La [CI de `bbf38d6c`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52360633340)
+pasó al conceder 900 segundos a Swift en CI con el mismo presupuesto de
+6.144 MiB. Pasaron 1.068 pruebas Swift, 5.830 Python en Ubuntu (48 omitidas),
+5.877 en macOS (una omitida), 11 del relay y la instalación aislada. La
+ampliación de permisos recordados requiere el [flujo de CI](../../.github/workflows/ci.yml)
+de su propio commit.
 
 El cruce usa servicios, archivos y conexiones locales en perfiles aislados.
 Las propuestas, las decisiones y los extremos de prueba son sintéticos.

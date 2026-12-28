@@ -516,6 +516,13 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 or (operation.tool_name == "media_inspect"
                     and self.media_tools.inspection_requires_fresh_approval(operation)))
 
+    def _review_requires_fresh_approval(self, operation):
+        # A second owner may approve this operation where allowed, but cannot
+        # create a future grant that only the requesting client could revoke.
+        requester = self._run_clients.get(operation.run_id)
+        return (requester is None or requester != authenticated_client.get()
+                or self._operation_requires_fresh_approval(operation))
+
     def _is_delegation_review(self, operation):
         return (operation.tool_name == SUBAGENTS_TOOL
                 or self._delegation_depth(operation.run_id) == 2
@@ -1544,7 +1551,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                     "run_id": item.run_id,
                     "tool_name": item.tool_name,
                     "requester_client_id": self._run_clients.get(item.run_id),
-                    "requires_fresh_approval": self._operation_requires_fresh_approval(item),
+                    "requires_fresh_approval": self._review_requires_fresh_approval(item),
                     "arguments": json.loads(item.arguments_json),
                     "arguments_json": item.arguments_json,
                     "digest": item.digest,
@@ -1606,7 +1613,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                 or (not params["allow"] and mode != "operation")):
             raise RpcError(-32602, "El alcance del permiso no es válido.")
         context = self._permission_context(item) if item is not None else None
-        if item is not None and mode != "operation" and self._operation_requires_fresh_approval(
+        if item is not None and mode != "operation" and self._review_requires_fresh_approval(
                 item):
             message = ("Enviar un adjunto a Telegram exige una aprobación nueva."
                        if item.tool_name == "telegram_send_attachment"
