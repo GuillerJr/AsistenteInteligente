@@ -162,23 +162,38 @@ class ProfileConfig:
         ):
             raise ConfigError("unsafe_profile_configuration")
 
-    def _load_at(self, parent: int) -> dict:
+    def _read_bytes(
+        self, parent: int, *, expected_file: os.stat_result | None = None,
+    ) -> bytes | None:
         self._check_parent(parent)
         try:
             descriptor = os.open(
                 "configuration.json", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent
             )
         except FileNotFoundError:
-            return {"version": 1, "workspace": None, "workspace_identity": None, "bindings": {}}
+            return None
         except OSError:
             raise ConfigError("unsafe_profile_configuration") from None
         try:
             self._private_file(descriptor, limit=131072)
+            if expected_file is not None and not os.path.samestat(
+                expected_file, os.fstat(descriptor)
+            ):
+                raise ConfigError("profile_configuration_replaced")
             data = bytearray()
             while chunk := os.read(descriptor, min(8192, 131073 - len(data))):
                 data.extend(chunk)
                 if len(data) > 131072:
                     raise ConfigError("profile_configuration_limit")
+            return bytes(data)
+        finally:
+            os.close(descriptor)
+
+    def _load_at(self, parent: int) -> dict:
+        data = self._read_bytes(parent)
+        if data is None:
+            return {"version": 1, "workspace": None, "workspace_identity": None, "bindings": {}}
+        try:
             value = json.loads(data, object_pairs_hook=_object)
             self._validate(value)
             return {
@@ -188,8 +203,6 @@ class ProfileConfig:
             }
         except (ValueError, UnicodeError):
             raise ConfigError("invalid_profile_configuration") from None
-        finally:
-            os.close(descriptor)
 
     def _write_temporary(self, parent: int, data: bytes) -> str:
         name = ".configuration-" + uuid4().hex
@@ -213,13 +226,7 @@ class ProfileConfig:
             raise
         return name
 
-    def _publish(self, parent, name, current, before_publish):
-        staged = os.stat(name, dir_fd=parent, follow_symlinks=False)
-        if self._load_at(parent) != current:
-            raise ConfigError("profile_workspace_changed")
-        self._check_parent(parent)
-        if before_publish is not None:
-            before_publish()
+    def _publish(self, parent, name, current, staged, data):
         try:
             os.replace(name, "configuration.json", src_dir_fd=parent, dst_dir_fd=parent)
         except OSError:
@@ -235,10 +242,15 @@ class ProfileConfig:
             raise ConfigError("profile_configuration_durability_uncertain") from None
         try:
             os.fsync(parent)
-        except OSError:
+            # A successful rename alone cannot authorize activating an unrelated
+            # file or a payload changed by an independent writer.
+            if self._read_bytes(parent, expected_file=staged) != data:
+                raise ConfigError("profile_configuration_changed")
+        except (OSError, ConfigError, StateError):
             raise ConfigError("profile_configuration_durability_uncertain") from None
 
-    def _update(self, change: Callable[[dict], dict], *, before_publish=None) -> None:
+    @contextmanager
+    def _writer(self) -> Iterator[int]:
         with self._parent() as parent:
             try:
                 lock = os.open(
@@ -255,6 +267,14 @@ class ProfileConfig:
                     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 except BlockingIOError:
                     raise ConfigError("profile_configuration_busy") from None
+                yield parent
+            finally:
+                os.close(lock)
+
+    def _update(self, change: Callable[[dict], dict], *, before_publish=None) -> None:
+        publishing = False
+        try:
+            with self._writer() as parent:
                 current = self._load_at(parent)
                 value = change(current)
                 self._validate(value)
@@ -264,22 +284,27 @@ class ProfileConfig:
                 data = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
                 if len(data) > 131072:
                     raise ConfigError("profile_configuration_limit")
+                name = self._write_temporary(parent, data)
                 try:
-                    name = self._write_temporary(parent, data)
-                except OSError as error:
-                    raise ConfigWriteError("profile_configuration_unavailable") from error
-                try:
-                    self._publish(parent, name, current, before_publish)
+                    staged = os.stat(name, dir_fd=parent, follow_symlinks=False)
+                    if self._load_at(parent) != current:
+                        raise ConfigError("profile_workspace_changed")
+                    self._check_parent(parent)
+                    if before_publish is not None:
+                        before_publish()
+                    publishing = True
+                    self._publish(parent, name, current, staged, data)
                 finally:
                     try:
                         os.unlink(name, dir_fd=parent)
                     except FileNotFoundError:
                         pass
-                self._data = value
-            except (UnicodeError, OSError) as error:
-                raise ConfigError("profile_configuration_unavailable") from error
-            finally:
-                os.close(lock)
+        except (UnicodeError, OSError) as error:
+            # Closing the lock or directory can itself report a delayed error.
+            if publishing:
+                raise ConfigError("profile_configuration_durability_uncertain") from None
+            raise ConfigWriteError("profile_configuration_unavailable") from error
+        self._data = value
 
     def _read(self) -> dict:
         with self._parent() as parent:

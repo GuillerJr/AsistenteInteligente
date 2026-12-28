@@ -98,11 +98,61 @@ la sincronización y una edición independiente durante la preparación.
 Las [pruebas de la bóveda](../../tests/test_secret_management.py) conservan
 el control de acceso entre clientes.
 
-Validar en [GitHub Actions](https://github.com/GuillerJr/AsistenteInteligente/actions/workflows/ci.yml)
-con Ubuntu y macOS para el SHA de esta entrega. El registro de
-[`abfc3c24`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52223949489)
-corresponde a A-02. Este recorrido de A-05 utiliza un perfil desechable,
+La [CI de la primera integración de A-05, `ba24cc5b`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52297864996)
+pasó en Ubuntu y macOS. Este recorrido de A-05 utiliza un perfil desechable,
 sin inferencia, cuentas externas ni datos del dueño. Los errores de E/S
 se inyectan sin llenar el volumen. El reinicio es del servicio. Quedan
 fuera los cortes eléctricos, el fallo físico del dispositivo y la recarga
 de todas las preferencias de otros módulos.
+
+## Reinicio tras una publicación incierta
+
+El caso anterior de falta de espacio terminaba antes del reemplazo. Había
+otro intervalo de fallo. Si el archivo ya estaba publicado, el asistente
+podía devolver `unknown` mientras otro cliente aún veía la carpeta anterior
+como disponible. También un error al cerrar el bloqueo podía ocultar que
+el archivo ya había cambiado.
+
+Jarvis relee el archivo por el descriptor del directorio después de
+sincronizarlo y antes de activar la selección. Comprueba tanto la identidad
+del archivo publicado como los bytes propuestos. Si pierde la confirmación
+o falla la activación, el servicio marca `ready: false` y cierra la admisión
+de trabajo. El cliente de origen aún puede consultar su recibo. Las
+decisiones repetidas se rechazan. La configuración anterior no se restaura
+automáticamente porque podría borrar una edición más reciente.
+
+La [prueba con dos clientes](../../tests/test_config_restart.py) inyecta
+por separado la pérdida del acuse de reemplazo, el fallo al cerrar el bloqueo,
+el fallo de activación y una edición válida posterior. Exige una sola
+publicación, el bloqueo de `workspace.get`, `workspace.set` y `sessions.create`
+y la ausencia de sesiones nuevas durante la incertidumbre. Tras el cierre
+del servicio, el nuevo proceso debe leer la última selección válida, admitir
+chats nuevos y conservar los bytes y el inodo sin repetir la decisión.
+Los [casos de archivo](../../tests/test_config.py) añaden la sustitución
+por otro archivo de contenido idéntico, el fallo de relectura y el fallo
+de cierre del directorio. Validar esta ampliación en la [CI del commit
+que incorpora estos casos](https://github.com/GuillerJr/AsistenteInteligente/actions/workflows/ci.yml).
+
+### Contraste con REA · OC-46
+
+Se revisaron cuatro archivos de pruebas de OpenClaw del mismo commit que
+OC-45, sin ejecutarlos. Los contratos de referencia distinguen la
+[conciliación al arrancar y el fallo de relectura](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/config/io.write-reread.test.ts#L172-L271)
+del [reemplazo con contenido idéntico durante la recuperación](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/config/io.write-reread.test.ts#L399-L483).
+Otros casos comprueban la [identidad del destino](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/config/io.write-effects.test.ts#L183-L216),
+el [resultado de una compensación](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/config/io.write-errors.test.ts#L5-L36)
+y la [conservación del original ante errores de recuperación](https://github.com/openclaw/openclaw/blob/1e3ff306abaff29f03e7668d53b01c07f10294ac/src/config/io.snapshot.recovery.test.ts#L417-L456).
+En Jarvis la recuperación elegida es volver a leer un perfil válido al
+reiniciar. Este alcance no acredita la reparación automática de JSON corrupto.
+
+[OC-46](REA_COVERAGE.json) registra cuatro huellas de fuente contrastadas
+con Git, 48.625 bytes, 7.156 nodos de sintaxis, 136 hallazgos, cero errores
+de análisis y 1.860 incógnitas semánticas. Las dependencias externas
+quedan fuera del análisis.
+
+| Registro | Identificador |
+| --- | --- |
+| SHA-256 de la partición | `01713dddc017971ed585cb09521aab7ed3a5f1d45e40d36f54e2eac484ccb5a6` |
+| Análisis REA | `ev_d8228adf10ad8143b942bfc74596387ced2e2b59b2a5c765e59f477c048291e3` |
+| Resumen REA | `ev_b4e88949329da3df7e83bfb0a9beed1cc97bf739031cb8e98ab37ee12c74536e` |
+| Vista de módulos REA | `ev_16ff7654a764bee3d42bab0d6ecf46cdd2ec55c1bd6e192956414db257345d87` |

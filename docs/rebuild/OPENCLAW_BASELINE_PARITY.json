@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 154 lotes REA con 691 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 155 lotes REA con 695 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -392,7 +392,7 @@
       "closure_status": "recorrido_cerrado_con_limites",
       "delivery_review": {
         "state": "cerrado",
-        "verified": "Consulta y esquema por ruta. Dos clientes firmados observan la carpeta aprobada en caliente y tras reiniciar el servicio. Una ruta inválida, revisión obsoleta, caducidad o escritura fallida conservan la última configuración válida. La bóveda arranca bloqueada. Una publicación incierta impide reintentar.",
+        "verified": "Consulta y esquema por ruta. Dos clientes firmados observan la carpeta aprobada en caliente y tras reiniciar el servicio. Una ruta inválida, revisión obsoleta, caducidad o escritura fallida conservan la última configuración válida. La bóveda arranca bloqueada. Tras una publicación incierta se bloquean ambos clientes para consultar o cambiar la carpeta y crear chats. El proceso nuevo relee la versión vigente sin repetir la operación ni revertir cambios posteriores.",
         "remaining": null,
         "boundary": "Perfil aislado, disco e IPC locales reales, aprobaciones y fallos sintéticos. El gateway solo consulta. Se acredita la preferencia del asistente, sin simular pérdida eléctrica.",
         "evidence": [
@@ -404,7 +404,9 @@
           "../../tests/test_setup_assistant.py",
           "../../tests/test_config.py",
           "../../tests/test_secret_management.py",
-          "../../tests/test_device_model_tools.py"
+          "../../tests/test_device_model_tools.py",
+          "../../src/jarvis_core/service.py",
+          "../../src/jarvis_core/setup_assistant.py"
         ]
       },
       "reference_analysis": [
@@ -414,6 +416,13 @@
           "parent_evidence_id": "ev_2f16774b315ce2785c7273c08d6ee0d48d6cc5c89825aa1d2af14021e2d27d4e",
           "summary_evidence_id": "ev_499677685299b5d4b08a7dd6d6ad76e28f84de39741b0d8a2c441dc8e025e85f",
           "scope": "Revisión de partida, publicación, activación al arrancar y recuperación condicionada a la versión en disco. Lectura estática de trece fuentes."
+        },
+        {
+          "batch_id": "OC-46",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_d8228adf10ad8143b942bfc74596387ced2e2b59b2a5c765e59f477c048291e3",
+          "summary_evidence_id": "ev_b4e88949329da3df7e83bfb0a9beed1cc97bf739031cb8e98ab37ee12c74536e",
+          "scope": "Cuatro fuentes de pruebas de la referencia. Relectura, fallo posterior a publicación, preservación de una edición posterior y comprobación de identidad. Análisis estático, sin ejecutar las pruebas de OpenClaw ni resolver las dependencias externas."
         }
       ]
     },
@@ -18296,16 +18305,18 @@
           "tests/test_secret_management.py",
           "tests/test_device_model_tools.py"
         ],
-        "verified_scope": "Consulta y esquema por ruta. Dos clientes firmados observan la carpeta aprobada en caliente y tras reiniciar el servicio. Una ruta inválida, revisión obsoleta, caducidad o escritura fallida conservan la última configuración válida. La bóveda arranca bloqueada. Una publicación incierta impide reintentar.",
+        "verified_scope": "Consulta y esquema por ruta. Dos clientes firmados observan la carpeta aprobada en caliente y tras reiniciar el servicio. Una ruta inválida, revisión obsoleta, caducidad o escritura fallida conservan la última configuración válida. La bóveda arranca bloqueada. Tras una publicación incierta se bloquean ambos clientes para consultar o cambiar la carpeta y crear chats. El proceso nuevo relee la versión vigente sin repetir la operación ni revertir cambios posteriores.",
         "remaining": "Perfil aislado, disco e IPC locales reales, aprobaciones y fallos sintéticos. El gateway solo consulta. Se acredita la preferencia del asistente, sin simular pérdida eléctrica.",
-        "ci_workflow": ".github/workflows/ci.yml"
+        "ci_workflow": ".github/workflows/ci.yml",
+        "initial_ci_commit": "ba24cc5bc37122e4e272c373dd97104364766e73",
+        "initial_ci_run": 52297864996
       }
     ],
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 154,
-      "unique_typescript_paths_in_completed_batches": 686,
+      "static_batches": 155,
+      "unique_typescript_paths_in_completed_batches": 690,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -18463,10 +18474,11 @@
         "OC-42",
         "OC-43",
         "OC-44",
-        "OC-45"
+        "OC-45",
+        "OC-46"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 691,
+      "unique_ts_js_paths_in_completed_batches": 695,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -18552,8 +18564,8 @@
     "product_coordination_latest_ci_status": "success",
     "product_coordination_latest_ci_run_id": 52073438633,
     "product_coordination_os_notification_click_verified": true,
-    "latest_ci_commit": "abfc3c24c90dac5b98c48a3843eb1a59dc47bcd7",
-    "latest_ci_run": 52223949489,
+    "latest_ci_commit": "ba24cc5bc37122e4e272c373dd97104364766e73",
+    "latest_ci_run": 52297864996,
     "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
     "tool_crosswalk": {
       "file": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
@@ -18580,17 +18592,17 @@
     "web_search_increment_file": "PHASE_A_WEB_SEARCH.md",
     "delivery_audit": {
       "date_utc": "2026-12-28",
-      "code_commit": "abfc3c24c90dac5b98c48a3843eb1a59dc47bcd7",
-      "ci_run": 52223949489,
-      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52223949489",
+      "code_commit": "ba24cc5bc37122e4e272c373dd97104364766e73",
+      "ci_run": 52297864996,
+      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52297864996",
       "ci_result": {
         "ubuntu": {
-          "python_passed": 5792,
+          "python_passed": 5799,
           "python_skipped": 48,
           "relay_passed": 11
         },
         "macos": {
-          "python_passed": 5839,
+          "python_passed": 5846,
           "python_skipped": 1,
           "swift_passed": 1067
         },
@@ -18620,7 +18632,7 @@
         "sin_seleccionar": "Opción sin elegir, plataforma aplazada o proveedor adicional. Se conserva sin contabilizar como implementación."
       },
       "evidence_root": "docs/rebuild/",
-      "provenance": "La auditoría original reconstruyó el corte 3502350f. La CI registrada corresponde al antecedente A-02 en abfc3c24. Para A-05 se exige la CI del commit que incorpora la prueba de recarga. Se conserva el entorno de cada acta.",
+      "provenance": "La auditoría original reconstruyó el corte 3502350f. La CI registrada corresponde a la primera integración de A-05 en ba24cc5b. La recuperación tras publicación incierta, descrita en PHASE_A_CONFIG_RELOAD.md, exige la CI del commit que añade esos casos.",
       "remaining_scope": "El recuento es por familia y motivo principal. Además de los recorridos abiertos queda conciliar las entradas aplicables de los catálogos, los límites y las diferencias con el contrato de cierre. No se declara paridad universal.",
       "resume": "A-10",
       "backlog": "PHASE_A_BACKLOG.md#punto-de-reanudación",

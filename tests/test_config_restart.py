@@ -151,3 +151,85 @@ async def test_signed_workspace_reload_and_recovery_with_separate_vault(
     for raw in (saved, config.read_bytes(), receipts, encrypted):
         assert PASS.encode() not in raw and GH_VALUE.encode() not in raw
         assert GH_TARGET.encode() not in raw
+
+
+@pytest.mark.parametrize("fault", ["lost_ack", "lock_close", "activation", "later_writer"])
+async def test_unconfirmed_workspace_stops_both_clients_until_disk_is_reloaded(
+    product_connection, monkeypatch, fault,
+):
+    service, owner, peer, root, identity, clients = product_connection
+    profile, config = service.directory, service.config.path
+    original = profile.stat()
+    other = await admit(owner, service, clients, scope="owner")
+    first, proposed = folder(root, "inicio"), folder(root, "cambio")
+    initial = await owner.call("setup.workspace.review", {"path": str(first)})
+    assert (await approve_workspace(owner, initial))["status"] == "applied"
+    assert (await other.call("workspace.get"))["workspace"]["path"] == str(first)
+    sessions = service.store.list_sessions()
+    lock = (profile / "configuration.lock").stat()
+    replace, close = os.replace, os.close
+    attempts = []
+    review = await owner.call("setup.workspace.review", {"path": str(proposed)})
+
+    def publish(src, dst, **kwargs):
+        replace(src, dst, **kwargs)
+        if dst != config.name or not os.path.samestat(original, os.fstat(kwargs["dst_dir_fd"])):
+            return
+        attempts.append(src)
+        if fault == "lost_ack":
+            raise OSError(errno.EIO, "synthetic missing reply")
+        if fault == "later_writer":
+            # A valid later edit wins. Jarvis must neither activate its own stale
+            # proposal nor overwrite the later selection with a rollback.
+            latest = folder(root, "posterior")
+            raw = json.loads(config.read_bytes())
+            raw["workspace"] = str(latest)
+            raw["workspace_identity"] = [latest.stat().st_dev, latest.stat().st_ino]
+            config.write_text(json.dumps(raw))
+
+    def close_with_error(fd):
+        is_lock = os.path.samestat(lock, os.fstat(fd))
+        close(fd)
+        if attempts and is_lock:
+            raise OSError(errno.EIO, "synthetic delayed write error")
+
+    def fail_activation():
+        raise RuntimeError("synthetic activation failure")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "replace", publish)
+        if fault == "lock_close":
+            patch.setattr(os, "close", close_with_error)
+        if fault == "activation":
+            patch.setattr(service, "_configure_tools", fail_activation)
+        receipt = await approve_workspace(owner, review)
+
+    assert len(attempts) == 1
+    assert receipt == {**proof(review), "status": "unknown", "workspace": None,
+                       "error_code": "setup_workspace_outcome_unknown"}
+    committed, file_id = config.read_bytes(), config.stat()
+    expected = root / "posterior" if fault == "later_writer" else proposed
+    assert json.loads(committed)["workspace"] == str(expected)
+    for client in (other, owner):
+        assert not (await client.call("service.status"))["ready"]
+        for method, params in (("workspace.get", {}), ("workspace.set", {"path": str(first)}),
+                               ("sessions.create", {"title": "No debe crearse"})):
+            with pytest.raises(RpcError, match="profile_maintenance_busy"):
+                await client.call(method, params)
+    assert await workspace_result(owner, review) == receipt
+    with pytest.raises(RpcError, match="setup_workspace_review_stale"):
+        await other.call("setup.workspace.result", proof(review))
+    assert service.store.list_sessions() == sessions
+    assert not peer.calls
+    await other.aclose()
+    await owner.aclose()
+    await service.aclose()
+
+    async with restarted_service(profile, original, identity.public_key) as restored:
+        async with LocalRpcClient(profile, identity=other.identity) as observer:
+            await initialize(restored)
+            await check_default(restored, observer, expected)
+            with pytest.raises(RpcError, match="setup_workspace_review_stale"):
+                await restored.call("setup.workspace.decide", {**proof(review), "allow": True})
+    assert os.path.samestat(file_id, config.stat()) and config.read_bytes() == committed
+    assert not list(profile.glob(".configuration-*"))

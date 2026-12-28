@@ -13884,6 +13884,85 @@
           "evidence_id": "ev_096ef38dad4be06fade9ad8d5de29d31151b8b80128d4d20d279075efab79b90"
         }
       ]
+    },
+    {
+      "id": "OC-46",
+      "topic": "A-05 · Relectura tras publicación, cambios de identidad y conciliación al reiniciar",
+      "partition_sha256": "01713dddc017971ed585cb09521aab7ed3a5f1d45e40d36f54e2eac484ccb5a6",
+      "parent_evidence_id": "ev_d8228adf10ad8143b942bfc74596387ced2e2b59b2a5c765e59f477c048291e3",
+      "summary_evidence_id": "ev_b4e88949329da3df7e83bfb0a9beed1cc97bf739031cb8e98ab37ee12c74536e",
+      "source_paths": [
+        "src/config/io.write-reread.test.ts",
+        "src/config/io.write-effects.test.ts",
+        "src/config/io.write-errors.test.ts",
+        "src/config/io.snapshot.recovery.test.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_CONFIG_RELOAD.md",
+      "execution_observed": false,
+      "coverage": "Cuatro fuentes de pruebas de la referencia. Relectura, fallo posterior a publicación, preservación de una edición posterior y comprobación de identidad. Análisis estático, sin ejecutar las pruebas de OpenClaw ni resolver las dependencias externas.",
+      "source_files": [
+        {
+          "path": "src/config/io.write-reread.test.ts",
+          "bytes": 19503,
+          "sha256": "00b9757223d80089d56860def6cf368e47e8ed80edddff301af3b9d137becfc4",
+          "git_blob_sha1": "f78fbb357d9032114047a5a0144ff1c60ae1705e"
+        },
+        {
+          "path": "src/config/io.write-effects.test.ts",
+          "bytes": 10871,
+          "sha256": "5bf5427f19c55aa27ffef8b21903051b9da3c88a200960b94d4c32d878192c6c",
+          "git_blob_sha1": "f62ea9d67bb8c06c1501d396a87f52c94d8d18c0"
+        },
+        {
+          "path": "src/config/io.write-errors.test.ts",
+          "bytes": 1207,
+          "sha256": "a2c2063a44d7710a1e376af30912db35d70a7134de587174e4e3e71bf4bf305c",
+          "git_blob_sha1": "326bce31c98f1848a78c8b3d3fb971302ac28c3f"
+        },
+        {
+          "path": "src/config/io.snapshot.recovery.test.ts",
+          "bytes": 17044,
+          "sha256": "fa6cb347e71dd62c3935ca0da5c67a0d7f7b2f7da157cfa92cd3869ffab8c6a0",
+          "git_blob_sha1": "612454efb4aed996dc0867562069d6422cf1db56"
+        }
+      ],
+      "statistics": {
+        "relevant_files": 4,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 48625,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 4,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 7156,
+        "findings": 136,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "semantic_unknowns": 1860,
+      "selected_observations": [
+        {
+          "source_path": "src/config/io.write-reread.test.ts",
+          "node_id": "jag_node_e0275035d96bac645279681c8c81212652d37a9eb9f5adf1d4c09324d73d8606",
+          "evidence_id": "ev_16ff7654a764bee3d42bab0d6ecf46cdd2ec55c1bd6e192956414db257345d87"
+        },
+        {
+          "source_path": "src/config/io.write-effects.test.ts",
+          "node_id": "jag_node_54a3bff15a06a7cd7248cc5b9971d1fd5d6a841378b7a2d526c0ed33de3d7c46",
+          "evidence_id": "ev_16ff7654a764bee3d42bab0d6ecf46cdd2ec55c1bd6e192956414db257345d87"
+        },
+        {
+          "source_path": "src/config/io.write-errors.test.ts",
+          "node_id": "jag_node_6f5dd8199981f57273f29b47153ea8a01a0f2d67066e720376293d1d4ea0d0a6",
+          "evidence_id": "ev_16ff7654a764bee3d42bab0d6ecf46cdd2ec55c1bd6e192956414db257345d87"
+        },
+        {
+          "source_path": "src/config/io.snapshot.recovery.test.ts",
+          "node_id": "jag_node_74811179b0db3b37d5234dac64fdac6c1f9d180a93a81935989b43c4c1a0b6db",
+          "evidence_id": "ev_16ff7654a764bee3d42bab0d6ecf46cdd2ec55c1bd6e192956414db257345d87"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -14101,7 +14180,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 691,
+  "rea_parsed_unique_source_files": 695,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -14491,8 +14570,12 @@
     "src/config/io.load.ts",
     "src/config/io.observe-recovery.ts",
     "src/config/io.runtime-write-finalization.ts",
+    "src/config/io.snapshot.recovery.test.ts",
     "src/config/io.snapshot.ts",
+    "src/config/io.write-effects.test.ts",
+    "src/config/io.write-errors.test.ts",
     "src/config/io.write-errors.ts",
+    "src/config/io.write-reread.test.ts",
     "src/config/io.write-safety.ts",
     "src/config/io.write.ts",
     "src/config/mutate.ts",

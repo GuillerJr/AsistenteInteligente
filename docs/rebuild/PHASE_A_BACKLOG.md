@@ -15,10 +15,12 @@ aprobación y revocación antes del despacho. Añadir casos solo donde falte
 evidencia. Conservar el rechazo documentado de la subida en la PR #2.
 
 **A-05 cerrada para la carpeta predeterminada.** El [acta de recarga](PHASE_A_CONFIG_RELOAD.md)
-vincula OC-45 con dos clientes firmados y el reinicio del servicio en un
-proceso nuevo. Un fallo confirmado conserva la selección y permite una
-revisión nueva. Si falta el acuse después del reemplazo, detener los cambios
-y releer al reiniciar. Conservar las comprobaciones de caducidad y bóveda.
+vincula OC-45 y OC-46 con dos clientes firmados y un proceso nuevo. La
+[CI inicial de A-05](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52297864996)
+acredita la conservación del valor ante un fallo confirmado. Si la publicación
+es incierta, conservar el recibo y bloquear el uso de la carpeta anterior
+hasta recargar el último documento válido al reiniciar. Conservar también
+los casos de caducidad, bóveda y edición posterior sin repetir la escritura.
 Reabrir si cambia el contrato o falla su prueba de integración en CI.
 
 **A-02 cerrada en IPC local.** El [acta de orden y errores](PHASE_A_IPC_ORDER.md)

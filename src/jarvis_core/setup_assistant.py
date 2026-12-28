@@ -238,7 +238,8 @@ class SetupAssistant:
             raise RpcError(-32602, "La decisión debe ser permitir o rechazar.")
         request = row.request
         service = self.service
-        if row.status != "pending" or request.scope != service.profile_lease.scope:
+        if (service._closing or row.status != "pending"
+                or request.scope != service.profile_lease.scope):
             raise _stale()
         pending = next((item for item in service.authority.pending_host(request.scope)
                         if item.operation_id == request.operation_id

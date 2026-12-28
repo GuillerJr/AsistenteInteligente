@@ -380,6 +380,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         self._settlers: dict[str, asyncio.Task] = {}
         self.initialize_delegation()
         self._closing = False
+        self._workspace_recovery_required = False
         self._maintenance = False
         self._close_task: asyncio.Task | None = None
         self._retiring_sessions: set[SessionRef] = set()
@@ -1101,12 +1102,18 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         methods["themes.import.review"] = self.theme_tools.imports.review
         methods["themes.import.decide"] = self.theme_tools.imports.decide
 
+        recovery_methods = {"service.status", "setup.workspace.result", "setup.workspace.decide"}
+
         def safe(name, callback, *, closing=False):
             async def invoke(params):
                 workspace_token = self._product_workspace_context.set(None)
                 try:
+                    # Keep the original receipt readable without binding a chat
+                    # or opening the profile for new work during recovery.
+                    recovery = (self._workspace_recovery_required and name in recovery_methods
+                                and "session_id" not in params and self._close_task is None)
                     with self.profile_gate.admit(name, mutating=name not in READ_RPCS,
-                                                 closing=closing):
+                                                 closing=closing or recovery):
                         identity = authenticated_client.get()
                         if identity is not None and name.startswith("telegram."):
                             self.secrets.telegram_owner(identity)
@@ -1219,7 +1226,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     async def status(self, params: dict) -> dict:
         _params(params, set())
         provider = {"connected": False, "mode": None}
-        if self._provider_transition is None and self.provider_choice.allowed:
+        if not self._closing and self._provider_transition is None and self.provider_choice.allowed:
             epoch = self.provider_choice.epoch()
             token = self._provider_context.set(epoch)
             try:
@@ -1369,6 +1376,11 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             )
         return WorkspaceTools(path)
 
+    def _require_workspace_restart(self):
+        self._workspace_recovery_required = True
+        self._closing = True
+        self.profile_gate.begin_close()
+
     async def _change_profile_workspace(self, candidate, *, expected_revision=None,
                                         before_publish=None):
         self._assert_profile_workspace_idle()
@@ -1378,7 +1390,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                                       before_publish=before_publish)
         except ConfigError as error:
             if "uncertain" in str(error):
-                self._closing = True
+                self._require_workspace_restart()
             raise
         self._maintenance = True
         try:
@@ -1391,7 +1403,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             self._volatile_bindings.clear()
             self._configure_tools()
         except BaseException:
-            self._closing = True
+            self._require_workspace_restart()
             raise
         finally:
             self._maintenance = False

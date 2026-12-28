@@ -328,6 +328,54 @@ def test_postcommit_fsync_failure_reports_uncertainty_without_losing_data(profil
     assert restored.binding_matches(OTHER, DIGEST)
 
 
+@pytest.mark.parametrize("fault", ["same_bytes", "reread", "parent_close"])
+def test_unconfirmed_publication_preserves_the_file_for_recovery(profile, monkeypatch, fault):
+    profile.bind(SESSION, DIGEST)
+    parent = profile.directory.stat()
+    replace, read, close = os.replace, os.read, os.close
+    published = []
+    failures = []
+
+    def after_replace(src, dst, **kwargs):
+        replace(src, dst, **kwargs)
+        if dst == profile.path.name:
+            if fault == "same_bytes":
+                other = profile.directory / "independent.json"
+                other.write_bytes(profile.path.read_bytes())
+                other.chmod(0o600)
+                replace(other, profile.path)
+                failures.append(fault)
+            published.append((profile.path.stat(), profile.path.read_bytes()))
+
+    def fail_read(fd, size):
+        if published and os.path.samestat(os.fstat(fd), published[0][0]):
+            failures.append(fault)
+            raise OSError("synthetic reread error")
+        return read(fd, size)
+
+    def fail_close(fd):
+        directory = os.path.samestat(parent, os.fstat(fd))
+        close(fd)
+        if published and directory:
+            failures.append(fault)
+            raise OSError("synthetic directory close error")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "replace", after_replace)
+        if fault == "reread":
+            patch.setattr(os, "read", fail_read)
+        if fault == "parent_close":
+            patch.setattr(os, "close", fail_close)
+        with pytest.raises(ConfigError, match="profile_configuration_durability_uncertain"):
+            profile.bind(OTHER, DIGEST)
+    assert failures == [fault]
+    [(identity, data)] = published
+    assert os.path.samestat(identity, profile.path.stat()) and profile.path.read_bytes() == data
+    assert not list(profile.directory.glob(".configuration-*"))
+    restored = ProfileConfig(profile.directory)
+    assert restored.binding_matches(SESSION, DIGEST) and restored.binding_matches(OTHER, DIGEST)
+
+
 def test_mcp_configuration_is_private_persistent_and_does_not_lose_other_writers(profile):
     other = ProfileConfig(profile.directory)
     assert profile.server_specs == ()
