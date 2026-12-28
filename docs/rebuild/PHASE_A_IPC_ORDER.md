@@ -125,6 +125,11 @@ La [CI de `8cc0a876`](https://github.com/GuillerJr/AsistenteInteligente/actions/
 aprobó el recorrido inicial en Ubuntu y macOS, incluidas 1.066 pruebas
 Swift. Los casos de pérdida del acuse se añadieron después y se validan
 en la [CI de su commit](https://github.com/GuillerJr/AsistenteInteligente/actions/workflows/ci.yml).
+En la [primera ejecución de seguimiento](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52216295654)
+el simulador de desconexión cortó también la lectura de eventos al compartir
+el ID de turno. La prueba corregida corta únicamente la respuesta de inicio
+y exige que ese corte ocurra exactamente una vez.
+
 Los perfiles son temporales. La prueba
 usa socket privado, SQLite y archivos reales, con inferencia y decisiones
 sintéticas. La comprobación visual se limita a los mensajes de presentación

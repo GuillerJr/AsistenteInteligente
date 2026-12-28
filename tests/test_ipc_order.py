@@ -138,6 +138,8 @@ async def test_lost_reply_after_signed_start_keeps_one_effect_and_one_id(
     peer.plans["escribe"] = [("workspace_write", {"path": path.name, "text": "A02"})]
     original = service.server._handlers["runs.start"]
     dispatches = []
+    dropped = []
+    start_reply = {}
 
     async def lose_reply(params):
         accepted = await original(params)
@@ -150,14 +152,18 @@ async def test_lost_reply_after_signed_start_keeps_one_effect_and_one_id(
             return object()  # The handler succeeded, but _send cannot encode this result.
         if failure == "overrun":
             return {**accepted, "private": "x" * 8192}
-        return accepted
+        start_reply.update(accepted)
+        return start_reply
 
     monkeypatch.setitem(service.server._handlers, "runs.start", lose_reply)
     if failure == "eof":
         send = service.server._send
 
         async def truncate(writer, response):
-            if response.get("result", {}).get("run_id") == key:
+            # events.poll echoes the same run ID on the recovery connection.
+            # Drop exactly the result object returned by the start handler.
+            if response.get("result") is start_reply:
+                dropped.append(response["id"])
                 writer.write(b'{"jsonrpc":"2.0","result":"PRIVATE_A02')
                 await writer.drain()
                 writer.close()
@@ -200,6 +206,7 @@ async def test_lost_reply_after_signed_start_keeps_one_effect_and_one_id(
     assert [e["sequence"] for e in events] == list(range(1, len(events) + 1))
     assert all(e["run_id"] == key for e in events)
     assert events[0]["kind"] == "run_queued" and events[-1]["kind"] == "run_settled"
+    assert len(dropped) == (1 if failure == "eof" else 0)
     effect, = result["action_receipts"]
     assert effect["verified"] and path.read_bytes() == b"A02"
     assert len(peer.calls) == len(peer.replies) == 1
