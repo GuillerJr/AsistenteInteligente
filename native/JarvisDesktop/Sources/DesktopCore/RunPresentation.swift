@@ -11,6 +11,8 @@ public enum RunPresentation {
     public static func errorMessage(_ code: String) -> String {
         switch code {
         case "codex_login_required": return "Inicia sesión con tu cuenta de ChatGPT para continuar."
+        case "codex_context_window_exceeded":
+            return "Codex alcanzó el límite de contexto. Revisa los recibos y compacta el chat en «Contexto y ramas». Jarvis no repetirá el turno."
         case "codex_context_budget_exceeded", "context_checkpoint_exceeds_budget", "context_history_budget_exceeded":
             return "Falta espacio para este turno. Reduce el mensaje o revisa la compactación en «Contexto y ramas». El historial se conserva."
         case "session_yield_history_too_large":

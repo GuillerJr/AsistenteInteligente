@@ -38,7 +38,8 @@ class CounterPeer(CodexClient):
             packet = tokens if isinstance(tokens, dict) else {
                 "tokenUsage": {"total": {"totalTokens": tokens}},
             }
-            queue.put_nowait(("thread/tokenUsage/updated", {
+            method = "item/completed" if "item" in packet else "thread/tokenUsage/updated"
+            queue.put_nowait((method, {
                 "threadId": params["threadId"], "turnId": turn_id if turn is None else turn,
                 **packet,
             }))
@@ -109,10 +110,37 @@ def _window(*, last=1000, window=5100, total=100000):
                            "total": {"totalTokens": total}}}
 
 
+@pytest.mark.parametrize("fresh", [False, True])
+async def test_compaction_retires_prior_occupancy_but_preserves_cumulative_usage(tmp_path, fresh):
+    compacted = {"item": {"type": "contextCompaction", "id": "compact"}}
+    packets = [(None, _window(last=5100)), (None, compacted)]
+    if fresh:
+        packets.append((None, _window(total=100020)))
+    baseline = 100020 if fresh else 100000
+    client = CounterPeer(tmp_path / "provider", [packets, [(None, baseline + 20)]])
+    events = []
+    try:
+        await client.chat("Inicio")
+        assert client._thread_token_totals == {"own-thread": baseline}
+        if fresh:
+            # Only the post-compaction sample can bound the next turn.
+            with pytest.raises(codex.LocalContextRejected):
+                await client.chat("12345", thread_id="own-thread")
+        else:
+            assert not client._thread_context_samples
+        await client.chat("1234", thread_id="own-thread",
+                          on_event=lambda *row: events.append(row))
+        assert client.turn == 2
+        assert events[-1][0] == "usage.final" and events[-1][1]["run_total_tokens"] == 20
+    finally:
+        await client.aclose()
+
+
 async def test_context_window_uses_last_not_total_and_rejects_before_registration(tmp_path):
     client = CounterPeer(tmp_path / "provider", [
         [(None, _window(window=8000, total=90000)), (None, _window()),
          ("wrong-turn", _window(window=9000)),
+         ("wrong-turn", {"item": {"type": "contextCompaction"}}),
          (None, {**_window(window=9000), "threadId": "different"})],
         [(None, 100007)],
     ])

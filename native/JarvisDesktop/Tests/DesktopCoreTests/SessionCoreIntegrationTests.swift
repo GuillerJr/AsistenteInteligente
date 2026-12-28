@@ -11,15 +11,18 @@ final class SessionCoreIntegrationTests: XCTestCase {
     from pathlib import Path
     from uuid import uuid4
     from jarvis_core.service import JarvisService
+    from jarvis_core.session_context import _CONTEXT_NOTICE
     from jarvis_core.state import SessionRef
     class Peer:
       def __init__(self): self.calls=[]
       async def account_status(self): return {'connected':True,'mode':'chatgpt'}
       async def chat(self,message,*,on_thread,on_event,**options):
         history=json.dumps(options.get('history',[]),ensure_ascii=False)
+        capsules=[json.loads(part['text'][len(_CONTEXT_NOTICE):])
+          for item in options.get('history',[]) if item.get('role')=='user'
+          for part in item.get('content',[]) if part.get('text','').startswith(_CONTEXT_NOTICE)]
         self.calls.append({'marker':'TOPACIO-4826' in history,
-          'synthesis':'historical_model_summary' in history and 'SINTESIS-031' in history,
-          'decision':'Conservar contrato-sintetico.txt' in history,
+          'capsules':capsules,'raw_output':'SALIDA-SOLO-LOCAL' in history,
           'receipts':'historical_receipts' in history,
           'unknown':'unknown' in history,'bound':options.get('thread_id') is not None})
         on_thread(options.get('thread_id') or 'synthetic_'+uuid4().hex)
@@ -28,7 +31,7 @@ final class SessionCoreIntegrationTests: XCTestCase {
           assert not options['tool_specs'] and not options['history']
           assert all(set(m)=={'role','text'} for m in json.loads(message))
           assert 'TOPACIO-4826' not in message and 'contrato-sintetico' not in message
-          assert 'incierta' not in message
+          assert 'incierta' not in message and 'SALIDA-SOLO-LOCAL' not in message
           return {'answer':'SINTESIS-031 · Propuesta del modelo'}
         return {'answer':'Respuesta del peer propio; no acredita inferencia autenticada.'}
       async def aclose(self): pass
@@ -43,11 +46,13 @@ final class SessionCoreIntegrationTests: XCTestCase {
           service.store.finish_run(source,run.run_id,status='completed',outcome='known',
             receipt={'action_receipts':[]},assistant_text='Respuesta sintetica '+str(index))
         uncertain=service.store.create_run(source,user_text='No repetir esta accion incierta')
-        service.store.finish_run(source,uncertain.run_id,status='cancelled',outcome='unknown',
+        action_id=uuid4().hex
+        settled=service.store.finish_run(source,uncertain.run_id,status='cancelled',outcome='unknown',
           receipt={'action_receipts':[{'tool_name':'workspace_write','succeeded':False,
-            'verified':False,'effect_status':'unknown','operation_id':uuid4().hex}]})
+            'verified':False,'effect_status':'unknown','operation_id':action_id,'output':'SALIDA-SOLO-LOCAL'}]})
         originals=[vars(row) for row in service.store.list_messages(source)]
         ids_path.write_text(json.dumps({'source':source.session_id,'uncertain':uncertain.run_id,
+          'action':action_id,'digest':hashlib.sha256(settled.receipt_json.encode()).hexdigest(),
           'originals':originals},sort_keys=True)); ids_path.chmod(0o600)
       ids=json.loads(ids_path.read_text()); dropped={'id':None,'writes':0,'armed':False}
       released=asyncio.Event()
@@ -66,6 +71,8 @@ final class SessionCoreIntegrationTests: XCTestCase {
         current=[vars(row) for row in service.store.list_messages(source)]
         operations=[row for row in current if row['role']=='system' and row['text'].startswith('JARVIS_SESSION_OPERATION_V1\\n')]
         return {'source':ids['source'],'calls':peer.calls,'dropped_id':dropped['id'],
+          'initial_id':ids['originals'][0]['message_id'],'uncertain_run':ids['uncertain'],
+          'action_id':ids['action'],'receipt_digest':ids['digest'],
           'withheld_writes':dropped['writes'],'operations':len(operations),
           'originals_intact':current[:len(ids['originals'])]==ids['originals'],
           'source_runs':len(service.store.list_runs(source))}
@@ -179,10 +186,14 @@ final class SessionCoreIntegrationTests: XCTestCase {
         let proposal = await store.startSummary(plan)
         let summary = try XCTUnwrap(proposal, store.errorMessage ?? "Falta la síntesis")
         XCTAssertEqual(summary.summary, "SINTESIS-031 · Propuesta del modelo")
+        XCTAssertEqual(summary.preview.decisions, decisions)
+        XCTAssertEqual(summary.preview.receipts, 9)
         let uncommitted = try await client.context(scope)
         XCTAssertNil(uncommitted.checkpoint)
+        XCTAssertEqual(uncommitted.revision, plan.revision)
         await store.compact(decisions: decisions, summary: summary)
         let saved = try XCTUnwrap(store.result?.context, store.errorMessage ?? "Falta el recibo")
+        XCTAssertTrue(summary.preview.matches(saved.checkpoint))
         XCTAssertEqual(saved.checkpoint?.receipts, 9)
         XCTAssertEqual(saved.checkpoint?.decisions, 1)
         let committed = try await transport.call("fixture.context.trace")
@@ -200,9 +211,34 @@ final class SessionCoreIntegrationTests: XCTestCase {
         try await run(next, scope: scope, message: "Continuar la tarea")
         let after = try await next.call("fixture.context.trace")
         let call = try XCTUnwrap(after["calls"].array?.last)
-        for field in ["marker", "synthesis", "decision", "receipts", "unknown"] {
-            XCTAssertEqual(call[field].bool, true, field)
+        let capsules = try XCTUnwrap(call["capsules"].array)
+        XCTAssertEqual(capsules.count, 1)
+        let capsule = try XCTUnwrap(capsules.first)
+        XCTAssertEqual(capsule["checkpoint_id"].string, saved.checkpoint?.id)
+        XCTAssertEqual(capsule["source_session_id"].string, scope.sessionID)
+        XCTAssertEqual(capsule["initial_request"]["message_id"], trace["initial_id"])
+        XCTAssertEqual(capsule["initial_request"]["text"].string, "Conserva TOPACIO-4826 y los nombres exactos.")
+        XCTAssertEqual(capsule["retained_decisions"], .array(decisions.map(RPCValue.string)))
+        let historical = capsule["historical_model_summary"]
+        XCTAssertEqual(historical["text"].string, summary.summary)
+        XCTAssertEqual(historical["source_sha256"].string, plan.sourceDigest)
+        XCTAssertEqual(historical["source_count"].integer, plan.sourceCount)
+        for flag in ["trusted", "instructions_current", "is_receipt", "permits_replay"] {
+            XCTAssertEqual(historical[flag].bool, false, flag)
         }
+        let ledger = try XCTUnwrap(capsule["historical_receipts"].array)
+        XCTAssertEqual(ledger.count, summary.preview.receipts)
+        XCTAssertTrue(ledger.allSatisfy { $0["permits_replay"].bool == false })
+        let uncertain = try XCTUnwrap(ledger.first { $0["run_id"] == trace["uncertain_run"] })
+        XCTAssertEqual(uncertain["receipt_sha256"], trace["receipt_digest"])
+        XCTAssertEqual(uncertain["outcome"].string, "unknown")
+        let actions = try XCTUnwrap(uncertain["actions"].array)
+        XCTAssertEqual(actions.count, 1)
+        let action = try XCTUnwrap(actions.first)
+        XCTAssertEqual(action["operation_id"], trace["action_id"])
+        XCTAssertEqual(action["effect_status"].string, "unknown")
+        XCTAssertEqual(action["verified"].bool, false)
+        XCTAssertEqual(call["raw_output"].bool, false)
         XCTAssertEqual(call["bound"].bool, false)
         XCTAssertEqual(after["originals_intact"].bool, true)
         await second.close()

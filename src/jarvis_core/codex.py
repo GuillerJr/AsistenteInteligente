@@ -113,6 +113,7 @@ def _codex_version(response) -> str:
 # A-23 (OC-31): a terminal turn error's codexErrorInfo, mapped to bounded own codes.
 # Anything else stays the generic codex_turn_failed; nothing here retries a turn.
 _TURN_ERROR_CODES = {
+    "contextWindowExceeded": "codex_context_window_exceeded",
     "usageLimitExceeded": "codex_usage_limit_reached",
     "rateLimitExceeded": "codex_rate_limited",
     "serverOverloaded": "codex_server_overloaded",
@@ -1468,6 +1469,10 @@ class CodexClient:
                                 commentary.add(item.get("id", "final"))
                         elif item.get("type") == "dynamicToolCall" and tool_turn:
                             self._observe_tool_reply(params, item, tool_turn)
+                        elif item.get("type") == "contextCompaction":
+                            # Earlier occupancy describes the old context. Keep the
+                            # cumulative counter, but require a fresh window sample.
+                            context_sample = None
                         elif item.get("type") not in _CONVERSATION_ITEMS and on_event:
                             # Type and status only: native output can hold paths,
                             # commands or private file content.

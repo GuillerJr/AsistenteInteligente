@@ -9,11 +9,12 @@ import tempfile
 from pathlib import Path
 
 import pytest
+from test_service_management import settled
 
 from jarvis_core.codex import CodexClient, CodexError
 from jarvis_core.protocol import LocalRpcClient
 from jarvis_core.service import JarvisService
-from jarvis_core.state import StateError
+from jarvis_core.state import SessionRef, StateError
 
 
 @pytest.fixture
@@ -52,7 +53,7 @@ for line in sys.stdin:
     if 'id' in m and method:
         print(json.dumps({'id':m['id'],'result':result}),flush=True)
     if method=='turn/start':
-        text=p['input'][0]['text']; thread=p['threadId']; turn=str(turns)
+        text=p['input'][-1]['text']; thread=p['threadId']; turn=str(turns)
         if text=='wait':
             continue
         if text=='disconnect':
@@ -66,6 +67,8 @@ for line in sys.stdin:
                 'turn':{'id':turn,'status':'failed','error':{'message':'SECRET'}}}}),flush=True)
             continue
         if text.startswith(('error:','retry:','turnerror:')):
+            with (Path.home()/'error-turn-count').open('a') as log:
+                log.write(turn)
             kind, info = text.split(':', 1)
             if kind != 'turnerror':
                 print(json.dumps({'method':'error','params':{'threadId':thread,'turnId':turn,
@@ -726,7 +729,9 @@ async def test_service_account_revocation_cancels_pending_workspace_write(accoun
     ("error:serverOverloaded", "codex_server_overloaded"),
     ("error:unauthorized", "codex_login_required"),
     ("turnerror:usageLimitExceeded", "codex_usage_limit_reached"),
-    ("error:contextWindowExceeded", "codex_turn_failed"),
+    ("error:contextWindowExceeded", "codex_context_window_exceeded"),
+    ("turnerror:contextWindowExceeded", "codex_context_window_exceeded"),
+    ("error:unknownProviderError", "codex_turn_failed"),
 ])
 async def test_terminal_turn_error_is_classified_without_leaking_its_message(
         tmp_path, executable, message, code):
@@ -739,10 +744,37 @@ async def test_terminal_turn_error_is_classified_without_leaking_its_message(
         await client.aclose()
 
 
-async def test_retried_turn_error_only_informs_and_the_turn_can_complete(tmp_path, executable):
+async def test_remote_context_rejection_keeps_an_uncertain_receipt_without_replay(executable):
+    with tempfile.TemporaryDirectory(prefix="jvc-") as temporary:
+        root = Path(temporary).resolve()
+        profile, state = root / "profile", root / "provider"
+        service = JarvisService(profile, CodexClient(executable, state))
+        try:
+            await service.start()
+            async with LocalRpcClient(profile) as client:
+                row = (await client.call("sessions.create", {"title": "Contexto"}))["session"]
+                ref = {key: row[key] for key in ("session_id", "temporary")}
+                request = {**ref, "request_id": "b" * 32, "message": "error:contextWindowExceeded"}
+                run_id = (await client.call("runs.start", request))["run_id"]
+                run = await settled(client, ref, run_id)
+                assert run["status"] == "failed" and run["outcome"] == "unknown"
+                assert run["error"] == "codex_context_window_exceeded" and "SECRET" not in str(run)
+                assert run["answer"] is None and run["action_receipts"] == []
+                assert run["cleanup_confirmed"] and run["usage"]["total_tokens"] is None
+                assert service.store.get_session(SessionRef(**ref)).provider_thread_id is None
+                assert await client.call("runs.start", request) == {
+                    "run_id": run_id, "status": "failed"}
+                assert (state / "home" / "error-turn-count").read_text() == "1"
+        finally:
+            await service.aclose()
+
+
+@pytest.mark.parametrize("reason", ["serverOverloaded", "contextWindowExceeded"])
+async def test_retried_turn_error_only_informs_and_the_turn_can_complete(
+        tmp_path, executable, reason):
     client = CodexClient(executable, tmp_path / "state")
     try:
-        assert (await client.chat("retry:serverOverloaded"))["answer"] == "Hola"
+        assert (await client.chat("retry:" + reason))["answer"] == "Hola"
     finally:
         await client.aclose()
 

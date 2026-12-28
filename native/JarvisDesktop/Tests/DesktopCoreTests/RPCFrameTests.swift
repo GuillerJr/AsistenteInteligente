@@ -20,6 +20,11 @@ final class RPCFrameTests: XCTestCase {
     func testKnownAndUnknownRunErrorsAreLocalizedWithoutExposingMachineData() {
         XCTAssertTrue(RunPresentation.errorMessage("codex_login_required").contains("Inicia sesión"))
         XCTAssertTrue(RunPresentation.errorMessage("codex_context_budget_exceeded").contains("Contexto y ramas"))
+        let overflow = RunPresentation.errorMessage("codex_context_window_exceeded")
+        XCTAssertNotEqual(overflow, RunPresentation.errorMessage("codex_context_budget_exceeded"))
+        for text in ["Codex", "recibos", "Contexto y ramas", "no repetirá"] {
+            XCTAssertTrue(overflow.contains(text))
+        }
         XCTAssertTrue(RunPresentation.errorMessage("session_yield_history_too_large").contains("sin recortar"))
         XCTAssertTrue(MaintenancePresentation.operationError("context_summary_empty")?.contains("sin enviar") == true)
         XCTAssertTrue(RunPresentation.errorMessage("codex_thread_recovery_required").contains("no se repetirá"))

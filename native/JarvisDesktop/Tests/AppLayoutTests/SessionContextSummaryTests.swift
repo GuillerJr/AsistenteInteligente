@@ -190,6 +190,50 @@ final class SessionContextSummaryTests: XCTestCase {
         XCTAssertEqual(chat.draft, "Borrador sin enviar")
     }
 
+    @MainActor func testDiscardKeepsOriginalReferenceAndUncertainReceiptAndBlocksLateApply() async throws {
+        let wire = ContextSummaryWire()
+        var actions: [String] = []
+        let chat = try await store(wire) { _, action, detail, current in
+            actions.append(action)
+            XCTAssertFalse(detail.contains("SALIDA-SOLO-LOCAL"))
+            return current()
+        }
+        chat.connected = true
+        let original = ChatMessage(id: "1", role: "user", text: "Conservar contrato.txt, página 7", sequence: 9)
+        let receipt = try ActionReceipt(.object([
+            "operation_id": .string(String(repeating: "f", count: 32)), "tool_name": .string("workspace_write"),
+            "succeeded": .bool(false), "verified": .bool(false), "effect_status": .string("unknown"),
+            "output": .string("SALIDA-SOLO-LOCAL")
+        ]))
+        chat.messages = [original]
+        chat.receipts = [receipt]
+        let context = chat.sessionCore.snapshot
+        await requestSummary(chat)
+        let proposal = try XCTUnwrap(chat.sessionCore.summaryResult)
+        let detail = proposal.reviewDetail(title: "Chat a")
+        XCTAssertTrue(detail.contains("Referencias a recibos · 2"))
+        XCTAssertTrue(detail.contains("Decisiones en total · 1"))
+        XCTAssertTrue(detail.contains("Decisión local"))
+        XCTAssertTrue(detail.contains("Propuesta de Codex sin verificar"))
+        XCTAssertTrue(detail.contains(ContextSummaryWire.modelText))
+        XCTAssertTrue(detail.contains(proposal.summaryDigest))
+        XCTAssertFalse(detail.contains(receipt.output))
+        XCTAssertEqual(chat.receipts, [receipt])
+        XCTAssertTrue(chat.canApplyContextSummary(proposal))
+        await chat.sessionCore.cancelSummary()
+        XCTAssertNil(chat.sessionCore.summaryResult)
+        XCTAssertFalse(chat.canApplyContextSummary(proposal))
+        await chat.applyContextSummary(proposal)
+        let methods = await wire.methods
+        XCTAssertEqual(methods.filter { $0 == "sessions.summary_cancel" }.count, 1)
+        XCTAssertFalse(methods.contains("sessions.compact"))
+        XCTAssertEqual(actions, ["Enviar para sintetizar"])
+        XCTAssertEqual(chat.sessionCore.snapshot, context)
+        XCTAssertEqual(chat.messages, [original])
+        XCTAssertEqual(chat.receipts, [receipt])
+        XCTAssertEqual(chat.draft, "Borrador sin enviar")
+    }
+
     @MainActor func testDiscardAndChatSwitchInvalidateReviewedResults() async throws {
         let wire = ContextSummaryWire()
         let chat = try await store(wire) { _, action, _, current in
