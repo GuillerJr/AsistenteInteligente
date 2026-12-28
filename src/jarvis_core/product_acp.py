@@ -93,6 +93,22 @@ class _Turn:
     dispatched: bool = False
 
 
+def _review_result(review, receipt):
+    # A completed turn can contain rejected or failed actions. Require a unique
+    # receipt for this operation, even when several calls used the same tool.
+    rows = receipt.get("action_receipts")
+    if "operation_id" in review and type(rows) is list:
+        matches = [item for item in rows if type(item) is dict
+                   and item.get("operation_id") == review["operation_id"]]
+        if len(matches) == 1:
+            action = matches[0]
+            if (action.get("tool_name") == review["tool_name"]
+                    and action.get("effect_status") == "known"
+                    and type(action.get("succeeded")) is bool):
+                return ("completed" if action["succeeded"] else "failed"), "known"
+    return "failed", "unknown"
+
+
 class ACPBridge:
     def __init__(self, client: ProductClient, emit, *, workspace, workspace_id,
                  temporary=False):
@@ -221,7 +237,7 @@ class ACPBridge:
         self.used_runs.add(request_id)
         turn = _Turn(scope, request_id)
         self.active[scope.session_id] = turn
-        chunks, approvals = [], set()
+        chunks, approvals = [], {}
 
         async def updated(event):
             if event.get("kind") == "answer.delta":
@@ -231,8 +247,14 @@ class ACPBridge:
             elif event.get("kind") == "approval.pending":
                 for row in event["approvals"]:
                     if row["approval_id"] in approvals:
+                        if approvals[row["approval_id"]] != row:
+                            raise ProductClientError("client_response_invalid")
                         continue
-                    approvals.add(row["approval_id"])
+                    if "operation_id" in row and any(
+                            item.get("operation_id") == row["operation_id"]
+                            for item in approvals.values()):
+                        raise ProductClientError("client_response_invalid")
+                    approvals[row["approval_id"]] = row
                     await self._update(scope.session_id, {"sessionUpdate": "tool_call",
                         "toolCallId": row["approval_id"],
                         "title": "Revisar permiso: " + row["tool_name"],
@@ -253,12 +275,12 @@ class ACPBridge:
             receipt = await self.client.wait_run(scope, request_id, on_update=updated)
             if (receipt.get("cleanup_confirmed") is True
                     or (receipt["status"] == "completed" and receipt["outcome"] == "known")):
-                for approval_id in approvals:
+                for approval_id, review in approvals.items():
+                    status, outcome = _review_result(review, receipt)
                     await self._update(scope.session_id, {"sessionUpdate": "tool_call_update",
-                        "toolCallId": approval_id,
-                        "status": "completed" if receipt["status"] == "completed" else "failed",
+                        "toolCallId": approval_id, "status": status,
                         "_meta": {"jarvis": {"nativePermissionReviewOnly": True,
-                            "outcome": receipt["outcome"]}}})
+                            "outcome": outcome, "permitsReplay": False}}})
             if turn.cancelled or receipt["status"] == "cancelled":
                 if receipt.get("cleanup_confirmed") is not True:
                     raise ACPError(-32010, "El cierre quedó sin confirmar; no se repetirá.",

@@ -37,6 +37,41 @@ final class CapabilityModelsTests: XCTestCase {
         XCTAssertNil(decision["arguments"])
     }
 
+    func testApprovalBindsExactOperationAndArgumentsBeforeDecision() throws {
+        let identity = String(repeating: "e", count: 32)
+        // Synthetic vector shared with the service test. Preserve UTF-8 and slashes.
+        let card: [String: RPCValue] = [
+            "operation_id": .string(identity),
+            "arguments_json": .string(#"{"path":"qa/nota.txt","text":"Prueba ñ 9007199254740993"}"#),
+            "digest": .string("8dfc7152c55f8f6776fc7f5d61d33904cdd2bc22e639ddbf7c75575c67111c3c")
+        ]
+        let operation = try ApprovalOperation(approval(card), expectedScope: scope, expectedRunID: runID)
+        for allow in [true, false] {
+            let decision = operation.decision(allow: allow)
+            XCTAssertEqual(decision["operation_id"]?.string, identity)
+            XCTAssertEqual(decision["run_id"]?.string, runID)
+            XCTAssertNil(decision["arguments_json"])
+        }
+        let other = String(repeating: "f", count: 32)
+        let changes: [String: RPCValue] = [
+            "operation_id": .string(other), "run_id": .string(other), "session_id": .string(other),
+            "tool_name": .string("workspace_read"),
+            "arguments_json": .string(#"{"path":"qa/otra.txt","text":"Prueba ñ 9007199254740993"}"#),
+            "digest": .string(String(repeating: "0", count: 64))
+        ]
+        for (key, change) in changes {
+            var altered = card
+            altered[key] = change
+            let expected = key == "session_id" ? SessionScope(sessionID: other, temporary: true) : scope
+            XCTAssertThrowsError(try ApprovalOperation(
+                approval(altered), expectedScope: expected, expectedRunID: nil
+            ), key)
+        }
+        var invalid = card
+        invalid["operation_id"] = .number(1)
+        XCTAssertThrowsError(try ApprovalOperation(approval(invalid), expectedScope: scope, expectedRunID: nil))
+    }
+
     func testApprovalRejectsAnotherScopeRunOrMalformedIdentity() {
         for override in [
             ["session_id": RPCValue.string(String(repeating: "f", count: 32))],

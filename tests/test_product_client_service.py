@@ -13,6 +13,7 @@ from uuid import uuid4
 
 import pytest
 
+from jarvis_core import workspace as workspace_module
 from jarvis_core.client_identity import ClientIdentity
 from jarvis_core.product_acp import ACPBridge, ACPError
 from jarvis_core.product_client import (
@@ -30,6 +31,7 @@ from jarvis_core.service import JarvisService
 class ClientServicePeer:
     def __init__(self):
         self.calls = []
+        self.plan = []
         self.entered = asyncio.Event()
         self.cleaning = asyncio.Event()
         self.release = asyncio.Event()
@@ -49,6 +51,8 @@ class ClientServicePeer:
             finally:
                 self.cleaning.set()
                 await self.cleanup_release.wait()
+        for name, args in self.plan:
+            await _options["on_tool_call"](name, args)
         answer = "Eco sintético: " + message
         on_event("answer.delta", {"text": answer})
         return {"answer": answer}
@@ -251,6 +255,101 @@ async def test_real_acp_bridge_pins_workspace_epoch_and_rejects_drift_before_mod
         "prompt": [{"type": "text", "text": "fresh explicit load"}]})
     assert fresh["stopReason"] == "end_turn" and len(peer.calls) == 2
     await bridge.close()
+
+
+@pytest.mark.parametrize("failure", ["proposal_changed", "revoked"])
+async def test_acp_native_reviews_are_single_use_and_only_credit_the_exact_workspace_effect(
+        client_service, monkeypatch, failure):
+    service, owner, peer, _, selected_key, clients = client_service
+    client = await ProductClient.connect(service.directory, selected_key)
+    clients.append(client)
+    workspace = (await client.initialize())["workspaces"][0]
+    folder = Path(workspace["path"])
+    peer.plan = [("workspace_write", {"path": "uno.txt", "text": "uno"}),
+                 ("workspace_write", {"path": "dos.txt", "text": "dos"})]
+    pending, updates = asyncio.Queue(), []
+
+    async def emit(value):
+        update = value["params"]["update"]
+        if update["sessionUpdate"] == "tool_call":
+            pending.put_nowait(update)
+        elif update["sessionUpdate"] == "tool_call_update":
+            updates.append(update)
+
+    bridge = ACPBridge(client, emit, workspace=workspace["path"],
+                       workspace_id=workspace["workspace_id"])
+    await bridge.initialize({"protocolVersion": 1})
+    created = await bridge.new_session({"cwd": workspace["path"], "mcpServers": []})
+    scope = ClientSession(created["sessionId"])
+    run_id = uuid4().hex
+    params = {"sessionId": scope.session_id, "prompt": [{"type": "text", "text": "Dos archivos"}],
+              "_meta": {"jarvis": {"request_id": run_id}}}
+    check = workspace_module.check_tool_authority
+    commits = []
+
+    def before_replace(name, args, *, commit=False):
+        if commit:
+            commits.append(args["path"])
+            if failure == "revoked" and args["path"] == "dos.txt":
+                service.authority.revoke(scope.session_id)
+        check(name, args, commit=commit)
+
+    monkeypatch.setattr(workspace_module, "check_tool_authority", before_replace)
+    decisions = []
+    task = asyncio.create_task(bridge.prompt(params))
+    try:
+        for index, (_, args) in enumerate(peer.plan):
+            card = await asyncio.wait_for(pending.get(), 5)
+            [row] = (await owner.call("approvals.list", {**scope.params, "run_id": run_id}))[
+                "approvals"]
+            assert card["toolCallId"] == row["approval_id"]
+            assert card["_meta"]["jarvis"]["digest"] == row["digest"]
+            assert row["arguments"] == args and not (folder / args["path"]).exists()
+            decision = {**scope.params, "run_id": run_id, "operation_id": row["operation_id"],
+                        "approval_id": row["approval_id"], "digest": row["digest"], "allow": True}
+            with pytest.raises(RpcError) as rejected:
+                await owner.call("approvals.decide",
+                                 {**decision, "arguments": {"path": "otro.txt"}})
+            assert rejected.value.code == -32602
+            if index:
+                # Replaying the previous valid decision cannot release a second
+                # pending call of the same tool in the very same run.
+                assert not (await owner.call("approvals.decide", decisions[0]))["accepted"]
+                if failure == "proposal_changed":
+                    args["path"] = "otro.txt"
+            assert (await owner.call("approvals.decide", decision))["accepted"]
+            decisions.append(decision)
+
+        if failure == "proposal_changed":
+            with pytest.raises(ACPError, match="sin un resultado confirmado"):
+                await asyncio.wait_for(task, 5)
+        else:
+            assert (await asyncio.wait_for(task, 5))["stopReason"] == "end_turn"
+        assert not (await owner.call("approvals.decide", decisions[1]))["accepted"]
+        with pytest.raises(ACPError, match="ya se utilizó"):
+            await bridge.prompt(params)
+        receipt = await client.get_run(scope, run_id)
+        actions = receipt["action_receipts"]
+        assert actions[0]["operation_id"] == decisions[0]["operation_id"]
+        assert actions[0]["succeeded"] and actions[0]["verified"]
+        if failure == "proposal_changed":
+            assert receipt["error"] == "arguments_changed" and len(actions) == 1
+            assert commits == ["uno.txt"]
+        else:
+            assert receipt["status"] == "completed" and len(actions) == 2
+            assert commits == ["uno.txt", "dos.txt"]
+            assert actions[1]["operation_id"] == decisions[1]["operation_id"]
+            assert actions[1]["error"] == "tool_authority_revoked"
+            assert not actions[1]["succeeded"] and actions[1]["effect_status"] == "known"
+        assert [item["toolCallId"] for item in updates] == [d["approval_id"] for d in decisions]
+        assert [item["status"] for item in updates] == ["completed", "failed"]
+        assert peer.calls == [("Dos archivos", False)]
+        assert (folder / "uno.txt").read_bytes() == b"uno"
+        assert not (folder / "dos.txt").exists() and not (folder / "otro.txt").exists()
+        assert not list(folder.glob(".jarvis-tmp-*"))
+    finally:
+        await bridge.close()
+        await asyncio.gather(task, return_exceptions=True)
 
 
 async def test_real_acp_cancel_waits_for_cleanup_and_keeps_unknown_effect_metadata(client_service):

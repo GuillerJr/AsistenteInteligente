@@ -176,7 +176,7 @@ def catalog(authority, execute, *, validate=lambda _: None, confirmation=True):
 
 
 async def test_catalog_snapshots_arguments_and_detects_mutation_while_awaiting_owner():
-    authority, executed = ApprovalAuthority(), []
+    authority, executed = ApprovalAuthority(max_pending=1), []
 
     async def execute(arguments, _):
         executed.append(arguments)
@@ -192,7 +192,15 @@ async def test_catalog_snapshots_arguments_and_detects_mutation_while_awaiting_o
     authority.decide(ticket.approval_id, True)
     result = await task
     assert not result.succeeded and result.error == "tool_arguments_changed"
-    assert not executed
+    assert result.effect_status == "known" and not executed
+    assert not authority.decide(ticket.approval_id, True)
+    # A rejected proposal must immediately free the sole grant slot.
+    fresh = asyncio.create_task(tools.execute("test_write", arguments,
+                                              session_id="s", run_id="r"))
+    next_ticket, = await pending(authority)
+    assert next_ticket.operation_id != ticket.operation_id
+    assert authority.decide(next_ticket.approval_id, True)
+    assert (await fresh).succeeded and executed == [{"text": "después"}]
 
 
 async def test_catalog_separates_model_text_from_action_receipt_and_guards_commit():

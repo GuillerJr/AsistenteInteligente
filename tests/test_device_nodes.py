@@ -285,7 +285,7 @@ def test_canvas_signed_checks_and_exact_receipts_for_all_actions(app):
         assert app.poll() == []
 
 
-@pytest.mark.parametrize("change", ["authority", "capabilities", "deadline"])
+@pytest.mark.parametrize("change", ["authority", "operation", "capabilities", "deadline"])
 def test_canvas_signed_effect_check_revalidates_model_guard_and_deadline(app, change):
     app.admit()
     app.online()
@@ -312,6 +312,13 @@ def test_canvas_signed_effect_check_revalidates_model_guard_and_deadline(app, ch
     if change == "authority":
         live = False
         error = "qa_approval_revoked"
+    elif change == "operation":
+        def change_operation(state):
+            state["work"][queued["work_id"]]["request_id"] = "d" * 32
+            return state
+
+        app.store.document.update(change_operation)
+        error = "node_model_authority_stale"
     elif change == "capabilities":
         app.online(commands=COMMANDS - {"canvas.hide"})
         assert app.store.model_targets(app.owner, node_id, CANVAS_COMMANDS) == []
@@ -458,6 +465,26 @@ def test_offline_queue_reconnects_to_exact_host_and_keeps_one_receipt(app):
     assert app.commit("queue", app.work_args())["work_id"] == queued["work_id"]
     with pytest.raises(DeviceNodeError, match="node_request_conflict"):
         app.commit("queue", app.work_args(ttl=121))
+
+
+@pytest.mark.parametrize("action", ["invoke", "queue"])
+def test_node_rejects_changed_arguments_between_approval_and_claim(app, action):
+    app.admit()
+    app.online()
+    job = app.commit(action, app.work_args())
+    if action == "queue":
+        app.restart()
+        app.online()
+
+    def change_body(state):
+        state["work"][job["work_id"]]["arguments"]["body"] = "Texto distinto del autorizado"
+        return state
+
+    app.store.document.update(change_body)
+    assert app.poll() == []
+    receipt = app.status(job)
+    assert receipt["status"] == "cancelled" and receipt["effect"] == "none"
+    assert app.poll() == []
 
 
 def test_live_invocation_does_not_fall_back_to_queue_after_disconnect(app):

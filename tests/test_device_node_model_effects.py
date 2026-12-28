@@ -172,6 +172,9 @@ async def test_five_effects_require_exact_host_and_node_approval(
             await owner.call("approvals.decide", {**decision, **overrides, "allow": True})
     assert await _poll(node) == []
     await _allow(owner, review, decision)
+    assert await owner.call("approvals.decide", {
+        **decision, "destination_digest": destination["digest"], "allow": True,
+    }) == {"accepted": False}
     if source:
         registry = service.device_management.store.document
         async with asyncio.timeout(5):
@@ -199,6 +202,8 @@ async def test_five_effects_require_exact_host_and_node_approval(
     with pytest.raises(RpcError, match="node_claim_invalid"):
         await _node_action(node, "finish", claim, status="reported", result=reported)
     assert (await _node_action(node, "authorize", claim))["authorized"] is True
+    with pytest.raises(RpcError, match="node_claim_invalid"):
+        await _node_action(node, "authorize", claim)
     checked = await _node_action(node, "check", claim)
     assert checked["checked"] is True
     if source:
@@ -406,6 +411,37 @@ async def test_decline_on_either_mac_keeps_the_effect_absent(paired_node):
     assert "location" not in payload
     with pytest.raises(RpcError, match="node_claim_invalid"):
         await _node_action(node, "authorize", claim)
+    assert await _poll(node) == []
+
+
+async def test_node_rejects_changed_file_selection_after_host_approval(paired_node):
+    service, owner, peer, node, ref = paired_node
+    source = await imported(owner, ref, FILE, "seleccion.txt")
+    target = (await _targets(owner, peer, ref, node))["file.write"]
+    arguments = {**target, "selection_id": "a" * 32, **_identity(source)}
+    run, review, decision = await _pending(owner, peer, ref, "Selección alterada", arguments)
+    await _allow(owner, review, decision)
+    registry = service.device_management.store.document
+    async with asyncio.timeout(5):
+        while not (queued := list(registry.read()["work"])):
+            await asyncio.sleep(0.01)
+    [work_id] = queued
+
+    def change_selection(state):
+        row = state["work"][work_id]
+        assert row["status"] == "queued" and row["arguments"]["selection_id"] == "a" * 32
+        row["arguments"]["selection_id"] = "b" * 32
+        return state
+
+    registry.update(change_selection)
+    assert await _poll(node) == []
+    [receipt] = (await settle(owner, ref, run))["action_receipts"]
+    assert not receipt["succeeded"] and receipt["effect_status"] == "known"
+    payload = json.loads(receipt["output"])
+    assert payload["work_id"] == work_id
+    assert payload["status"] == "cancelled" and payload["effect"] == "none"
+    assert "transfer" not in payload
+    assert _binary(FILE)["data_base64"] not in registry.path.read_text()
     assert await _poll(node) == []
 
 

@@ -9,17 +9,24 @@ propias de la fase B esperan el cierre del alcance acordado de la fase A.
 
 ## Punto de reanudación
 
-**A-10 · Autoridad y aprobación exacta.** Cruzar cada entrada que produce
-un efecto con las pruebas de argumentos modificados, reutilización de una
-aprobación y revocación antes del despacho. Añadir casos solo donde falte
-evidencia. Conservar el rechazo documentado de la subida en la PR #2.
+**A-11 · Descubrimiento de herramientas.** Acreditar en el mismo chat con
+Codex la búsqueda, descripción, uso y retirada de una herramienta. Después
+de retirarla, pedirla por nombre y comprobar que falla sin producir efecto.
+Conservar las pruebas de filtrado y distinguir la búsqueda del listado.
+
+**A-10 cerrada en las rutas de autorización.** El [acta de aprobaciones](PHASE_A_APPROVAL_AUTHORITY.md)
+vincula OC-47 con los casos de argumentos modificados, decisión repetida y
+revocación antes del efecto en API, ejecución, ACP, MCP y nodos. Conservar
+el control positivo por operación y el rechazo documentado de la subida
+en la PR #2. Reabrir solo si cambia el contrato o falla la integración.
 
 **A-05 cerrada para la carpeta predeterminada.** El [acta de recarga](PHASE_A_CONFIG_RELOAD.md)
 vincula OC-45 y OC-46 con dos clientes firmados y un proceso nuevo. La
 [CI inicial de A-05](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52297864996)
 acredita la conservación del valor ante un fallo confirmado. Si la publicación
 es incierta, conservar el recibo y bloquear el uso de la carpeta anterior
-hasta recargar el último documento válido al reiniciar. Conservar también
+hasta recargar el último documento válido al reiniciar. La [CI de `2e6d82aa`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52348794796)
+pasó en Ubuntu y macOS con esa recuperación. Conservar también
 los casos de caducidad, bóveda y edición posterior sin repetir la escritura.
 Reabrir si cambia el contrato o falla su prueba de integración en CI.
 
@@ -56,9 +63,9 @@ originales y las 68 de base mantienen su alcance. La fase A sigue abierta.
 
 | Disposición de la entrega | Familias | Qué hacer |
 | --- | ---: | --- |
-| Recorridos cerrados | 48 | Conservar 46 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
+| Recorridos cerrados | 49 | Conservar 47 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
 | Desarrollo identificado | 0 | Registrar las nuevas brechas que se demuestren al verificar. |
-| Verificación | 12 | Buscar primero la evidencia que falta en el índice y comprobar solo la diferencia. |
+| Verificación | 11 | Buscar primero la evidencia que falta en el índice y comprobar solo la diferencia. |
 | Entorno | 8 | Avanzar los tramos autónomos y reservar los demás para el recurso disponible. |
 | Sin selección o aplazadas | 12 | Mantener el inventario sin activarlas ni contarlas como entregadas. |
 
@@ -73,12 +80,12 @@ se conserva como antecedente. Cada acta acredita su propia revisión.
 
 ### Verificaciones que se pueden preparar con un Mac
 
-Las filas siguientes son las 12 familias de verificación. Una falta de
+Las filas siguientes son las 11 familias de verificación. Una falta de
 trazabilidad se resuelve enlazando el caso existente cuando cubre el criterio.
 
 | Familias | Evidencia que falta reunir |
 | --- | --- |
-| A-10, A-70, A-73 | Cruzar autorizaciones, rechazo y revocación por entrada de efecto. La denegación de la PR #2 ya está trazada. Cotejar un fallo posterior al despacho, la consulta de cambios del asistente, el tráfico con telemetría desactivada y las defensas usando las pruebas enlazadas. |
+| A-70, A-73 | Cotejar un fallo posterior al despacho, la consulta de cambios del asistente, el tráfico con telemetría desactivada y las defensas usando las pruebas enlazadas. |
 | A-11, A-12 | Descubrimiento, uso y retirada de herramienta con Codex. Mostrar la síntesis y verificar el límite de contexto real con presupuesto acotado. El rechazo de 32.001 bytes es un límite local. |
 | A-14, A-17, A-19 | Ventana de sesiones, grupos, árbol Git y atribución a solicitante y aprobador. Retirada de membresía, fallo de persistencia y aislamiento conjunto de dos agentes, archivos, memoria y credenciales. Reutilizar el lote y los recibos existentes. |
 | A-29, A-35 | Presentación nativa del parche binario y del cambio de modo. En el relay falta la acción individual con referencia obsoleta y Codex. El lote ya pasó. |
@@ -214,7 +221,8 @@ comparación completa. Adoptarlas requiere ampliar el alcance.
 
 ## Participación del dueño
 
-A-10 se puede empezar con perfiles sintéticos. Las credenciales, los permisos
+Para A-11 reutilizar una conexión de prueba de Codex si sigue vigente.
+Las credenciales, los permisos
 de macOS y la aprobación de efectos reales corresponden al dueño. Pedirlos
 solo al llegar a la operación concreta. Reutilizar un mismo perfil de QA
 vigente cuando sea compatible con el aislamiento de la prueba.

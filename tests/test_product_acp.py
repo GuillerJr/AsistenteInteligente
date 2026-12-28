@@ -14,6 +14,8 @@ from jarvis_core.product_client import (
     bounded_json,
 )
 from jarvis_core.protocol import RpcError
+from jarvis_core.runtime import ApprovalRequest
+from jarvis_core.tools import canonical_arguments, operation_digest
 
 SESSION = "a" * 32
 RUN = "b" * 32
@@ -30,6 +32,10 @@ class ACPWire:
         self.cleanup = True
         self.now = 0
         self.permission_seen = False
+        self.approval = {"approval_id": "d" * 32, "tool_name": "synthetic_action",
+                         "digest": "e" * 64,
+                         "arguments": {"owner_secret": "SYNTHETIC_SECRET_NOT_FOR_OUTPUT"}}
+        self.action_receipts = []
 
     async def sleep(self, amount):
         self.now += amount
@@ -68,12 +74,12 @@ class ACPWire:
                 "status": status if pending else "cancelled" if self.cancelled else "completed",
                 "outcome": "pending" if pending else "unknown" if self.cancelled else "known",
                 "cleanup_confirmed": self.cleanup if not pending else False,
+                "action_receipts": [] if pending else self.action_receipts,
                 "answer": None if pending or self.cancelled else "Respuesta"}}
         if method == "approvals.list":
             self.permission_seen = True  # A synthetic native owner resolves it outside ACP.
-            return {"approvals": [{"approval_id": "d" * 32, "session_id": SESSION,
-                "run_id": params["run_id"], "tool_name": "synthetic_action", "digest": "e" * 64,
-                "arguments": {"owner_secret": "SYNTHETIC_SECRET_NOT_FOR_OUTPUT"}}]}
+            return {"approvals": [{**self.approval, "session_id": SESSION,
+                                   "run_id": params["run_id"]}]}
         raise AssertionError(method)
 
     def client(self):
@@ -159,9 +165,43 @@ async def test_permissions_stay_in_native_authority_and_raw_arguments_are_not_re
     result = await bridge.prompt(prompt_params())
     assert result["stopReason"] == "end_turn"
     assert any(row["params"]["update"]["sessionUpdate"] == "tool_call" for row in output)
+    # Legacy host without an operation identity cannot confirm a native effect.
+    [settled] = [row["params"]["update"] for row in output
+                 if row["params"]["update"]["sessionUpdate"] == "tool_call_update"]
+    assert settled["status"] == "failed" and settled["_meta"]["jarvis"]["outcome"] == "unknown"
     assert "SYNTHETIC_SECRET_NOT_FOR_OUTPUT" not in json.dumps(output)
     assert not any(method == "approvals.decide" for method, _ in wire.calls)
     assert not any(row.get("method") == "session/request_permission" for row in output)
+
+
+@pytest.mark.parametrize("case", ["foreign_operation", "foreign_tool", "duplicate", "unknown"])
+async def test_acp_does_not_credit_unrelated_or_ambiguous_receipts_to_a_native_review(case):
+    wire, bridge, output = await bridge_fixture()
+    wire.mode = "permission"
+    row = wire.approval
+    operation = ApprovalRequest(RUN, SESSION, "f" * 32, row["tool_name"],
+                                canonical_arguments(row["arguments"]), "")
+    row.update(operation_id=operation.operation_id, arguments_json=operation.arguments_json,
+               digest=operation_digest(operation))
+    receipt = {"operation_id": operation.operation_id, "tool_name": operation.tool_name,
+               "effect_status": "known", "succeeded": True, "verified": True}
+    if case == "foreign_operation":
+        receipt["operation_id"] = row["approval_id"]
+    elif case == "foreign_tool":
+        receipt["tool_name"] = "another_tool"
+    elif case == "unknown":
+        receipt.update(effect_status="unknown", succeeded=False, verified=False)
+    wire.action_receipts = [receipt, dict(receipt)] if case == "duplicate" else [receipt]
+    await initialize(bridge)
+    await new(bridge)
+    result = await bridge.prompt(prompt_params())
+    assert result["stopReason"] == "end_turn"
+    [settled] = [event["params"]["update"] for event in output
+                 if event["params"]["update"]["sessionUpdate"] == "tool_call_update"]
+    assert settled["toolCallId"] == row["approval_id"] and settled["status"] == "failed"
+    assert settled["_meta"]["jarvis"]["outcome"] == "unknown"
+    assert settled["_meta"]["jarvis"]["permitsReplay"] is False
+    assert "SYNTHETIC_SECRET_NOT_FOR_OUTPUT" not in json.dumps(output)
 
 
 @pytest.mark.parametrize("cleanup", [False, True])

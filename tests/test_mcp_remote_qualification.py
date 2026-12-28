@@ -229,6 +229,86 @@ async def test_remote_catalog_content_denial_exact_approval_and_no_provider_turn
     assert not transport_client.network.blockers
 
 
+@pytest.mark.parametrize(
+    "route,protocol,transport",
+    [("/mcp26", MODERN_VERSION, "streamable_http"), ("/sse", "2024-11-05", "sse")],
+)
+async def test_remote_prompt_rejects_changes_replay_and_revocation_before_write(
+    connection, peer, monkeypatch, route, protocol, transport,
+):
+    service, client, provider, _root = connection
+    configuration = spec(peer, route, protocol, transport)
+    await client.call("mcp.add", configuration)
+    assert (await client.call("mcp.connect", configuration))["server"]["connected"]
+    catalog = await client.call("mcp.catalog", {"server_id": "remote"})
+    ref = await session(client)
+    request = {
+        **ref,
+        "server_id": "remote",
+        "kind": "prompt",
+        "name": "explain",
+        "arguments": {"topic": "A10 ORIGINAL"},
+        "expected_catalog_hash": catalog["catalog_hash"],
+        "request_id": uuid4().hex,
+    }
+    started = await client.call("mcp.content.request", request)
+    ticket = await pending(client, ref)
+    assert ticket["run_id"] == started["run_id"]
+    assert ticket["arguments"]["arguments"] == request["arguments"]
+    decision = {
+        **ref, "approval_id": ticket["approval_id"], "digest": ticket["digest"], "allow": True,
+    }
+    with pytest.raises(RpcError) as modified:
+        await client.call("mcp.content.request", {**request, "arguments": {"topic": "A10 OTRO"}})
+    assert modified.value.code == -32602
+    assert not (await client.call("approvals.decide", {**decision, "digest": "0" * 64}))["accepted"]
+    assert not calls(peer, "prompts/get")
+
+    # Pause only after opening a real socket. The last permission check and
+    # the write are production code, as is the RPC that revokes the grant.
+    transport_client = service.mcp._entries["remote"].client
+    connect = transport_client.network._connect
+    connected, release = asyncio.Event(), asyncio.Event()
+
+    async def pause_before_write(address, url, maximum):
+        exchange = await connect(address, url, maximum)
+        connected.set()
+        await release.wait()
+        return exchange
+
+    with monkeypatch.context() as patch:
+        patch.setattr(transport_client.network, "_connect", pause_before_write)
+        try:
+            assert (await client.call("approvals.decide", decision))["accepted"]
+            await asyncio.wait_for(connected.wait(), 5)
+            assert not (await client.call("approvals.decide", decision))["accepted"]
+            assert (await client.call("approvals.revoke", ref))["revoked"]
+        finally:
+            release.set()
+        revoked = await complete(service, client, ref, started["run_id"])
+    assert not calls(peer, "prompts/get")
+    [failure] = revoked["action_receipts"]
+    assert not failure["succeeded"] and failure["error"] == "tool_authority_revoked"
+    assert failure["effect_status"] == revoked["outcome"] == "known"
+    assert transport_client.connected
+
+    # Identical arguments on a fresh run require a fresh decision. An
+    # idempotent retry of that run must not generate a second wire request.
+    fresh = {**request, "request_id": uuid4().hex}
+    run = await client.call("mcp.content.request", fresh)
+    assert (await pending(client, ref))["approval_id"] != ticket["approval_id"]
+    assert not (await client.call("approvals.decide", decision))["accepted"]
+    assert not calls(peer, "prompts/get")
+    await approve(client, ref, run["run_id"])
+    result = await complete(service, client, ref, run["run_id"])
+    assert result["status"] == "completed" and result["action_receipts"][0]["succeeded"]
+    assert (await client.call("mcp.content.request", fresh))["run_id"] == run["run_id"]
+    [sent] = calls(peer, "prompts/get")
+    assert sent["arguments_sha256"] == PEER.digest(request["arguments"])
+    assert not provider.calls
+    assert (await client.call("mcp.disconnect", {"server_id": "remote"}))["disconnected"]
+
+
 @pytest.mark.parametrize("change", ["refresh", "revoke"])
 async def test_full_oauth_rotation_retires_app_and_pending_approval_without_dispatch(
     connection,

@@ -464,6 +464,11 @@ class McpProduct:
                 error="mcp_" + error.code,
                 effect_status="unknown" if error.effect_status == "unknown" else "known",
             )
+        except ToolError as error:
+            return ToolResult(
+                name, False, False, error=str(error),
+                effect_status="unknown" if dispatched else "known",
+            )
 
     async def content_request(self, value):
         _params(

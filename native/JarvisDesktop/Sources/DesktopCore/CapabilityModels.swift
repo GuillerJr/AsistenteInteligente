@@ -148,6 +148,7 @@ public struct TelegramApprovalDestination: Equatable, Sendable {
 
 public struct ApprovalOperation: Identifiable, Equatable, Sendable {
     public let id: String
+    public let operationID: String?
     public let scope: SessionScope
     public let runID: String
     public let toolName: String
@@ -186,6 +187,22 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
         else { throw RPCFailure.invalidResponse }
         if let temporary = value["temporary"].bool, temporary != expectedScope.temporary {
             throw RPCFailure.invalidResponse
+        }
+        if let identity = value.object?["operation_id"] {
+            guard let operation = identity.string, Self.hex(operation, count: 32) else {
+                throw RPCFailure.invalidResponse
+            }
+            // Match operation_digest without re-encoding numbers in the reviewed JSON.
+            let envelope = try JSONSerialization.data(withJSONObject: [
+                "arguments_json": arguments, "operation": operation, "run": run,
+                "session": session, "tool": name
+            ], options: [.sortedKeys, .withoutEscapingSlashes])
+            guard SHA256.hash(data: envelope).map({ String(format: "%02x", $0) }).joined() == digest
+            else { throw RPCFailure.invalidResponse }
+            operationID = operation
+        } else {
+            // Earlier services only expose an opaque digest and approval ID.
+            operationID = nil
         }
         self.id = id
         scope = expectedScope
@@ -251,6 +268,10 @@ public struct ApprovalOperation: Identifiable, Equatable, Sendable {
     public func decision(allow: Bool, remember: String = "operation") -> [String: RPCValue] {
         var parameters = scope.params
         parameters["approval_id"] = .string(id)
+        if let operationID {
+            parameters["operation_id"] = .string(operationID)
+            parameters["run_id"] = .string(runID)
+        }
         parameters["digest"] = .string(digest)
         parameters["allow"] = .bool(allow)
         if allow, let reviewDigest = telegramDestination?.digest ?? nodeDestination?.digest {

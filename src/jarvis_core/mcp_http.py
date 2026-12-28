@@ -37,6 +37,7 @@ from jarvis_core.mcp import (
     _object_pairs,
     _schema,
 )
+from jarvis_core.tools import ToolError
 from jarvis_core.web import (
     WebError,
     _chunk_size,
@@ -1010,6 +1011,10 @@ class McpHttpClient(McpClient):
                 return result
         except asyncio.CancelledError:
             raise McpCancelled(pending.effect_status) from None
+        except ToolError:
+            # A local refusal before writer.write is not a transport failure.
+            # ToolError is a ValueError, so preserve it before the network catch.
+            raise
         except (
             TimeoutError,
             OSError,

@@ -651,19 +651,6 @@ class AgentRuntime:
             handle._phase = RunPhase.WAITING_APPROVAL
             grant = await self._approval_gate.request(operation, handle._cancellation)
             handle._phase = RunPhase.RUNNING
-            self._check_cancelled(handle)
-            if not isinstance(grant, ApprovalGrant) or grant.digest != digest:
-                raise _ApprovalDenied()
-        self._check_cancelled(handle)
-        try:
-            tool.validate(arguments)
-        except Exception as error:
-            raise _RunFailure("invalid_arguments", error_type=type(error).__name__) from error
-        if (
-            _arguments_json(arguments) != snapshot
-            or _arguments_json(proposal.arguments) != snapshot
-        ):
-            raise _RunFailure("arguments_changed")
 
         def record_uncertain(error: str, error_type: str | None = None) -> None:
             receipt = ToolResult(
@@ -683,6 +670,21 @@ class AgentRuntime:
         # effect. Preserve uncertainty even if it suppresses cancellation and
         # returns a seemingly successful value. Never replay that effect.
         with ExitStack() as scope:
+            # A gate may hold a one-shot grant between delivery and dispatch.
+            # Retire it even if validation or entry into the effect scope fails.
+            discard = getattr(self._approval_gate, "discard", None)
+            if isinstance(grant, ApprovalGrant) and discard is not None:
+                scope.callback(discard, operation, grant)
+            self._check_cancelled(handle)
+            if confirmation and (not isinstance(grant, ApprovalGrant) or grant.digest != digest):
+                raise _ApprovalDenied()
+            try:
+                tool.validate(arguments)
+            except Exception as error:
+                raise _RunFailure("invalid_arguments", error_type=type(error).__name__) from error
+            if (_arguments_json(arguments) != snapshot
+                    or _arguments_json(proposal.arguments) != snapshot):
+                raise _RunFailure("arguments_changed")
             scope.enter_context(_dispatch_scope(operation))
             if confirmation and self._execution_scope:
                 try:

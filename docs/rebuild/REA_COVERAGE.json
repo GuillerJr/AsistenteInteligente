@@ -13963,6 +13963,181 @@
           "evidence_id": "ev_16ff7654a764bee3d42bab0d6ecf46cdd2ec55c1bd6e192956414db257345d87"
         }
       ]
+    },
+    {
+      "id": "OC-47",
+      "topic": "A-10 · Autoridad, argumentos y consumo único",
+      "partition_sha256": "a62f8282c7cc238da6ad6191e3d373966cbe91bc4c551a6863c20aac99cf444a",
+      "parent_evidence_id": "ev_eb11e15f1e23fde88ec0fbedee9c505772540509400f601fd7ee162a5e4a2c42",
+      "summary_evidence_id": "ev_9007def4d5129a7e521f6e8787d6daedee728f014e17e747e537a24ffdf78acc",
+      "source_paths": [
+        "src/gateway/exec-approval-authority.ts",
+        "src/gateway/exec-approval-consumption.ts",
+        "src/gateway/exec-approval-manager.ts",
+        "src/gateway/exec-approval-resolution-authority.ts",
+        "src/gateway/server-methods/approval-request-authority.ts",
+        "src/gateway/node-invoke-system-run-approval.ts",
+        "src/gateway/node-invoke-plugin-approval.ts",
+        "src/gateway/mcp-app-tool-approval.ts",
+        "src/agents/mcp-codex-tool-approval.ts",
+        "src/agents/agent-tools.before-tool-call.approval.ts",
+        "src/agents/cli-runner/cli-native-tool-approval.ts",
+        "src/infra/exec-approvals-mcp.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_APPROVAL_AUTHORITY.md",
+      "execution_observed": false,
+      "coverage": "Lectura estática de la identidad de la solicitud, consumo único y revalidación en el gestor, el adaptador de CLI, MCP Apps y los nodos. La revocación se contrasta en Jarvis antes de cada efecto seleccionado. Sin ejecutar la referencia.",
+      "source_files": [
+        {
+          "path": "src/gateway/exec-approval-authority.ts",
+          "bytes": 1927,
+          "sha256": "c08d19a96d708b28a137ffef6519f88aab7ab87ce693932f44b3dce58d26daac",
+          "git_blob_sha1": "1199433d992f926d4fba375c2187b0d2dbfb53db"
+        },
+        {
+          "path": "src/gateway/exec-approval-consumption.ts",
+          "bytes": 3174,
+          "sha256": "5341ffd40da16b6096dd2e53d07c31b7db034ed5bcdcc3f0825bc9afc6267c68",
+          "git_blob_sha1": "b3c283d87ff0081e78554e62152298967e2d90f0"
+        },
+        {
+          "path": "src/gateway/exec-approval-manager.ts",
+          "bytes": 26549,
+          "sha256": "77c9f771f2f07ecbeffcf107dd88a10f05a35c8aff00c61cfe34751d58fd107d",
+          "git_blob_sha1": "b374814cea473c59acaf8234085f3579b8d06999"
+        },
+        {
+          "path": "src/gateway/exec-approval-resolution-authority.ts",
+          "bytes": 931,
+          "sha256": "e5610db32d8e878a2eebfd72c3359a4c9c267db8b94fdef45b83660e84abcf7b",
+          "git_blob_sha1": "fd8654a49258e92782c8c574031ac25679f01910"
+        },
+        {
+          "path": "src/gateway/server-methods/approval-request-authority.ts",
+          "bytes": 9975,
+          "sha256": "e5b2c4aa0df32058657764415f2f053943c7f416bc2e0e7223111431548166a1",
+          "git_blob_sha1": "03f0eba4382900750b3a41a8d5cb2a78799a3c02"
+        },
+        {
+          "path": "src/gateway/node-invoke-system-run-approval.ts",
+          "bytes": 15897,
+          "sha256": "c67ffca858de7df585b75fd85f044080e13a6657fe601ae7c11afb3eff1eb4ac",
+          "git_blob_sha1": "6ac5b810f2fb8989e745e7ecbe5ac18f03fd4bb7"
+        },
+        {
+          "path": "src/gateway/node-invoke-plugin-approval.ts",
+          "bytes": 9075,
+          "sha256": "479a8fe317f36edcdebc1d2d59038a775220616c0e9a1d089d1962d6dda94f70",
+          "git_blob_sha1": "f4dd12d21adeeac17eb3ebe0ea7e02f5902d2c81"
+        },
+        {
+          "path": "src/gateway/mcp-app-tool-approval.ts",
+          "bytes": 4861,
+          "sha256": "bf9b010d64f153809aec9a212babb20f701d8084be72cc59815baa7302491caa",
+          "git_blob_sha1": "a03043020b5eb9c467ab8e7b8becc97874fa3991"
+        },
+        {
+          "path": "src/agents/mcp-codex-tool-approval.ts",
+          "bytes": 3175,
+          "sha256": "6e55972461daacc884a25f0b00198891b22cbb4bc45ac6b719eb2881ab505612",
+          "git_blob_sha1": "f383ccdd61b1c29ee19ff8815ea4405b77eb4c77"
+        },
+        {
+          "path": "src/agents/agent-tools.before-tool-call.approval.ts",
+          "bytes": 20684,
+          "sha256": "4c99f8a9779b83a1c6ea92dfd0b7a5e92b0592f97d09e3bf5a34d6f5f498747a",
+          "git_blob_sha1": "ce0058efb9e1a3ad8dde3f85d8d59427c663341d"
+        },
+        {
+          "path": "src/agents/cli-runner/cli-native-tool-approval.ts",
+          "bytes": 13639,
+          "sha256": "5c06ff8b91fab3feae331db2ab479988381cf428864cf2099ba14665253a30a6",
+          "git_blob_sha1": "24c177d32dbd02cf04b7247cbfdd471c656b86cf"
+        },
+        {
+          "path": "src/infra/exec-approvals-mcp.ts",
+          "bytes": 677,
+          "sha256": "115af659a01b57a829a7176740ac470c2b9f7611a58b92bac260ada09c439f0c",
+          "git_blob_sha1": "c18c6658f99117952b858f292611aeef124fed7a"
+        }
+      ],
+      "statistics": {
+        "relevant_files": 12,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 110564,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 12,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 12029,
+        "findings": 308,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "semantic_unknowns": 2150,
+      "selected_observations": [
+        {
+          "source_path": "src/gateway/exec-approval-authority.ts",
+          "node_id": "jag_node_0710b20ec655a1b4708b29fcb7534f39beada57c50e1ad6008b032ca6d1a47c9",
+          "evidence_id": "ev_6dc95ce27cc8968b4e60895d4c329d0358fdc2cbf1bbe895187933d119d46062"
+        },
+        {
+          "source_path": "src/gateway/exec-approval-consumption.ts",
+          "node_id": "jag_node_6aeb6b641abd80ba034ad20db323e68d93f98117003a7b95bed0f0565b144ab5",
+          "evidence_id": "ev_6dc95ce27cc8968b4e60895d4c329d0358fdc2cbf1bbe895187933d119d46062"
+        },
+        {
+          "source_path": "src/gateway/exec-approval-manager.ts",
+          "node_id": "jag_node_8b63360c41d0e644b961c594233fcbaf5c9254004878267f874239e83aedb1d1",
+          "evidence_id": "ev_6dc95ce27cc8968b4e60895d4c329d0358fdc2cbf1bbe895187933d119d46062"
+        },
+        {
+          "source_path": "src/gateway/exec-approval-resolution-authority.ts",
+          "node_id": "jag_node_7f217412f36ba886b2404bfa092bf3f093c00c15f3bc3198f1d7d489b491b229",
+          "evidence_id": "ev_6dc95ce27cc8968b4e60895d4c329d0358fdc2cbf1bbe895187933d119d46062"
+        },
+        {
+          "source_path": "src/gateway/server-methods/approval-request-authority.ts",
+          "node_id": "jag_node_ee56f1f5a69578ba9318f41d7ba0b4df6aced8e5869a4fec7c66088329b3d8d8",
+          "evidence_id": "ev_6dc95ce27cc8968b4e60895d4c329d0358fdc2cbf1bbe895187933d119d46062"
+        },
+        {
+          "source_path": "src/gateway/node-invoke-system-run-approval.ts",
+          "node_id": "jag_node_258a11949a50271fec590224a4f45f3af37cc2ea6221c8aeb05ebd1136bde14a",
+          "evidence_id": "ev_6dc95ce27cc8968b4e60895d4c329d0358fdc2cbf1bbe895187933d119d46062"
+        },
+        {
+          "source_path": "src/gateway/node-invoke-plugin-approval.ts",
+          "node_id": "jag_node_7b0d7907c052c6d2225776bf5f1599aebc2abc5a13b04e169215fdad43328fdf",
+          "evidence_id": "ev_6dc95ce27cc8968b4e60895d4c329d0358fdc2cbf1bbe895187933d119d46062"
+        },
+        {
+          "source_path": "src/gateway/mcp-app-tool-approval.ts",
+          "node_id": "jag_node_5a92c9bb07f4b694b740b34b03fd4113d25a98f79474e007dbb073c3d58cad56",
+          "evidence_id": "ev_6dc95ce27cc8968b4e60895d4c329d0358fdc2cbf1bbe895187933d119d46062"
+        },
+        {
+          "source_path": "src/agents/mcp-codex-tool-approval.ts",
+          "node_id": "jag_node_c4c9d4cbaf57993ad0fe0de117fbebbf3e30fc6d902462e06bca6e210f9f0cca",
+          "evidence_id": "ev_6dc95ce27cc8968b4e60895d4c329d0358fdc2cbf1bbe895187933d119d46062"
+        },
+        {
+          "source_path": "src/agents/agent-tools.before-tool-call.approval.ts",
+          "node_id": "jag_node_18bd82270f73e8ed1e145cf28c0c44ebb74368d0141b7bdc6e439a8965a5f5d4",
+          "evidence_id": "ev_6dc95ce27cc8968b4e60895d4c329d0358fdc2cbf1bbe895187933d119d46062"
+        },
+        {
+          "source_path": "src/agents/cli-runner/cli-native-tool-approval.ts",
+          "node_id": "jag_node_894d7c720380b8cad24365f3cee1e2c84bb97be49e997ae0ecce86062a8638e3",
+          "evidence_id": "ev_6dc95ce27cc8968b4e60895d4c329d0358fdc2cbf1bbe895187933d119d46062"
+        },
+        {
+          "source_path": "src/infra/exec-approvals-mcp.ts",
+          "node_id": "jag_node_1c79d30c9de66e2439386181e6ffdfeef0f44c04c25a049ac071c86e73f1154c",
+          "evidence_id": "ev_6dc95ce27cc8968b4e60895d4c329d0358fdc2cbf1bbe895187933d119d46062"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -14180,7 +14355,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 695,
+  "rea_parsed_unique_source_files": 707,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -14367,6 +14542,7 @@
     "src/agents/agent-hooks/compaction-safeguard-quality.ts",
     "src/agents/agent-hooks/compaction-safeguard.summary-budget.test.ts",
     "src/agents/agent-scope.ts",
+    "src/agents/agent-tools.before-tool-call.approval.ts",
     "src/agents/agent-tools.before-tool-call.policy.ts",
     "src/agents/agent-tools.before-tool-call.wrapper.ts",
     "src/agents/agent-tools.read.ts",
@@ -14377,6 +14553,7 @@
     "src/agents/apply-patch.ts",
     "src/agents/bash-tools.exec-runtime.ts",
     "src/agents/child-admission.ts",
+    "src/agents/cli-runner/cli-native-tool-approval.ts",
     "src/agents/compaction.summary-format.test.ts",
     "src/agents/compaction.ts",
     "src/agents/embedded-agent-runner/compact.summary-fallback.test.ts",
@@ -14398,6 +14575,7 @@
     "src/agents/mcp-app-sandbox.ts",
     "src/agents/mcp-client-elicitation.ts",
     "src/agents/mcp-client-lifecycle.ts",
+    "src/agents/mcp-codex-tool-approval.ts",
     "src/agents/mcp-form-resource-context.ts",
     "src/agents/mcp-http-fetch.ts",
     "src/agents/mcp-http-transport.ts",
@@ -14598,6 +14776,10 @@
     "src/gateway/conversation-turn.test.ts",
     "src/gateway/conversation-turn.ts",
     "src/gateway/credentials-secret-inputs.ts",
+    "src/gateway/exec-approval-authority.ts",
+    "src/gateway/exec-approval-consumption.ts",
+    "src/gateway/exec-approval-manager.ts",
+    "src/gateway/exec-approval-resolution-authority.ts",
     "src/gateway/github-pr-workspace-preparation.ts",
     "src/gateway/github-publication-action-target.ts",
     "src/gateway/github-publication-actions.ts",
@@ -14611,8 +14793,11 @@
     "src/gateway/github-publication-pr-preflight.ts",
     "src/gateway/github-remote.ts",
     "src/gateway/in-process-subagent-resume.ts",
+    "src/gateway/mcp-app-tool-approval.ts",
     "src/gateway/node-command-policy.test.ts",
     "src/gateway/node-command-policy.ts",
+    "src/gateway/node-invoke-plugin-approval.ts",
+    "src/gateway/node-invoke-system-run-approval.ts",
     "src/gateway/node-pending-work.ts",
     "src/gateway/node-registry-pairing.ts",
     "src/gateway/node-registry.invoke-stream.ts",
@@ -14630,6 +14815,7 @@
     "src/gateway/server-discovery-runtime.ts",
     "src/gateway/server-methods.ts",
     "src/gateway/server-methods/agent-runtime-authority.ts",
+    "src/gateway/server-methods/approval-request-authority.ts",
     "src/gateway/server-methods/board.ts",
     "src/gateway/server-methods/canvas.ts",
     "src/gateway/server-methods/channels.ts",
@@ -14726,6 +14912,7 @@
     "src/infra/clawhub-plugin-release.ts",
     "src/infra/device-identity.ts",
     "src/infra/ed25519-signature.ts",
+    "src/infra/exec-approvals-mcp.ts",
     "src/infra/gateway-lock-recovery.ts",
     "src/infra/http-response-body-timeout.ts",
     "src/infra/http-response-body.ts",

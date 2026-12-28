@@ -31,6 +31,8 @@ from jarvis_core.protocol import (
     RpcError,
 )
 from jarvis_core.recovery_fs import Directory
+from jarvis_core.runtime import ApprovalRequest
+from jarvis_core.tools import canonical_arguments, operation_digest
 
 _ID = re.compile(r"[a-f0-9]{32}\Z")
 _TERMINAL = frozenset({"completed", "cancelled", "failed", "interrupted"})
@@ -359,9 +361,29 @@ class ProductClient:
                     or type(row.get("digest")) is not str
                     or re.fullmatch(r"[a-f0-9]{64}", row["digest"]) is None):
                 _fail("response_invalid")
-            output.append({"approval_id": _identity(row.get("approval_id")),
-                           "tool_name": _text(row.get("tool_name"), 128),
-                           "digest": row["digest"], "review_in_app": True})
+            review = {"approval_id": _identity(row.get("approval_id")),
+                      "tool_name": _text(row.get("tool_name"), 128),
+                      "digest": row["digest"], "review_in_app": True}
+            # Older hosts can announce a native review but cannot prove which
+            # action settled it. Never forward their arguments to the caller.
+            if "operation_id" in row:
+                try:
+                    operation_id = _identity(row["operation_id"])
+                    snapshot = canonical_arguments(row.get("arguments"))
+                    operation = ApprovalRequest(run_id, scope.session_id, operation_id,
+                                                review["tool_name"], snapshot, row["digest"])
+                    digest = operation_digest(operation)
+                except (TypeError, ValueError, RecursionError):
+                    raise ProductClientError("client_response_invalid") from None
+                if row.get("arguments_json") != snapshot or digest != row["digest"]:
+                    _fail("response_invalid")
+                review["operation_id"] = operation_id
+            if any(previous["approval_id"] == review["approval_id"]
+                   or ("operation_id" in review
+                       and previous.get("operation_id") == review["operation_id"])
+                   for previous in output):
+                _fail("response_invalid")
+            output.append(review)
         return {"approvals": output}
 
     async def start_prompt(self, scope, message, *, request_id=None,

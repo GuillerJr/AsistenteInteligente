@@ -528,11 +528,7 @@ class ApprovalAuthority:
             unacknowledged = future.result()
             if unacknowledged is None:
                 return
-            issued = self._issued.get(id(unacknowledged))
-            if (issued is not None and issued.grant is unacknowledged
-                    and issued.operation == operation
-                    and issued.grant.digest == operation.digest):
-                self._issued.pop(id(unacknowledged), None)
+            self.discard(operation, unacknowledged)
 
         try:
             done, _ = await asyncio.wait((future, cancelled), timeout=self.ttl,
@@ -610,6 +606,14 @@ class ApprovalAuthority:
                 self._issued.pop(key, None)
                 count += 1
         return count
+
+    def discard(self, operation: ApprovalRequest, grant: ApprovalGrant) -> None:
+        """Retire only this unconsumed grant if validation stopped dispatch."""
+        self._on_loop()
+        issued = self._issued.get(id(grant))
+        if (issued is not None and issued.grant is grant and issued.operation == operation
+                and grant.digest == operation.digest):
+            self._issued.pop(id(grant), None)
 
     def _consume(self, operation: ApprovalRequest, grant: ApprovalGrant) -> _Issued:
         self._on_loop()
@@ -954,7 +958,11 @@ class ToolCatalog:
             )) from None
         except Exception:
             return ToolResult(tool_name, False, False, error="tool_execution_failed",
-                              effect_status="unknown", operation_id=operation_id)
+                              effect_status="unknown" if dispatched else "known",
+                              operation_id=operation_id)
+        finally:
+            if grant is not None and not dispatched:
+                self.authority.discard(operation, grant)
         if (not isinstance(result, ToolResult) or result.tool_name != tool_name
                 or result.operation_id not in {None, operation_id}
                 or (cancellation.is_set() and not (

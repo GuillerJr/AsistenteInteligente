@@ -342,11 +342,13 @@ async def test_approval_events_attribute_signed_requester_and_approver_without_i
     receipt = await settle(owner, ref, started["run_id"])
     assert receipt["status"] == "completed" and receipt["cleanup_confirmed"] is True
     assert destination.read_text() == "Efecto sintético aprobado"
+    assert receipt["action_receipts"][0]["operation_id"] == approval["operation_id"]
     events = (await owner.call("events.poll", {**ref, "run_id": started["run_id"]}))["events"]
     requested = [row["payload"] for row in events if row["kind"] == "approval.decision_requested"]
     recorded = [row["payload"] for row in events if row["kind"] == "approval.decision_recorded"]
     assert requested == [{
         "approval_id": approval["approval_id"], "digest": approval["digest"],
+        "operation_id": approval["operation_id"],
         "requester_client_id": requester.client_id, "approver_client_id": owner_key.client_id,
         "allow": True, "remember": "operation", "grants_model_identity": False,
     }]

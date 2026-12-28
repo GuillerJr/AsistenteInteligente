@@ -493,11 +493,19 @@ class DeviceNodeStore:
             if command == "file.write":
                 row["arguments"] = {"selection_id": args["arguments"]["selection_id"],
                                     **row["write_meta"]}
-            return receipt
+            # File writes expose only the reviewed selection and metadata at claim time.
+            return receipt, _model_work_identity(row), digest_json(row["arguments"])
+
+        def check_work(row):
+            if (_model_work_identity(row) != identity or
+                    (row["status"] == "queued" and digest_json(row["arguments"]) != payload)):
+                raise DeviceNodeError("node_model_authority_stale")
+            return check_destination()
 
         with self._lock:
-            receipt = self._transaction(publish, before_publish=lambda _: check_destination())
-            self._model_work_guards[receipt["work_id"]] = check_destination
+            receipt, identity, payload = self._transaction(
+                publish, before_publish=lambda _: check_destination())
+            self._model_work_guards[receipt["work_id"]] = check_work
             return receipt
 
     def submit_model_notification(self, owner_id, *, node_id, node_session_id, target,
@@ -528,12 +536,21 @@ class DeviceNodeStore:
     def close_model_notification(self, work_id):
         return self.close_model_work(work_id)
 
-    def _model_guard(self, work_id, row):
+    def _work_guard(self, work_id, row):
+        guard = self._model_work_guards.get(work_id)
+        if guard is not None:
+            return guard(row)
         if row.get("model_guard_required"):
-            guard = self._model_work_guards.get(work_id)
-            if guard is None:
-                raise DeviceNodeError("node_model_authority_stale")
-            return guard()
+            raise DeviceNodeError("node_model_authority_stale")
+        if row["status"] == "queued":
+            # Direct owner work may survive restart. Verify it before consuming its arguments.
+            action = "invoke" if row["invoke_presence"] is not None else "queue"
+            args = {key: row[key] for key in (
+                "node_id", "session_id", "command", "arguments", "request_id",
+            )}
+            args["ttl_seconds"] = row["expires_at"] - row["created_at"]
+            if digest_json([action, args]) != row["request_digest"]:
+                raise DeviceNodeError("node_request_conflict")
 
     def _owner_query(self, state, now, owner_id, method, params):
         self._owner(owner_id)
@@ -980,7 +997,7 @@ class DeviceNodeStore:
                 self._settle(row, "revoked", now)
                 continue
             try:
-                self._model_guard(work_id, row)
+                self._work_guard(work_id, row)
             except DeviceNodeError:
                 self._settle(row, "cancelled", now)
                 continue
@@ -1006,7 +1023,7 @@ class DeviceNodeStore:
                                            row["session_digest"], ingress=ingress)
         if row["claim_presence"] != _presence_version(presence, row["command"]):
             raise DeviceNodeError("node_claim_invalid")
-        return self._model_guard(work_id, row)
+        return self._work_guard(work_id, row)
 
     def _work_response(self, state, now, node_id, method, params, publication, ingress):
         extra = {"authorize": (), "check": (), "progress": ("percent",),
@@ -1067,6 +1084,15 @@ class DeviceNodeStore:
         DeviceNodeStore._settle(row, status, now, result)
         row["receipt_digest"] = receipt_digest
         return {"accepted": True, "duplicate": False, "status": status}
+
+
+def _model_work_identity(row):
+    """Pin the immutable part of an approved job through claim and final effect check."""
+    return digest_json({key: row.get(key) for key in (
+        "owner_id", "node_id", "session_id", "session_digest", "request_id", "request_digest",
+        "command", "write_meta", "canvas_meta", "created_at", "expires_at",
+        "invoke_presence", "model_guard_required",
+    )})
 
 
 def _is_model_effect(row):

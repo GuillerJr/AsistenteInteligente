@@ -296,6 +296,9 @@ class _ApprovalGate:
     def __init__(self, service: JarvisService) -> None:
         self.service = service
 
+    def discard(self, operation, grant):
+        self.service.authority.discard(operation, grant)
+
     async def request(self, operation, cancellation):
         with self.service.profile_gate.admit("run.approval_wait", mutating=True, closing=True):
             return await self._request(operation, cancellation)
@@ -1536,6 +1539,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
             "approvals": [
                 {
                     "approval_id": item.approval_id,
+                    "operation_id": item.operation_id,
                     "session_id": item.session_id,
                     "run_id": item.run_id,
                     "tool_name": item.tool_name,
@@ -1573,24 +1577,32 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
     async def decide_approval(self, params: dict) -> dict:
         _params(
             params,
-            _BASE | {"approval_id", "digest", "allow", "remember", "destination_digest"},
+            _BASE | {"approval_id", "digest", "allow", "remember", "destination_digest",
+                     "operation_id", "run_id"},
             {"session_id", "approval_id", "digest", "allow"},
         )
         ref = self._ref(params)
         if type(params["allow"]) is not bool:
             raise RpcError(-32602, "La decisión debe ser permitir o rechazar.")
+        # Older clients bind both IDs through the digest alone. A client that
+        # echoes the reviewed identity must supply it in full.
+        if ("operation_id" in params) != ("run_id" in params):
+            raise RpcError(-32602, "Falta la identidad completa de la operación.")
         item = next(
             (
                 item
                 for item in self.authority.list_pending(ref.session_id)
                 if item.approval_id == params["approval_id"]
                 and item.digest == params["digest"]
+                and ("operation_id" not in params or (
+                    item.operation_id == params["operation_id"] and item.run_id == params["run_id"]
+                ))
                 and self._refs.get(item.run_id) == ref
             ),
             None,
         )
         mode = params.get("remember", "operation")
-        if (mode not in {"operation", "session", "always"}
+        if (not isinstance(mode, str) or mode not in {"operation", "session", "always"}
                 or (not params["allow"] and mode != "operation")):
             raise RpcError(-32602, "El alcance del permiso no es válido.")
         context = self._permission_context(item) if item is not None else None
@@ -1652,6 +1664,7 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         if item is not None:
             self.store.append_event(ref, item.run_id, "approval.decision_requested", {
                 "approval_id": item.approval_id, "digest": item.digest,
+                "operation_id": item.operation_id,
                 "requester_client_id": self._run_clients.get(item.run_id),
                 "approver_client_id": authenticated_client.get(),
                 "allow": params["allow"], "remember": mode,

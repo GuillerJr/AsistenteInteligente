@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 155 lotes REA con 695 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 156 lotes REA con 707 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -45,7 +45,7 @@
       "Contratos declarados y rutas UI no acreditan disponibilidad ni funcionamiento real.",
       "No se ejecutó OpenClaw ni se leyó configuración/cuenta del dueño."
     ],
-    "current_jarvis_state": "De 68 familias de base, 48 tienen recorrido cerrado dentro de sus límites, incluidas A-21 y A-23 con cualificación formal. Quedan 12 por verificar y ocho con dependencias de entorno. Otras 12 sin seleccionar. La fase A sigue abierta y queda conciliar los catálogos. Fase B posterior."
+    "current_jarvis_state": "De 68 familias de base, 49 tienen recorrido cerrado dentro de sus límites, incluidas A-21 y A-23 con cualificación formal. Quedan 11 por verificar y ocho con dependencias de entorno. Otras 12 sin seleccionar. La fase A sigue abierta y queda conciliar los catálogos. Fase B posterior."
   },
   "status_vocabulary": {
     "no_implementado": "Sin evidencia productiva propia de cierre.",
@@ -653,7 +653,7 @@
       "family": "policy",
       "name": "Autoridad y aprobación exacta",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-MCP",
@@ -706,6 +706,10 @@
         {
           "progress_id": "P-BROWSER-AUTOMATION",
           "scope": "Implementación propia y pruebas de componentes del bloque Mac/navegador; GUI/TCC y gates globales se registran separadamente. No cierra la familia amplia."
+        },
+        {
+          "progress_id": "P-APPROVAL-AUTHORITY",
+          "scope": "Identidad y consumo único en IPC, Swift, catálogo, ejecución, ACP, MCP y nodos. Revocación en la frontera del efecto y recibo por operación."
         }
       ],
       "acceptance": {
@@ -724,21 +728,36 @@
         "ev_c52b7b4f29b8e20a45d473d7e54b24a8b964f6e719578f6a6060c1a1a8dda907",
         "ev_3c7e85f98d2003f2c62bf8ddd2c7391d57822db6e0cfa4b98c74ac78a1cc2355"
       ],
-      "closure_status": "pendiente_verificacion",
+      "closure_status": "recorrido_cerrado_con_limites",
       "delivery_review": {
-        "state": "verificacion",
-        "verified": "Autoridad exacta. Los contratos bloquean el segundo consumo, cambios de argumentos, revocación del cliente y reutilización en otro nodo. Rechazo de subida sin publicación en GitHub.",
-        "remaining": "Completar el cruce por entrada de efecto para los casos sin evidencia de revisión modificada, repetida o revocada antes del despacho.",
-        "boundary": "La firma compartida por app e IPC identifica al cliente del perfil. No identifica a la persona que pulsó.",
+        "state": "cerrado",
+        "verified": "La decisión vincula sesión, turno, operación, herramienta y argumentos. El servicio, ACP, MCP y el nodo rechazan cambios, reutilización y revocación previa al efecto. El recibo se contrasta por operación. Se conserva el rechazo de la subida a GitHub.",
+        "remaining": null,
+        "boundary": "Integración en perfiles aislados con archivos, IPC, MCP y TLS locales. Propuestas y decisiones de prueba. La firma compartida identifica al cliente del perfil, no a la persona. Un efecto ya despachado puede quedar incierto.",
         "evidence": [
           "PHASE_A_TOOLS_MEMORY_MCP.md",
           "PHASE_A_MAC_BROWSER_CLOSEOUT.md",
           "qa/a64-pr2-adjunto-20261227.json",
           "../../tests/test_host_authority.py",
           "../../tests/test_service_client_revocation.py",
-          "../../tests/test_device_node_model_effects.py"
+          "../../tests/test_device_node_model_effects.py",
+          "PHASE_A_APPROVAL_AUTHORITY.md",
+          "../../tests/test_approval_effects.py",
+          "../../tests/test_product_client_service.py",
+          "../../tests/test_mcp_remote_qualification.py",
+          "../../tests/test_device_nodes.py",
+          "../../native/JarvisDesktop/Tests/DesktopCoreTests/CapabilityModelsTests.swift"
         ]
-      }
+      },
+      "reference_analysis": [
+        {
+          "batch_id": "OC-47",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_eb11e15f1e23fde88ec0fbedee9c505772540509400f601fd7ee162a5e4a2c42",
+          "summary_evidence_id": "ev_9007def4d5129a7e521f6e8787d6daedee728f014e17e747e537a24ffdf78acc",
+          "scope": "Lectura estática de la identidad de la solicitud, consumo único y revalidación en el gestor, el adaptador de CLI, MCP Apps y los nodos. La revocación se contrasta en Jarvis antes de cada efecto seleccionado. Sin ejecutar la referencia."
+        }
+      ]
     },
     {
       "id": "A-11",
@@ -16852,7 +16871,7 @@
   },
   "progress_snapshot": {
     "date": "2026-12-28",
-    "revision_scope": "Actualización A-05 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
+    "revision_scope": "Actualización A-10 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
     "complete_capability_count": 2,
     "complete_reference_parity": false,
     "authenticated_inference_verified": true,
@@ -18309,14 +18328,54 @@
         "remaining": "Perfil aislado, disco e IPC locales reales, aprobaciones y fallos sintéticos. El gateway solo consulta. Se acredita la preferencia del asistente, sin simular pérdida eléctrica.",
         "ci_workflow": ".github/workflows/ci.yml",
         "initial_ci_commit": "ba24cc5bc37122e4e272c373dd97104364766e73",
-        "initial_ci_run": 52297864996
+        "initial_ci_run": 52297864996,
+        "ci_run": 52348794796,
+        "ci_commit": "2e6d82aa9985db1618a3591d6621118d314e62e7"
+      },
+      {
+        "id": "P-APPROVAL-AUTHORITY",
+        "component": "Aprobación exacta por operación y comprobación antes del efecto",
+        "status": "recorrido_verificado_con_limites",
+        "capability_ids": [
+          "A-10"
+        ],
+        "code": [
+          "src/jarvis_core/service.py",
+          "src/jarvis_core/runtime.py",
+          "src/jarvis_core/tools.py",
+          "src/jarvis_core/product_client.py",
+          "src/jarvis_core/product_acp.py",
+          "src/jarvis_core/mcp_http.py",
+          "src/jarvis_core/mcp_product.py",
+          "src/jarvis_core/device_nodes.py",
+          "native/JarvisDesktop/Sources/DesktopCore/CapabilityModels.swift"
+        ],
+        "tests": [
+          "tests/test_approval_effects.py",
+          "tests/test_tools.py",
+          "tests/test_runtime.py",
+          "tests/test_product_service.py",
+          "tests/test_product_client.py",
+          "tests/test_product_acp.py",
+          "tests/test_product_client_service.py",
+          "tests/test_mcp_remote_qualification.py",
+          "tests/test_mcp_registry.py",
+          "tests/test_device_nodes.py",
+          "tests/test_device_node_model_effects.py",
+          "tests/test_host_authority.py",
+          "tests/test_service_client_revocation.py",
+          "native/JarvisDesktop/Tests/DesktopCoreTests/CapabilityModelsTests.swift"
+        ],
+        "verified_scope": "La decisión vincula sesión, turno, operación, herramienta y argumentos. El servicio, ACP, MCP y el nodo rechazan cambios, reutilización y revocación previa al efecto. El recibo se contrasta por operación. Se conserva el rechazo de la subida a GitHub.",
+        "remaining": "Integración en perfiles aislados con archivos, IPC, MCP y TLS locales. Propuestas y decisiones de prueba. La firma compartida identifica al cliente del perfil, no a la persona. Un efecto ya despachado puede quedar incierto.",
+        "ci_workflow": ".github/workflows/ci.yml"
       }
     ],
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 155,
-      "unique_typescript_paths_in_completed_batches": 690,
+      "static_batches": 156,
+      "unique_typescript_paths_in_completed_batches": 702,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -18475,10 +18534,11 @@
         "OC-43",
         "OC-44",
         "OC-45",
-        "OC-46"
+        "OC-46",
+        "OC-47"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 695,
+      "unique_ts_js_paths_in_completed_batches": 707,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -18503,8 +18563,8 @@
       "No cierra ninguna familia amplia ni revisión global de OpenClaw."
     ],
     "capability_status_counts": {
-      "recorrido_verificado_con_limites": 46,
-      "implementacion_parcial_contratos_probados": 20,
+      "recorrido_verificado_con_limites": 47,
+      "implementacion_parcial_contratos_probados": 19,
       "completa_cualificada": 2,
       "no_implementado": 12
     },
@@ -18540,7 +18600,7 @@
       "record": "PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json",
       "closeout": "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md"
     },
-    "latest_increment": "A-05",
+    "latest_increment": "A-10",
     "automation_qualification_basis": {
       "ci_commit": "14819831499ec4472bba506f820eb51f56b29149",
       "ci_run_id": 40877800263,
@@ -18564,8 +18624,8 @@
     "product_coordination_latest_ci_status": "success",
     "product_coordination_latest_ci_run_id": 52073438633,
     "product_coordination_os_notification_click_verified": true,
-    "latest_ci_commit": "ba24cc5bc37122e4e272c373dd97104364766e73",
-    "latest_ci_run": 52297864996,
+    "latest_ci_commit": "2e6d82aa9985db1618a3591d6621118d314e62e7",
+    "latest_ci_run": 52348794796,
     "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
     "tool_crosswalk": {
       "file": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
@@ -18592,17 +18652,17 @@
     "web_search_increment_file": "PHASE_A_WEB_SEARCH.md",
     "delivery_audit": {
       "date_utc": "2026-12-28",
-      "code_commit": "ba24cc5bc37122e4e272c373dd97104364766e73",
-      "ci_run": 52297864996,
-      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52297864996",
+      "code_commit": "2e6d82aa9985db1618a3591d6621118d314e62e7",
+      "ci_run": 52348794796,
+      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52348794796",
       "ci_result": {
         "ubuntu": {
-          "python_passed": 5799,
+          "python_passed": 5806,
           "python_skipped": 48,
           "relay_passed": 11
         },
         "macos": {
-          "python_passed": 5846,
+          "python_passed": 5853,
           "python_skipped": 1,
           "swift_passed": 1067
         },
@@ -18612,10 +18672,10 @@
       "new_executions": true,
       "base_scope": "base_nativa_openclaw",
       "base_count": 68,
-      "open_base_count": 20,
+      "open_base_count": 19,
       "state_counts": {
-        "cerrado": 48,
-        "verificacion": 12,
+        "cerrado": 49,
+        "verificacion": 11,
         "entorno": 8,
         "desarrollo": 0,
         "sin_seleccionar": 12
@@ -18632,9 +18692,9 @@
         "sin_seleccionar": "Opción sin elegir, plataforma aplazada o proveedor adicional. Se conserva sin contabilizar como implementación."
       },
       "evidence_root": "docs/rebuild/",
-      "provenance": "La auditoría original reconstruyó el corte 3502350f. La CI registrada corresponde a la primera integración de A-05 en ba24cc5b. La recuperación tras publicación incierta, descrita en PHASE_A_CONFIG_RELOAD.md, exige la CI del commit que añade esos casos.",
+      "provenance": "La auditoría original reconstruyó el corte 3502350f. El último resultado incorporado es el cierre de A-05 en 2e6d82aa. El cruce de A-10 en PHASE_A_APPROVAL_AUTHORITY.md exige la CI de su propio commit.",
       "remaining_scope": "El recuento es por familia y motivo principal. Además de los recorridos abiertos queda conciliar las entradas aplicables de los catálogos, los límites y las diferencias con el contrato de cierre. No se declara paridad universal.",
-      "resume": "A-10",
+      "resume": "A-11",
       "backlog": "PHASE_A_BACKLOG.md#punto-de-reanudación",
       "phase_a_complete": false,
       "phase_b_started": false,
@@ -18665,7 +18725,8 @@
     "conversation_export_increment_file": "docs/rebuild/PHASE_A_CONVERSATION_EXPORT.md",
     "authenticated_exchange_increment_file": "docs/rebuild/PHASE_A_AUTHENTICATED_EXCHANGE.md",
     "ipc_order_increment_file": "docs/rebuild/PHASE_A_IPC_ORDER.md",
-    "config_reload_increment_file": "docs/rebuild/PHASE_A_CONFIG_RELOAD.md"
+    "config_reload_increment_file": "docs/rebuild/PHASE_A_CONFIG_RELOAD.md",
+    "approval_authority_increment_file": "docs/rebuild/PHASE_A_APPROVAL_AUTHORITY.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

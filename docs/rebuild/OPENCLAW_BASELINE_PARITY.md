@@ -1,27 +1,29 @@
 # Jarvis · auditoría de cierre de la fase A
 
-**28 de diciembre de 2026, UTC** · [Reanudar en A-10](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
+**28 de diciembre de 2026, UTC** · [Reanudar en A-11](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
 
-La fase A sigue abierta. De las **68 familias de base**, 48 tienen un recorrido
-acreditado dentro de los límites de la tabla y 20 conservan trabajo concreto.
+La fase A sigue abierta. De las **68 familias de base**, 49 tienen un recorrido
+acreditado dentro de los límites de la tabla y 19 conservan trabajo concreto.
 Las otras 12 de las 80 familias corresponden a decisiones de alcance. Estas
 cifras cuentan familias por motivo principal, sin ponderar esfuerzo.
 
 | Estado de entrega | Familias | Interpretación |
 | --- | ---: | --- |
-| Cerrado | 46 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
-| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 48. |
+| Cerrado | 47 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
+| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 49. |
 | Desarrollo | 0 | Registrar aquí las brechas funcionales que revele la verificación. |
-| Verificación | 12 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
+| Verificación | 11 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
 | Entorno | 8 | Al menos una comprobación depende de permisos, cuentas, dispositivos o destino. |
 | Sin elegir | 12 | Opción sin seleccionar o plataforma aplazada. Se conserva en el inventario. |
 
 La referencia es OpenClaw `1e3ff306abaff29f03e7668d53b01c07f10294ac`.
-Los [155 lotes REA](REA_COVERAGE.json) abarcan 695 rutas TS/JS únicas y
+Los [156 lotes REA](REA_COVERAGE.json) abarcan 707 rutas TS/JS únicas y
 conservan las incógnitas. No se ejecutó la referencia. Las actas describen
-el artefacto y entorno de cada ensayo. El [acta de configuración A-05](PHASE_A_CONFIG_RELOAD.md)
+el artefacto y entorno de cada ensayo. El [acta de A-10](PHASE_A_APPROVAL_AUTHORITY.md)
+cruza argumentos, consumo único y revocación por entrada de efecto.
+El [acta de configuración A-05](PHASE_A_CONFIG_RELOAD.md)
 recoge la [primera integración en `ba24cc5b`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52297864996)
-y la verificación adicional del reinicio tras una publicación incierta.
+y la [verificación del reinicio tras una publicación incierta en `2e6d82aa`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52348794796).
 El [acta de IPC A-02](PHASE_A_IPC_ORDER.md) enlaza las pruebas de orden, repetición y rechazo.
 La [CI de coherencia de recibos en `abfc3c24`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52223949489) pasó en ambos sistemas.
 La [CI inicial de A-02 `8cc0a876`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52204859707) y la [recuperación del acuse en `fa63e085`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52217731454) pasaron en Ubuntu y macOS.
@@ -52,7 +54,7 @@ formales. El recuento de entrega está en `progress_snapshot.delivery_audit`.
 | A-07 · Ciclo de agente con herramientas y streaming | Cerrado | Chat con Codex oficial, llamada autorizada, uso del resultado y tratamiento de la desconexión sin repetir el turno. [1](BASELINE_VERTICAL_SLICE.md) [2](PHASE_A_TOOLS_MEMORY_MCP.md) [3](PHASE_A_A21_QUALIFICATION_PLAN.md) | Un proveedor elegido. Casos de protocolo inválido con dobles. |
 | A-08 · Cancelación, asentamiento y efectos inciertos | Cerrado | Cancelación de generación y escritura pendiente, limpieza y siguiente turno con Codex. La caída controlada conservó el estado incierto sin repetir el efecto. [1](BASELINE_VERTICAL_SLICE.md) [2](PHASE_A_CORE_CLOSEOUT.md) [3](PHASE_A_SYSTEM_ASSISTANT.md) | El escenario de caída usó servicio real y proveedor simulado. |
 | A-09 · Presupuestos, concurrencia, colas y steering | Cerrado | Cola y guía del turno exacto, aislamiento A/B, reserva de presupuesto y bloqueo ante consumo incierto. J6 acredita B mientras A sigue activo. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_A20_NATIVE.md) [3](qa/product-background-native-20261107-j6/SNAPSHOT.json) | Colas acotadas. Límites de protocolo y saturación cubiertos por contratos. |
-| A-10 · Autoridad y aprobación exacta | Verificación | Autoridad exacta. Los contratos bloquean el segundo consumo, cambios de argumentos, revocación del cliente y reutilización en otro nodo. Rechazo de subida sin publicación en GitHub. [1](PHASE_A_TOOLS_MEMORY_MCP.md) [2](PHASE_A_MAC_BROWSER_CLOSEOUT.md) [3](qa/a64-pr2-adjunto-20261227.json) [4](../../tests/test_host_authority.py) [5](../../tests/test_service_client_revocation.py) [6](../../tests/test_device_node_model_effects.py) | **Completar el cruce por entrada de efecto para los casos sin evidencia de revisión modificada, repetida o revocada antes del despacho.** La firma compartida por app e IPC identifica al cliente del perfil. No identifica a la persona que pulsó. |
+| A-10 · Autoridad y aprobación exacta | Cerrado | La decisión vincula sesión, turno, operación, herramienta y argumentos. El servicio, ACP, MCP y el nodo rechazan cambios, reutilización y revocación previa al efecto. El recibo se contrasta por operación. Se conserva el rechazo de la subida a GitHub. [1](PHASE_A_TOOLS_MEMORY_MCP.md) [2](PHASE_A_MAC_BROWSER_CLOSEOUT.md) [3](qa/a64-pr2-adjunto-20261227.json) [4](../../tests/test_host_authority.py) [5](../../tests/test_service_client_revocation.py) [6](../../tests/test_device_node_model_effects.py) [7](PHASE_A_APPROVAL_AUTHORITY.md) [8](../../tests/test_approval_effects.py) [9](../../tests/test_product_client_service.py) [10](../../tests/test_mcp_remote_qualification.py) [11](../../tests/test_device_nodes.py) [12](../../native/JarvisDesktop/Tests/DesktopCoreTests/CapabilityModelsTests.swift) | Integración en perfiles aislados con archivos, IPC, MCP y TLS locales. Propuestas y decisiones de prueba. La firma compartida identifica al cliente del perfil, no a la persona. Un efecto ya despachado puede quedar incierto. |
 
 ### A-11 a A-20
 

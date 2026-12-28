@@ -21,6 +21,8 @@ from jarvis_core.product_client import (
     parser,
     run_tui,
 )
+from jarvis_core.runtime import ApprovalRequest
+from jarvis_core.tools import canonical_arguments, operation_digest
 
 SESSION = "a" * 32
 RUN = "b" * 32
@@ -264,6 +266,46 @@ async def test_approval_review_rejects_foreign_scope_or_invalid_digest(changed):
     assert "SYNTHETIC_PRIVATE_ARGUMENT" not in str(captured.value)
     assert calls == [("approvals.list", {"session_id": SESSION, "temporary": False,
                                          "run_id": RUN})]
+
+
+@pytest.mark.parametrize("changed", [
+    "operation_id", "tool_name", "arguments", "arguments_json", "both_arguments",
+    "digest", "duplicate_approval", "duplicate_operation",
+])
+async def test_client_binds_each_review_to_one_exact_operation_and_argument_snapshot(changed):
+    args = {"path": "prueba.txt", "text": "SYNTHETIC_PRIVATE_ARGUMENT"}
+    op = ApprovalRequest(RUN, SESSION, "f" * 32, "workspace_write", canonical_arguments(args), "")
+    review = {"approval_id": "d" * 32, "session_id": SESSION, "run_id": RUN,
+              "operation_id": op.operation_id, "tool_name": op.tool_name, "arguments": args,
+              "arguments_json": op.arguments_json, "digest": operation_digest(op)}
+    rows = [review]
+
+    async def request(method, params):
+        assert method == "approvals.list"
+        return {"approvals": rows}
+
+    client = ProductClient(request)
+    scope = ClientSession(SESSION)
+    [public] = (await client.approvals(scope, RUN))["approvals"]
+    assert public["operation_id"] == op.operation_id and public["review_in_app"] is True
+    assert "arguments" not in public and "arguments_json" not in public
+    if changed in ("duplicate_approval", "duplicate_operation"):
+        other = replace(op, operation_id="e" * 32) if changed == "duplicate_approval" else op
+        rows.append({**review, "operation_id": other.operation_id,
+                     "digest": operation_digest(other),
+                     "approval_id": "e" * 32 if changed == "duplicate_operation" else "d" * 32})
+    elif changed in ("arguments", "arguments_json", "both_arguments"):
+        altered = {**args, "path": "otro.txt"}
+        if changed != "arguments_json":
+            review["arguments"] = altered
+        if changed != "arguments":
+            review["arguments_json"] = canonical_arguments(altered)
+    else:
+        review[changed] = {"operation_id": "e" * 32, "tool_name": "workspace_edit",
+                           "digest": "e" * 64}[changed]
+    with pytest.raises(ProductClientError, match="response_invalid") as captured:
+        await client.approvals(scope, RUN)
+    assert "SYNTHETIC_PRIVATE_ARGUMENT" not in str(captured.value)
 
 
 @pytest.mark.parametrize("status, allowed", [

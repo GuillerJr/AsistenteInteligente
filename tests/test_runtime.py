@@ -16,6 +16,7 @@ from jarvis_core import (
     ToolResult,
 )
 from jarvis_core.runtime import RunFailureCause, RunResult, _RunFailure
+from jarvis_core.tools import ApprovalAuthority, ToolError
 
 
 async def settled(handle):
@@ -38,6 +39,36 @@ class ToolThenAnswer:
 
     async def next_step(self, context):
         return FinalAnswer(self.answer) if context.tool_results else self.proposal
+
+
+async def test_changed_proposal_retires_delivered_grant_before_dispatch():
+    original = {"text": "A"}
+    delivered, effects = [], []
+
+    class Gate(ApprovalAuthority):
+        async def request(self, operation, cancellation):
+            grant = await super().request(
+                operation, cancellation,
+                on_pending=lambda card: self.decide(card.approval_id, True),
+            )
+            delivered.append((operation, grant))
+            original["text"] = "B"
+            return grant
+
+    async def execute(arguments, cancellation):
+        effects.append(arguments)
+        return ToolResult("fixture_write", True, True)
+
+    authority = Gate(max_pending=1)
+    runtime = AgentRuntime(ToolThenAnswer(ToolProposal("fixture_write", original)), [
+        ToolDefinition("fixture_write", validate_text, execute, True),
+    ], approval_gate=authority, execution_scope=authority.execution_scope)
+    result = await settled(runtime.start("test", "Escribe A"))
+    assert result.error == "arguments_changed" and not effects and not result.tool_results
+    operation, grant = delivered[0]
+    assert grant is not None and not authority._issued
+    with pytest.raises(ToolError, match="tool_authority_invalid"):
+        authority.consume(operation, grant)
 
 
 async def test_chat_text_does_not_invent_verified_tool_work():
