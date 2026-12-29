@@ -95,4 +95,4 @@ trabajo del propietario ni revoca la identidad en todo el servicio. Los
 recibos sin evidencia suficiente conservan su representación anterior.
 La [asignación de responsable](PHASE_A_SESSIONS.md) sigue siendo una
 operación administrativa independiente. El aislamiento entre dos agentes
-se aborda en [A-19](PHASE_A_BACKLOG.md#punto-de-reanudación).
+quedó documentado en el [acta de A-19](PHASE_A_AGENT_ISOLATION.md).

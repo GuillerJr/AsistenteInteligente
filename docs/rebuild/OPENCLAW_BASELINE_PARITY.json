@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 160 lotes REA con 754 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 161 lotes REA con 768 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -1442,7 +1442,7 @@
       "family": "agents",
       "name": "Múltiples agentes, workspaces e instrucciones",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-PROFILES",
@@ -1459,6 +1459,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "Cambio de instrucciones del agente activo con revisión exacta y aprobación nueva. Alcance y límites en OPENCLAW_TOOL_CROSSWALK.md."
+        },
+        {
+          "progress_id": "P-AGENT-ISOLATION",
+          "scope": "Dos agentes con carpetas distintas leyeron su propio archivo, resolvieron su nota y usaron solo su referencia para el mismo destino. Se rechazaron rutas y enlaces cruzados, citas y credenciales ajenas. La ruta siguió intacta cuando el modelo de prueba intentó cambiarla. Carpetas independientes bajo un mismo dueño. La cuenta de conversación es del perfil. El dueño administra la bóveda y puede compartir carpetas a propósito. Credenciales sintéticas, sin contactar con proveedores."
         }
       ],
       "acceptance": {
@@ -1477,7 +1481,7 @@
         "E292",
         "E293"
       ],
-      "closure_status": "pendiente_verificacion",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_analysis": [
         {
           "batch_id": "OC-28B",
@@ -1500,18 +1504,27 @@
             "E292",
             "E293"
           ]
+        },
+        {
+          "batch_id": "OC-52",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_0042d0950771a2ccd1175434c66b04484fc1fac6a3392303ad288894d31f8b00",
+          "summary_evidence_id": "ev_f93ba35d59f969a27bf4735e9ee42b7fbbd80a37861095088ab26ca027625b6c",
+          "scope": "Estudio estático de raíces de agentes, alcance de memoria y selección de perfiles de acceso. Sin ejecución de OpenClaw."
         }
       ],
       "delivery_review": {
-        "state": "verificacion",
-        "verified": "Se comprobó un agente con sus instrucciones y el uso de carpetas distintas por chat.",
-        "remaining": "Cotejar juntos dos agentes con sus respectivos espacios y negar el cruce de archivos, notas y credenciales aun con instrucciones que lo pidan.",
-        "boundary": "Los casos separados de perfiles y rutas no demuestran todo el aislamiento conjunto.",
+        "state": "cerrado",
+        "verified": "Dos agentes con carpetas distintas leyeron su propio archivo, resolvieron su nota y usaron solo su referencia para el mismo destino. Se rechazaron rutas y enlaces cruzados, citas y credenciales ajenas. La ruta siguió intacta cuando el modelo de prueba intentó cambiarla.",
+        "remaining": null,
+        "boundary": "Carpetas independientes bajo un mismo dueño. La cuenta de conversación es del perfil. El dueño administra la bóveda y puede compartir carpetas a propósito. Credenciales sintéticas, sin contactar con proveedores.",
         "evidence": [
           "PHASE_A_MANAGEMENT_QUALIFICATION.json",
           "PHASE_A_PRODUCT_COORDINATION.md",
           "qa/paso-2-codex-20261226.json",
-          "../../tests/test_product_client_service.py"
+          "../../tests/test_product_client_service.py",
+          "PHASE_A_AGENT_ISOLATION.md",
+          "qa/a19-agentes-20261229.json"
         ]
       }
     },
@@ -16931,7 +16944,7 @@
   },
   "progress_snapshot": {
     "date": "2026-12-29",
-    "revision_scope": "Actualización A-17 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
+    "revision_scope": "Actualización A-19 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
     "complete_capability_count": 2,
     "complete_reference_parity": false,
     "authenticated_inference_verified": true,
@@ -18559,13 +18572,51 @@
         "ci_workflow": ".github/workflows/ci.yml",
         "ci_run": 52441404100,
         "ci_commit": "558a0b9bd55e60a42a85dc133e83af0f2971ad1f"
+      },
+      {
+        "id": "P-AGENT-ISOLATION",
+        "component": "Acceso a archivos, memoria y credenciales por agente y carpeta",
+        "status": "recorrido_verificado_con_limites",
+        "capability_ids": [
+          "A-19"
+        ],
+        "code": [
+          "native/JarvisDesktop/Sources/DesktopCore/SecretVaultClient.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Stores/SecretVaultStore.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Views/SecretVaultView.swift",
+          "src/jarvis_core/memory_intelligence.py",
+          "src/jarvis_core/product_management.py",
+          "src/jarvis_core/product_tools.py",
+          "src/jarvis_core/secret_management.py",
+          "src/jarvis_core/secret_vault.py",
+          "src/jarvis_core/session_admin_tools.py",
+          "src/jarvis_core/session_send.py",
+          "src/jarvis_core/session_yield.py",
+          "src/jarvis_core/telegram_conversation_tools.py"
+        ],
+        "tests": [
+          "tests/test_agent_credentials.py",
+          "tests/test_agent_memory_isolation.py",
+          "tests/test_agent_workspace_isolation.py",
+          "native/JarvisDesktop/Tests/AppLayoutTests/SecretVaultTests.swift",
+          "tests/test_product_github_evidence_service.py",
+          "tests/test_product_recovery.py",
+          "tests/test_secret_management.py",
+          "tests/test_session_group_workspace.py",
+          "tests/test_session_send_service.py"
+        ],
+        "verified_scope": "Dos agentes con carpetas distintas leyeron su propio archivo, resolvieron su nota y usaron solo su referencia para el mismo destino. Se rechazaron rutas y enlaces cruzados, citas y credenciales ajenas. La ruta siguió intacta cuando el modelo de prueba intentó cambiarla.",
+        "remaining": "Carpetas independientes bajo un mismo dueño. La cuenta de conversación es del perfil. El dueño administra la bóveda y puede compartir carpetas a propósito. Credenciales sintéticas, sin contactar con proveedores.",
+        "ci_workflow": ".github/workflows/ci.yml",
+        "ci_run": 52454902324,
+        "ci_commit": "c291784fe591147e54464c67ee5782f514be3b36"
       }
     ],
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 160,
-      "unique_typescript_paths_in_completed_batches": 749,
+      "static_batches": 161,
+      "unique_typescript_paths_in_completed_batches": 763,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -18729,10 +18780,11 @@
         "OC-48",
         "OC-49",
         "OC-50",
-        "OC-51"
+        "OC-51",
+        "OC-52"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 754,
+      "unique_ts_js_paths_in_completed_batches": 768,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -18757,8 +18809,8 @@
       "No cierra ninguna familia amplia ni revisión global de OpenClaw."
     ],
     "capability_status_counts": {
-      "recorrido_verificado_con_limites": 50,
-      "implementacion_parcial_contratos_probados": 16,
+      "recorrido_verificado_con_limites": 51,
+      "implementacion_parcial_contratos_probados": 15,
       "completa_cualificada": 2,
       "no_implementado": 12
     },
@@ -18794,7 +18846,7 @@
       "record": "PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json",
       "closeout": "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md"
     },
-    "latest_increment": "A-17",
+    "latest_increment": "A-19",
     "automation_qualification_basis": {
       "ci_commit": "14819831499ec4472bba506f820eb51f56b29149",
       "ci_run_id": 40877800263,
@@ -18818,8 +18870,8 @@
     "product_coordination_latest_ci_status": "success",
     "product_coordination_latest_ci_run_id": 52073438633,
     "product_coordination_os_notification_click_verified": true,
-    "latest_ci_commit": "558a0b9bd55e60a42a85dc133e83af0f2971ad1f",
-    "latest_ci_run": 52441404100,
+    "latest_ci_commit": "c291784fe591147e54464c67ee5782f514be3b36",
+    "latest_ci_run": 52454902324,
     "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
     "tool_crosswalk": {
       "file": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
@@ -18846,19 +18898,19 @@
     "web_search_increment_file": "PHASE_A_WEB_SEARCH.md",
     "delivery_audit": {
       "date_utc": "2026-12-29",
-      "code_commit": "558a0b9bd55e60a42a85dc133e83af0f2971ad1f",
-      "ci_run": 52441404100,
-      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52441404100",
+      "code_commit": "c291784fe591147e54464c67ee5782f514be3b36",
+      "ci_run": 52454902324,
+      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52454902324",
       "ci_result": {
         "ubuntu": {
-          "python_passed": 5855,
+          "python_passed": 5873,
           "python_skipped": 48,
           "relay_passed": 11
         },
         "macos": {
-          "python_passed": 5902,
+          "python_passed": 5920,
           "python_skipped": 1,
-          "swift_passed": 1083
+          "swift_passed": 1084
         },
         "self_contained_bundle": "success",
         "wheel_sdist_isolated_install": "success"
@@ -18866,10 +18918,10 @@
       "new_executions": true,
       "base_scope": "base_nativa_openclaw",
       "base_count": 68,
-      "open_base_count": 16,
+      "open_base_count": 15,
       "state_counts": {
-        "cerrado": 52,
-        "verificacion": 8,
+        "cerrado": 53,
+        "verificacion": 7,
         "entorno": 8,
         "desarrollo": 0,
         "sin_seleccionar": 12
@@ -18886,9 +18938,9 @@
         "sin_seleccionar": "Opción sin elegir, plataforma aplazada o proveedor adicional. Se conserva sin contabilizar como implementación."
       },
       "evidence_root": "docs/rebuild/",
-      "provenance": "La auditoría original reconstruyó el corte 3502350f. A-17 identifica el código de 558a0b9b y su CI remota. El acta PHASE_A_COLLABORATION.md documenta una operación con dos identidades y la retirada de acceso en la app.",
+      "provenance": "La auditoría original reconstruyó el corte 3502350f. A-19 identifica el código de c291784f y su CI remota. El acta PHASE_A_AGENT_ISOLATION.md documenta dos chats en carpetas separadas con memoria y credenciales sintéticas.",
       "remaining_scope": "El recuento es por familia y motivo principal. Además de los recorridos abiertos queda conciliar las entradas aplicables de los catálogos, los límites y las diferencias con el contrato de cierre. No se declara paridad universal.",
-      "resume": "A-19",
+      "resume": "A-29",
       "backlog": "PHASE_A_BACKLOG.md#punto-de-reanudación",
       "phase_a_complete": false,
       "phase_b_started": false,
@@ -18924,7 +18976,8 @@
     "tool_discovery_increment_file": "docs/rebuild/PHASE_A_TOOL_DISCOVERY.md",
     "context_window_increment_file": "PHASE_A_CONTEXT_WINDOW.md",
     "session_catalog_increment_file": "PHASE_A_SESSION_CATALOG.md",
-    "collaboration_attribution_increment_file": "PHASE_A_COLLABORATION.md"
+    "collaboration_attribution_increment_file": "PHASE_A_COLLABORATION.md",
+    "agent_isolation_increment_file": "PHASE_A_AGENT_ISOLATION.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

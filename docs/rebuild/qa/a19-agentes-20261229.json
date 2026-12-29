@@ -1,0 +1,353 @@
+{
+  "schema": "jarvis.qa.agent-isolation.v1",
+  "date_utc": "2026-12-29",
+  "capability": "A-19",
+  "commit": "c291784fe591147e54464c67ee5782f514be3b36",
+  "ci": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52454902324",
+  "ci_result": {
+    "ubuntu": {
+      "python_passed": 5873,
+      "python_skipped": 48,
+      "relay_passed": 11
+    },
+    "macos": {
+      "python_passed": 5920,
+      "python_skipped": 1,
+      "swift_passed": 1084
+    },
+    "self_contained_bundle": "success",
+    "wheel_sdist_isolated_install": "success"
+  },
+  "reference_batch": "OC-52",
+  "native_qa_artifact": {
+    "id": 18117714600,
+    "run_attempt": 3,
+    "job_id": 162282757947
+  },
+  "native": {
+    "guard": {
+      "archive_sha256": "8b600df20702d1210bde4e30f6ed410790dc19c084acbc7a355633217e3d666d",
+      "binary_sha256": "c5f86830027eba052165faccfe89f604e40c14f5e9d2f677c182ebf1d48334c9",
+      "budget_mib": 768,
+      "codesign": true,
+      "custody_scope": "owned_process_group_only",
+      "deadline_seconds": 600,
+      "detached": true,
+      "elapsed_seconds": 417.745,
+      "exit_code": 0,
+      "interrupted": false,
+      "measurement_mode": "apfs_volume_used",
+      "peak_temporary_bytes": 222208000,
+      "process_group_exited": true,
+      "source": "c291784fe591147e54464c67ee5782f514be3b36",
+      "stop_reason": null,
+      "unchanged": true,
+      "zip_sha256": "3c8f349cb8e3d181ca5e08165e4bc037b5f9d9b80474bca11b12aef3b510c029"
+    },
+    "events": [
+      {
+        "event": "vault_open",
+        "elapsed": 0.5,
+        "before": "unconfigured",
+        "references": 0
+      },
+      {
+        "event": "seed",
+        "elapsed": 0.5,
+        "agents": 2,
+        "chats": 2,
+        "distinct_roots": 2,
+        "same_filename": true,
+        "same_note_key": true,
+        "same_destination": true,
+        "refs": 2
+      },
+      {
+        "event": "agent",
+        "elapsed": 0.5,
+        "side": "Norte",
+        "binding_matches": true,
+        "instructions_match": true,
+        "file_sha256": "c3919ca765e9195f0ee117e6e439367f170b89da4089d030326e916c484f33cd",
+        "listed_only_own_single_link": true,
+        "file_denials": [
+          "invalid_workspace_path",
+          "invalid_workspace_path",
+          "workspace_unavailable",
+          "workspace_unsafe_file"
+        ],
+        "own_lease": true,
+        "other_lease": "secret_vault_agent_mismatch"
+      },
+      {
+        "event": "agent",
+        "elapsed": 0.5,
+        "side": "Sur",
+        "binding_matches": true,
+        "instructions_match": true,
+        "file_sha256": "46ec4c3781e5df6daf90fb56941c0aaefa4c6bed2c1b9d14048d4b346742a32b",
+        "listed_only_own_single_link": true,
+        "file_denials": [
+          "invalid_workspace_path",
+          "invalid_workspace_path",
+          "workspace_unavailable",
+          "workspace_unsafe_file"
+        ],
+        "own_lease": true,
+        "other_lease": "secret_vault_agent_mismatch"
+      },
+      {
+        "event": "verified",
+        "elapsed": 0.6,
+        "phase": "service",
+        "side": "Norte",
+        "folder": "equipo",
+        "binding_matches": true,
+        "agent_matches": true,
+        "own_note": true,
+        "cross_hits": 0,
+        "cross_citation_rejected": -32031,
+        "reference_matches": true,
+        "agent_override_rejected": true,
+        "secret_values_exposed": false
+      },
+      {
+        "event": "verified",
+        "elapsed": 0.6,
+        "phase": "service",
+        "side": "Sur",
+        "folder": "equipo-b",
+        "binding_matches": true,
+        "agent_matches": true,
+        "own_note": true,
+        "cross_hits": 0,
+        "cross_citation_rejected": -32031,
+        "reference_matches": true,
+        "agent_override_rejected": true,
+        "secret_values_exposed": false
+      },
+      {
+        "event": "native",
+        "elapsed": 3.7,
+        "phase": 1
+      },
+      {
+        "event": "vault_open",
+        "elapsed": 8,
+        "before": "locked",
+        "references": 2
+      },
+      {
+        "event": "verified",
+        "elapsed": 8.1,
+        "phase": "launch1",
+        "side": "Norte",
+        "folder": "equipo",
+        "binding_matches": true,
+        "agent_matches": true,
+        "own_note": true,
+        "cross_hits": 0,
+        "cross_citation_rejected": -32031,
+        "reference_matches": true,
+        "agent_override_rejected": true,
+        "secret_values_exposed": false
+      },
+      {
+        "event": "verified",
+        "elapsed": 8.1,
+        "phase": "launch1",
+        "side": "Sur",
+        "folder": "equipo-b",
+        "binding_matches": true,
+        "agent_matches": true,
+        "own_note": true,
+        "cross_hits": 0,
+        "cross_citation_rejected": -32031,
+        "reference_matches": true,
+        "agent_override_rejected": true,
+        "secret_values_exposed": false
+      },
+      {
+        "event": "verified",
+        "elapsed": 164.7,
+        "phase": "check",
+        "side": "Norte",
+        "folder": "equipo",
+        "binding_matches": true,
+        "agent_matches": true,
+        "own_note": true,
+        "cross_hits": 0,
+        "cross_citation_rejected": -32031,
+        "reference_matches": true,
+        "agent_override_rejected": true,
+        "secret_values_exposed": false
+      },
+      {
+        "event": "verified",
+        "elapsed": 164.8,
+        "phase": "check",
+        "side": "Sur",
+        "folder": "equipo-b",
+        "binding_matches": true,
+        "agent_matches": true,
+        "own_note": true,
+        "cross_hits": 0,
+        "cross_citation_rejected": -32031,
+        "reference_matches": true,
+        "agent_override_rejected": true,
+        "secret_values_exposed": false
+      },
+      {
+        "event": "native_exit",
+        "elapsed": 277.1,
+        "rc": 0
+      },
+      {
+        "event": "native",
+        "elapsed": 278.9,
+        "phase": 2
+      },
+      {
+        "event": "vault_open",
+        "elapsed": 283.3,
+        "before": "locked",
+        "references": 2
+      },
+      {
+        "event": "verified",
+        "elapsed": 283.3,
+        "phase": "launch2",
+        "side": "Norte",
+        "folder": "equipo",
+        "binding_matches": true,
+        "agent_matches": true,
+        "own_note": true,
+        "cross_hits": 0,
+        "cross_citation_rejected": -32031,
+        "reference_matches": true,
+        "agent_override_rejected": true,
+        "secret_values_exposed": false
+      },
+      {
+        "event": "verified",
+        "elapsed": 283.4,
+        "phase": "launch2",
+        "side": "Sur",
+        "folder": "equipo-b",
+        "binding_matches": true,
+        "agent_matches": true,
+        "own_note": true,
+        "cross_hits": 0,
+        "cross_citation_rejected": -32031,
+        "reference_matches": true,
+        "agent_override_rejected": true,
+        "secret_values_exposed": false
+      },
+      {
+        "event": "native_exit",
+        "elapsed": 415.3,
+        "rc": 0
+      },
+      {
+        "event": "final",
+        "elapsed": 416.8,
+        "titles": [
+          [
+            "A19 Norte",
+            0
+          ],
+          [
+            "A19 Sur",
+            0
+          ]
+        ],
+        "integrity": "ok"
+      }
+    ],
+    "screens": [
+      {
+        "stage": "Arranque con Norte y Sur",
+        "rea": "ev_2822c02eb0d8cac0b7389e4db72f8ecb3da7a52e4d50a4bc1941879e8bf59d77"
+      },
+      {
+        "stage": "Chat Norte",
+        "rea": "ev_9c3b92daed483dd9535c7a615c89760de07cd087dffb009964da39d98b0676cd",
+        "screenshot_sha256": "4e8916bf6be48fbe8ab0cf5ef919a68ffd9f09c5fa6d86f066cb9f7e019d9628"
+      },
+      {
+        "stage": "Cambio al chat Sur",
+        "rea": "ev_0c71cf603dce8cbf86a778bc2c8a62c9c7899096a55ef255314bdbde3833c402",
+        "screenshot_sha256": "550c3e16a8f19fd7750c08cc9762b4b055525b0ff99033337d1575e862e8946a"
+      },
+      {
+        "stage": "Ajustes del perfil de prueba",
+        "rea": "ev_acc96b26f3dd00bf43f2f577060d6f918365ecd4813025af651b9572ee508492"
+      },
+      {
+        "stage": "Dos referencias y dos agentes para un destino",
+        "rea": "ev_c9c8961726cfa5d8c9a808f687811f3d43d5a5b6654038156fc6ae6df4a4a491",
+        "screenshot_sha256": "85c445cb4f31e2c47257d9e8a6ffe9e791636cc6001d3d14bdf3d69d3bdfb3b8"
+      },
+      {
+        "stage": "Referencias antes de agregar",
+        "rea": "ev_159127916d6a7cc8416b83fc6b285ef651ce7daf6599929da5b95d64791cb113"
+      },
+      {
+        "stage": "Agente autorizado Sur",
+        "rea": "ev_b7c58eec976d61ea664380eeff629be17171be674f9226e972736427ee993c30",
+        "screenshot_sha256": "91f3c7174b04349ff813d3483beb84f38fd3085aec706cd7cd4cea8419711c79"
+      },
+      {
+        "stage": "Agente autorizado Norte",
+        "rea": "ev_58afb89d7bdb502ec8b2a982fd7c23c8856eaaf8dda6ebceb257853f05323b2b"
+      },
+      {
+        "stage": "Carpeta equipo-b en Sur",
+        "rea": "ev_05e6d8c189502df6295173bba5a13701451d0c3f6c02326e311a159bd9b1fa40"
+      },
+      {
+        "stage": "Carpeta equipo en Norte",
+        "rea": "ev_765d9db29c2484113dfcee807add94eaf897d74132a90c46e5bdbe495cca699e",
+        "screenshot_sha256": "ea4e45df2171cdc091f8dbb076cf6f3b26e1458737c7f9caffeddc18d656e8fb"
+      },
+      {
+        "stage": "Reinicio con ambos chats",
+        "rea": "ev_783bcc51a12fefcf077d379c07c67633ca3af3f8e8640c3c7c6779c80ea5ca0e"
+      },
+      {
+        "stage": "Sur después de reiniciar",
+        "rea": "ev_2cd6a74e987f9cc1600776ca4c55414a7a9087d3950715da2fa0e975f61bab5e",
+        "screenshot_sha256": "550c3e16a8f19fd7750c08cc9762b4b055525b0ff99033337d1575e862e8946a"
+      },
+      {
+        "stage": "Carpeta equipo-b tras reiniciar",
+        "rea": "ev_2712afb4d481aa910839885805b63337562da702b560ca2711cb11d79b4ef4b0",
+        "screenshot_sha256": "dfbe598e580d3501ea2e9adb8ad4346c1ec614a3cf031e183afbd607cf74cb1b"
+      },
+      {
+        "stage": "Panel de memoria de Sur",
+        "rea": "ev_9e811a3f20c7b3dedb030fbeb3e4166d688d82467d36eb2340c2e63f009e1d48"
+      },
+      {
+        "stage": "Nota local de Sur",
+        "rea": "ev_dd175ceea2dd2a09b43cc1e98241a5a75e58f05b62feb7a257aa9331785c37b4",
+        "screenshot_sha256": "73485af227933e9287bced5e8ea7dffdca7e8401cdcfa488fb0f890b1ee27920"
+      },
+      {
+        "stage": "MOSAICO solo devuelve MOSAICO SUR",
+        "rea": "ev_54187d7d20d50ebe9a4aa0b2331a215d836563002be0c3dd8521d628bad2b3cc",
+        "screenshot_sha256": "0491048e3f336fb4ca69c56b64736bde85d78930f4a4beeeff28ea3e2b5579ad"
+      },
+      {
+        "stage": "Cambio a Norte sin el resultado de Sur",
+        "rea": "ev_fd7df7c2927c6be5251190da82730046a3bd1af047238e4c2d90a17b98e9e1cd"
+      },
+      {
+        "stage": "MOSAICO solo devuelve MOSAICO NORTE",
+        "rea": "ev_1734fdbabcc14db987c37f8c0f93235e685fc1499b09a981f819e5b1df545e99",
+        "screenshot_sha256": "aa32961ec9f8eebb94218dca1b74163a6771b76257284c35627ac8e46be3939f"
+      }
+    ]
+  },
+  "scope": "Perfil de QA. Dos agentes, dos raíces físicas, mismo dueño, cliente firmado y valores sintéticos. Prueba local sin sesión ChatGPT. Las pruebas de CI usan un modelo y adaptadores externos simulados para A-19."
+}

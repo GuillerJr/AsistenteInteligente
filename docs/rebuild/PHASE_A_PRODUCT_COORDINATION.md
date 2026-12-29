@@ -1,5 +1,8 @@
 # Producto, sesiones y coordinación avanzadas
 
+El [acta de A-19](PHASE_A_AGENT_ISOLATION.md) recoge la separación de archivos,
+memoria y credenciales para dos agentes en carpetas independientes.
+
 El [acta de A-17](PHASE_A_COLLABORATION.md) acredita la atribución de la decisión
 en la ventana y la retirada de la membresía de un cliente firmado.
 

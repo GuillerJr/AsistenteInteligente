@@ -14927,6 +14927,232 @@
           "evidence_id": "ev_45cca2f324189071f5652af5a92ca2972e2dd6ca50790be7bf0035c5f535a442"
         }
       ]
+    },
+    {
+      "id": "OC-52",
+      "topic": "A-19 · Agentes, carpetas, memoria y ámbito de credenciales",
+      "partition_sha256": "a36bb7a89e85be32f141685a4f8930b84f211ee683ce964cadf033fd85d0ac4d",
+      "parent_evidence_id": "ev_0042d0950771a2ccd1175434c66b04484fc1fac6a3392303ad288894d31f8b00",
+      "summary_evidence_id": "ev_f93ba35d59f969a27bf4735e9ee42b7fbbd80a37861095088ab26ca027625b6c",
+      "source_paths": [
+        "src/agents/agent-scope-config.ts",
+        "src/agents/agent-scope.ts",
+        "src/agents/agent-scope.workspace-inference.test.ts",
+        "src/agents/workspace-dir.ts",
+        "src/agents/workspace-dirs.ts",
+        "src/config/agent-dirs.ts",
+        "src/config/agent-dirs.fs-identity.test.ts",
+        "src/agents/project-memory-scope.ts",
+        "src/agents/project-memory-scope.test.ts",
+        "extensions/memory-wiki/src/agent-vault-isolation.test.ts",
+        "src/agents/auth-profiles/paths.ts",
+        "src/agents/auth-profiles/inherited-store.ts",
+        "src/agents/auth-profiles/inherited-store.test.ts",
+        "src/agents/auth-profiles/store.scope.test.ts",
+        "src/config/sessions/session-prior-workspace-boundary.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_AGENT_ISOLATION.md",
+      "execution_observed": false,
+      "coverage": "Estudio estático de raíces de agentes, alcance de memoria y selección de perfiles de acceso. Sin ejecución de OpenClaw.",
+      "source_files": [
+        {
+          "path": "src/agents/agent-scope-config.ts",
+          "bytes": 23068,
+          "sha256": "e702e65b3ee1851d7f3fc830c697bb1a6fe4747194f51c5a19a67d0d47940acd",
+          "git_blob_sha1": "f19eca1b2fa3b28a3fdc028553197b9259a38058"
+        },
+        {
+          "path": "src/agents/agent-scope.ts",
+          "bytes": 23337,
+          "sha256": "b10a7f782fc5f8c0501d0ba3f7caa349b81fb29d7b72e0a748bc54ae2d69aace",
+          "git_blob_sha1": "ade2b41b826c21dbf59fa9758d3939dfab8c3c81"
+        },
+        {
+          "path": "src/agents/agent-scope.workspace-inference.test.ts",
+          "bytes": 2170,
+          "sha256": "4b28f43611bd64e863ae9082227de32845b67dbf1fafd09752f642a539e6b1aa",
+          "git_blob_sha1": "d24541322b04f8aa245a3209cb40c35fa61e4d31"
+        },
+        {
+          "path": "src/agents/workspace-dir.ts",
+          "bytes": 663,
+          "sha256": "7167e8e5d7bd381d7cb0b15fa5f1c7b6c1e571affd938ede8f930cea96ffbee6",
+          "git_blob_sha1": "4d9bdb40aca6d6a4718a9baa20985140c93c312e"
+        },
+        {
+          "path": "src/agents/workspace-dirs.ts",
+          "bytes": 895,
+          "sha256": "f8142ad877a965ad126dbcabf0abd6be1b8a6e2fb8b59dc86290b04f354cc6ed",
+          "git_blob_sha1": "65109112009e889b906688fc2ce966033db490b3"
+        },
+        {
+          "path": "src/config/agent-dirs.ts",
+          "bytes": 3558,
+          "sha256": "6fbdcb2da2f47391fe8e1611cff38258ce2ccc1e0a20e4f7aedb51e419b40a97",
+          "git_blob_sha1": "644aed9ab98e896badc94429d5f06a673301b083"
+        },
+        {
+          "path": "src/config/agent-dirs.fs-identity.test.ts",
+          "bytes": 2680,
+          "sha256": "fcfd51296cb805bd7993a239ed344a933dc87780282587a71ad6bed438bb8f3b",
+          "git_blob_sha1": "6cb40e777026e96a4b43bb8154d67581fbbcecd6"
+        },
+        {
+          "path": "src/agents/project-memory-scope.ts",
+          "bytes": 2315,
+          "sha256": "6bcbf91af7a721ba2e7c6791b93dde6b7e90abb59c1dc1e8394cec0a8f331410",
+          "git_blob_sha1": "700e9b4531eb12afce42dfd5db563d2023bf2d1f"
+        },
+        {
+          "path": "src/agents/project-memory-scope.test.ts",
+          "bytes": 3367,
+          "sha256": "7603f4949555d3593389f2d6a195226d42cdeeb1799aee92d8b34690401fabdd",
+          "git_blob_sha1": "fce3e7b2241642c8b1bfc3b292058696950a83bb"
+        },
+        {
+          "path": "extensions/memory-wiki/src/agent-vault-isolation.test.ts",
+          "bytes": 6671,
+          "sha256": "4f43405b5bf0ed3e02728afa884deeb2eb9081213ba79db70dd982f4bdac4ee2",
+          "git_blob_sha1": "7caae68514a6544c1b212fcd5082ffe94265722f"
+        },
+        {
+          "path": "src/agents/auth-profiles/paths.ts",
+          "bytes": 4688,
+          "sha256": "011b74eb8c568053079ae05f24967ea7c10d04a2331c01d16ac0a9450a2d473e",
+          "git_blob_sha1": "cd7c27bc21a8f7044a5ef5f5d363a79b59963374"
+        },
+        {
+          "path": "src/agents/auth-profiles/inherited-store.ts",
+          "bytes": 4235,
+          "sha256": "f41d5cce048f505cce772eda1d6b9dde47a3b36b11b0e67b17865ff971927437",
+          "git_blob_sha1": "8c5ffa850781a2971c4af5e91a7d0e365039c405"
+        },
+        {
+          "path": "src/agents/auth-profiles/inherited-store.test.ts",
+          "bytes": 12025,
+          "sha256": "43fda33af946cf9377e506adcb13961e8772aef535b768d5ac52b475d1ea4a57",
+          "git_blob_sha1": "e4488e1ee1dc5025108ac933f434f6ad2992be50"
+        },
+        {
+          "path": "src/agents/auth-profiles/store.scope.test.ts",
+          "bytes": 4412,
+          "sha256": "9dc4dce3cba38c521c078c6aa68a20034404ca41ffe23efd7e0d7ba7b36292df",
+          "git_blob_sha1": "26264e627f0fb5cf7f9d479658e22b66db90bd59"
+        },
+        {
+          "path": "src/config/sessions/session-prior-workspace-boundary.ts",
+          "bytes": 2673,
+          "sha256": "f4b766173bf78b2d974b53cedab3bdfe999f64faf003cb3a78609cd2360a71e2",
+          "git_blob_sha1": "b7f225b2823071eeb174fc3fe7bc4ae86c961a84"
+        }
+      ],
+      "statistics": {
+        "relevant_files": 15,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 96757,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 15,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 11481,
+        "findings": 426,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "semantic_unknowns": 2295,
+      "selected_observations": [
+        {
+          "source_path": "src/agents/workspace-dirs.ts",
+          "node_id": "jag_node_13624061e6be00ca54bb4a0ccabf93fa5514344dfe43f5be9e2301e2fc6d9528",
+          "observation_id": "jag_observation_48d4ebd5dbb073e71b8a616f916f21d567641774e59585f0ecb6edf13dc3b50c",
+          "evidence_id": "ev_0d0be024ceaa2a6f5261111445d47f6275ee1a2c9e0505af231b0108c1092808"
+        },
+        {
+          "source_path": "src/agents/project-memory-scope.test.ts",
+          "node_id": "jag_node_00632de0c99282edbd8e1841ea3de0969e1df28b842b3a6ffc2b719e72504eeb",
+          "observation_id": "jag_observation_b7d3d6f0955adede26ed3bcc44e09dab6f71623295981d370eca3e7b61255334",
+          "evidence_id": "ev_50d4cdaea3df1b1945fffeeda501a18c518701be9ba5916d59130a9c84891446"
+        },
+        {
+          "source_path": "src/config/sessions/session-prior-workspace-boundary.ts",
+          "node_id": "jag_node_e418fb753a0e665e1da2ce0d34617a83d1690d2e9449fd70edbef84df1729d4b",
+          "observation_id": "jag_observation_69f4dee41dddc198a6c672a1bfecad9e770e5e3876742dad75385d6426ae5714",
+          "evidence_id": "ev_cd460af39a11481937d23b446dbb8b697dda301656768d74fa0cf1420b726c88"
+        },
+        {
+          "source_path": "src/agents/agent-scope-config.ts",
+          "node_id": "jag_node_839b29713ad0956ad6a30fa374e3c0f761e0ffd81af20007c1086c976ddf844d",
+          "observation_id": "jag_observation_65888083c5a376d292bbaf6b5d11dc4f05910d1719812257287d682bedc2e1e3",
+          "evidence_id": "ev_cc9c0b689011bfbe16b6e0ac0ce9f076a21484d2efff78ba2c1a462b3fbac736"
+        },
+        {
+          "source_path": "src/agents/agent-scope.ts",
+          "node_id": "jag_node_7791cd5841ec00575a9ce1a9be8f7346ebd801b3f467d9072289ed0a16063000",
+          "observation_id": "jag_observation_aba4bf983d31185b168da5a20156ddc29bea5a1ec43fb73f4981cb95cd0bdb77",
+          "evidence_id": "ev_f91a55226c7e851eb1e1e0e29a51bea159f57d86201381619058c90c96bc19bc"
+        },
+        {
+          "source_path": "src/agents/agent-scope.workspace-inference.test.ts",
+          "node_id": "jag_node_adb7e88fb26bfa4a41148a42964b5e18535cd821623e7baa5d66b91fb36969b0",
+          "observation_id": "jag_observation_629093f92e7a5c69538554cc239e9d33076f83cdf26b9eefbd5991f95c3ee57a",
+          "evidence_id": "ev_9f2b6cf53acb9e2482c9a1057ebfa05bc10145402197194977a227e197c1cb8d"
+        },
+        {
+          "source_path": "src/agents/workspace-dir.ts",
+          "node_id": "jag_node_e94a0f75f2ced811a80004a69e3453ece52f8759af0a059c75f3774c0c6ae25e",
+          "observation_id": "jag_observation_a053dec3a47d4dd7f5921f17d98e4a4aef4d8126e0594ccbeeb8dc10114db734",
+          "evidence_id": "ev_052bc665e730d9f4f363eef7d944185e74d23ed7f28a3247993f3e731fc8ee2f"
+        },
+        {
+          "source_path": "src/config/agent-dirs.ts",
+          "node_id": "jag_node_57c024b32e56a8f0f2fab4ec3c329d2fa14b774732a35cf1f3f787d021d268b9",
+          "observation_id": "jag_observation_37226364ab62bf8831a005ef1e4fbdf173032f5df53e96fca7de89be5d7d121f",
+          "evidence_id": "ev_82d16ce0dcfc40b51de6275309631f89422a9062c1e59b4b19983f4d2578f907"
+        },
+        {
+          "source_path": "src/config/agent-dirs.fs-identity.test.ts",
+          "node_id": "jag_node_c8ebb8bdc5550c1de03b5541d56fb2e19c197e60a4bd6778f3500f931dc76f3b",
+          "observation_id": "jag_observation_38e1bcc206f9992964adf5c8aaf9c56870a98b4bfaf954b290d70285c39e1877",
+          "evidence_id": "ev_1c8c0a8f41d16b161581e2a8be52aad57142b3658391937cada33e1b8f40b31c"
+        },
+        {
+          "source_path": "src/agents/project-memory-scope.ts",
+          "node_id": "jag_node_fdf3c9d7668e4a1cdf46f199654be284ddad6e12f5053f607b7cfd2c3c4cafab",
+          "observation_id": "jag_observation_7a18e3a5b4c0be0d501bddfd3ea48bdc5eefbb3126ea93ef18b3e3a707805148",
+          "evidence_id": "ev_08bb7822478af85e1b68de8739fcdceedcf40e13db3dea605b3157a59c8c6a05"
+        },
+        {
+          "source_path": "extensions/memory-wiki/src/agent-vault-isolation.test.ts",
+          "node_id": "jag_node_999b2cb34d6c2e1d4019f3e990924070c127d37aaa3120b014cba529de8adb91",
+          "observation_id": "jag_observation_84884ade60311142a7aaa057cdaa85339fbf546aa96e5ab95922ce388f07aad1",
+          "evidence_id": "ev_24f1e7c1336c7da2c7a3126d5dc4204aaaf1f8a9b2b2eb95f9953042aa8e7833"
+        },
+        {
+          "source_path": "src/agents/auth-profiles/paths.ts",
+          "node_id": "jag_node_bdf733a97c656113a574af71ab8ce81932bb3b2d86ff91deaa860326e93486ce",
+          "observation_id": "jag_observation_4e2f90e31674f77a224fbde7b741e0a4c6e2e1bdf0178b0c5a4a1edfd8f75aaf",
+          "evidence_id": "ev_6d141fe160a51686a2fbd6eea13bf13d47ec69e63a0c9e9e06141e398bbff376"
+        },
+        {
+          "source_path": "src/agents/auth-profiles/inherited-store.ts",
+          "node_id": "jag_node_63aaf7b1124abfd42707e8560137f5b418d586261dffdbac8f73390b766398e2",
+          "observation_id": "jag_observation_7f50e500d49e2ca9bc47a80c8266926d176f7d7b76422f9ea4f1043aa97bc255",
+          "evidence_id": "ev_1cb855320c4d21571cd0d77c52eb3eac6fccc3da309b6de8361b7694314cc95f"
+        },
+        {
+          "source_path": "src/agents/auth-profiles/inherited-store.test.ts",
+          "node_id": "jag_node_f642c7bb82d9558f78b4181f303b33120c926e522aedecd01b240584d5fb46d2",
+          "observation_id": "jag_observation_70cb0a094ee30f377df47da53f69dc5b0389398dbf0b5729a81aa339db33e184",
+          "evidence_id": "ev_9490aaa6538c45c18b7c54a4e3a2572b984d755ba182c98423fe94a5902584ba"
+        },
+        {
+          "source_path": "src/agents/auth-profiles/store.scope.test.ts",
+          "node_id": "jag_node_7fdeb490a77b6dbe415c526d44432b6deaf839160a76de85b39ec512c86d273b",
+          "observation_id": "jag_observation_3853e1b7b833dc4d3799b57de05200af50516278088806c27f7d25844e877c13",
+          "evidence_id": "ev_5093e97e5ac3e6606401971086edbf8b7b837c40c684b2d416037f72a703545c"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -14946,7 +15172,8 @@
         "OC-39L",
         "OC-40A",
         "OC-40L",
-        "OC-40N"
+        "OC-40N",
+        "OC-52"
       ],
       "remaining_note": "OC-21C adds a fixed static subset for subagent controls, owner scope, steering identity and restart helpers. Remaining orchestration, resources, runtime dependencies and reference settlement behavior are unqualified. OC-22A adds a selected PTY/worker lifecycle subset; remaining orchestration, execution resources and full settlement behavior remain unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-39G/H examinan la cesión controlada del turno y la custodia de la tarea pausada. Quedan abiertas las variantes de worker y la ejecución de la referencia. OC-39K/L examinan control por linaje, cancelación recursiva y admisión local. Quedan abiertas la liquidación en ejecución y las variantes de worker. OC-40A contrasta la admisión y la espera por identidad. La selección no acredita el comportamiento contable ni la ejecución de OpenClaw. OC-40L Aísla los flujos revisados del chat por sesión. Quedan otros motores de orquestación de la referencia. OC-40N Examina la identidad y vigencia del solicitante al terminar un hijo y el rechazo de reanudaciones ajenas o canceladas."
     },
@@ -14991,7 +15218,8 @@
         "OC-40Z",
         "OC-42",
         "OC-50",
-        "OC-51"
+        "OC-51",
+        "OC-52"
       ],
       "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos. OC-39K examina la dirección sobre el intento activo y la autoridad del controlador. La comprobación en ejecución sigue abierta. OC-39M examina la identidad del solicitante y la persistencia por perfil con precondiciones. La ejecución de la referencia sigue abierta. OC-40D reviews session ordering and group defaults. Other worktrees remain open. OC-40E reviews portal resource and header isolation in static test contracts. Dynamic apps remain open. OC-40J Contrasta la vinculación de una copia con la identidad de la PR y la rama en el gateway. OC-40M Se revisan redirecciones, origen y cabeceras de portales. La implementación sigue limitada al destino local. OC-40O Preferencias de carpeta y árbol Git de un grupo, con aplicación al iniciar otro chat. OC-40R estudia la vida del WebSocket de un portal. Quedan el uso bidireccional y la exposición remota. OC-40U Contrasta la revisión de copias de actualización por el dueño. Falta la administración remota completa. OC-40W Estudia solicitud y comprobación de la instancia de reinicio en el gateway. No cubre todos los modos de operación. OC-40X Estudia ocupación y traspaso al supervisor. No acredita el comportamiento de procesos externos a Jarvis. OC-40Y/Z cubren admisión y vigencia de la revisión de una actualización. La ejecución remota y los instaladores externos siguen pendientes. OC-42 identifica en el cliente los permisos de lectura y controles de identidad y rama al paginar un chat. No examina la ejecución del servidor."
     },
@@ -15005,7 +15233,8 @@
         "OC-21C",
         "OC-29",
         "OC-30",
-        "OC-31"
+        "OC-31",
+        "OC-52"
       ],
       "remaining_note": "OC-21A/21C inform local identity and exact steering/restart ownership only. No new reference provider or authenticated harness execution was observed; accounts, renewal, usage and remaining harness dependencies remain unqualified. OC-29 adds code-mode and namespace sources; OC-30 adds login, account binding, model catalog, version and thread resume sources (A-21 closed natively with limits); OC-31 adds account usage, rate limits, usage-limit errors and account commands for A-23. Renewal inside the official client, client.ts account/updated handling, run-attempt connection and remaining harness dependencies stay unreviewed or unqualified."
     },
@@ -15043,7 +15272,8 @@
         "OC-21C",
         "OC-40P",
         "OC-40Q",
-        "OC-49"
+        "OC-49",
+        "OC-52"
       ],
       "remaining_note": "OC-06/17/21B/21C add cold memory, compaction, branches and steering-history subsets. Retrieval, semantic/hybrid memory, remaining helpers, migrations/imports and complete reference runtime remain unqualified. OC-40P Presupuesto de contexto de las peticiones y protección de hechos al compactar. OC-40Q Cubre reserva de entrada y protección de la síntesis. Falta comprobar el comportamiento de un hilo real bajo presión."
     },
@@ -15147,7 +15377,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 754,
+  "rea_parsed_unique_source_files": 768,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -15281,6 +15511,7 @@
     "extensions/memory-core/src/memory/manager-watch-ops.ts",
     "extensions/memory-core/src/memory/manager.ts",
     "extensions/memory-core/src/tools.ts",
+    "extensions/memory-wiki/src/agent-vault-isolation.test.ts",
     "extensions/tavily/index.ts",
     "extensions/tavily/src/tavily-client.ts",
     "extensions/tavily/src/tavily-search-provider.ts",
@@ -15336,7 +15567,9 @@
     "src/agents/agent-hooks/compaction-safeguard-tool-failures.ts",
     "src/agents/agent-hooks/compaction-safeguard.degraded-fallback.test.ts",
     "src/agents/agent-hooks/compaction-safeguard.summary-budget.test.ts",
+    "src/agents/agent-scope-config.ts",
     "src/agents/agent-scope.ts",
+    "src/agents/agent-scope.workspace-inference.test.ts",
     "src/agents/agent-tools.before-tool-call.approval.ts",
     "src/agents/agent-tools.before-tool-call.policy.ts",
     "src/agents/agent-tools.before-tool-call.wrapper.ts",
@@ -15346,6 +15579,10 @@
     "src/agents/apply-patch-update.ts",
     "src/agents/apply-patch.preflight.test.ts",
     "src/agents/apply-patch.ts",
+    "src/agents/auth-profiles/inherited-store.test.ts",
+    "src/agents/auth-profiles/inherited-store.ts",
+    "src/agents/auth-profiles/paths.ts",
+    "src/agents/auth-profiles/store.scope.test.ts",
     "src/agents/bash-tools.exec-runtime.ts",
     "src/agents/child-admission.ts",
     "src/agents/cli-runner/cli-native-tool-approval.ts",
@@ -15390,6 +15627,8 @@
     "src/agents/openclaw-tools.requester-yield.ts",
     "src/agents/openclaw-tools.swarm.ts",
     "src/agents/openclaw-tools.ts",
+    "src/agents/project-memory-scope.test.ts",
+    "src/agents/project-memory-scope.ts",
     "src/agents/sandbox-media-paths.ts",
     "src/agents/sandbox/github-publication.ts",
     "src/agents/sessions-yield-context.ts",
@@ -15529,6 +15768,8 @@
     "src/agents/tools/web-search.ts",
     "src/agents/tools/web-tool-runtime-context.ts",
     "src/agents/utf8-file.ts",
+    "src/agents/workspace-dir.ts",
+    "src/agents/workspace-dirs.ts",
     "src/agents/worktrees/checkout-policy.ts",
     "src/agents/worktrees/owner-protection.ts",
     "src/agents/worktrees/registry-publication.ts",
@@ -15555,6 +15796,8 @@
     "src/commands/update-automatic-cleanup.ts",
     "src/commands/update-capture-cleanup.ts",
     "src/commands/update-cleanup-types.ts",
+    "src/config/agent-dirs.fs-identity.test.ts",
+    "src/config/agent-dirs.ts",
     "src/config/backup-rotation.ts",
     "src/config/gateway-portal-ingress.ts",
     "src/config/io.load.ts",
@@ -15572,6 +15815,7 @@
     "src/config/sessions/session-accessor.sqlite-owner.ts",
     "src/config/sessions/session-mutation-conflict-error.ts",
     "src/config/sessions/session-parent-fork.ts",
+    "src/config/sessions/session-prior-workspace-boundary.ts",
     "src/cron/active-hours.ts",
     "src/cron/isolated-agent/run.event-trigger-automations-scope.test.ts",
     "src/cron/schedule.ts",
