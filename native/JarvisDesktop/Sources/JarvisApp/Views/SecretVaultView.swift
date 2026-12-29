@@ -61,7 +61,8 @@ struct SecretVaultView: View {
                         canRevoke: !store.isBusy,
                         perform: submit
                     )
-                    SecretVaultNewReferenceSection(enabled: canChange && !store.isBusy) { target, value in
+                    SecretVaultNewReferenceSection(enabled: canChange && !store.isBusy,
+                                                   agents: chat.management.agents) { target, value in
                         submit(.put(target), value)
                     }
                 } else {
@@ -178,6 +179,10 @@ private struct SecretReferencesSection: View {
             ForEach(references) { row in
                 VStack(alignment: .leading, spacing: 8) {
                     Text(verbatim: row.target.label).font(.headline)
+                    if row.target.destination.adapter == .github {
+                        LabeledContent("Agente", value: row.target.agentID)
+                            .font(.callout).textSelection(.enabled)
+                    }
                     Text(verbatim: row.target.destination.address)
                         .font(.callout).foregroundStyle(.secondary)
                         .accessibilityLabel("Destino \(row.target.destination.address)")
@@ -233,9 +238,11 @@ private struct SecretVaultRotationForm: View {
 @MainActor
 private struct SecretVaultNewReferenceSection: View {
     let enabled: Bool
+    let agents: [AgentDescriptor]
     let submit: (SecretTarget, String) -> Void
     @State private var expanded = false
     @State private var adapter: SecretAdapter = .github
+    @State private var agentID = "jarvis"
     @State private var label = ""
     @State private var owner = ""
     @State private var repository = ""
@@ -250,7 +257,10 @@ private struct SecretVaultNewReferenceSection: View {
         case .tavily: destination = nil
         }
         guard let destination else { return nil }
-        return SecretTarget(label: label, destination: destination)
+        if adapter == .github && agentID != "jarvis" && !agents.contains(where: { $0.id == agentID }) {
+            return nil
+        }
+        return SecretTarget(label: label, destination: destination, agentID: adapter == .github ? agentID : "jarvis")
     }
 
     var body: some View {
@@ -264,6 +274,12 @@ private struct SecretVaultNewReferenceSection: View {
                 TextField("Nombre de la referencia", text: $label)
                 switch adapter {
                 case .github:
+                    Picker("Agente autorizado", selection: $agentID) {
+                        if !agents.contains(where: { $0.id == "jarvis" }) { Text("Jarvis").tag("jarvis") }
+                        ForEach(agents) { agent in Text(verbatim: agent.name).tag(agent.id) }
+                    }
+                    Text("Solo el agente \(agentID) podrá usar esta referencia de GitHub.")
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     TextField("Dueño u organización", text: $owner)
                     TextField("Repositorio", text: $repository)
                 case .telegram:
@@ -283,7 +299,8 @@ private struct SecretVaultNewReferenceSection: View {
             }
         }
         .disabled(!enabled)
-        .onChange(of: adapter) { value = "" }
+        .onChange(of: adapter) { value = ""; agentID = "jarvis" }
+        .onChange(of: agentID) { value = "" }
         .onChange(of: expanded) { if !expanded { value = "" } }
         .onDisappear { value = "" }
     }

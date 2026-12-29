@@ -121,7 +121,7 @@ class SessionSendTools:
     @staticmethod
     def specs():
         return (ToolSpec(SESSIONS_SEND_TOOL,
-            "Envía texto aprobado a otra conversación privada propia del mismo espacio. "
+            "Envía texto aprobado a otra conversación privada propia del mismo agente y espacio. "
             "Cada consulta y envío exige aprobación. Usa inspect con session_id y "
             "expected_title para obtener el objeto target y el turno activo. followup inicia "
             "un turno sin herramientas. steer exige expected_run_id del turno activo y "
@@ -135,12 +135,20 @@ class SessionSendTools:
         self.linked_runs.discard(run_id)
         self.steered_runs.discard(run_id)
 
-    def _target(self, owner, origin, origin_binding, session_id, title):
+    def _target(self, owner, origin, origin_binding, session_id, title, *, child_link=False):
         service = self.service
         ref = SessionRef(session_id)
         if ref == origin or ref in service._retiring_sessions:
             raise ToolError("session_send_target_unavailable")
         record = service.store.get_session(ref)
+        source = service.store.get_session(origin)
+        # Yielding to a delegated child also checks the exact goal and run.
+        # Never use that exception for an ordinary send or a resumed turn.
+        if source.agent_id != record.agent_id and not (
+            child_link and (source.parent_session_id == ref.session_id
+                            or record.parent_session_id == origin.session_id)
+        ):
+            raise ToolError("session_send_target_unavailable")
         binding = service.product.binding(owner, ref)
         if (record.title != title or record.archived or binding["owner_id"] != owner
                 or binding["members"] or binding["workspace_id"] != origin_binding["workspace_id"]

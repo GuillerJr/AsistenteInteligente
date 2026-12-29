@@ -78,23 +78,30 @@ public struct SecretDestination: Equatable, Sendable {
 public struct SecretTarget: Equatable, Sendable {
     public let label: String
     public let destination: SecretDestination
+    public let agentID: String
 
-    public init?(label: String, destination: SecretDestination) {
-        guard ManagementValidation.text(label, limit: 120), SecretVaultWire.safeText(label) else { return nil }
+    public init?(label: String, destination: SecretDestination, agentID: String = "jarvis") {
+        guard ManagementValidation.text(label, limit: 120), SecretVaultWire.safeText(label),
+              ManagementValidation.identifier(agentID, agent: true), SecretVaultWire.safeText(agentID),
+              destination.adapter == .github || agentID == "jarvis" else { return nil }
         self.label = label
         self.destination = destination
+        self.agentID = agentID
     }
 
     fileprivate init(_ value: RPCValue) throws {
+        let agent = value.object?["agent_id"]
         guard let adapterName = value["adapter"].string, let adapter = SecretAdapter(rawValue: adapterName),
               let address = value["destination"].string, let label = value["label"].string,
-              let target = try Self(label: label, destination: SecretDestination(adapter: adapter, address: address))
+              agent == nil || (agent?.string != nil && agent?.string != "jarvis"),
+              let target = try Self(label: label, destination: SecretDestination(adapter: adapter, address: address),
+                                    agentID: agent?.string ?? "jarvis")
         else { throw RPCFailure.invalidResponse }
         self = target
     }
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.destination == rhs.destination && lhs.label.utf8.elementsEqual(rhs.label.utf8)
+        lhs.agentID == rhs.agentID && lhs.destination == rhs.destination && lhs.label.utf8.elementsEqual(rhs.label.utf8)
     }
 }
 
@@ -104,7 +111,9 @@ public struct SecretReference: Identifiable, Equatable, Sendable {
     public let target: SecretTarget
 
     fileprivate init(_ value: RPCValue) throws {
-        guard SecretVaultWire.keys(value, ["secret_id", "revision", "label", "adapter", "destination"]),
+        var keys: Set<String> = ["secret_id", "revision", "label", "adapter", "destination"]
+        if value.object?["agent_id"] != nil { keys.insert("agent_id") }
+        guard SecretVaultWire.keys(value, keys),
               let id = value["secret_id"].string, ManagementValidation.identifier(id),
               let revision = value["revision"].integer, revision > 0 else { throw RPCFailure.invalidResponse }
         self.id = id
@@ -232,6 +241,10 @@ public final class SecretVaultClient: Sendable {
         ]
         var expected: Set<String> = ["review_id", "digest", "expires_ns", "action", "expected_revision",
                                      "label", "adapter", "destination"]
+        if action.target.agentID != "jarvis" {
+            expected.insert("agent_id")
+            if action.reference == nil { params["agent_id"] = .string(action.target.agentID) }
+        }
         if let row = action.reference {
             params["secret_id"] = .string(row.id)
             params["revision"] = .number(Double(row.revision))

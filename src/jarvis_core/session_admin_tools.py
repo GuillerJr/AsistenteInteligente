@@ -213,7 +213,8 @@ class SessionAdminTools:
                     nonlocal created
                     service._title(title)
                     guard()
-                    created = service.store.create_session(title)
+                    created = service.store.create_session(
+                        title, agent_id=service.store.get_session(ref).agent_id)
                     return created.ref
 
                 try:

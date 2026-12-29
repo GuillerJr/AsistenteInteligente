@@ -25,7 +25,7 @@ from jarvis_core.runtime import RunPhase
 from jarvis_core.session_coordination import SessionCoordinationStore
 from jarvis_core.session_coordination_types import CoordinationError, integer, money
 from jarvis_core.state import SessionRef, ensure_private_directory
-from jarvis_core.workspace import WorkspaceTools
+from jarvis_core.workspace import WorkspaceTools, _parts
 
 BASE = {"session_id", "temporary", "run_id"}
 
@@ -37,6 +37,21 @@ def params(value, allowed, required=()):
 
 def workspace_key(tools):
     return hashlib.sha256(json.dumps([str(tools.root), *tools.identity]).encode()).hexdigest()[:32]
+
+
+def project_in_workspace(root: Path, path: str) -> bool:
+    """Only the active root or its non-private descendants can be model targets.
+
+    Do not resolve a path supplied by the model. WorkspaceTools and RepositoryPin
+    check physical identities and reject symlinks separately before use.
+    """
+    try:
+        relative = Path(path).relative_to(root)
+        if relative.parts:
+            _parts(str(relative))
+    except ValueError:
+        return False
+    return True
 
 
 def admit_workspace(product, identity, tools, name, *, temporary=False):
@@ -285,7 +300,10 @@ class ProductService:
                 "text": json.dumps(budget, ensure_ascii=False)[:4000],
             }
         if source_id == "projects":
-            rows = self.service.product_visible_projects(actor.client_id, temporary=scope.temporary)
+            rows = self.service.product_visible_projects(
+                actor.client_id, temporary=scope.temporary,
+                workspace_root=self.coordination.workspace_tools(actor.client_id, ref).root,
+            )
             return {
                 "type": "projects",
                 "label": "Proyectos admitidos",
@@ -562,9 +580,9 @@ class ProductService:
                     raise
 
     def revoked(self, identity):
-        entry = self.github.pop(identity, None)
-        if entry:
-            entry["backend"].credentials.revoke()
+        for key in tuple(self.github):
+            if key[0] == identity:
+                self.github.pop(key)["backend"].credentials.revoke()
         if self.enabled:
             self.coordination.revoke_client(identity)
             self.interactions.forget_client(identity)
@@ -662,21 +680,24 @@ class ProductManagementAPI:
         data["projects"] = self.product_visible_projects(actor.client_id, temporary=ref.temporary)
         return data
 
-    def product_visible_projects(self, identity, *, temporary=False):
+    def product_visible_projects(self, identity, *, temporary=False, workspace_root=None):
         paths = {
-            row["path"]
+            (row["path"], tuple(row["identity"]))
             for row in self.product.coordination.list_workspaces(identity, temporary=temporary)
+            if workspace_root is None or project_in_workspace(workspace_root, row["path"])
         }
         return [
             row
             for row in self.product.projects.store.list()
-            if row.get("pin", {}).get("root") in paths and row["temporary"] == temporary
+            if (row["pin"]["root"], tuple(row["pin"]["root_identity"])) in paths
+            and row["temporary"] == temporary
         ]
 
     async def product_projects(self, value):
         params(value, BASE | {"kind", "arguments"}, {"session_id", "kind", "arguments"})
-        ref, _, actor = self.product.context(value)
+        ref, scope, actor = self.product.context(value)
         identity, kind, arguments = actor.client_id, value["kind"], value["arguments"]
+        github_key = (identity, scope.agent_id)
         if type(arguments) is not dict:
             raise RpcError(-32602, "La consulta de proyectos no es válida.")
         if kind == "list":
@@ -707,7 +728,7 @@ class ProductManagementAPI:
                 or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}", arguments["repository"]) is None
             ):
                 raise ProjectError("github_repository_invalid")
-            previous = self.product.github.pop(identity, None)
+            previous = self.product.github.pop(github_key, None)
             if previous:
                 previous["backend"].credentials.revoke()
             credentials = GitHubCredentialService()
@@ -718,11 +739,12 @@ class ProductManagementAPI:
             try:
                 account = await backend.identity()
                 self.client_authority.lookup(identity, scope="owner")
+                self.product._interaction_guard(scope, actor, True)
                 self.product._authorize(identity, "github.connect", ref, {})
             except BaseException:
                 credentials.revoke()
                 raise
-            self.product.github[identity] = {
+            self.product.github[github_key] = {
                 "backend": backend,
                 "owner": arguments["owner"],
                 "repository": arguments["repository"],
@@ -738,7 +760,7 @@ class ProductManagementAPI:
             }
         elif kind == "github.status":
             params(arguments, set())
-            entry = self.product.github.get(identity)
+            entry = self.product.github.get(github_key)
             if entry is None:
                 result = {"configured": False, "storage": "memory_only"}
             else:
@@ -754,7 +776,7 @@ class ProductManagementAPI:
         elif kind == "github.disconnect":
             params(arguments, set())
             self.client_authority.lookup(identity, scope="owner")
-            entry = self.product.github.pop(identity, None)
+            entry = self.product.github.pop(github_key, None)
             if entry:
                 entry["backend"].credentials.revoke()
             result = {"configured": False, "storage": "memory_only"}
@@ -903,13 +925,13 @@ class ProductManagementAPI:
             BASE | {"tool", "arguments", "request_id"},
             {"session_id", "tool", "arguments", "request_id"},
         )
-        ref, _, actor = self.product.context(value)
+        ref, scope, actor = self.product.context(value)
         allowed = {row.name for row in self.product_tools.definitions()}
         if value["tool"] not in allowed:
             raise RpcError(-32602, "Esta herramienta no pertenece al producto.")
         arguments = value["arguments"]
         if value["tool"] in {"github_pull_request", "github_publish", "github_repository_review"}:
-            entry = self.product.github.get(actor.client_id)
+            entry = self.product.github.get((actor.client_id, scope.agent_id))
             if entry is None:
                 raise ProjectError("github_credential_required")
             if type(arguments) is not dict:

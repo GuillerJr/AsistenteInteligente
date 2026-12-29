@@ -221,9 +221,28 @@ class MemoryIntelligence:
             session_id=ref.session_id if ref.temporary else None,
         )
 
-    def _guard(self, ref, client_id, policy, generation=None):
+    def _index_workspace(self, ref, client_id):
+        product = getattr(self.service, "product", None)
+        if product is None or not product.enabled:
+            return None
+        workspace = self.service.bind_product_workspace(client_id, ref)
+        if workspace is None:
+            raise MemoryIntelligenceError("memory_scope_changed")
+        product.check_access(client_id, ref, write=True)
+        return workspace
+
+    def _guard(self, ref, client_id, policy, generation=None, *, index_job=False):
         def check():
             agent = self._owner(ref, client_id)
+            # An indexing job may outlive a move or loss of membership while
+            # waiting for the encoder. Recheck before reading and publishing.
+            if index_job:
+                workspace = self._index_workspace(ref, client_id)
+                if workspace is not None:
+                    pinned = self.service._current_product_workspace()
+                    if (pinned is None or workspace.workspace_id != policy.scope.workspace_id
+                            or workspace.binding_revision != pinned.binding_revision):
+                        raise MemoryIntelligenceError("memory_scope_changed")
             if (
                 agent != policy.scope.agent_id
                 or self.service._workspace_id != policy.scope.workspace_id
@@ -243,8 +262,9 @@ class MemoryIntelligence:
         scope = self.service._memory_scope(ref)
         if policy.scope.key not in self._registrations and len(self._registrations) >= 128:
             raise MemoryIntelligenceError("memory_intelligence_capacity")
-        self._registrations[policy.scope.key] = (ref, client_id)
-        if policy.settings.auto_index_enabled:
+        automatic = policy.settings.auto_index_enabled and policy.settings.mode != "lexical"
+        self._registrations[policy.scope.key] = (ref, client_id, automatic)
+        if automatic:
             self._start_background()
         return scope, policy
 
@@ -1446,7 +1466,10 @@ class MemoryIntelligence:
             await self._lock_lane(job.cancellation, deadline)
             locked = True
             generation = job.metadata["source_generation"]
-            guard = self._guard(job.ref, job.client_id, policy, generation)
+            guard = self._guard(
+                job.ref, job.client_id, policy, generation,
+                index_job=job.metadata["kind"] in {"index_auto", "index_rebuild"},
+            )
             guard()
             if job.cancellation.is_set():
                 raise MemoryIntelligenceError("memory_cancelled")
@@ -1592,13 +1615,24 @@ class MemoryIntelligence:
     async def _auto_index(self):
         while not self._closed:
             await asyncio.sleep(1.5)
-            for ref, client in tuple(self._registrations.values()):
+            for key, (ref, client, automatic) in tuple(self._registrations.items()):
                 if self._closed:
                     return
+                if not automatic:
+                    continue
+                token = None
                 try:
-                    scope, policy = self._scope(ref, client)
-                    if not policy.settings.auto_index_enabled or policy.settings.mode == "lexical":
+                    # The loop inherited the first caller's workspace. Resolve
+                    # each registration anew and let its job inherit only that
+                    # physical workspace. A stale key must never create another.
+                    workspace = self._index_workspace(ref, client)
+                    if workspace is not None:
+                        token = self.service._product_workspace_context.set(workspace)
+                    policy = self._policy(ref, client)
+                    if (policy.scope.key != key or not policy.settings.auto_index_enabled
+                            or policy.settings.mode == "lexical"):
                         continue
+                    scope = self.service._memory_scope(ref)
                     if any(
                         job.scope_key == policy.scope.key and job.metadata["phase"] in _ACTIVE
                         for job in self._jobs.values()
@@ -1616,7 +1650,10 @@ class MemoryIntelligence:
                     if self._model_files_signature() is None:
                         self._model_error = "missing_model"
                         continue
-                    attempt = (generation, policy.digest, self._model_files_signature())
+                    attempt = (
+                        generation, policy.digest, self._model_files_signature(),
+                        workspace.binding_revision if workspace is not None else None,
+                    )
                     if self._auto_attempts.get(policy.scope.key) == attempt:
                         continue
                     job, fresh = self._new_job(
@@ -1635,12 +1672,15 @@ class MemoryIntelligence:
                     # A stale registration or revoked owner cannot keep a failed
                     # background loop alive or reveal note/source content.
                     continue
+                finally:
+                    if token is not None:
+                        token.var.reset(token)
 
     async def forget_temporary(self, ref):
         if not ref.temporary:
             return
         matches = [
-            (key, client) for key, (known, client) in self._registrations.items() if known == ref
+            (key, client) for key, (known, client, _) in self._registrations.items() if known == ref
         ]
         for key, client in matches:
             for job in tuple(self._jobs.values()):

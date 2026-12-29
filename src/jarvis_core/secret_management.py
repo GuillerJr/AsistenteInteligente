@@ -20,6 +20,7 @@ from jarvis_core.product_projects_github import (
     GitHubPublicationsStore,
     _repository,
 )
+from jarvis_core.profiles import ProfileError
 from jarvis_core.protocol import RpcError, authenticated_client
 from jarvis_core.runtime import ToolDefinition, ToolResult
 from jarvis_core.scoped_tools import scoped_tools_allowed
@@ -198,17 +199,28 @@ class SecretManagement:
             raise SecretVaultError("secret_revision_changed")
         return state
 
+    def _assert_agent(self, agent_id, adapter):
+        try:
+            self.service.agent_profiles.get(agent_id)
+        except ProfileError:
+            raise SecretVaultError("secret_agent_invalid") from None
+        if agent_id != "jarvis" and adapter != "github":
+            raise SecretVaultError("secret_agent_invalid")
+
     async def review(self, value):
         common = {"action", "expected_revision"}
-        params(value, common | {"label", "adapter", "destination", "secret_id", "revision"}, common)
+        params(value, common | {"label", "adapter", "destination", "secret_id", "revision",
+                                "agent_id"}, common)
         owner, action = self._owner(), value["action"]
         expected = _revision(value["expected_revision"])
         state = self._snapshot_at(owner, expected)
         if action == "put":
             fields = common | {"label", "adapter", "destination"}
-            params(value, fields, fields)
+            params(value, fields | {"agent_id"}, fields)
             validate_secret_label(value["label"])
             record = {key: value[key] for key in ("label", "adapter", "destination")}
+            if value.get("agent_id", "jarvis") != "jarvis":
+                record["agent_id"] = value["agent_id"]
         elif action in ("rotate", "revoke", "use"):
             fields = common | {"secret_id", "revision"}
             params(value, fields, fields)
@@ -222,6 +234,8 @@ class SecretManagement:
         if record["adapter"] == "tavily" and action != "revoke":
             raise SecretVaultError("secret_adapter_retired")
         _destination(record["adapter"], record["destination"])
+        if action != "revoke":
+            self._assert_agent(record.get("agent_id", "jarvis"), record["adapter"])
         self._prune()
         if len(self._reviews) >= 16:
             raise SecretVaultError("secret_review_capacity")
@@ -258,6 +272,9 @@ class SecretManagement:
         def guard():
             self._lease_guard(owner)
             self.service.profile_lease.assert_current(ticket["scope"])
+            # A removed agent's reference can still be revoked, never reused.
+            if action != "revoke":
+                self._assert_agent(selected.get("agent_id", "jarvis"), selected["adapter"])
             if time.monotonic() >= ticket["deadline"]:
                 raise SecretVaultError("secret_review_expired")
 
@@ -269,6 +286,7 @@ class SecretManagement:
         if action == "put":
             record = self.vault.put(owner, label=selected["label"], adapter=selected["adapter"],
                                     destination=selected["destination"], guard=guard,
+                                    agent_id=selected.get("agent_id", "jarvis"),
                                     expected_revision=expected,
                                     value=_value(value["value"], selected))
         elif action == "use":
@@ -288,12 +306,14 @@ class SecretManagement:
 
     async def _connect(self, owner, selected, guard):
         adapter, destination = selected["adapter"], selected["destination"]
-        key = (adapter, owner if adapter == "github" else "")
+        agent_id = selected.get("agent_id", "jarvis")
+        key = (adapter, owner if adapter == "github" else "", agent_id)
         if key in self._using or self.blockers:
             raise SecretVaultError("secret_adapter_busy")
         lease = self.vault.resolve(
             owner, secret_id=selected["secret_id"], revision=selected["revision"],
-            adapter=adapter, destination=destination, guard=lambda: self._lease_guard(owner),
+            adapter=adapter, destination=destination, agent_id=agent_id,
+            guard=lambda: self._lease_guard(owner),
         )
         target = _destination(adapter, destination)
         self._using.add(key)
@@ -309,11 +329,13 @@ class SecretManagement:
     async def _connect_github(self, owner, secret_id, target, lease, guard):
         service = self.service
         entries = service.product.github
-        previous = entries.get(owner)
+        key = (owner, lease.agent_id)
+        previous = entries.get(key)
         review_guard = guard
 
         def assert_current():
             lease.assert_current()
+            self._assert_agent(lease.agent_id, "github")
             if review_guard is not None:
                 review_guard()
 
@@ -329,13 +351,13 @@ class SecretManagement:
             await backend.verify_destination(*target)
             guard()
             lease.assert_current()
-            if (entries.get(owner) is not previous
+            if (entries.get(key) is not previous
                     or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}", account["login"]) is None
                     or lease.value() in account["login"]):
                 raise SecretVaultError("secret_destination_changed")
-            entries[owner] = {"backend": backend, "owner": target[0], "repository": target[1],
-                              "login": account["login"], "account_id": account["id"],
-                              "vault_secret_id": secret_id}
+            entries[key] = {"backend": backend, "owner": target[0], "repository": target[1],
+                            "login": account["login"], "account_id": account["id"],
+                            "vault_secret_id": secret_id}
             review_guard = None
         except BaseException:
             credentials.revoke()
@@ -380,11 +402,11 @@ class SecretManagement:
 
     def _retire_links(self, secret_id=None):
         service = self.service
-        for owner, row in tuple(service.product.github.items()):
+        for key, row in tuple(service.product.github.items()):
             linked = row.get("vault_secret_id")
             if linked is not None and (secret_id is None or linked == secret_id):
                 row["backend"].credentials.revoke()
-                del service.product.github[owner]
+                del service.product.github[key]
         if self._telegram_link is None:
             return
         owner, linked, channel = self._telegram_link
@@ -461,7 +483,7 @@ class SecretManagement:
 
     def specs(self):
         return (ToolSpec(
-            SECRETS_TOOL, "Lista sólo referencias opacas de secretos y sus adaptadores. "
+            SECRETS_TOOL, "Lista referencias opacas del agente de este chat y sus adaptadores. "
             "El dueño desbloquea, guarda, conecta y revoca desde Ajustes → Secretos. "
             "Nunca pidas credenciales ni contraseñas en el chat.",
             {"type": "object", "properties": {"action": {"enum": ["list"]}},
@@ -485,7 +507,9 @@ class SecretManagement:
             snapshot = self.vault.snapshot(service._run_clients[operation.run_id])
         except SecretVaultError:
             return ToolResult(SECRETS_TOOL, False, False, error="secret_vault_unavailable")
+        ref = service._refs[operation.run_id]
+        agent = service.store.get_session(ref).agent_id
         rows = [{key: row[key] for key in ("secret_id", "revision", "adapter")}
-                for row in snapshot["secrets"]]
+                for row in snapshot["secrets"] if row.get("agent_id", "jarvis") == agent]
         return ToolResult(SECRETS_TOOL, True, True,
                           output=json.dumps({"state": snapshot["state"], "references": rows}))

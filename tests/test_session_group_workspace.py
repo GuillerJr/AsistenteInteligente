@@ -20,10 +20,14 @@ from jarvis_core.state import SessionRef
 __all__ = ["product_connection"]
 
 
-async def _setup(connection):
+async def _setup(connection, *, agent_id=None):
     service, owner, peer, root, identity, _ = connection
     await initialize(owner)
-    origin = await new_session(owner)
+    if agent_id is None:
+        origin = await new_session(owner)
+    else:
+        chat = (await owner.call("sessions.create", {"agent_id": agent_id}))["session"]
+        origin = {"session_id": chat["session_id"]}
     ctx = owner, peer, origin
     folder = root / "equipo"
     folder.mkdir(mode=0o700)
@@ -52,6 +56,21 @@ async def _save(ctx, args):
     assert group["revision"] == args["expected_group_revision"] + 1
     return {**args, "action": "group_start", "title": "Sesión nueva", "default_pinned": True,
             "expected_group_revision": group["revision"]}
+
+
+async def test_group_start_keeps_the_agent_without_inheriting_the_original_chat(product_connection):
+    service, owner, *_ = product_connection
+    agent = (await owner.call("agents.create", {
+        "name": "Agente del grupo", "instructions": "Usa la carpeta del grupo.",
+    }))["agent"]
+    ctx, _, args = await _setup(product_connection, agent_id=agent["agent_id"])
+    start = await _save(ctx, args)
+    result, _ = await _apply(*ctx, start)
+    [row] = model_tool_output(result)["sessions"]
+    ref = SessionRef(row["session_id"])
+    assert service.store.get_session(ref).agent_id == agent["agent_id"]
+    assert service.store.latest_session_run(ref) is None
+    assert service.store.get_session(ref).parent_session_id is None
 
 
 async def test_save_deny_then_start_in_separate_folder_without_inheriting(product_connection):

@@ -21,6 +21,7 @@ from jarvis_core.private_json import (
     PrivateJsonError,
     PrivateJsonPendingOwner,
 )
+from jarvis_core.profiles import ProfileError, agent_identity
 from jarvis_core.state import StateError
 from jarvis_core.web import WebError, parse_url
 
@@ -131,6 +132,17 @@ def _metadata(entry):
     return {key: value for key, value in entry.items() if key != "value"}
 
 
+def _agent(value, adapter):
+    try:
+        agent_identity(value)
+    except ProfileError:
+        raise SecretVaultError("secret_vault_agent_invalid") from None
+    # A Telegram bot belongs to the channel. Its reviewed routes select agents.
+    if value != "jarvis" and adapter != "github":
+        raise SecretVaultError("secret_vault_agent_invalid")
+    return value
+
+
 @dataclass(frozen=True, eq=False)
 class SecretLease:
     """A scoped reference; values are resolved again immediately before use."""
@@ -142,6 +154,7 @@ class SecretLease:
     revision: int
     adapter: str
     destination: str
+    agent_id: str
     _guard: object = field(repr=False)
 
     def assert_current(self):
@@ -283,7 +296,8 @@ class SecretVault:
                 raise SecretVaultError("secret_vault_corrupt")
             ids, revisions = set(), set()
             for entry in value["entries"]:
-                if (type(entry) is not dict or set(entry) != _ENTRY_FIELDS
+                if (type(entry) is not dict or set(entry) not in (
+                        _ENTRY_FIELDS, _ENTRY_FIELDS | {"agent_id"})
                         or not _identity(entry["secret_id"], _ID) or entry["secret_id"] in ids
                         or not _revision(entry["revision"])
                         or not 2 <= entry["revision"] <= envelope["revision"]
@@ -291,6 +305,7 @@ class SecretVault:
                     raise SecretVaultError("secret_vault_corrupt")
                 validate_secret_label(entry["label"])
                 validate_secret_destination(entry["adapter"], entry["destination"])
+                _agent(entry.get("agent_id", "jarvis"), entry["adapter"])
                 _text(entry["value"], maximum=4096)
                 ids.add(entry["secret_id"])
                 revisions.add(entry["revision"])
@@ -432,9 +447,11 @@ class SecretVault:
                                  self._key, entries)
         self._active = self._publish(envelope, replacement, guard=current)
 
-    def put(self, owner, *, label, adapter, destination, value, expected_revision, guard):
+    def put(self, owner, *, label, adapter, destination, value, expected_revision, guard,
+            agent_id="jarvis"):
         validate_secret_label(label)
         validate_secret_destination(adapter, destination)
+        _agent(agent_id, adapter)
         _text(value, maximum=4096)
         with self._lock:
             envelope, entries, revision = self._next(owner, expected_revision)
@@ -442,6 +459,9 @@ class SecretVault:
                 raise SecretVaultError("secret_vault_capacity")
             entry = {"secret_id": uuid4().hex, "revision": revision, "label": label,
                      "adapter": adapter, "destination": destination, "value": value}
+            # Preserve the original wire format for the default agent only.
+            if agent_id != "jarvis":
+                entry["agent_id"] = agent_id
             self._commit(envelope, [*entries, entry], revision, guard)
             return _metadata(entry)
 
@@ -462,11 +482,13 @@ class SecretVault:
             self._commit(envelope, entries, following, guard)
             return _metadata(entry)
 
-    def resolve(self, owner, *, secret_id, revision, adapter, destination, guard):
+    def resolve(self, owner, *, secret_id, revision, adapter, destination, guard,
+                agent_id="jarvis"):
         validate_secret_destination(adapter, destination)
+        _agent(agent_id, adapter)
         with self._lock:
             lease = SecretLease(self, owner, self._epoch, secret_id, revision,
-                                adapter, destination, guard)
+                                adapter, destination, agent_id, guard)
             lease.assert_current()
             return lease
 
@@ -477,6 +499,8 @@ class SecretVault:
                 raise SecretVaultError("secret_vault_reference_stale")
             envelope, entries = self._open(lease._owner)
             entry = self._entry(entries, lease.secret_id, lease.revision)
+            if entry.get("agent_id", "jarvis") != lease.agent_id:
+                raise SecretVaultError("secret_vault_agent_mismatch")
             if entry["adapter"] != lease.adapter or entry["destination"] != lease.destination:
                 raise SecretVaultError("secret_vault_destination_invalid")
             lease._guard()

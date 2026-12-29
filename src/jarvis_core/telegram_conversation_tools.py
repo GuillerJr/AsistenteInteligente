@@ -101,7 +101,7 @@ class TelegramConversationTools:
         return (
             ToolSpec(NAME,
                 "Enumera referencias opacas de rutas de Telegram ya revisadas y activas para "
-                "el dueño de este turno. Sólo devuelve tipo de chat y si tiene tema. "
+                "el dueño y el agente de este turno. Sólo devuelve tipo de chat y si tiene tema. "
                 "La consulta no obtiene mensajes, no contacta Telegram ni concede permisos.",
                 {"type": "object", "properties": {
                     "limit": {"type": "integer", "minimum": 1, "maximum": _MAX_ROUTES},
@@ -135,9 +135,10 @@ class TelegramConversationTools:
         if reviewed_hash != channel._reviewed_hash:
             raise TelegramError("telegram_conversations_unavailable")
         owner = service._run_clients[run_id]
+        agent = service.store.get_session(service._refs[run_id]).agent_id
         routes = []
         for row in rows:
-            if not row["enabled"]:
+            if not row["enabled"] or row["agent_id"] != agent:
                 continue
             route = _route(row)
             try:

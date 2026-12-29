@@ -160,7 +160,8 @@ final class SecretVaultStore {
 
     private func presentation(for action: SecretVaultAction) -> (title: String, button: String, detail: String, notice: String) {
         let target = action.target
-        let destination = "\(target.label)\n\(target.destination.adapter.title)\n\(target.destination.address)"
+        let agent = target.destination.adapter == .github ? "\nAgente autorizado · \(target.agentID)" : ""
+        let destination = "\(target.label)\n\(target.destination.adapter.title)\n\(target.destination.address)\(agent)"
         switch action {
         case .put:
             return ("Guardar credencial", "Guardar esta referencia",

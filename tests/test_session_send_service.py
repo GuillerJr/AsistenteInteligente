@@ -55,6 +55,35 @@ def _link(value):
     return {key: value[key] for key in ("source_run_id", "send_id")}
 
 
+@pytest.mark.parametrize("tool", ["sessions_send", "sessions_yield"])
+async def test_agent_cannot_use_another_agents_session_as_a_bridge(
+        product_connection, monkeypatch, tool):
+    _, client, peer, *_ = product_connection
+    await initialize(client)
+    monkeypatch.setattr(peer, "supports_turn_handoff", True, raising=False)
+    chats = []
+    for title in ("Ámbar", "Jade"):
+        agent = (await client.call("agents.create", {
+            "name": title, "instructions": "Consulta solo tus notas.",
+        }))["agent"]
+        record = (await client.call("sessions.create", {
+            "agent_id": agent["agent_id"], "title": title,
+        }))["session"]
+        chats.append(({"session_id": record["session_id"]}, title))
+    for (origin, _), (target, title) in zip(chats, reversed(chats), strict=True):
+        message = uuid4().hex
+        selector = {"mode": "inspect", **target, "expected_title": title}
+        peer.scoped_calls[message] = [(tool, selector)]
+        run = (await client.call("runs.start", {**origin, "message": message}))["run_id"]
+        review = await pending_approval(client, origin, run)
+        assert review["tool_name"] == tool
+        assert (await decide(client, origin, review))["accepted"]
+        [receipt] = (await settle(client, origin, run))["action_receipts"]
+        assert receipt["error"] == "session_send_target_unavailable"
+        assert not peer.scoped_outputs[message][0]["success"]
+        assert "agent_revision" not in str(peer.scoped_outputs[message])
+
+
 async def test_signed_followup_and_one_use_resume_return_only_the_linked_result(
         product_connection, monkeypatch):
     service, client, peer, *_ = product_connection

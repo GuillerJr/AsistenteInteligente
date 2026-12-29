@@ -358,7 +358,7 @@ async def test_passive_github_credential_does_not_block_cut_but_request_does(ser
     credentials = GitHubCredentialService()
     credentials.install("jarvis-synthetic-only")
     backend = GitHubProjects(credentials)
-    service.product.github["a" * 64] = {"backend": backend}
+    service.product.github["a" * 64, "jarvis"] = {"backend": backend}
     try:
         assert "github_request_active" not in service_blockers(service)
         backend._active_requests = 1

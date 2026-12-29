@@ -80,7 +80,7 @@ async def connected(product_connection, monkeypatch):
         **ref, "kind": "github.status", "arguments": {},
     }))["result"]
     assert connection == status and _TOKEN not in json.dumps(status)
-    f.backend = service.product.github[identity.client_id]["backend"]
+    f.backend = service.product.github[identity.client_id, "jarvis"]["backend"]
     f.source, f.ref = source, ref
     f.destination = {"owner": "jarvis", "repository": "prueba", "login": "jarvis-ci",
                      "account_id": 23, "connection_id": connection["credential_id"]}

@@ -145,7 +145,7 @@ class SessionYieldTools:
     def specs():
         return (ToolSpec(SESSIONS_YIELD_TOOL,
             "Cede este turno privado hasta recibir una continuación aprobada desde otra "
-            "conversación propia del mismo espacio. Cada llamada exige aprobación nueva. "
+            "conversación propia del mismo agente y espacio. Cada llamada exige aprobación nueva. "
             "inspect usa session_id y expected_title para obtener la identidad exacta. "
             "yield exige controller (la conversación que podrá reanudar), checkpoint "
             "privado y expires_in_seconds entre 30 y 1800. Cierra el turno sin una respuesta "
@@ -265,7 +265,12 @@ class SessionYieldTools:
         sends = self.service.session_sends
         origin_binding = sends._origin_binding(owner, ref)
         return sends._target(owner, ref, origin_binding, other["session_id"],
-                             other["expected_title"])
+                             other["expected_title"], child_link=True)
+
+    def _require_same_agent(self, ref, other):
+        session = self.service.store.get_session
+        if session(ref).agent_id != session(other).agent_id:
+            raise ToolError("session_yield_link_unavailable")
 
     def _match(self, owner, ref, expected):
         other, current = self._describe(owner, ref, expected)
@@ -325,6 +330,8 @@ class SessionYieldTools:
         service = self.service
         run_id, yield_id = operation.run_id, operation.operation_id
         controller = self._match(owner, origin, values["controller"])
+        if values["mode"] != "yield_child":
+            self._require_same_agent(origin, controller)
         source = self._origin(owner, origin, controller)
         child = (self._child_target(origin, run_id, controller, values)
                  if values["mode"] == "yield_child" else None)
@@ -362,6 +369,7 @@ class SessionYieldTools:
 
     def _lookup(self, owner, origin, values):
         source = self._match(owner, origin, values["source"])
+        self._require_same_agent(origin, source)
         record = self.service.store.session_yield_record(source, values["source_run_id"],
                                                          values["yield_id"])
         intent = record["intent"]

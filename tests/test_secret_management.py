@@ -286,7 +286,7 @@ async def test_other_owner_cannot_resolve_and_client_revocation_withdraws_bindin
         await open_vault(owner)
         record = await save(owner, "github", GH_TARGET, GH_VALUE)
         assert (await use(owner, record))["connection"]["status"] == "connected"
-        backend = service.product.github[identity.client_id]["backend"]
+        backend = service.product.github[identity.client_id, "jarvis"]["backend"]
         with pytest.raises(RpcError):
             await state(admin)
         with pytest.raises(RpcError):

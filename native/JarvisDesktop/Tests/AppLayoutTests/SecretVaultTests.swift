@@ -38,17 +38,19 @@ private actor SecretVaultTestWire {
     private var review: [String: RPCValue]?
     private var cleanupPending = false
     private let substituteDestination: Bool
+    private let substituteAgent: Bool
     private let failDecide: Bool
     private let retainCleanup: Bool
     private let useStatus: String
 
     init(state: String = "unlocked", revision: Int = 1, row: RPCValue? = nil,
          substituteDestination: Bool = false, failDecide: Bool = false, retainCleanup: Bool = false,
-         useStatus: String = "connected") {
+         useStatus: String = "connected", substituteAgent: Bool = false) {
         self.state = state
         self.revision = revision
         self.row = row
         self.substituteDestination = substituteDestination
+        self.substituteAgent = substituteAgent
         self.failDecide = failDecide
         self.retainCleanup = retainCleanup
         self.useStatus = useStatus
@@ -90,6 +92,7 @@ private actor SecretVaultTestWire {
                 fields.merge(row) { _, replacement in replacement }
             }
             if substituteDestination { fields["destination"] = .string("https://api.github.com/repos/Jarvis/different") }
+            if substituteAgent { fields["agent_id"] = .string("agente_b") }
             fields["review_id"] = .string(SecretFixture.reviewID)
             fields["digest"] = .string(SecretFixture.digest)
             fields["expires_ns"] = .number((SecretFixture.now.timeIntervalSince1970 + 120) * 1_000_000_000)
@@ -115,7 +118,9 @@ private actor SecretVaultTestWire {
                 let value = action == "rotate" ? SecretFixture.rotated : SecretFixture.token
                 guard params["value"]?.string == value else { throw RPCFailure.invalidResponse }
                 revision += 1
-                let new = SecretFixture.reference(revision: revision, adapter: adapter)
+                var record = SecretFixture.reference(revision: revision, adapter: adapter).object ?? [:]
+                record["agent_id"] = review["agent_id"]
+                let new = RPCValue.object(record)
                 row = new
                 return .object(["vault": snapshot(), "secret": new])
             case "revoke":
@@ -136,6 +141,40 @@ private actor SecretVaultTestWire {
 }
 
 final class SecretVaultTests: XCTestCase {
+    @MainActor func testGitHubAgentSurvivesReviewAndCannotBeSubstituted() async throws {
+        let base = try SecretFixture.target()
+        let target = try XCTUnwrap(SecretTarget(label: base.label, destination: base.destination, agentID: "agente_a"))
+        XCTAssertNotEqual(base, target)
+        XCTAssertNil(SecretTarget(label: base.label, destination: base.destination, agentID: "../agente"))
+        let bot = try XCTUnwrap(SecretDestination(telegramBotID: "1234567"))
+        XCTAssertNil(SecretTarget(label: base.label, destination: bot, agentID: "agente_a"))
+        for substitute in [false, true] {
+            let wire = SecretVaultTestWire(substituteAgent: substitute)
+            let client = SecretVaultClient { try await wire.request($0, $1) }
+            var confirmations: [String] = []
+            let store = SecretVaultStore(confirm: { _, _, detail, current in
+                confirmations.append(detail)
+                return current()
+            }, now: { SecretFixture.now })
+            _ = store.connect(client, isCurrent: { true })
+            await store.refresh()
+            let saved = await store.change(.put(target), value: SecretFixture.token, canChange: { true })
+            XCTAssertEqual(saved, !substitute)
+            if substitute {
+                XCTAssertTrue(confirmations.isEmpty)
+                let calls = await wire.calls
+                XCTAssertFalse(calls.contains { $0.1["value"] != nil })
+            } else {
+                let row = try XCTUnwrap(store.status?.references.first)
+                XCTAssertEqual(row.target, target)
+                let connected = await store.change(.use(row), canChange: { true })
+                XCTAssertTrue(connected)
+                XCTAssertEqual(confirmations.count, 2)
+                XCTAssertTrue(confirmations.allSatisfy { $0.contains(target.agentID) && !$0.contains(SecretFixture.token) })
+            }
+        }
+    }
+
     @MainActor func testCreateLockAndUnlockRequireExplicitActionsAndNeverShowPassphrase() async {
         let wire = SecretVaultTestWire(state: "unconfigured", revision: 0)
         let client = SecretVaultClient { try await wire.request($0, $1) }
