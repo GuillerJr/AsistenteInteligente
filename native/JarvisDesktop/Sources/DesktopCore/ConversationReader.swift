@@ -38,10 +38,27 @@ public struct ConversationRun: Equatable, Sendable {
               status != "interrupted" || outcome == "unknown" else {
             throw RPCFailure.invalidResponse
         }
-        let receipts = try ManagementValidation.rows(value["action_receipts"], limit: 256, parse: ActionReceipt.init)
-        let decisions = receipts.compactMap { $0.approval?.approvalID }
-        guard Set(receipts.map(\.id)).count == receipts.count,
-              Set(decisions).count == decisions.count else { throw RPCFailure.invalidResponse }
+        // Only the service's signed run view can supply attribution. Match by
+        // operation, independently of the order of receipts and decisions.
+        var decisions: [String: ApprovalAttribution] = [:]
+        if value["approval_attributions"] != .null {
+            let rows = try ManagementValidation.rows(value["approval_attributions"], limit: 256,
+                                                     parse: ApprovalAttribution.init)
+            var reviews = Set<String>()
+            for row in rows {
+                guard reviews.insert(row.approvalID).inserted, decisions[row.operationID] == nil else {
+                    throw RPCFailure.invalidResponse
+                }
+                decisions[row.operationID] = row
+            }
+        }
+        let receipts = try ManagementValidation.rows(value["action_receipts"], limit: 256) { row in
+            let decision = row["operation_id"].string.flatMap { decisions.removeValue(forKey: $0) }
+            return try ActionReceipt(row, attribution: decision)
+        }
+        guard decisions.isEmpty, Set(receipts.map(\.id)).count == receipts.count else {
+            throw RPCFailure.invalidResponse
+        }
         if value["error"] != .null {
             guard let error = value["error"].string, error.utf8.count <= 512 else { throw RPCFailure.invalidResponse }
         }

@@ -356,11 +356,11 @@ public struct ApprovalAttribution: Equatable, Sendable {
     public let requesterClientID: String
     public let approverClientID: String
     public let approvalID: String
+    public let operationID: String
 
-    init(_ value: RPCValue, operationID: String) throws {
+    init(_ value: RPCValue) throws {
+        operationID = try ProductCoordinationValidation.id(value["operation_id"])
         guard value.object?.count == 5,
-              ManagementValidation.identifier(operationID),
-              value["operation_id"].string == operationID,
               value["allow"].bool == true else {
             throw RPCFailure.invalidResponse
         }
@@ -382,7 +382,12 @@ public struct ActionReceipt: Identifiable, Equatable, Sendable {
     public let outputTruncated: Bool
 
     public init(_ value: RPCValue) throws {
+        try self.init(value, attribution: nil)
+    }
+
+    init(_ value: RPCValue, attribution: ApprovalAttribution?) throws {
         guard let id = value["operation_id"].string, !id.isEmpty,
+              attribution == nil || attribution?.operationID == id,
               let name = value["tool_name"].string, !name.isEmpty,
               let succeeded = value["succeeded"].bool,
               let verified = value["verified"].bool,
@@ -390,9 +395,7 @@ public struct ActionReceipt: Identifiable, Equatable, Sendable {
               let output = value["output"].string, output.utf8.count <= 65_536,
               (!verified || succeeded), !(effect == "unknown" && (succeeded || verified))
         else { throw RPCFailure.invalidResponse }
-        let decision = value["approval_attribution"]
-        approval = decision == .null ? nil
-            : try ApprovalAttribution(decision, operationID: id)
+        approval = attribution
         self.id = id; toolName = name; self.succeeded = succeeded; self.verified = verified
         unknown = effect == "unknown"; self.output = output; error = value["error"].string
         outputTruncated = value["output_truncated"].bool ?? false

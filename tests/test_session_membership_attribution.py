@@ -73,12 +73,14 @@ async def test_signed_roles_follow_exact_operation_and_removal_precedes_cold_rea
         assert receipt == await settle(collaborator, ref, run)
         assert receipt["status"] == "completed"
         actions = receipt["action_receipts"]
-        assert [item["approval_attribution"] for item in actions] == expected
-        assert all(item["verified"] and item["operation_id"]
-                   == item["approval_attribution"]["operation_id"] for item in actions)
+        assert receipt["approval_attributions"] == expected
+        assert all(item["verified"] and item["operation_id"] == decision["operation_id"]
+                   for item, decision in zip(actions, expected, strict=True))
         # The IPC view must not rewrite raw tool outputs or internal reports.
         raw = service._run_value(SessionRef(ref["session_id"]), run)
-        assert all("approval_attribution" not in row for row in raw["action_receipts"])
+        assert "approval_attributions" not in raw
+        assert actions == raw["action_receipts"]
+        assert member.client_id not in str(actions)
         assert member.client_id not in str(peer.scoped_outputs["Dos escrituras"])
 
         await coordinate(owner, ref, "session.member", {

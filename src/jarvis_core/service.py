@@ -2383,10 +2383,11 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
         # of tool outputs, model context and reports sent to other agents.
         if run["action_receipts"] and authenticated_client.get() is not None:
             decisions = self.store.approval_attributions(ref, run["run_id"])
-            for receipt in run["action_receipts"]:
-                receipt.pop("approval_attribution", None)
-                if decision := decisions.get(receipt.get("operation_id")):
-                    receipt["approval_attribution"] = decision
+            # Keep action receipts identical to their tool completion events.
+            matched = [decisions[row["operation_id"]] for row in run["action_receipts"]
+                       if row.get("operation_id") in decisions]
+            if matched:
+                run["approval_attributions"] = matched
         return {"run": run}
 
     async def cancel_run(self, params: dict) -> dict:
