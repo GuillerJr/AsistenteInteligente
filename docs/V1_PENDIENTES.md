@@ -1,8 +1,8 @@
 # Pendientes de Jarvis
 
-## Estado vigente de la fase A · 28 de diciembre de 2026
+## Estado vigente de la fase A · 29 de diciembre de 2026
 
-[Continuar en A-12](rebuild/PHASE_A_BACKLOG.md#punto-de-reanudación) ·
+[Continuar en A-14](rebuild/PHASE_A_BACKLOG.md#punto-de-reanudación) ·
 [Auditoría de las 80 familias](rebuild/OPENCLAW_BASELINE_PARITY.md) ·
 [Cruce de 74 herramientas](rebuild/OPENCLAW_TOOL_CROSSWALK.md)
 
@@ -16,6 +16,8 @@ y la [exportación de conversaciones de A-15](rebuild/PHASE_A_CONVERSATION_EXPOR
 Quedan 10 familias de verificación y 8 con dependencias de entorno. También
 queda conciliar los catálogos. Doce opciones y plataformas permanecen sin
 elegir o aplazadas.
+
+[A-12](rebuild/PHASE_A_CONTEXT_WINDOW.md) · Acreditar un rechazo real de Codex por agotamiento de contexto. No repetir el diagnóstico grande sin nueva autorización.
 
 El backlog concentra las próximas acciones y sus condiciones. El historial
 que sigue conserva los límites, resultados y fallos de cada revisión. Sus

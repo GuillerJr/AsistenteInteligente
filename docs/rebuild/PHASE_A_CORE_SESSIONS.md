@@ -162,8 +162,9 @@ El límite local rechazó 32.001 bytes antes de crear una ejecución. Codex
 declaró una ventana de 475.000 tokens y un consumo previo de 20.038.
 La entrada admitida midió 17.530 bytes con una reserva de respuesta de
 4.096 tokens. El recorrido cubre un ejemplo concreto de recuperación.
-Quedan el desbordamiento de la ventana real y la revisión visual de este
-flujo con la cuenta conectada. [Acta](qa/fase-a-codex-20261226.json)
+El [acta de ese ensayo](qa/fase-a-codex-20261226.json) corresponde a la ruta IPC.
+El [seguimiento de A-12](PHASE_A_CONTEXT_WINDOW.md) registra por separado
+la ventana nativa y el diagnóstico del límite del proveedor.
 
 ## Continuación desde un punto
 

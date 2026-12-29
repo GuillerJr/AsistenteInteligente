@@ -14313,6 +14313,181 @@
           "evidence_id": "ev_65dff5a145095d3ab7032962948bb46f3a5403dfc7edd427a8854b1a42117923"
         }
       ]
+    },
+    {
+      "id": "OC-49",
+      "topic": "A-12 · Presupuesto de contexto, desbordamiento y conservación de recibos",
+      "partition_sha256": "806db0a4dd84031e57c2048cf8d7e351cf7263c61857f220ae40e2795afd9e28",
+      "parent_evidence_id": "ev_88498cd2273265b8b6aca8f500a7b08df5aa2f56f169ea055d086431c423c137",
+      "summary_evidence_id": "ev_d345571e8c37d7621bfe46c0dd6251bedd51611a27397f5d5bb11ca749fe3fa1",
+      "source_paths": [
+        "src/agents/context-window-guard.ts",
+        "src/agents/context-window-guard.test.ts",
+        "src/agents/embedded-agent-helpers/context-overflow-observation.ts",
+        "src/agents/embedded-agent-runner/run/overflow-context-recovery.ts",
+        "src/agents/embedded-agent-runner/run/overflow-context-recovery.test.ts",
+        "src/agents/embedded-agent-runner/post-compaction-loop-guard.ts",
+        "src/agents/embedded-agent-runner/post-compaction-loop-guard.test.ts",
+        "src/agents/agent-hooks/compaction-safeguard-tool-failures.ts",
+        "src/agents/agent-hooks/compaction-safeguard-tool-failures.test.ts",
+        "src/agents/agent-hooks/compaction-safeguard.degraded-fallback.test.ts",
+        "src/agents/sessions/compaction/request-budget.ts",
+        "src/agents/agent-hooks/compaction-safeguard-quality.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_CONTEXT_WINDOW.md",
+      "execution_observed": false,
+      "coverage": "Análisis estático de límites, detección de desbordamiento, recuperación y conservación de referencias tras compactar. Sin ejecutar OpenClaw.",
+      "source_files": [
+        {
+          "path": "src/agents/context-window-guard.ts",
+          "bytes": 5981,
+          "sha256": "598e848d20fa9123fb19a7968cc26133f868758a208c59d0e298d036d9613f35",
+          "git_blob_sha1": "9dc831d354429a9b30f67aa0641beea2725d686e"
+        },
+        {
+          "path": "src/agents/context-window-guard.test.ts",
+          "bytes": 4362,
+          "sha256": "9dbd4e82d912ea5e721bcb663a1eb9156f123ce6a5a5fcb4d6e1c89c47f7527e",
+          "git_blob_sha1": "b24a6dfcb52e764a120dcb9e31fc2a2327041d15"
+        },
+        {
+          "path": "src/agents/embedded-agent-helpers/context-overflow-observation.ts",
+          "bytes": 1777,
+          "sha256": "3fe77fe0b0b7351ec7261c36afcdf0bfee2ab2840c606449afeb095e464755f1",
+          "git_blob_sha1": "66cfcaca0cfe3d5e834780c650fce91d345a7cf4"
+        },
+        {
+          "path": "src/agents/embedded-agent-runner/run/overflow-context-recovery.ts",
+          "bytes": 21559,
+          "sha256": "2a30312e82cdd4e7333dbc7518074958675c4aaa455117e9ce94c8985b3187bc",
+          "git_blob_sha1": "740e60e1d1c7335eb86d7622dbba792a19e77795"
+        },
+        {
+          "path": "src/agents/embedded-agent-runner/run/overflow-context-recovery.test.ts",
+          "bytes": 9912,
+          "sha256": "7012f005b471f75dc9f3f0784fbfbf186e7b2e67bfae2c067cbfc234af10eb17",
+          "git_blob_sha1": "696b34dfa438f03ea908fad6fe5b46f58734ac22"
+        },
+        {
+          "path": "src/agents/embedded-agent-runner/post-compaction-loop-guard.ts",
+          "bytes": 4112,
+          "sha256": "1ff09c928c85644bd701acee541760143d41c5bfeddc04000cec33f8dbffc194",
+          "git_blob_sha1": "3034fa0f2730d366077fa26fa38a090b936c4271"
+        },
+        {
+          "path": "src/agents/embedded-agent-runner/post-compaction-loop-guard.test.ts",
+          "bytes": 7308,
+          "sha256": "ba356c4884395346424f7716659b52152bf44c6b24ec89f531e2c4066ba477e2",
+          "git_blob_sha1": "43f4f00aff997a79e77e38118c3466fd5e667d88"
+        },
+        {
+          "path": "src/agents/agent-hooks/compaction-safeguard-tool-failures.ts",
+          "bytes": 3572,
+          "sha256": "546766342d869a7ba5f8d22c04c7c335b45f28b5b624fa180f2faec5634a43a3",
+          "git_blob_sha1": "97f6e05245b21ca7d2f1887966877bbef6ff655b"
+        },
+        {
+          "path": "src/agents/agent-hooks/compaction-safeguard-tool-failures.test.ts",
+          "bytes": 2627,
+          "sha256": "923a50dda72e065a2822c7d4455a44da0ecb33994a36ddab43be6eb3b5fa657e",
+          "git_blob_sha1": "4a90d962e7ccd22aca375098f48e0383c78aa7b4"
+        },
+        {
+          "path": "src/agents/agent-hooks/compaction-safeguard.degraded-fallback.test.ts",
+          "bytes": 11169,
+          "sha256": "143de793b2f187f8228eb5f7a1e67fe510c72f81d70792114770c44565a61bcb",
+          "git_blob_sha1": "ccfa5d8db94eb59c99dd7aed1222152ef4d9c6a2"
+        },
+        {
+          "path": "src/agents/sessions/compaction/request-budget.ts",
+          "bytes": 7508,
+          "sha256": "4a46ef02da54132e7c950d41440f42dc7020f36f608e394fedf1db393d9201ee",
+          "git_blob_sha1": "c16d0f27d4a6e3f6358121975c3de7be5a60b128"
+        },
+        {
+          "path": "src/agents/agent-hooks/compaction-safeguard-quality.ts",
+          "bytes": 23412,
+          "sha256": "07e1c7f492a5856bed9ea4acc2f3b381ba21a67b01283b910959d78bfe72e93d",
+          "git_blob_sha1": "9d1f89caa091d9dc5615c7d735b11cdb9d2673e5"
+        }
+      ],
+      "statistics": {
+        "relevant_files": 12,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 103299,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 12,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 11224,
+        "findings": 254,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "semantic_unknowns": 2246,
+      "selected_observations": [
+        {
+          "source_path": "src/agents/context-window-guard.ts",
+          "node_id": "jag_node_26608ef85fa8d77513b4611064e9634407a7a9a9b6a94fcf88de5687b4ec130c",
+          "evidence_id": "ev_a2cce735ec87ab139fb6a2f0652ec83886d3d4efab8d7235ee3fa1966d6c9277"
+        },
+        {
+          "source_path": "src/agents/context-window-guard.test.ts",
+          "node_id": "jag_node_0ff3dbf7061475444a65e6e48f44a9dc4ff5f1b0a49829f653b26d3da791a024",
+          "evidence_id": "ev_a2cce735ec87ab139fb6a2f0652ec83886d3d4efab8d7235ee3fa1966d6c9277"
+        },
+        {
+          "source_path": "src/agents/embedded-agent-helpers/context-overflow-observation.ts",
+          "node_id": "jag_node_c9cd794efeb816388931d8873a585b2cef30439818809dc9045b1f73eae11606",
+          "evidence_id": "ev_a2cce735ec87ab139fb6a2f0652ec83886d3d4efab8d7235ee3fa1966d6c9277"
+        },
+        {
+          "source_path": "src/agents/embedded-agent-runner/run/overflow-context-recovery.ts",
+          "node_id": "jag_node_701b0b990382911890e232319b7b3c619aef14fe2bec7ae5d872486ac632b4e1",
+          "evidence_id": "ev_a2cce735ec87ab139fb6a2f0652ec83886d3d4efab8d7235ee3fa1966d6c9277"
+        },
+        {
+          "source_path": "src/agents/embedded-agent-runner/run/overflow-context-recovery.test.ts",
+          "node_id": "jag_node_c6bd5aed1ba8931980cf429f30adfc4d5b3edaaace66b1806db3a3aa11fc5744",
+          "evidence_id": "ev_a2cce735ec87ab139fb6a2f0652ec83886d3d4efab8d7235ee3fa1966d6c9277"
+        },
+        {
+          "source_path": "src/agents/embedded-agent-runner/post-compaction-loop-guard.ts",
+          "node_id": "jag_node_ceddaed563d0ed53ada3e087ebb042c7cc174a260eb26210297b4757ceaa2dcc",
+          "evidence_id": "ev_a2cce735ec87ab139fb6a2f0652ec83886d3d4efab8d7235ee3fa1966d6c9277"
+        },
+        {
+          "source_path": "src/agents/embedded-agent-runner/post-compaction-loop-guard.test.ts",
+          "node_id": "jag_node_52c2b2d4f8f39fd5ac7f739f22d2c094e7f19266cf969e1c10d761af437fa5fe",
+          "evidence_id": "ev_a2cce735ec87ab139fb6a2f0652ec83886d3d4efab8d7235ee3fa1966d6c9277"
+        },
+        {
+          "source_path": "src/agents/agent-hooks/compaction-safeguard-tool-failures.ts",
+          "node_id": "jag_node_a8f5c2babfc03cadbcac28878f736257f15f525788982b000c496dddc14716b1",
+          "evidence_id": "ev_a2cce735ec87ab139fb6a2f0652ec83886d3d4efab8d7235ee3fa1966d6c9277"
+        },
+        {
+          "source_path": "src/agents/agent-hooks/compaction-safeguard-tool-failures.test.ts",
+          "node_id": "jag_node_25c574b0b594514bf23e2bdc0c44141324314e754c1617c2ef823cf0940f471f",
+          "evidence_id": "ev_a2cce735ec87ab139fb6a2f0652ec83886d3d4efab8d7235ee3fa1966d6c9277"
+        },
+        {
+          "source_path": "src/agents/agent-hooks/compaction-safeguard.degraded-fallback.test.ts",
+          "node_id": "jag_node_0455180dda9aa51ac93175f0d1cfe058e65fd3b6d207c74e1b7fa1c9b16ed114",
+          "evidence_id": "ev_a2cce735ec87ab139fb6a2f0652ec83886d3d4efab8d7235ee3fa1966d6c9277"
+        },
+        {
+          "source_path": "src/agents/sessions/compaction/request-budget.ts",
+          "node_id": "jag_node_d94d552f137817e59de72a1b14befb9aa35ca86218b584d5590490283b8b9f0a",
+          "evidence_id": "ev_a2cce735ec87ab139fb6a2f0652ec83886d3d4efab8d7235ee3fa1966d6c9277"
+        },
+        {
+          "source_path": "src/agents/agent-hooks/compaction-safeguard-quality.ts",
+          "node_id": "jag_node_801a16aa944880d9d032e58373efcb75389bc7de50d628ad6431d37cfce405cb",
+          "evidence_id": "ev_a2cce735ec87ab139fb6a2f0652ec83886d3d4efab8d7235ee3fa1966d6c9277"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -14426,7 +14601,8 @@
         "OC-21B",
         "OC-21C",
         "OC-40P",
-        "OC-40Q"
+        "OC-40Q",
+        "OC-49"
       ],
       "remaining_note": "OC-06/17/21B/21C add cold memory, compaction, branches and steering-history subsets. Retrieval, semantic/hybrid memory, remaining helpers, migrations/imports and complete reference runtime remain unqualified. OC-40P Presupuesto de contexto de las peticiones y protección de hechos al compactar. OC-40Q Cubre reserva de entrada y protección de la síntesis. Falta comprobar el comportamiento de un hilo real bajo presión."
     },
@@ -14530,7 +14706,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 717,
+  "rea_parsed_unique_source_files": 727,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -14715,6 +14891,9 @@
     "src/agents/agent-hooks/compaction-instructions.ts",
     "src/agents/agent-hooks/compaction-safeguard-quality.test.ts",
     "src/agents/agent-hooks/compaction-safeguard-quality.ts",
+    "src/agents/agent-hooks/compaction-safeguard-tool-failures.test.ts",
+    "src/agents/agent-hooks/compaction-safeguard-tool-failures.ts",
+    "src/agents/agent-hooks/compaction-safeguard.degraded-fallback.test.ts",
     "src/agents/agent-hooks/compaction-safeguard.summary-budget.test.ts",
     "src/agents/agent-scope.ts",
     "src/agents/agent-tools.before-tool-call.approval.ts",
@@ -14731,13 +14910,20 @@
     "src/agents/cli-runner/cli-native-tool-approval.ts",
     "src/agents/compaction.summary-format.test.ts",
     "src/agents/compaction.ts",
+    "src/agents/context-window-guard.test.ts",
+    "src/agents/context-window-guard.ts",
+    "src/agents/embedded-agent-helpers/context-overflow-observation.ts",
     "src/agents/embedded-agent-runner/compact.summary-fallback.test.ts",
+    "src/agents/embedded-agent-runner/post-compaction-loop-guard.test.ts",
+    "src/agents/embedded-agent-runner/post-compaction-loop-guard.ts",
     "src/agents/embedded-agent-runner/run-orchestrator.ts",
     "src/agents/embedded-agent-runner/run/attempt-result.ts",
     "src/agents/embedded-agent-runner/run/attempt-sessions-yield.ts",
     "src/agents/embedded-agent-runner/run/attempt-stream.ts",
     "src/agents/embedded-agent-runner/run/attempt-tool-catalog.ts",
     "src/agents/embedded-agent-runner/run/attempt.ts",
+    "src/agents/embedded-agent-runner/run/overflow-context-recovery.test.ts",
+    "src/agents/embedded-agent-runner/run/overflow-context-recovery.ts",
     "src/agents/embedded-agent-runner/run/terminal-preparation.ts",
     "src/agents/embedded-agent-runner/run/tool-media-payloads.ts",
     "src/agents/embedded-agent-runner/runs.question-answer.ts",

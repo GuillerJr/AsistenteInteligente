@@ -9,11 +9,23 @@ propias de la fase B esperan el cierre del alcance acordado de la fase A.
 
 ## Punto de reanudación
 
-**A-12 · Contexto, instrucciones y compactación.** Revisar la síntesis en
-la ventana nativa y comprobar el límite real de contexto de Codex con
-presupuesto acotado. Verificar que se conserven decisiones, referencias y
-recibos. Retomar la [evidencia por IPC](qa/fase-a-codex-20261226.json)
-sin repetir los casos de síntesis, descarte, cancelación y reinicio.
+**A-14 · Catálogo de sesiones.** Comprobar en la ventana el catálogo al
+renombrar, buscar y archivar, la presentación del grupo y el árbol Git y
+el fallo de persistencia sin reaparición de una sesión. Reutilizar
+[los recibos del lote](qa/sessions-codex-ipc-20261114.json) y los de
+[la asignación](qa/paso-2-codex-20261226.json).
+
+**A-12 · Síntesis acreditada, umbral de rechazo pendiente.** La
+[ventana y la medición con Codex](PHASE_A_CONTEXT_WINDOW.md) confirmaron
+la aplicación de la síntesis y la recuperación de los tres marcadores y
+del nombre del archivo. Los tres recibos se conservaron sin repetir
+la escritura. El turno de diagnóstico terminó con 527.541
+tokens frente a 475.000 anunciados. No permite fijar el límite duro.
+Conservar los [recibos](qa/a12-codex-20261229.json) y no repetir la
+prueba de la ventana. La única petición grande autorizada ya se consumió.
+Para cerrar A-12 falta un rechazo terminal real en un perfil de prueba.
+Aprovechar una incidencia verificable o acordar otro presupuesto antes
+de una nueva prueba de carga. [CI del ajuste](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52414269902).
 
 **A-11 cerrada con límites.** El [acta de descubrimiento](PHASE_A_TOOL_DISCOVERY.md)
 y los [seis turnos con Codex](qa/a11-codex-20261228.json) acreditan una sola
@@ -68,7 +80,7 @@ comprobó revisión, rechazo y guardado. El cliente ajeno, el cambio de chat,
 la ruta no admitida y el adjunto retirado no autorizan una copia. Conservar
 estos resultados salvo regresión o cambio de contrato.
 
-## Auditoría de cierre · 28 de diciembre de 2026 UTC
+## Auditoría de cierre · 29 de diciembre de 2026 UTC
 
 La [matriz legible](OPENCLAW_BASELINE_PARITY.md) registra cada fuente y
 límite. En el [JSON](OPENCLAW_BASELINE_PARITY.json) manda `delivery_review`
@@ -100,7 +112,7 @@ trazabilidad se resuelve enlazando el caso existente cuando cubre el criterio.
 | Familias | Evidencia que falta reunir |
 | --- | --- |
 | A-70, A-73 | Cotejar un fallo posterior al despacho, la consulta de cambios del asistente, el tráfico con telemetría desactivada y las defensas usando las pruebas enlazadas. |
-| A-12 | Mostrar la síntesis y verificar el límite de contexto real con presupuesto acotado. El rechazo de 32.001 bytes es un límite local. |
+| A-12 | Acreditar un rechazo real de Codex por agotamiento de contexto. No repetir el diagnóstico grande sin nueva autorización. [Evidencia](PHASE_A_CONTEXT_WINDOW.md) |
 | A-14, A-17, A-19 | Ventana de sesiones, grupos, árbol Git y atribución a solicitante y aprobador. Retirada de membresía, fallo de persistencia y aislamiento conjunto de dos agentes, archivos, memoria y credenciales. Reutilizar el lote y los recibos existentes. |
 | A-29, A-35 | Presentación nativa del parche binario y del cambio de modo. En el relay falta la acción individual con referencia obsoleta y Codex. El lote ya pasó. |
 | A-60, A-61 | Cuatro paneles con Codex, acceso por teclado a inspector y tarjetas de tareas y flujos. Importación visual de widgets y de temas por selector, extensión y HTTPS real. Conservar la evidencia de diseño y persistencia. |
@@ -294,11 +306,10 @@ acreditado. No debilitar las restricciones actuales para ensayar esas variantes.
    la descarga de 28 bytes, la huella en disco y la revocación.
    Reservar GitHub y la entrega del WAV por Telegram para sus cuentas y
    destinos de prueba autorizados.
-3. **Comprobado por IPC con Codex real.** En [A-12](PHASE_A_CORE_SESSIONS.md#síntesis-con-codex-y-reinicio-del-servicio)
-   se verificaron cancelación, descarte, rechazo de huella errónea, aplicación
-   y recuperación tras reiniciar el servicio. Quedan la revisión visual y el
-   agotamiento de la ventana real. La prueba usó una entrada admisible y
-   verificó el rechazo previo de un mensaje de 32.001 bytes.
+3. **Síntesis comprobada en la ventana y por IPC.** En [A-12](PHASE_A_CONTEXT_WINDOW.md)
+   la propuesta y la síntesis conservada tienen la misma huella. Tras reiniciar,
+   se recuperaron las referencias sin repetir acciones. El proveedor aceptó el
+   diagnóstico por encima de la ventana anunciada. Falta su rechazo real.
 4. **Comprobado con Codex y la ventana nativa.** En los puntos 15 y 16
    se seleccionó el [segundo portal por ID](PHASE_A_PORTAL.md#portales-con-el-mismo-destino).
    La ventana mostró una sola marca y confirmó el destino antes de

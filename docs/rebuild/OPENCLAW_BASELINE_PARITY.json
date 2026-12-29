@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 157 lotes REA con 717 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 158 lotes REA con 727 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -864,6 +864,10 @@
         {
           "progress_id": "P-CORE-SESSIONS",
           "scope": "OC-40Q. Codex real por IPC firmado. Cancelación, descarte, rechazo de huella incorrecta y síntesis revisada. Después de reiniciar el servicio y el cliente, un hilo nuevo recuperó tres marcadores sin repetir la escritura. Ventana declarada con entrada admisible. Falta agotar la ventana real y revisar el flujo en pantalla. Ver qa/fase-a-codex-20261226.json."
+        },
+        {
+          "progress_id": "P-CONTEXT-WINDOW",
+          "scope": "En la ventana se revisó y aplicó la síntesis con dos confirmaciones. Tras reiniciar, Codex recuperó tres marcadores y el archivo por nombre. Los originales y tres recibos siguieron intactos, sin repetir la escritura. El diagnóstico registró 527.541 tokens frente a 475.000 anunciados. El turno terminó correctamente. El rechazo de 32.001 bytes fue local y el error terminal del proveedor se probó con un simulador. Se consumió la única petición grande autorizada."
         }
       ],
       "acceptance": {
@@ -892,17 +896,26 @@
           "parent_evidence_id": "ev_18498d29557488f8c34ead0ded908e890837c66121c75bc2f2e8cd250705197a",
           "summary_evidence_id": "ev_348b27bdc686986a6b390288a0b86152e2ba0cbe557e163c532cff2a997cb1b7",
           "scope": "Presupuesto de turno con entrada pendiente y herramientas. Síntesis opcional mediante Codex en hilo temporal, revisión previa del envío y del resultado, cancelación, revocación y vencimiento. Falta validar en la app con cuenta real."
+        },
+        {
+          "batch_id": "OC-49",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_88498cd2273265b8b6aca8f500a7b08df5aa2f56f169ea055d086431c423c137",
+          "summary_evidence_id": "ev_d345571e8c37d7621bfe46c0dd6251bedd51611a27397f5d5bb11ca749fe3fa1",
+          "scope": "Análisis estático de límites, detección de desbordamiento, recuperación y conservación de referencias tras compactar. Sin ejecutar OpenClaw."
         }
       ],
       "delivery_review": {
         "state": "verificacion",
-        "verified": "Compactación nativa local. Con Codex por IPC se comprobaron síntesis, descarte, cancelación, huella inválida, aplicación y recuperación tras reinicio.",
-        "remaining": "Revisar la síntesis en la ventana y el límite real de contexto del proveedor conservando decisiones, referencias y recibos.",
-        "boundary": "El rechazo local de 32.001 bytes no agotó la ventana de Codex. Controlar el consumo antes de ensayar ese límite.",
+        "verified": "En la ventana se revisó y aplicó la síntesis con dos confirmaciones. Tras reiniciar, Codex recuperó tres marcadores y el archivo por nombre. Los originales y tres recibos siguieron intactos, sin repetir la escritura. El diagnóstico registró 527.541 tokens frente a 475.000 anunciados.",
+        "remaining": "Acreditar un rechazo real de Codex por agotamiento de contexto. No repetir el diagnóstico grande sin nueva autorización.",
+        "boundary": "El turno terminó correctamente. El rechazo de 32.001 bytes fue local y el error terminal del proveedor se probó con un simulador. Se consumió la única petición grande autorizada.",
         "evidence": [
           "PHASE_A_CORE_CLOSEOUT.md",
           "PHASE_A_CORE_SESSIONS.md",
-          "qa/fase-a-codex-20261226.json"
+          "qa/fase-a-codex-20261226.json",
+          "PHASE_A_CONTEXT_WINDOW.md",
+          "qa/a12-codex-20261229.json"
         ]
       }
     },
@@ -16891,8 +16904,8 @@
     ]
   },
   "progress_snapshot": {
-    "date": "2026-12-28",
-    "revision_scope": "Actualización A-11 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
+    "date": "2026-12-29",
+    "revision_scope": "Actualización A-12 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
     "complete_capability_count": 2,
     "complete_reference_parity": false,
     "authenticated_inference_verified": true,
@@ -18431,13 +18444,41 @@
         "ci_workflow": ".github/workflows/ci.yml",
         "ci_run": 52383057960,
         "ci_commit": "81c511225154080ed5096ba4cd5ec34d06343480"
+      },
+      {
+        "id": "P-CONTEXT-WINDOW",
+        "component": "Revisión de la síntesis y límite de contexto de Codex",
+        "status": "implementacion_parcial_contratos_probados",
+        "capability_ids": [
+          "A-12"
+        ],
+        "code": [
+          "src/jarvis_core/codex.py",
+          "src/jarvis_core/session_context.py",
+          "src/jarvis_core/session_summary.py",
+          "native/JarvisDesktop/Sources/DesktopCore/RunPresentation.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Views/SessionCoreView.swift"
+        ],
+        "tests": [
+          "tests/test_codex.py",
+          "tests/test_codex_usage.py",
+          "tests/test_session_summary_service.py",
+          "native/JarvisDesktop/Tests/DesktopCoreTests/RPCFrameTests.swift",
+          "native/JarvisDesktop/Tests/DesktopCoreTests/SessionCoreIntegrationTests.swift",
+          "native/JarvisDesktop/Tests/AppLayoutTests/SessionContextSummaryTests.swift"
+        ],
+        "verified_scope": "En la ventana se revisó y aplicó la síntesis con dos confirmaciones. Tras reiniciar, Codex recuperó tres marcadores y el archivo por nombre. Los originales y tres recibos siguieron intactos, sin repetir la escritura. El diagnóstico registró 527.541 tokens frente a 475.000 anunciados.",
+        "remaining": "Acreditar un rechazo real de Codex por agotamiento de contexto. No repetir el diagnóstico grande sin nueva autorización.",
+        "ci_workflow": ".github/workflows/ci.yml",
+        "ci_run": 52414269902,
+        "ci_commit": "ba997742c5afc965b6e138510f7188128f93853e"
       }
     ],
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 157,
-      "unique_typescript_paths_in_completed_batches": 712,
+      "static_batches": 158,
+      "unique_typescript_paths_in_completed_batches": 722,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -18598,10 +18639,11 @@
         "OC-45",
         "OC-46",
         "OC-47",
-        "OC-48"
+        "OC-48",
+        "OC-49"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 717,
+      "unique_ts_js_paths_in_completed_batches": 727,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -18663,7 +18705,7 @@
       "record": "PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json",
       "closeout": "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md"
     },
-    "latest_increment": "A-11",
+    "latest_increment": "A-12",
     "automation_qualification_basis": {
       "ci_commit": "14819831499ec4472bba506f820eb51f56b29149",
       "ci_run_id": 40877800263,
@@ -18687,8 +18729,8 @@
     "product_coordination_latest_ci_status": "success",
     "product_coordination_latest_ci_run_id": 52073438633,
     "product_coordination_os_notification_click_verified": true,
-    "latest_ci_commit": "81c511225154080ed5096ba4cd5ec34d06343480",
-    "latest_ci_run": 52383057960,
+    "latest_ci_commit": "ba997742c5afc965b6e138510f7188128f93853e",
+    "latest_ci_run": 52414269902,
     "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
     "tool_crosswalk": {
       "file": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
@@ -18714,20 +18756,20 @@
     "tts_increment_file": "PHASE_A_TTS.md",
     "web_search_increment_file": "PHASE_A_WEB_SEARCH.md",
     "delivery_audit": {
-      "date_utc": "2026-12-28",
-      "code_commit": "81c511225154080ed5096ba4cd5ec34d06343480",
-      "ci_run": 52383057960,
-      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52383057960",
+      "date_utc": "2026-12-29",
+      "code_commit": "ba997742c5afc965b6e138510f7188128f93853e",
+      "ci_run": 52414269902,
+      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52414269902",
       "ci_result": {
         "ubuntu": {
-          "python_passed": 5837,
+          "python_passed": 5848,
           "python_skipped": 48,
           "relay_passed": 11
         },
         "macos": {
-          "python_passed": 5884,
+          "python_passed": 5895,
           "python_skipped": 1,
-          "swift_passed": 1068
+          "swift_passed": 1070
         },
         "self_contained_bundle": "success",
         "wheel_sdist_isolated_install": "success"
@@ -18755,9 +18797,9 @@
         "sin_seleccionar": "Opción sin elegir, plataforma aplazada o proveedor adicional. Se conserva sin contabilizar como implementación."
       },
       "evidence_root": "docs/rebuild/",
-      "provenance": "La auditoría original reconstruyó el corte 3502350f. A-11 identifica el código verificado en 81c51122 y su CI remota. El acta PHASE_A_TOOL_DISCOVERY.md distingue la integración de las pruebas sintéticas.",
+      "provenance": "La auditoría original reconstruyó el corte 3502350f. A-12 identifica el código de ba997742 y su CI remota. El acta PHASE_A_CONTEXT_WINDOW.md distingue la comprobación en la ventana, la medición de Codex y las pruebas de contrato.",
       "remaining_scope": "El recuento es por familia y motivo principal. Además de los recorridos abiertos queda conciliar las entradas aplicables de los catálogos, los límites y las diferencias con el contrato de cierre. No se declara paridad universal.",
-      "resume": "A-12",
+      "resume": "A-14",
       "backlog": "PHASE_A_BACKLOG.md#punto-de-reanudación",
       "phase_a_complete": false,
       "phase_b_started": false,
@@ -18790,7 +18832,8 @@
     "ipc_order_increment_file": "docs/rebuild/PHASE_A_IPC_ORDER.md",
     "config_reload_increment_file": "docs/rebuild/PHASE_A_CONFIG_RELOAD.md",
     "approval_authority_increment_file": "docs/rebuild/PHASE_A_APPROVAL_AUTHORITY.md",
-    "tool_discovery_increment_file": "docs/rebuild/PHASE_A_TOOL_DISCOVERY.md"
+    "tool_discovery_increment_file": "docs/rebuild/PHASE_A_TOOL_DISCOVERY.md",
+    "context_window_increment_file": "PHASE_A_CONTEXT_WINDOW.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

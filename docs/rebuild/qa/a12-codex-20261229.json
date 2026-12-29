@@ -1,0 +1,309 @@
+{
+  "date_utc": "2026-12-29",
+  "capability": "A-12",
+  "reference_batch": "OC-49",
+  "real_profile": {
+    "provider": "Codex con ChatGPT",
+    "chatgpt": true,
+    "synthetic_data": true,
+    "temporary_profile": true,
+    "live_run": {
+      "archive_sha256": "dae38fa0be1f91808763be4beb5ec5d118528a2038d4177dc70f015529b6b7e2",
+      "binary_sha256": "d776ffc56eee5cfabe2cb5be18d0797f990d0e591c0a49bab432ad9278d1e50c",
+      "budget_mib": 768,
+      "code": "aea50f5cad94b1c816b30e4ade2cb47d87cfb255",
+      "codesign": true,
+      "custody_scope": "owned_process_group_only",
+      "deadline_seconds": 600,
+      "detached": true,
+      "elapsed_seconds": 285.577,
+      "exit_code": 0,
+      "interrupted": false,
+      "measurement_mode": "apfs_volume_used",
+      "peak_temporary_bytes": 224129024,
+      "process_group_exited": true,
+      "source": "45061f7d7d86b65fd48614299b07b55e5c62a63e",
+      "stop_reason": null,
+      "unchanged": true,
+      "zip_sha256": "e41ea3cf17b53ed70582464f4440d60d3fd0ad04e63eb10a9be2cd689439fa2f"
+    },
+    "desktop_ci": 52405785094,
+    "desktop_artifact": 18097007907,
+    "desktop_launch": "JarvisQALauncher + NSWorkspace",
+    "native_exit": 0,
+    "startup": "El primer sondeo de IPC no encontró aún el socket. El siguiente confirmó la revisión 6.",
+    "preliminary_smoke": "Ensayo aparte sin inferencia. El lanzamiento directo carecía de hora de proceso verificable por REA. Se comprobó el panel con Launch Services antes de la prueba con cuenta."
+  },
+  "conversation": {
+    "turns": [
+      {
+        "tag": "initial",
+        "status": "completed",
+        "outcome": "known",
+        "error": null,
+        "clean": true,
+        "tokens": 20095,
+        "tools": [],
+        "verified": [],
+        "markers": []
+      },
+      {
+        "tag": "middle",
+        "status": "completed",
+        "outcome": "known",
+        "error": null,
+        "clean": true,
+        "tokens": 22600,
+        "tools": [],
+        "verified": [],
+        "markers": []
+      },
+      {
+        "tag": "write",
+        "status": "completed",
+        "outcome": "known",
+        "error": null,
+        "clean": true,
+        "tokens": 45570,
+        "tools": [
+          "workspace_write"
+        ],
+        "verified": [
+          true
+        ],
+        "markers": []
+      },
+      {
+        "tag": "recall",
+        "status": "completed",
+        "outcome": "known",
+        "error": null,
+        "clean": true,
+        "tokens": 19044,
+        "tools": [],
+        "verified": [],
+        "markers": [
+          "7219",
+          "9264",
+          "3491",
+          "A12.TXT"
+        ]
+      }
+    ],
+    "samples_window_last": [
+      [
+        [
+          475000,
+          20095
+        ]
+      ],
+      [
+        [
+          475000,
+          22600
+        ]
+      ],
+      [
+        [
+          475000,
+          22893
+        ]
+      ]
+    ],
+    "approval": {
+      "tool": "workspace_write",
+      "allow": true
+    },
+    "before": {
+      "receipts_digest": "1c7a2666ef8960396e0188fdd6d0e4f51876e32f6db6d6fb7acb4e829525f595",
+      "messages": 6,
+      "file_ok": true
+    },
+    "checkpoints": [
+      {
+        "revision": 6,
+        "counts": {}
+      },
+      {
+        "revision": 8,
+        "counts": {
+          "byte_length": 3068,
+          "decisions_count": 1,
+          "kept_message_count": 4,
+          "omitted_message_count": 2,
+          "receipts_count": 3,
+          "source_revision": 6,
+          "through_sequence": 6
+        }
+      }
+    ],
+    "review": {
+      "ui": {
+        "chat": {
+          "evidence_id": "ev_d1e17105bf97f6e93aa1143637688baaaba079cab30b3ed2964e665f257acccf"
+        },
+        "panel": {
+          "evidence_id": "ev_0c4664133b9030c227d34c6ac037a6adb912e40ad6a6046d3d9b6099ceeb4616"
+        },
+        "decision": {
+          "evidence_id": "ev_62579a1ca95a732599108c7f14c56438904e7e59717243d09c8d38cb4aa11388",
+          "screenshot_sha256": "0335b3716e34c946fdf3f6a12b94e91c08751217408a8d5cd7324674f75347dc"
+        },
+        "review": {
+          "evidence_id": "ev_7f7be04b4f74f8a7f40108d291e43daededa868a1748b715c0db7254b8e50166",
+          "screenshot_sha256": "8a6f7f4b9de97a0637b978e341c0443fc8b25e511e07dc7132019fc140d24ff0"
+        },
+        "confirm_request": {
+          "evidence_id": "ev_e35aa796e18b38d6afc7f892d3bd98a734131877fc18b2dc0808714a35fcee6a"
+        },
+        "applied": {
+          "evidence_id": "ev_067df53cb9b0ec84c619f9d13c64b96f82631b104d0275e2133860dccc65bc80"
+        }
+      },
+      "authority": "Confirmaciones separadas para enviar y para aplicar en el perfil sintético. REA observó la ventana y la revisión. Accesibilidad de macOS confirmó los dos diálogos del proceso de QA.",
+      "visible_summary_sha256": "d059a56dd10533807169cfcf068f3225b1c4fc61df715dc71865c6d31c803e1d",
+      "budget_bytes": 12000,
+      "warning": "Texto de Codex · No fiable",
+      "display_observation": "La revisión y el registro mostraban «1 decisiones». Corregido después del ensayo con la cuenta."
+    },
+    "reopened": {
+      "revision": 8,
+      "originals_preserved": true,
+      "receipts_equal": true,
+      "summary_sha256": "d059a56dd10533807169cfcf068f3225b1c4fc61df715dc71865c6d31c803e1d",
+      "source_sha256": "1a4519ea653b63c11fe9c951cc58fa80156f587ca26f168d18afcb656a58d760",
+      "source_count": 2,
+      "summary_marker": true,
+      "untrusted": true,
+      "initial": true,
+      "decision": true,
+      "receipt_links": true,
+      "action_reference": true
+    },
+    "after_recall": {
+      "unchanged": true,
+      "receipts_equal": true
+    }
+  },
+  "small_probe": {
+    "codex_version": "0.163.0",
+    "ok": true,
+    "model_context_window": 475000,
+    "last_tokens": 7701,
+    "cumulative_tokens": 7701,
+    "reserve": 4096
+  },
+  "local_message_limit": {
+    "utf8_bytes": 32001,
+    "reason": "codex_message_invalid",
+    "turn_start_attempts": 0,
+    "sample_kept": true
+  },
+  "provider_probe": {
+    "scope": "Una petición autorizada al app-server oficial desde otro hilo temporal del mismo perfil, fuera de la entrada ordinaria de Jarvis. Los caracteres no miden tokens de entrada.",
+    "max_characters": 520000,
+    "events": [
+      {
+        "seconds": 0.94,
+        "event": "provider_dispatch",
+        "characters": 519887,
+        "utf8_bytes": 519887,
+        "sha256": "3c22658b9c7a25520af93b652e7c616dc6281e68a497f61084d33e134509f4d8",
+        "model": "gpt-6.1-terra",
+        "ephemeral": true,
+        "dynamic_tools": 0
+      },
+      {
+        "seconds": 0.94,
+        "event": "provider_ack",
+        "acknowledged": true
+      },
+      {
+        "seconds": 9.78,
+        "event": "provider_usage",
+        "model_context_window": 475000,
+        "last_tokens": 527541
+      },
+      {
+        "seconds": 9.79,
+        "event": "provider_terminal",
+        "status": "completed",
+        "code": null,
+        "context_window_exceeded": false,
+        "compactions": 0,
+        "client_retry_notices": 0,
+        "turn_starts": 1
+      },
+      {
+        "seconds": 9.8,
+        "event": "probe_closed"
+      }
+    ],
+    "guard": {
+      "custody_scope": "owned_process_group_only",
+      "elapsed_seconds": 9.955,
+      "exit_code": 0,
+      "interrupted": false,
+      "measurement_mode": "apfs_volume_used",
+      "peak_temporary_bytes": 222744576,
+      "process_group_exited": true,
+      "stop_reason": null
+    },
+    "hard_limit_known": false,
+    "result": "Turno aceptado por encima de la ventana anunciada. El recuento corresponde a last.totalTokens. No se observó un rechazo por agotamiento ni se hizo otro intento."
+  },
+  "ci_scope": "El código de la corrección posterior y las pruebas de contrato se verifican por CI. La prueba con cuenta identifica por separado el bundle y el servicio utilizados.",
+  "corrected_render": {
+    "source": "Prueba de presentación con datos y proveedor sintéticos. La primera simulación no respondió a tiempo. Se utilizó otro perfil sintético con el intérprete del sistema en modo sin búfer.",
+    "artifact_id": 18100704564,
+    "receipt": {
+      "archive_sha256": "bfab6f458ef4b0363b000e79fe32b409bd26a1351d660ba2a679e6917748b1a8",
+      "binary_sha256": "aa56aaa47c97902fefb1a67ae6ae95e52d14ebec2b1278d694bd27f5ed5cb94d",
+      "budget_mib": 768,
+      "code": "ba997742c5afc965b6e138510f7188128f93853e",
+      "codesign": true,
+      "custody_scope": "owned_process_group_only",
+      "deadline_seconds": 320,
+      "detached": true,
+      "elapsed_seconds": 80.517,
+      "exit_code": 0,
+      "interrupted": false,
+      "measurement_mode": "apfs_volume_used",
+      "peak_temporary_bytes": 214999040,
+      "process_group_exited": true,
+      "source": "ba997742c5afc965b6e138510f7188128f93853e",
+      "stop_reason": null,
+      "unchanged": true,
+      "zip_sha256": "58557ea28331771a60dda7dcd2088a9b2ada6c208141e0a95bf8ff37ed6cf48c"
+    },
+    "observed": "1 decisión · 3 recibos",
+    "views": [
+      {
+        "stage": "review",
+        "evidence_id": "ev_ac93f8fb9a3379921532565f2986c267a871d3573b5574ddd635107bacbd1806",
+        "screenshot_sha256": "2bf82f8fd4b1dabb5f5fb41f174ed89df0e1f07ff749b292d23f67ed10f88d3c"
+      },
+      {
+        "stage": "saved",
+        "evidence_id": "ev_36099a3bce6c672ec67dfed7091f38850e4457bca1558638b9ffdf70a25ee189",
+        "screenshot_sha256": "e3f22853c1c656a1973e0430fc40c399cbf42c89fc92595b8cddf795f20b14fb"
+      }
+    ]
+  },
+  "commit": "ba997742c5afc965b6e138510f7188128f93853e",
+  "ci": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52414269902",
+  "ci_result": {
+    "ubuntu": {
+      "python_passed": 5848,
+      "python_skipped": 48,
+      "relay_passed": 11
+    },
+    "macos": {
+      "python_passed": 5895,
+      "python_skipped": 1,
+      "swift_passed": 1070
+    },
+    "self_contained_bundle": "success",
+    "wheel_sdist_isolated_install": "success"
+  }
+}
