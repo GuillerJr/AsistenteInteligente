@@ -1,0 +1,313 @@
+{
+  "schema": "jarvis.qa.collaboration.v1",
+  "date_utc": "2026-12-29",
+  "capability": "A-17",
+  "commit": "558a0b9bd55e60a42a85dc133e83af0f2971ad1f",
+  "ci": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52441404100",
+  "ci_result": {
+    "ubuntu": {
+      "python_passed": 5855,
+      "python_skipped": 48,
+      "relay_passed": 11
+    },
+    "macos": {
+      "python_passed": 5902,
+      "python_skipped": 1,
+      "swift_passed": 1083
+    },
+    "self_contained_bundle": "success",
+    "wheel_sdist_isolated_install": "success"
+  },
+  "qa_artifact_id": 18113151051,
+  "reference_batch": "OC-51",
+  "scope": "Aplicación nativa y servicio local en un Mac. Dos identidades sintéticas firmadas, sin cuenta ni modelo remoto. Los identificadores públicos pertenecen únicamente al perfil desechable.",
+  "native": {
+    "guard": {
+      "archive_sha256": "a96a7ef956054558f80cb405ce053a1a3039205ea7cf65e6fde741c8efa66f0a",
+      "binary_sha256": "dd7c606c48a92ee35a64b5fc5b5c969bad6ab0af145362fd54f83887a788f8d3",
+      "budget_mib": 768,
+      "codesign": true,
+      "custody_scope": "owned_process_group_only",
+      "deadline_seconds": 600,
+      "detached": true,
+      "elapsed_seconds": 289.489,
+      "exit_code": 0,
+      "interrupted": false,
+      "measurement_mode": "apfs_volume_used",
+      "peak_temporary_bytes": 215490560,
+      "process_group_exited": true,
+      "source": "558a0b9bd55e60a42a85dc133e83af0f2971ad1f",
+      "stop_reason": null,
+      "unchanged": true,
+      "zip_sha256": "a96b58c03f609aaa8ea1a72bcfa6a287d8d4f56139b3de0484e7d668713768c3"
+    },
+    "events": [
+      {
+        "event": "denied",
+        "elapsed": 0.5,
+        "case": "B-before",
+        "failures": {
+          "sessions.messages": -32041,
+          "product.snapshot": -32041,
+          "approvals.list": -32041
+        },
+        "visible": [
+          "A17 Solicitud"
+        ]
+      },
+      {
+        "event": "denied",
+        "elapsed": 0.5,
+        "case": "A-before",
+        "failures": {
+          "sessions.messages": -32041,
+          "product.snapshot": -32041,
+          "approvals.list": -32041
+        },
+        "visible": [
+          "A17 Revocar"
+        ]
+      },
+      {
+        "event": "granted",
+        "elapsed": 0.6,
+        "desktop": "b5edadd11564f3eff8ae1d2556e6871ad722c05d9f8b98016324ca82f22ee96e",
+        "peer": "445e3f8d17bab8f46fe4deb2e45db48722982bdb757656bacf9ca2383d0ee0c5",
+        "desktop_chats": [
+          "A17 Solicitud",
+          "A17 Revocar"
+        ],
+        "peer_chats": [
+          "A17 Solicitud",
+          "A17 Revocar"
+        ]
+      },
+      {
+        "event": "native",
+        "elapsed": 3.9,
+        "phase": 1
+      },
+      {
+        "event": "read",
+        "elapsed": 7.9,
+        "stage": "launch1",
+        "desktop": [
+          "A17 Solicitud",
+          "A17 Revocar"
+        ],
+        "peer": [
+          "A17 Solicitud",
+          "A17 Revocar"
+        ]
+      },
+      {
+        "event": "pending",
+        "elapsed": 27.5,
+        "requester": "445e3f8d17bab8f46fe4deb2e45db48722982bdb757656bacf9ca2383d0ee0c5",
+        "run": "4d663de4095c481d835f21d22fde79d3",
+        "review": "249a1800d3e3416c86e93f0ed26b05dc",
+        "operation": "87c7ea00ad4f484cbc44a9926b7cd83c",
+        "fresh": true
+      },
+      {
+        "event": "settled",
+        "elapsed": 77,
+        "status": "completed",
+        "cleanup": true,
+        "receipt_count": 1,
+        "success": true,
+        "requests": 1,
+        "acknowledgements": 1
+      },
+      {
+        "event": "confirmed",
+        "elapsed": 77,
+        "operation_id": "87c7ea00ad4f484cbc44a9926b7cd83c",
+        "approval_id": "249a1800d3e3416c86e93f0ed26b05dc",
+        "requester_client_id": "445e3f8d17bab8f46fe4deb2e45db48722982bdb757656bacf9ca2383d0ee0c5",
+        "approver_client_id": "b5edadd11564f3eff8ae1d2556e6871ad722c05d9f8b98016324ca82f22ee96e",
+        "allow": true,
+        "effect": "known",
+        "verified": true
+      },
+      {
+        "event": "denied",
+        "elapsed": 138.9,
+        "case": "B-after",
+        "failures": {
+          "sessions.messages": -32041,
+          "product.snapshot": -32041,
+          "approvals.list": -32041
+        },
+        "visible": [
+          "A17 Solicitud"
+        ]
+      },
+      {
+        "event": "revoked_B",
+        "elapsed": 139,
+        "owner": [
+          "A17 Solicitud",
+          "A17 Revocar"
+        ],
+        "desktop": [
+          "A17 Solicitud"
+        ]
+      },
+      {
+        "event": "denied",
+        "elapsed": 231.7,
+        "case": "A-after",
+        "failures": {
+          "sessions.messages": -32041,
+          "product.snapshot": -32041,
+          "approvals.list": -32041,
+          "runs.get": -32041,
+          "events.poll": -32041
+        },
+        "visible": [
+          "A17 Revocar"
+        ]
+      },
+      {
+        "event": "native_exit",
+        "elapsed": 239.3,
+        "rc": 0
+      },
+      {
+        "event": "native",
+        "elapsed": 241.1,
+        "phase": 2
+      },
+      {
+        "event": "read",
+        "elapsed": 245.1,
+        "stage": "launch2",
+        "desktop": [
+          "A17 Solicitud"
+        ],
+        "peer": [
+          "A17 Revocar"
+        ]
+      },
+      {
+        "event": "settled",
+        "elapsed": 262.7,
+        "status": "completed",
+        "cleanup": true,
+        "receipt_count": 1,
+        "success": true,
+        "requests": 1,
+        "acknowledgements": 1
+      },
+      {
+        "event": "confirmed",
+        "elapsed": 262.7,
+        "operation_id": "87c7ea00ad4f484cbc44a9926b7cd83c",
+        "approval_id": "249a1800d3e3416c86e93f0ed26b05dc",
+        "requester_client_id": "445e3f8d17bab8f46fe4deb2e45db48722982bdb757656bacf9ca2383d0ee0c5",
+        "approver_client_id": "b5edadd11564f3eff8ae1d2556e6871ad722c05d9f8b98016324ca82f22ee96e",
+        "allow": true,
+        "effect": "known",
+        "verified": true
+      },
+      {
+        "event": "denied",
+        "elapsed": 278.9,
+        "case": "A-after",
+        "failures": {
+          "sessions.messages": -32041,
+          "product.snapshot": -32041,
+          "approvals.list": -32041,
+          "runs.get": -32041,
+          "events.poll": -32041
+        },
+        "visible": [
+          "A17 Revocar"
+        ]
+      },
+      {
+        "event": "native_exit",
+        "elapsed": 287,
+        "rc": 0
+      },
+      {
+        "event": "final",
+        "elapsed": 288.5,
+        "titles": [
+          [
+            "A17 Revocar",
+            0
+          ],
+          [
+            "A17 Solicitud",
+            0
+          ]
+        ],
+        "integrity": "ok"
+      }
+    ],
+    "screens": [
+      {
+        "stage": "Catálogo compartido en la ventana",
+        "rea": "ev_a4b0003354620fd84248fd9988f11b53c7db5176955c8417cba963eb1466555f"
+      },
+      {
+        "stage": "Solicitante en la tarjeta de project_register",
+        "rea": "ev_6858609d43430263eb64f18e7fd12c87e5bf102f82dfc2565783124385b5b4b4",
+        "screenshot_sha256": "ebf82e88937ba41446231cb14626cb34e0736dd93ff3844371692b0ec6d202d8"
+      },
+      {
+        "stage": "Aprobación de la operación desde la ventana",
+        "rea": "ev_e8079f2e39c9e72d300c96f3b6964088eb84b29da09af6cc656550dce5d90ea3"
+      },
+      {
+        "stage": "Recibo desplegado con solicitante y aprobador",
+        "rea": "ev_dc38206f92b297f309c0756164ea07174db2cee9b4060db87b307cc404e28f6d",
+        "screenshot_sha256": "1a2def578652bdf13254e3205d0ff16c956aa7431b327549b6124fdbdd5bdede"
+      },
+      {
+        "stage": "Selección del chat compartido B",
+        "rea": "ev_97c04b1980915d4412c4477952495e0f04224b4d06fabb108778e20232665156"
+      },
+      {
+        "stage": "Borrador sin enviar en B",
+        "rea": "ev_11e0d724a11e5ca7979509f4daaa8b02ee5354a8e691f1eceacc160b1889920b",
+        "screenshot_sha256": "6c384fcbbad08c7e5178bb9096825465d03108221b7be124ccc3c5b7afe380d6"
+      },
+      {
+        "stage": "Retirada de B y aviso en el escritorio",
+        "rea": "ev_43f2cd5715c7686740c924788124d5f0157944a090b0f580dcb6e73c3b60ce9e",
+        "screenshot_sha256": "8281d15313d76d5536ee512b187f4533c67e60f94c1f95689fdf13368c98a8e7"
+      },
+      {
+        "stage": "Regreso a A sin el borrador de B",
+        "rea": "ev_27365a23c20574448d8a8d5e233840d8579c72e5cea959b1617bc51b0a04d720"
+      },
+      {
+        "stage": "Panel de colaboración de A",
+        "rea": "ev_f7fe400d5499c70f7dc1637638ea5b6e8bff86ee01ef0c37bbc4bdeca17c12b3",
+        "screenshot_sha256": "77df5edc5e9e39b91c85ac03f97f67b4eb056237888415c0a694a7ff4bb30d87"
+      },
+      {
+        "stage": "Cliente invitado y acción Retirar",
+        "rea": "ev_47e631f123e422afed4537e16b4f35f5500a13819c78fdd4887d5a6454875ac2",
+        "screenshot_sha256": "662d88ccabfa64dfca6258563a7bfff47c7e8e44fc8ab72ed10bfbd2b3e297c1"
+      },
+      {
+        "stage": "Panel sin el invitado tras retirar su acceso",
+        "rea": "ev_fe8fd6bcfd21d9ad6f2bc69a86b1241dd20d5bac4a4dada223d670563162e710",
+        "screenshot_sha256": "866cb5b9fd059b6787cf3a932bbfc5c0e8059f0d4e187e69b631a41c21e3fae6"
+      },
+      {
+        "stage": "Catálogo después de reiniciar",
+        "rea": "ev_585c007dd15714df90cc801f5c2a2ccae67f2b4940901c1d998be3d87a7f5fba"
+      },
+      {
+        "stage": "Mismas identidades en el recibo tras reiniciar",
+        "rea": "ev_d425d64845bbbe191ba233e07e0b2127fc7f67838362969a1dd9c7f197c38395",
+        "screenshot_sha256": "a72f12bbcbff702e0c29c8ebe9392b8770aa0753d4a3fb17853d4fb742219023"
+      }
+    ]
+  }
+}

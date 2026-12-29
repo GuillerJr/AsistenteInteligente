@@ -14714,6 +14714,219 @@
           "evidence_id": "ev_1856c8034c197c942da38344cc44f69ccfabd4266bb90d7296867f0784625ee4"
         }
       ]
+    },
+    {
+      "id": "OC-51",
+      "topic": "A-17 · Solicitante, decisión, acceso a conversaciones y revocación",
+      "partition_sha256": "096f886c0d14284dc0f33745f94998af7f2fba19f46c1518bd2bfdcf6d58b93f",
+      "parent_evidence_id": "ev_ca6b4baea3681ffb65cc2943aae23b210528592e46b0733e87d086700135f30b",
+      "summary_evidence_id": "ev_6f659a39fda3352e837f0170ce49268a7e0c21b17df68cd5e03c8661bd64a8eb",
+      "source_paths": [
+        "src/gateway/approval-session-audience.ts",
+        "src/gateway/approval-session-audience.test.ts",
+        "src/gateway/exec-approval-resolution-authority.ts",
+        "src/gateway/exec-approval-results.ts",
+        "src/gateway/operator-approval-reviewer-binding.ts",
+        "src/gateway/operator-approval-session-events.ts",
+        "src/gateway/operator-approval-receipts.test.ts",
+        "src/gateway/operator-access-policy.ts",
+        "src/gateway/server-methods/system-agent-session-owner.ts",
+        "src/gateway/server-methods/system-agent-session-ownership.test.ts",
+        "ui/src/app/approval-presentation.ts",
+        "ui/src/components/approval-decision-presentation.ts",
+        "ui/src/components/exec-approval-card-solid.tsx",
+        "ui/src/e2e/approval-flow.e2e.test.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_COLLABORATION.md",
+      "execution_observed": false,
+      "coverage": "Lectura estática por partes de autorización, destinatarios, señales de revisión y propiedad de sesiones. OpenClaw no se ejecutó.",
+      "source_files": [
+        {
+          "path": "src/gateway/approval-session-audience.ts",
+          "bytes": 7801,
+          "sha256": "777c13a12fbd07abeff360b1b6328d8aa2ec92008bc4d76176b40d1e7fc57fc5",
+          "git_blob_sha1": "3c860e064bf8f991692115d90eea7877cc6831d8"
+        },
+        {
+          "path": "src/gateway/approval-session-audience.test.ts",
+          "bytes": 8772,
+          "sha256": "ea7fdd717bbf4072c813817c2448983b44d84505279e438ca316419881577872",
+          "git_blob_sha1": "339ef91c827d3ba99bf01dfc7e21dbdd26ef3957"
+        },
+        {
+          "path": "src/gateway/exec-approval-resolution-authority.ts",
+          "bytes": 931,
+          "sha256": "e5610db32d8e878a2eebfd72c3359a4c9c267db8b94fdef45b83660e84abcf7b",
+          "git_blob_sha1": "fd8654a49258e92782c8c574031ac25679f01910"
+        },
+        {
+          "path": "src/gateway/exec-approval-results.ts",
+          "bytes": 3829,
+          "sha256": "d4f2acde1f14d5010211798976b13e87b605f5a8414029372818745bfd67d2e5",
+          "git_blob_sha1": "7b1b17b323be66e2f85a62ebe3b0c05d8f79c434"
+        },
+        {
+          "path": "src/gateway/operator-approval-reviewer-binding.ts",
+          "bytes": 1190,
+          "sha256": "27d387341a328e5908ef6cad3051cd69f07efe2822f601cc471ba571175affbd",
+          "git_blob_sha1": "09f7b1266b05d6177f8db86980322d5ed0846446"
+        },
+        {
+          "path": "src/gateway/operator-approval-session-events.ts",
+          "bytes": 11296,
+          "sha256": "9dfb7dd0cf34e5f85f387a35d146b15947bd642bc475938e9635a31fab0fef18",
+          "git_blob_sha1": "f62f5ca2e273313d1e0c9456aab69ef92142507b"
+        },
+        {
+          "path": "src/gateway/operator-approval-receipts.test.ts",
+          "bytes": 16770,
+          "sha256": "18b398c0167d6e02b034744cc8e496f31fe59caf2c61083056223fc05ab80b19",
+          "git_blob_sha1": "da25962415e6b71a57250247d46a2f5f716c5890"
+        },
+        {
+          "path": "src/gateway/operator-access-policy.ts",
+          "bytes": 12850,
+          "sha256": "f61f45ac45aa0a1438c84351d3bd2d815732c0878e04b9e49bae0f750f99d1d1",
+          "git_blob_sha1": "414a65ad1087491a539112d3807fcbf6db0a0f24"
+        },
+        {
+          "path": "src/gateway/server-methods/system-agent-session-owner.ts",
+          "bytes": 1270,
+          "sha256": "0b9aaa12fd02b5d4850fe888c9a5c03fc3d3352de5091f986d970e78dbdd80d9",
+          "git_blob_sha1": "0f2638a0da863c36c3b639815c1e0041dd862334"
+        },
+        {
+          "path": "src/gateway/server-methods/system-agent-session-ownership.test.ts",
+          "bytes": 19078,
+          "sha256": "f2e7a5b3af55eb6fc5d8333f53089b3d1d9617e1b81ed281466bc6f31f1ca760",
+          "git_blob_sha1": "0bae7ec2e8b2751000fafb559de98cbede2b6364"
+        },
+        {
+          "path": "ui/src/app/approval-presentation.ts",
+          "bytes": 1296,
+          "sha256": "b52547ee987ca685023b195fa6f32e348889488a131a488162dbd0f3d6f8867f",
+          "git_blob_sha1": "d0d1ac880978681d7aab9aae8bd8d07d0987aee9"
+        },
+        {
+          "path": "ui/src/components/approval-decision-presentation.ts",
+          "bytes": 824,
+          "sha256": "2e8a6dab0442edf0beb1b4c1651a8a96aa0474bc4d3d4675db4518992bdd567a",
+          "git_blob_sha1": "80712e18f2adcd1c8c34b4b0bf97ef6e0d5f2cbc"
+        },
+        {
+          "path": "ui/src/components/exec-approval-card-solid.tsx",
+          "bytes": 24424,
+          "sha256": "f34f23054806aec79c6526133e603b1e041e20bc819014209856852e145c6016",
+          "git_blob_sha1": "dd93ad4513d487a67dd83a8ff758ebdbb1d1e2b0"
+        },
+        {
+          "path": "ui/src/e2e/approval-flow.e2e.test.ts",
+          "bytes": 3647,
+          "sha256": "b4acba3ccdd39ad186df0181aa646e1f36428c56cd255ad699bd2e5bc72a5e91",
+          "git_blob_sha1": "a713e54c9a782a79cbb38f6861af33f35151dbb5"
+        }
+      ],
+      "statistics": {
+        "relevant_files": 14,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 113978,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 14,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 14205,
+        "findings": 259,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "semantic_unknowns": 2563,
+      "selected_observations": [
+        {
+          "source_path": "src/gateway/approval-session-audience.ts",
+          "node_id": "jag_node_8639e16a836bca0cb5ce18bcd19e9a46ba7d1138649f33ef1bafef529d736321",
+          "observation_id": "jag_observation_bac6f78fb8e1f90f4e7d3cbb02f456de580919b2ca8fa2b866cce7660b09bf1f",
+          "evidence_id": "ev_45cca2f324189071f5652af5a92ca2972e2dd6ca50790be7bf0035c5f535a442"
+        },
+        {
+          "source_path": "src/gateway/approval-session-audience.test.ts",
+          "node_id": "jag_node_bcd129cf492fa719a95426cb55461bec75cbb97713e493663d42aa2634810601",
+          "observation_id": "jag_observation_f254f4c6039f53029e31a8a534f37f027d6d460decc420f46ac1384c17203777",
+          "evidence_id": "ev_45cca2f324189071f5652af5a92ca2972e2dd6ca50790be7bf0035c5f535a442"
+        },
+        {
+          "source_path": "src/gateway/exec-approval-resolution-authority.ts",
+          "node_id": "jag_node_39a6a4eeeddeebbbb27230f047f57afc777e1da85d4c94c6713886bde551ed12",
+          "observation_id": "jag_observation_a79bce108a9dfeb45b74c2d78e5074e0254143672a257d71ada9eb75e84f5f04",
+          "evidence_id": "ev_45cca2f324189071f5652af5a92ca2972e2dd6ca50790be7bf0035c5f535a442"
+        },
+        {
+          "source_path": "src/gateway/exec-approval-results.ts",
+          "node_id": "jag_node_f31bbac79e827af2807a8c2e3594a26a95027af1258d97e0a404100908e6b88b",
+          "observation_id": "jag_observation_d0118bad6fd5a0106c50620a854a4b32da036e156aa41a21300c226037e23efc",
+          "evidence_id": "ev_45cca2f324189071f5652af5a92ca2972e2dd6ca50790be7bf0035c5f535a442"
+        },
+        {
+          "source_path": "src/gateway/operator-approval-reviewer-binding.ts",
+          "node_id": "jag_node_7b64a5a1b0a8e31db79844c1efbcbff09f56b1c33385ce2308a9644e758db07e",
+          "observation_id": "jag_observation_c0003ebe8043046794dbb2216aef721cbc5c18c04e0ca39b03968c40cb72dd20",
+          "evidence_id": "ev_45cca2f324189071f5652af5a92ca2972e2dd6ca50790be7bf0035c5f535a442"
+        },
+        {
+          "source_path": "src/gateway/operator-approval-session-events.ts",
+          "node_id": "jag_node_8a75d79b95f54bbb6d828a7409e0bcc48e3e4f0947d5ee5ad78e97ebab550a36",
+          "observation_id": "jag_observation_52ccd66868337ad4fbc5c951b06a763b933af32d0d877555591872d5de4872e0",
+          "evidence_id": "ev_45cca2f324189071f5652af5a92ca2972e2dd6ca50790be7bf0035c5f535a442"
+        },
+        {
+          "source_path": "src/gateway/operator-approval-receipts.test.ts",
+          "node_id": "jag_node_c5803596ab29ac32d676f35525c41509a2acecf2c0288ade7d837646d6e2ecb9",
+          "observation_id": "jag_observation_944ca8786b75250c5d251102a001e760e8c305b8f586e192c6874e9216d2f523",
+          "evidence_id": "ev_45cca2f324189071f5652af5a92ca2972e2dd6ca50790be7bf0035c5f535a442"
+        },
+        {
+          "source_path": "src/gateway/operator-access-policy.ts",
+          "node_id": "jag_node_febd4f9ac433291570fa7ad982f74c1f19cb08873976991e74f35c4b3d83397e",
+          "observation_id": "jag_observation_6fd19046c60edcf545a8c986d2183e98fc1ed7884eb70fe4f2827a819c008714",
+          "evidence_id": "ev_45cca2f324189071f5652af5a92ca2972e2dd6ca50790be7bf0035c5f535a442"
+        },
+        {
+          "source_path": "src/gateway/server-methods/system-agent-session-owner.ts",
+          "node_id": "jag_node_d21598801a0e860d755e104e7dafd1411444b469d2ea7108ce19f1c425711fa3",
+          "observation_id": "jag_observation_25e57ce455a2c5cedbac4e480c0363b713489dd52f9e6500a2752ab716405146",
+          "evidence_id": "ev_45cca2f324189071f5652af5a92ca2972e2dd6ca50790be7bf0035c5f535a442"
+        },
+        {
+          "source_path": "src/gateway/server-methods/system-agent-session-ownership.test.ts",
+          "node_id": "jag_node_74fd2a804930d0d934e7858db345f1013bf8045d18547f641bd962897465cde0",
+          "observation_id": "jag_observation_ff8f043ec0349e2239d12b6685264143994a170df921ee154db2d19ccd4c3b1f",
+          "evidence_id": "ev_45cca2f324189071f5652af5a92ca2972e2dd6ca50790be7bf0035c5f535a442"
+        },
+        {
+          "source_path": "ui/src/app/approval-presentation.ts",
+          "node_id": "jag_node_3685fb778b81341ba40c92cd9538ddf3b612fa77c35d03403a2cd3adbc2a55b6",
+          "observation_id": "jag_observation_182d3595cd4f52abedc14e39dec7100916543067d4e0291bf3ca6f681b48fac0",
+          "evidence_id": "ev_45cca2f324189071f5652af5a92ca2972e2dd6ca50790be7bf0035c5f535a442"
+        },
+        {
+          "source_path": "ui/src/components/approval-decision-presentation.ts",
+          "node_id": "jag_node_330d523c4a6c50a28199dca29e66a499b4c08c06fad6d79fcb1780f5203ddb3e",
+          "observation_id": "jag_observation_7579e9dbcdf4d199630de5a86d8ca6dac9d462a9a889d857b88b5a3855ca031b",
+          "evidence_id": "ev_45cca2f324189071f5652af5a92ca2972e2dd6ca50790be7bf0035c5f535a442"
+        },
+        {
+          "source_path": "ui/src/components/exec-approval-card-solid.tsx",
+          "node_id": "jag_node_883ddce2a118c201f8cf90432cd4c910d57d71b310a6d0be84a08757756a455a",
+          "observation_id": "jag_observation_88171b45cd71abd455a700786091376a3b06dcfca6f7b9843032b8fe1d4c7312",
+          "evidence_id": "ev_45cca2f324189071f5652af5a92ca2972e2dd6ca50790be7bf0035c5f535a442"
+        },
+        {
+          "source_path": "ui/src/e2e/approval-flow.e2e.test.ts",
+          "node_id": "jag_node_0166ad01b03579efc1f362042dc9e4232a70fd8cdf63c2ece07b74bd2fc6b05b",
+          "observation_id": "jag_observation_48bb3fb565005ff1b988e79ede58d8b6c100ad6297a8adfb5b3e8a8f68b67946",
+          "evidence_id": "ev_45cca2f324189071f5652af5a92ca2972e2dd6ca50790be7bf0035c5f535a442"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -14777,7 +14990,8 @@
         "OC-40Y",
         "OC-40Z",
         "OC-42",
-        "OC-50"
+        "OC-50",
+        "OC-51"
       ],
       "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos. OC-39K examina la dirección sobre el intento activo y la autoridad del controlador. La comprobación en ejecución sigue abierta. OC-39M examina la identidad del solicitante y la persistencia por perfil con precondiciones. La ejecución de la referencia sigue abierta. OC-40D reviews session ordering and group defaults. Other worktrees remain open. OC-40E reviews portal resource and header isolation in static test contracts. Dynamic apps remain open. OC-40J Contrasta la vinculación de una copia con la identidad de la PR y la rama en el gateway. OC-40M Se revisan redirecciones, origen y cabeceras de portales. La implementación sigue limitada al destino local. OC-40O Preferencias de carpeta y árbol Git de un grupo, con aplicación al iniciar otro chat. OC-40R estudia la vida del WebSocket de un portal. Quedan el uso bidireccional y la exposición remota. OC-40U Contrasta la revisión de copias de actualización por el dueño. Falta la administración remota completa. OC-40W Estudia solicitud y comprobación de la instancia de reinicio en el gateway. No cubre todos los modos de operación. OC-40X Estudia ocupación y traspaso al supervisor. No acredita el comportamiento de procesos externos a Jarvis. OC-40Y/Z cubren admisión y vigencia de la revisión de una actualización. La ejecución remota y los instaladores externos siguen pendientes. OC-42 identifica en el cliente los permisos de lectura y controles de identidad y rama al paginar un chat. No examina la ejecución del servidor."
     },
@@ -14933,7 +15147,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 742,
+  "rea_parsed_unique_source_files": 754,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -15369,6 +15583,8 @@
     "src/cron/service/timer-outcomes.ts",
     "src/cron/service/wake.ts",
     "src/cron/store/run-recovery.kernel.ts",
+    "src/gateway/approval-session-audience.test.ts",
+    "src/gateway/approval-session-audience.ts",
     "src/gateway/call-device-auth.ts",
     "src/gateway/config-reload-initial-source.ts",
     "src/gateway/config-reload.ts",
@@ -15379,6 +15595,7 @@
     "src/gateway/exec-approval-consumption.ts",
     "src/gateway/exec-approval-manager.ts",
     "src/gateway/exec-approval-resolution-authority.ts",
+    "src/gateway/exec-approval-results.ts",
     "src/gateway/github-pr-workspace-preparation.ts",
     "src/gateway/github-publication-action-target.ts",
     "src/gateway/github-publication-actions.ts",
@@ -15401,6 +15618,10 @@
     "src/gateway/node-registry-pairing.ts",
     "src/gateway/node-registry.invoke-stream.ts",
     "src/gateway/node-registry.presence.ts",
+    "src/gateway/operator-access-policy.ts",
+    "src/gateway/operator-approval-receipts.test.ts",
+    "src/gateway/operator-approval-reviewer-binding.ts",
+    "src/gateway/operator-approval-session-events.ts",
     "src/gateway/origin-check.ts",
     "src/gateway/portals/portal-http-proxy.test.ts",
     "src/gateway/portals/portal-http-proxy.ts",
@@ -15464,6 +15685,7 @@
     "src/gateway/server-methods/skills-workspace-handler.ts",
     "src/gateway/server-methods/system-agent-approval.ts",
     "src/gateway/server-methods/system-agent-session-owner.ts",
+    "src/gateway/server-methods/system-agent-session-ownership.test.ts",
     "src/gateway/server-methods/terminal.ts",
     "src/gateway/server-methods/themes.ts",
     "src/gateway/server-methods/ui-command.ts",
@@ -15643,6 +15865,7 @@
     "src/web-search/runtime-error.ts",
     "src/web-search/runtime.ts",
     "ui/src/app/app-shell-gateway.ts",
+    "ui/src/app/approval-presentation.ts",
     "ui/src/app/canvas-surface-lease.runtime.ts",
     "ui/src/app/custom-theme.test.ts",
     "ui/src/app/custom-theme.ts",
@@ -15650,12 +15873,15 @@
     "ui/src/app/theme-catalog.ts",
     "ui/src/app/theme-palette.ts",
     "ui/src/components/app-sidebar-session-list-render.tsx",
+    "ui/src/components/approval-decision-presentation.ts",
     "ui/src/components/board/board-tabs.tsx",
     "ui/src/components/board/board-widget-cell-plugin.test.ts",
     "ui/src/components/command-palette-session-search.ts",
+    "ui/src/components/exec-approval-card-solid.tsx",
     "ui/src/components/session-group-defaults-dialog.tsx",
     "ui/src/components/session-menu-view.tsx",
     "ui/src/components/session-panel-toggle-buffer.ts",
+    "ui/src/e2e/approval-flow.e2e.test.ts",
     "ui/src/e2e/session-list-filter.e2e.test.ts",
     "ui/src/e2e/session-management.group-defaults.e2e.test.ts",
     "ui/src/e2e/session-management.rename-identity.e2e.test.ts",

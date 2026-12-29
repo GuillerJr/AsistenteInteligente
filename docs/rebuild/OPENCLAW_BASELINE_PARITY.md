@@ -1,25 +1,27 @@
 # Jarvis · auditoría de cierre de la fase A
 
-**29 de diciembre de 2026, UTC** · [Reanudar en A-17](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
+**29 de diciembre de 2026, UTC** · [Reanudar en A-19](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
 
-La fase A sigue abierta. De las **68 familias de base**, 51 tienen un recorrido
-acreditado dentro de los límites de la tabla y 17 conservan trabajo concreto.
+La fase A sigue abierta. De las **68 familias de base**, 52 tienen un recorrido
+acreditado dentro de los límites de la tabla y 16 conservan trabajo concreto.
 Las otras 12 de las 80 familias corresponden a decisiones de alcance. Estas
 cifras cuentan familias por motivo principal, sin ponderar esfuerzo.
 
 | Estado de entrega | Familias | Interpretación |
 | --- | ---: | --- |
-| Cerrado | 49 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
-| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 51. |
+| Cerrado | 50 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
+| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 52. |
 | Desarrollo | 0 | Registrar aquí las brechas funcionales que revele la verificación. |
-| Verificación | 9 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
+| Verificación | 8 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
 | Entorno | 8 | Al menos una comprobación depende de permisos, cuentas, dispositivos o destino. |
 | Sin elegir | 12 | Opción sin seleccionar o plataforma aplazada. Se conserva en el inventario. |
 
 La referencia es OpenClaw `1e3ff306abaff29f03e7668d53b01c07f10294ac`.
-Los [159 lotes REA](REA_COVERAGE.json) abarcan 742 rutas TS/JS únicas y
+Los [160 lotes REA](REA_COVERAGE.json) abarcan 754 rutas TS/JS únicas y
 conservan las incógnitas. No se ejecutó la referencia. Las actas describen
-el artefacto y entorno de cada ensayo. El [acta de A-14](PHASE_A_SESSION_CATALOG.md) documenta el catálogo en macOS,
+el artefacto y entorno de cada ensayo. El [acta de A-17](PHASE_A_COLLABORATION.md) documenta la colaboración en macOS,
+los [recibos de la prueba](qa/a17-colaboracion-20261229.json) y la [CI de 558a0b9b](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52441404100).
+El [acta de A-14](PHASE_A_SESSION_CATALOG.md) documenta el catálogo en macOS,
 los [fallos de persistencia](qa/a14-catalogo-20261229.json) y la [CI de 5f404640](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52433315953).
 El [acta de A-12](PHASE_A_CONTEXT_WINDOW.md)
 separa el presupuesto local y la ventana del proveedor, con [recibos](qa/a12-codex-20261229.json)
@@ -76,7 +78,7 @@ formales. El recuento de entrega está en `progress_snapshot.delivery_audit`.
 | A-14 · Sesiones persistentes, temporales y catálogo | Cerrado | La ventana confirmó búsqueda, cambio de título, archivo, restauración y grupo con árbol registrado. Tras reiniciar se conservaron los chats durables y desapareció el temporal. Los abortos SQLite conservaron el título anterior y el borrado confirmado. Se mantienen los lotes previos con Codex. [1](BASELINE_VERTICAL_SLICE.md) [2](PHASE_A_SESSIONS.md) [3](qa/sessions-codex-ipc-20261114.json) [4](qa/paso-2-codex-20261226.json) [5](PHASE_A_SESSION_CATALOG.md) [6](qa/a14-catalogo-20261229.json) | La búsqueda cubre el catálogo visible. La etiqueta Git acredita el registro. El vínculo residual queda para conciliación y bloquea lotes incompletos. |
 | A-15 · Historial, adjuntos, artefactos y transcripciones | Cerrado | Exportación Markdown de un chat persistente por su titular. IPC firmado, historial completo en orden, autor y hora, referencias locales cotejadas con los bytes y recibo SHA-256. La ventana de macOS y el servicio comprobaron descarte, guardado y aislamiento. Se rechazaron rutas no admitidas, otra identidad, cambios de revisión y adjuntos retirados. [Acta](PHASE_A_CONVERSATION_EXPORT.md) [Datos](../../tests/test_conversation_markdown.py) [Permisos](../../tests/test_conversation_export.py) [Ventana](../../native/JarvisDesktop/Tests/AppLayoutTests/ConversationExportTests.swift) | Perfil aislado con datos sintéticos y servicio real. La copia se guarda en la carpeta autorizada, sin incrustar adjuntos ni exportar chats temporales. El filtrado de credenciales reconoce patrones conocidos. A-66 trata las reuniones. |
 | A-16 · Ramas, fork, rewind y recuperación | Cerrado | Bifurcación y rebobinado sobre chats nuevos, linaje y recibos preservados, sin heredar autoridad ni revertir efectos externos. La recuperación conserva la interrupción. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_CORE_SESSIONS.md) [3](qa/paso-2-codex-20261226.json) | App e IPC reales con modelo de prueba en el ensayo de ramas. |
-| A-17 · Usuarios, propiedad y colaboración | Verificación | Colaboración y revocación entre clientes firmados. La asignación de responsable persistió sin dar acceso al historial. Se rechazaron revisiones antiguas. [1](PHASE_A_PRODUCT_COORDINATION.md) [2](PHASE_A_SESSIONS.md) [3](qa/sessions-codex-ipc-20261114.json) | **Verificar en la ventana la atribución al solicitante y al aprobador en colaboración, y comprobar que retirar la membresía corta el acceso mostrado.** Una asignación administrativa no es una invitación. |
+| A-17 · Usuarios, propiedad y colaboración | Cerrado | La ventana identificó al cliente solicitante y al aprobador de la misma operación. Retirar la membresía cerró el chat abierto, eliminó el borrador local y bloqueó las lecturas. El aislamiento y el recibo persistieron al reiniciar. Se conservan el lote y el rechazo de revisiones obsoletas. [1](PHASE_A_PRODUCT_COORDINATION.md) [2](PHASE_A_SESSIONS.md) [3](qa/sessions-codex-ipc-20261114.json) [4](PHASE_A_COLLABORATION.md) [5](qa/a17-colaboracion-20261229.json) | Dos clientes locales firmados en un Mac. Asignar responsable no concede acceso. La retirada afecta al chat y conserva el historial del propietario. |
 | A-18 · Decisiones, preguntas, progreso, presencia y sugerencias | Cerrado | Preguntas con consumo único y rechazos de contexto, respuesta en el chat correcto, progreso y sugerencias en la app. Seleccionar una solo preparó el borrador. [1](PHASE_A_PRODUCT_COORDINATION.md) [2](qa/product-background-native-20261107-j6/SNAPSHOT.json) | J6 resuelve el aislamiento. Los intentos anteriores mantienen su resultado histórico. |
 | A-19 · Múltiples agentes, workspaces e instrucciones | Verificación | Se comprobó un agente con sus instrucciones y el uso de carpetas distintas por chat. [1](PHASE_A_MANAGEMENT_QUALIFICATION.json) [2](PHASE_A_PRODUCT_COORDINATION.md) [3](qa/paso-2-codex-20261226.json) [4](../../tests/test_product_client_service.py) | **Cotejar juntos dos agentes con sus respectivos espacios y negar el cruce de archivos, notas y credenciales aun con instrucciones que lo pidan.** Los casos separados de perfiles y rutas no demuestran todo el aislamiento conjunto. |
 | A-20 · Subagentes, swarm, comunicación y objetivos | Cerrado | Dos hijos locales en el ensayo del núcleo. Codex real acreditó espera, guía, continuación única, cesión, nieto, presupuesto, cancelación en cascada y ausencia de escritura cancelada. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_A20_NATIVE.md) [3](qa/a20-codex-native-20261113.json) [4](qa/fase-a-codex-20261226.json) | Un sucesor no pausa el turno remoto original. Esa variante depende del proveedor. Trabajadores externos en A-67. |

@@ -1,5 +1,8 @@
 # Producto, sesiones y coordinación avanzadas
 
+El [acta de A-17](PHASE_A_COLLABORATION.md) acredita la atribución de la decisión
+en la ventana y la retirada de la membresía de un cliente firmado.
+
 **Corte del 27 de diciembre.** El [caso J6](qa/product-background-native-20261107-j6/SNAPSHOT.json)
 acreditó el aislamiento entre chats. La [CI de `3502350f`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52073438633) aprobó
 la navegación a una solicitud sintética existente en macOS. En A-64 queda

@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 159 lotes REA con 742 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 160 lotes REA con 754 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -1254,7 +1254,7 @@
       "family": "sessions",
       "name": "Usuarios, propiedad y colaboración",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-PRODUCT-COORDINATION",
@@ -1287,6 +1287,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "0d30b121, CI 52015665956. qa/paso-2-codex-20261226.json. Codex abrió un chat vacío en otra carpeta sin heredar permisos. Se rechazaron el árbol Git sin registrar y la revisión previa al cambio de HEAD. Una revisión nueva permitió abrir el chat sin crear ramas."
+        },
+        {
+          "progress_id": "P-COLLABORATION-ATTRIBUTION",
+          "scope": "La ventana identificó al cliente solicitante y al aprobador de la misma operación. Retirar la membresía cerró el chat abierto, eliminó el borrador local y bloqueó las lecturas. El aislamiento y el recibo persistieron al reiniciar. Se conservan el lote y el rechazo de revisiones obsoletas. Dos clientes locales firmados en un Mac. Asignar responsable no concede acceso. La retirada afecta al chat y conserva el historial del propietario."
         }
       ],
       "acceptance": {
@@ -1303,7 +1307,7 @@
         "E285",
         "E287"
       ],
-      "closure_status": "pendiente_verificacion",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_analysis": [
         {
           "batch_id": "OC-28A",
@@ -1346,17 +1350,26 @@
           "parent_evidence_id": "ev_7a2864050993644de414d22b39f292f73425909ea078fbcb2370cf08b20a0b4c",
           "summary_evidence_id": "ev_00a6c43ca5400885420f28de1f53794e24f8f04b559ba20595802bae6793ed3a",
           "scope": "Sesiones con carpeta propia registrada, control de árbol Git existente y alta independiente de un chat privado vacío. SQLite v4 y restauración inerte. Pendiente la comprobación con Codex real."
+        },
+        {
+          "batch_id": "OC-51",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_ca6b4baea3681ffb65cc2943aae23b210528592e46b0733e87d086700135f30b",
+          "summary_evidence_id": "ev_6f659a39fda3352e837f0170ce49268a7e0c21b17df68cd5e03c8661bd64a8eb",
+          "scope": "Lectura estática por partes de autorización, destinatarios, señales de revisión y propiedad de sesiones. OpenClaw no se ejecutó."
         }
       ],
       "delivery_review": {
-        "state": "verificacion",
-        "verified": "Colaboración y revocación entre clientes firmados. La asignación de responsable persistió sin dar acceso al historial. Se rechazaron revisiones antiguas.",
-        "remaining": "Verificar en la ventana la atribución al solicitante y al aprobador en colaboración, y comprobar que retirar la membresía corta el acceso mostrado.",
-        "boundary": "Una asignación administrativa no es una invitación.",
+        "state": "cerrado",
+        "verified": "La ventana identificó al cliente solicitante y al aprobador de la misma operación. Retirar la membresía cerró el chat abierto, eliminó el borrador local y bloqueó las lecturas. El aislamiento y el recibo persistieron al reiniciar. Se conservan el lote y el rechazo de revisiones obsoletas.",
+        "remaining": null,
+        "boundary": "Dos clientes locales firmados en un Mac. Asignar responsable no concede acceso. La retirada afecta al chat y conserva el historial del propietario.",
         "evidence": [
           "PHASE_A_PRODUCT_COORDINATION.md",
           "PHASE_A_SESSIONS.md",
-          "qa/sessions-codex-ipc-20261114.json"
+          "qa/sessions-codex-ipc-20261114.json",
+          "PHASE_A_COLLABORATION.md",
+          "qa/a17-colaboracion-20261229.json"
         ]
       }
     },
@@ -16918,7 +16931,7 @@
   },
   "progress_snapshot": {
     "date": "2026-12-29",
-    "revision_scope": "Actualización A-14 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
+    "revision_scope": "Actualización A-17 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
     "complete_capability_count": 2,
     "complete_reference_parity": false,
     "authenticated_inference_verified": true,
@@ -18515,13 +18528,44 @@
         "ci_workflow": ".github/workflows/ci.yml",
         "ci_run": 52433315953,
         "ci_commit": "5f40464005e6019323650a9799cf1f333d7241d4"
+      },
+      {
+        "id": "P-COLLABORATION-ATTRIBUTION",
+        "component": "Identidades de solicitud y aprobación y retirada de acceso",
+        "status": "recorrido_verificado_con_limites",
+        "capability_ids": [
+          "A-17"
+        ],
+        "code": [
+          "native/JarvisDesktop/Sources/DesktopCore/CapabilityModels.swift",
+          "native/JarvisDesktop/Sources/DesktopCore/ConversationReader.swift",
+          "native/JarvisDesktop/Sources/DesktopCore/SessionRunTracker.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Stores/ChatStore.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Views/ApprovalListView.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Views/ContentView.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Views/ReceiptListView.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Views/SidebarView.swift",
+          "src/jarvis_core/product_management.py",
+          "src/jarvis_core/service.py",
+          "src/jarvis_core/state.py"
+        ],
+        "tests": [
+          "native/JarvisDesktop/Tests/AppLayoutTests/ConversationSelectionTests.swift",
+          "native/JarvisDesktop/Tests/DesktopCoreTests/ApprovalAttributionTests.swift",
+          "tests/test_session_membership_attribution.py"
+        ],
+        "verified_scope": "La ventana identificó al cliente solicitante y al aprobador de la misma operación. Retirar la membresía cerró el chat abierto, eliminó el borrador local y bloqueó las lecturas. El aislamiento y el recibo persistieron al reiniciar. Se conservan el lote y el rechazo de revisiones obsoletas.",
+        "remaining": "Dos clientes locales firmados en un Mac. Asignar responsable no concede acceso. La retirada afecta al chat y conserva el historial del propietario.",
+        "ci_workflow": ".github/workflows/ci.yml",
+        "ci_run": 52441404100,
+        "ci_commit": "558a0b9bd55e60a42a85dc133e83af0f2971ad1f"
       }
     ],
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 159,
-      "unique_typescript_paths_in_completed_batches": 737,
+      "static_batches": 160,
+      "unique_typescript_paths_in_completed_batches": 749,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -18684,10 +18728,11 @@
         "OC-47",
         "OC-48",
         "OC-49",
-        "OC-50"
+        "OC-50",
+        "OC-51"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 742,
+      "unique_ts_js_paths_in_completed_batches": 754,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -18712,8 +18757,8 @@
       "No cierra ninguna familia amplia ni revisión global de OpenClaw."
     ],
     "capability_status_counts": {
-      "recorrido_verificado_con_limites": 49,
-      "implementacion_parcial_contratos_probados": 17,
+      "recorrido_verificado_con_limites": 50,
+      "implementacion_parcial_contratos_probados": 16,
       "completa_cualificada": 2,
       "no_implementado": 12
     },
@@ -18749,7 +18794,7 @@
       "record": "PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json",
       "closeout": "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md"
     },
-    "latest_increment": "A-14",
+    "latest_increment": "A-17",
     "automation_qualification_basis": {
       "ci_commit": "14819831499ec4472bba506f820eb51f56b29149",
       "ci_run_id": 40877800263,
@@ -18773,8 +18818,8 @@
     "product_coordination_latest_ci_status": "success",
     "product_coordination_latest_ci_run_id": 52073438633,
     "product_coordination_os_notification_click_verified": true,
-    "latest_ci_commit": "5f40464005e6019323650a9799cf1f333d7241d4",
-    "latest_ci_run": 52433315953,
+    "latest_ci_commit": "558a0b9bd55e60a42a85dc133e83af0f2971ad1f",
+    "latest_ci_run": 52441404100,
     "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
     "tool_crosswalk": {
       "file": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
@@ -18801,19 +18846,19 @@
     "web_search_increment_file": "PHASE_A_WEB_SEARCH.md",
     "delivery_audit": {
       "date_utc": "2026-12-29",
-      "code_commit": "5f40464005e6019323650a9799cf1f333d7241d4",
-      "ci_run": 52433315953,
-      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52433315953",
+      "code_commit": "558a0b9bd55e60a42a85dc133e83af0f2971ad1f",
+      "ci_run": 52441404100,
+      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52441404100",
       "ci_result": {
         "ubuntu": {
-          "python_passed": 5853,
+          "python_passed": 5855,
           "python_skipped": 48,
           "relay_passed": 11
         },
         "macos": {
-          "python_passed": 5900,
+          "python_passed": 5902,
           "python_skipped": 1,
-          "swift_passed": 1078
+          "swift_passed": 1083
         },
         "self_contained_bundle": "success",
         "wheel_sdist_isolated_install": "success"
@@ -18821,10 +18866,10 @@
       "new_executions": true,
       "base_scope": "base_nativa_openclaw",
       "base_count": 68,
-      "open_base_count": 17,
+      "open_base_count": 16,
       "state_counts": {
-        "cerrado": 51,
-        "verificacion": 9,
+        "cerrado": 52,
+        "verificacion": 8,
         "entorno": 8,
         "desarrollo": 0,
         "sin_seleccionar": 12
@@ -18841,9 +18886,9 @@
         "sin_seleccionar": "Opción sin elegir, plataforma aplazada o proveedor adicional. Se conserva sin contabilizar como implementación."
       },
       "evidence_root": "docs/rebuild/",
-      "provenance": "La auditoría original reconstruyó el corte 3502350f. A-14 identifica el código de 5f404640 y su CI remota. El acta PHASE_A_SESSION_CATALOG.md distingue el catálogo en la ventana, los fallos de SQLite y la evidencia previa con Codex.",
+      "provenance": "La auditoría original reconstruyó el corte 3502350f. A-17 identifica el código de 558a0b9b y su CI remota. El acta PHASE_A_COLLABORATION.md documenta una operación con dos identidades y la retirada de acceso en la app.",
       "remaining_scope": "El recuento es por familia y motivo principal. Además de los recorridos abiertos queda conciliar las entradas aplicables de los catálogos, los límites y las diferencias con el contrato de cierre. No se declara paridad universal.",
-      "resume": "A-17",
+      "resume": "A-19",
       "backlog": "PHASE_A_BACKLOG.md#punto-de-reanudación",
       "phase_a_complete": false,
       "phase_b_started": false,
@@ -18878,7 +18923,8 @@
     "approval_authority_increment_file": "docs/rebuild/PHASE_A_APPROVAL_AUTHORITY.md",
     "tool_discovery_increment_file": "docs/rebuild/PHASE_A_TOOL_DISCOVERY.md",
     "context_window_increment_file": "PHASE_A_CONTEXT_WINDOW.md",
-    "session_catalog_increment_file": "PHASE_A_SESSION_CATALOG.md"
+    "session_catalog_increment_file": "PHASE_A_SESSION_CATALOG.md",
+    "collaboration_attribution_increment_file": "PHASE_A_COLLABORATION.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

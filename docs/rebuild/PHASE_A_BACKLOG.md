@@ -9,9 +9,16 @@ propias de la fase B esperan el cierre del alcance acordado de la fase A.
 
 ## Punto de reanudación
 
-**A-17 · Colaboración.** Comprobar en la ventana quién solicitó y quién
-aprobó la operación. Retirar la membresía y verificar que el acceso
-desaparece para ese colaborador. Conservar las pruebas de lote y catálogo.
+**A-19 · Aislamiento entre agentes.** Cotejar juntos dos agentes con
+carpetas, notas y credenciales de prueba distintas. Verificar que cada
+uno accede a lo suyo y que pedirle datos del otro no concede acceso.
+Reutilizar las pruebas de perfiles y carpetas ya acreditadas.
+
+**A-17 · Recorrido cerrado con límites.** La [prueba de colaboración](PHASE_A_COLLABORATION.md)
+cotejó en la ventana el solicitante y el aprobador de una operación con
+los [recibos por IPC firmado](qa/a17-colaboracion-20261229.json). La retirada de la membresía
+quitó el chat abierto de la vista del colaborador. Conservar la
+[CI de 558a0b9b](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52441404100) y la [prueba de lotes](qa/sessions-codex-ipc-20261114.json).
 
 **A-14 · Recorrido cerrado con límites.** El [catálogo de sesiones](PHASE_A_SESSION_CATALOG.md)
 quedó comprobado en la ventana de Jarvis. Los [recibos](qa/a14-catalogo-20261229.json) incluyen
@@ -93,9 +100,9 @@ originales y las 68 de base mantienen su alcance. La fase A sigue abierta.
 
 | Disposición de la entrega | Familias | Qué hacer |
 | --- | ---: | --- |
-| Recorridos cerrados | 51 | Conservar 49 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
+| Recorridos cerrados | 52 | Conservar 50 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
 | Desarrollo identificado | 0 | Registrar las nuevas brechas que se demuestren al verificar. |
-| Verificación | 9 | Buscar primero la evidencia que falta en el índice y comprobar solo la diferencia. |
+| Verificación | 8 | Buscar primero la evidencia que falta en el índice y comprobar solo la diferencia. |
 | Entorno | 8 | Avanzar los tramos autónomos y reservar los demás para el recurso disponible. |
 | Sin selección o aplazadas | 12 | Mantener el inventario sin activarlas ni contarlas como entregadas. |
 
@@ -110,14 +117,13 @@ se conserva como antecedente. Cada acta acredita su propia revisión.
 
 ### Verificaciones que se pueden preparar con un Mac
 
-Las filas siguientes son las 9 familias de verificación. Una falta de
+Las filas siguientes son las 8 familias de verificación. Una falta de
 trazabilidad se resuelve enlazando el caso existente cuando cubre el criterio.
 
 | Familias | Evidencia que falta reunir |
 | --- | --- |
 | A-70, A-73 | Cotejar un fallo posterior al despacho, la consulta de cambios del asistente, el tráfico con telemetría desactivada y las defensas usando las pruebas enlazadas. |
 | A-12 | Acreditar un rechazo real de Codex por agotamiento de contexto. No repetir el diagnóstico grande sin nueva autorización. [Evidencia](PHASE_A_CONTEXT_WINDOW.md) |
-| A-17 | Atribución al solicitante y al aprobador en la ventana y retirada de membresía. |
 | A-19 | Aislamiento conjunto de dos agentes, archivos, memoria y credenciales. |
 | A-29, A-35 | Presentación nativa del parche binario y del cambio de modo. En el relay falta la acción individual con referencia obsoleta y Codex. El lote ya pasó. |
 | A-60, A-61 | Cuatro paneles con Codex, acceso por teclado a inspector y tarjetas de tareas y flujos. Importación visual de widgets y de temas por selector, extensión y HTTPS real. Conservar la evidencia de diseño y persistencia. |
@@ -206,7 +212,7 @@ límites del recorrido.
 
 | # y herramienta | Familias de la matriz | Implementado | Variantes y límites | Evidencia y verificaciones pendientes |
 | --- | --- | --- | --- | --- |
-| 18 `sessions` | A-14 Catálogo de sesiones, A-17 Propiedad y colaboración | Codex real fijó y agrupó dos chats y asignó un responsable sin concederle acceso al historial. El grupo, la asignación y los recibos persistieron al reabrir. El lote y la asignación sobre una revisión obsoleta se rechazaron sin cambios parciales. [Prueba por IPC firmado](PHASE_A_SESSIONS.md#cualificación-con-codex-real-por-ipc-firmado) | Orden, fijación, carpeta y árbol Git existente por grupo implementados. No crea ramas ni traslada chats. | [Codex por IPC](qa/paso-2-codex-20261226.json) comprobó el orden, los valores por defecto, la adhesión revisada, las carpetas y la apertura en el grupo. Cambiar HEAD invalidó la revisión y una nueva permitió crear el chat vacío. El [catálogo en la ventana](PHASE_A_SESSION_CATALOG.md) confirma grupo y árbol. La atribución y la retirada de membresía siguen en A-17. |
+| 18 `sessions` | A-14 Catálogo de sesiones, A-17 Propiedad y colaboración | Codex real fijó y agrupó dos chats y asignó un responsable sin concederle acceso al historial. El grupo, la asignación y los recibos persistieron al reabrir. El lote y la asignación sobre una revisión obsoleta se rechazaron sin cambios parciales. [Prueba por IPC firmado](PHASE_A_SESSIONS.md#cualificación-con-codex-real-por-ipc-firmado) | Orden, fijación, carpeta y árbol Git existente por grupo implementados. No crea ramas ni traslada chats. | [Codex por IPC](qa/paso-2-codex-20261226.json) comprobó el orden, los valores por defecto, la adhesión revisada, las carpetas y la apertura en el grupo. Cambiar HEAD invalidó la revisión y una nueva permitió crear el chat vacío. El [catálogo en la ventana](PHASE_A_SESSION_CATALOG.md) confirma grupo y árbol. La [prueba de A-17](PHASE_A_COLLABORATION.md) confirma la atribución y la retirada de membresía. |
 | 19 `sessions_send` | A-20 Coordinación, A-09/A-50 relacionadas | Inicio, guía de turno activo y continuación de un envío entre dos chats privados con recibos ligados a las ejecuciones. La integración sintética también acreditó la recuperación tras reabrir el perfil. [Envío entre sesiones](PHASE_A_SESSIONS_SEND.md#cualificación-entre-dos-chats-de-prueba) | Falta pausar el mismo turno del proveedor, condicionado a su soporte oficial. Los destinos externos tienen alcance propio. | Codex real inició un turno en B, lo reanudó una vez y rechazó la repetición. Los recibos de A y B confirmaron la aceptación de la guía para el turno activo exacto. Ese turno terminó con limpieza confirmada y devolvió el marcador indicado. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 20 `sessions_yield` | A-20 Coordinación, A-08/A-12 relacionadas | La integración acreditó cierre confirmado, contexto de A, autorización de B, rechazo desde C y reanudación única tras reabrir el perfil. [Cesión](PHASE_A_SESSIONS_YIELD.md#cualificación-de-la-cesión-entre-chats) | Codex real acreditó la [cesión al hijo](PHASE_A_A20_NATIVE.md#cesión-y-cancelación) y la cancelación sin archivo ni sucesor. El rechazo de la tarjeta invalidada se comprobó con proveedor sintético. Retomar el mismo turno remoto depende de soporte oficial. | Codex real confirmó el cierre de A y la continuación única desde B. El sucesor recuperó el marcador de A y el punto de continuación. Se rechazaron el intento de C y la repetición de B. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 21 `skill_workshop` | A-45 Taller y versiones, A-44 Biblioteca relacionada | Codex real creó, editó, archivó y restauró una habilidad por IPC firmado. La reversión recuperó los bytes de la primera versión. Sólo una solicitud separada del dueño habilitó el manifiesto para un chat nuevo. Swift verificó la confirmación de biblioteca. [Prueba](PHASE_A_SKILL_WORKSHOP.md#cualificación-con-codex-real-por-ipc-firmado) | Binarios inertes de hasta 8 KiB, [parches únicos y lectura de versiones](PHASE_A_SKILL_WORKSHOP.md#parches-de-texto-y-consulta-de-versiones) en rutas declaradas, incluidas subcarpetas. El [alta de rutas nuevas](PHASE_A_SKILL_WORKSHOP.md#alta-de-rutas-desde-el-taller) crea el recurso y modifica el manifiesto en una sola revisión. El [recibo del taller](PHASE_A_SKILL_WORKSHOP.md#recibos-de-recursos-con-rutas-largas) conserva rutas de 512 bytes. Quedan otros catálogos. | [Con Codex](PHASE_A_SKILL_WORKSHOP.md#altas-y-parches-con-codex) se comprobaron rechazo y alta de texto y binario, rutas de 512 bytes, parche, consulta histórica y reversión. La habilitación se hizo por separado desde el controlador de QA. |
