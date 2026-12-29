@@ -1,6 +1,19 @@
 import DesktopCore
 import SwiftUI
 
+enum SessionContextCounts {
+    static func references(decisions: Int, receipts: Int) -> String {
+        let decisionText = decisions == 1 ? "1 decisión" : "\(decisions) decisiones"
+        let receiptText = receipts == 1 ? "1 recibo" : "\(receipts) recibos"
+        return "\(decisionText) · \(receiptText)"
+    }
+
+    static func messages(kept: Int, omitted: Int) -> String {
+        let keptText = kept == 1 ? "1 mensaje conservado" : "\(kept) mensajes conservados"
+        return "\(keptText) · \(omitted) fuera del contexto"
+    }
+}
+
 struct SessionCoreView: View {
     @Bindable var store: ChatStore
     @State private var decisions = ""
@@ -42,9 +55,11 @@ struct SessionCoreView: View {
                     LabeledContent("Revisión", value: String(snapshot.revision))
                     LabeledContent("Mensajes y registros", value: String(snapshot.messageCount))
                     if let checkpoint = snapshot.checkpoint {
-                        Text("El último contexto conserva \(checkpoint.keptMessages) mensajes y omite \(checkpoint.omittedMessages). Ocupa \(checkpoint.byteLength) bytes.")
+                        Text("Última compactación · \(checkpoint.byteLength) bytes")
                             .font(.callout)
-                        Text("\(checkpoint.decisions) decisiones explícitas · \(checkpoint.receipts) recibos históricos")
+                        Text(SessionContextCounts.messages(kept: checkpoint.keptMessages, omitted: checkpoint.omittedMessages))
+                            .font(.callout)
+                        Text(SessionContextCounts.references(decisions: checkpoint.decisions, receipts: checkpoint.receipts))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Divider()
@@ -202,8 +217,9 @@ struct SessionSummaryReviewView: View {
             Text("Comprueba la síntesis antes de aplicarla. Solo se usará como contexto histórico. Las decisiones y los recibos se conservan por separado.")
                 .font(.callout).foregroundStyle(.secondary)
             Text("Contexto tras compactar").font(.subheadline.bold())
-            Text("\(result.preview.keptMessages) mensajes conservados · \(result.preview.omittedMessages) fuera del contexto")
-            Text("\(result.preview.byteLength) de \(result.preview.budget) bytes · \(result.preview.decisionCount) decisiones · \(result.preview.receipts) recibos")
+            Text(SessionContextCounts.messages(kept: result.preview.keptMessages, omitted: result.preview.omittedMessages))
+            let references = SessionContextCounts.references(decisions: result.preview.decisionCount, receipts: result.preview.receipts)
+            Text("\(result.preview.byteLength) de \(result.preview.budget) bytes · \(references)")
             if canApply {
                 Text("Tienes cinco minutos desde que se generó la propuesta. Puedes descartarla sin cambiar el chat.")
                     .font(.caption).foregroundStyle(.secondary)

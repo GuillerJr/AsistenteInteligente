@@ -53,9 +53,13 @@ def _context_sample(usage, cumulative: int | None) -> tuple[int, int] | None:
     window = usage.get("modelContextWindow")
     last = usage.get("last")
     count = last.get("totalTokens") if type(last) is dict else None
-    if (type(window) is not int or type(count) is not int or not 0 < count <= window <= 10**15
+    if (type(window) is not int or type(count) is not int
+            or not 0 < window <= 10**15 or not 0 < count <= 10**15
             or ("total" in usage and (cumulative is None or count > cumulative))):
         return None
+    # A completed turn can report more tokens than the advertised window.
+    # Keep that sample for the next local admission check. Neither fail this
+    # turn retroactively nor discard the limit or alter the usage counter.
     return window, count
 
 

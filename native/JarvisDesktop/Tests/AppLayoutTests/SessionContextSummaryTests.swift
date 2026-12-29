@@ -82,6 +82,14 @@ private actor ContextSummaryWire {
 }
 
 final class SessionContextSummaryTests: XCTestCase {
+    @MainActor func testContextCountsInReviewAndSavedCheckpoint() {
+        XCTAssertEqual(SessionContextCounts.references(decisions: 1, receipts: 3), "1 decisión · 3 recibos")
+        XCTAssertEqual(SessionContextCounts.references(decisions: 0, receipts: 1), "0 decisiones · 1 recibo")
+        XCTAssertEqual(SessionContextCounts.references(decisions: 2, receipts: 0), "2 decisiones · 0 recibos")
+        XCTAssertEqual(SessionContextCounts.messages(kept: 1, omitted: 0), "1 mensaje conservado · 0 fuera del contexto")
+        XCTAssertEqual(SessionContextCounts.messages(kept: 4, omitted: 2), "4 mensajes conservados · 2 fuera del contexto")
+    }
+
     @MainActor private func store(_ wire: ContextSummaryWire,
                                   confirm: @escaping ChatStore.ContextConfirmation) async throws -> ChatStore {
         let request: SessionCoreClient.Request = { try await wire.request($0, $1) }

@@ -185,9 +185,35 @@ async def test_memory_payload_counts_once_in_utf8_and_is_scoped_to_the_thread(tm
         await client.aclose()
 
 
+@pytest.mark.parametrize("with_counter", [True, False])
+async def test_completed_turn_above_advertised_window_keeps_next_turn_guard(tmp_path, with_counter):
+    packet = _window(window=475000, last=527541, total=527541)
+    if not with_counter:
+        del packet["tokenUsage"]["total"]
+    client = CounterPeer(tmp_path / "provider", [[(None, packet)]])
+    events = []
+    try:
+        result = await client.chat("Inicio", on_event=lambda *item: events.append(item))
+        assert result["thread_id"] == "own-thread"
+        if with_counter:
+            assert events[-1][0] == "usage.final"
+            assert events[-1][1]["run_total_tokens"] == 527541
+        else:
+            assert not events and not client._thread_token_totals
+        with pytest.raises(codex.LocalContextRejected, match="codex_context_budget_exceeded"):
+            await client.chat("x", thread_id="own-thread")
+        assert client._thread_context_samples == {"own-thread": (475000, 527541)}
+        assert [method for method, _ in client.requests] == ["thread/start", "turn/start"]
+        assert not client._uncertain_threads
+    finally:
+        await client.aclose()
+
+
 @pytest.mark.parametrize("bad", [
     None, _window(last=True), _window(window=False), _window(last="1000"), _window(last=-1),
-    _window(last=0), _window(last=6000), _window(window=10**16), _window(total=1),
+    _window(last=0), _window(last=6000, total=5999), _window(window=10**16), _window(total=1),
+    _window(window=0), _window(window=-1), {"tokenUsage": {
+        "modelContextWindow": 475000, "last": {"totalTokens": 10**16}}},
     {"tokenUsage": {"total": {"totalTokens": 100002}}},
 ])
 async def test_missing_or_unreliable_last_sample_clears_the_prior_estimate(tmp_path, bad):
