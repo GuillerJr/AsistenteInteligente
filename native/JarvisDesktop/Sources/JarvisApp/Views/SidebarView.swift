@@ -26,9 +26,11 @@ struct SidebarView: View {
                 .accessibilityLabel("Nueva conversación")
                 .disabled(!store.canNavigateSession)
             }.padding(16)
-            Picker("Agente para chats nuevos", selection: $store.newAgentID) {
+            Picker("Agente", selection: $store.newAgentID) {
                 ForEach(store.management.agents) { agent in Text(agent.name).tag(agent.id) }
-            }.padding(.horizontal, 14).padding(.bottom, 10).disabled(!store.canNavigateSession)
+            }
+            .accessibilityLabel("Agente para chats nuevos").help("Agente para chats nuevos")
+            .padding(.horizontal, 14).padding(.bottom, 10).disabled(!store.canNavigateSession)
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField("Buscar conversaciones", text: $query)

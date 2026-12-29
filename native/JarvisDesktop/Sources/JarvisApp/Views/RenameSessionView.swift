@@ -21,7 +21,7 @@ struct RenameSessionView: View {
             Text("Renombrar conversación").font(.headline)
             TextField("Nombre", text: $title).textFieldStyle(.roundedBorder)
                 .onSubmit { if valid && !saving { save() } }
-            if let error = store.errorMessage { Text(error).font(.caption).foregroundStyle(.red) }
+            if let error = store.renameError(for: session) { Text(error).font(.caption).foregroundStyle(.red) }
             HStack {
                 Spacer()
                 Button("Cancelar") { dismiss() }.keyboardShortcut(.cancelAction)

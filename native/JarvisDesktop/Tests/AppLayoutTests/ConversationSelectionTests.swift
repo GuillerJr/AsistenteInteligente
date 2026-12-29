@@ -138,6 +138,37 @@ final class ConversationSelectionTests: XCTestCase {
                                       "sessions.list", "sessions.list", "sessions.list"])
     }
 
+    @MainActor func testCatalogRetryClearsOnlyItsOwnError() async throws {
+        let first = try session("a", title: "Prueba A"), second = try session("b", title: "Prueba B")
+        let wire = CatalogWire()
+        let store = ChatStore(request: { try await wire.request($0, $1) })
+        try configure(store, first: first, second: second)
+        wire.responses = [
+            .failure(.unavailable),
+            .success(.object(["session": row(second, title: "Otro")])),
+            .success(.object(["session": row(first, title: "Guardado")])),
+            .failure(.unavailable),
+            .success(.object(["session": row(first, title: "Final")]))
+        ]
+        let refused = await store.renameSession(first, title: "Error")
+        XCTAssertFalse(refused)
+        XCTAssertNotNil(store.renameError(for: first))
+        XCTAssertNil(store.renameError(for: second))
+        let other = await store.renameSession(second, title: "Otro")
+        XCTAssertTrue(other)
+        XCTAssertNotNil(store.renameError(for: first))
+        let retry = await store.renameSession(first, title: "Guardado")
+        XCTAssertTrue(retry)
+        XCTAssertNil(store.errorMessage)
+        _ = await store.renameSession(first, title: "Error")
+        // A separate failure can have an identical localized description.
+        store.errorMessage = RPCFailure.unavailable.localizedDescription
+        let saved = await store.renameSession(first, title: "Final")
+        XCTAssertTrue(saved)
+        XCTAssertNil(store.renameError(for: first))
+        XCTAssertEqual(store.errorMessage, RPCFailure.unavailable.localizedDescription)
+    }
+
     @MainActor func testCatalogRejectsWrongWriteAcknowledgements() async throws {
         let first = try session("a", title: "Prueba A"), second = try session("b", title: "Prueba B")
         let wire = CatalogWire()

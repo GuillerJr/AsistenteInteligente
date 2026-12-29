@@ -41,7 +41,18 @@ final class ChatStore {
         set { drafts.set(newValue, for: selected?.scope) }
     }
     var streamingText = ""
-    var errorMessage: String?
+    private enum CatalogWrite: Equatable {
+        case rename(SessionScope)
+        case archive(SessionScope)
+    }
+    private var failedCatalogWrite: CatalogWrite?
+    var errorMessage: String? {
+        didSet { failedCatalogWrite = nil }
+    }
+
+    func renameError(for session: ChatSession) -> String? {
+        failedCatalogWrite == .rename(session.scope) ? errorMessage : nil
+    }
     var statusText = "Iniciando servicio local…"
     var connected = false {
         didSet {
@@ -1693,7 +1704,7 @@ final class ChatStore {
     func renameSession(_ session: ChatSession, title: String) async -> Bool {
         guard canChangeSession, !isSessionRunning(session.scope) else { return false }
         var parameters = scope(session); parameters["title"] = .string(title)
-        return await updateSession(parameters)
+        return await updateSession(parameters, operation: .rename(session.scope))
     }
 
     func forkSession(_ session: ChatSession) async {
@@ -1726,10 +1737,10 @@ final class ChatStore {
         guard canChangeSession, !isSessionRunning(session.scope) else { return }
         if selectedID == session.id { stopVoice(); dictationNotice = nil }
         var parameters = scope(session); parameters["archived"] = .bool(archived)
-        _ = await updateSession(parameters)
+        _ = await updateSession(parameters, operation: .archive(session.scope))
     }
 
-    private func updateSession(_ parameters: [String: RPCValue]) async -> Bool {
+    private func updateSession(_ parameters: [String: RPCValue], operation: CatalogWrite) async -> Bool {
         catalogReadID = UUID()
         busy = true
         defer { busy = false }
@@ -1745,8 +1756,13 @@ final class ChatStore {
                 throw RPCFailure.invalidResponse
             }
             sessions[index] = value
+            if failedCatalogWrite == operation { errorMessage = nil }
             return true
-        } catch { report(error); return false }
+        } catch {
+            report(error)
+            failedCatalogWrite = operation
+            return false
+        }
     }
 
     func deleteSession(_ session: ChatSession) async {
