@@ -2,18 +2,19 @@
 
 ## Estado vigente de la fase A · 29 de diciembre de 2026
 
-[Continuar en A-14](rebuild/PHASE_A_BACKLOG.md#punto-de-reanudación) ·
+[Continuar en A-17](rebuild/PHASE_A_BACKLOG.md#punto-de-reanudación) ·
 [Auditoría de las 80 familias](rebuild/OPENCLAW_BASELINE_PARITY.md) ·
 [Cruce de 74 herramientas](rebuild/OPENCLAW_TOOL_CROSSWALK.md)
 
-En 50 de las 68 familias de base se cierra el recorrido acreditado, incluidos
+En 51 de las 68 familias de base se cierra el recorrido acreditado, incluidos
+el [catálogo de sesiones](rebuild/PHASE_A_SESSION_CATALOG.md),
 el [descubrimiento y la retirada de herramientas de A-11](rebuild/PHASE_A_TOOL_DISCOVERY.md),
 el [control de aprobaciones de A-10](rebuild/PHASE_A_APPROVAL_AUTHORITY.md),
 la [persistencia y recuperación de la configuración de A-05](rebuild/PHASE_A_CONFIG_RELOAD.md),
 el [orden de eventos y los errores de IPC de A-02](rebuild/PHASE_A_IPC_ORDER.md),
 el [intercambio de A-50 entre dos servicios en un Mac](rebuild/PHASE_A_AUTHENTICATED_EXCHANGE.md)
 y la [exportación de conversaciones de A-15](rebuild/PHASE_A_CONVERSATION_EXPORT.md).
-Quedan 10 familias de verificación y 8 con dependencias de entorno. También
+Quedan 9 familias de verificación y 8 con dependencias de entorno. También
 queda conciliar los catálogos. Doce opciones y plataformas permanecen sin
 elegir o aplazadas.
 

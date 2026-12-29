@@ -14488,6 +14488,232 @@
           "evidence_id": "ev_a2cce735ec87ab139fb6a2f0652ec83886d3d4efab8d7235ee3fa1966d6c9277"
         }
       ]
+    },
+    {
+      "id": "OC-50",
+      "topic": "A-14 · Catálogo de sesiones, búsqueda, cambio de título, archivo y borrado con errores de persistencia",
+      "partition_sha256": "4f334cd76100b2ece76b128e7640716112cd9278b1c68a3a5bd800961212a975",
+      "parent_evidence_id": "ev_6aacf05ed02f72a1fbbad07e3e9f4ac4bdce755118012d6ffbe2c5d0aa61e049",
+      "summary_evidence_id": "ev_d19efeda1f406ac85588b2b94763b99382bcdd2b54b9e8b4e5c5412e5be1f9b7",
+      "source_paths": [
+        "ui/src/components/app-sidebar-session-list-render.tsx",
+        "ui/src/components/command-palette-session-search.ts",
+        "ui/src/components/session-menu-view.tsx",
+        "ui/src/e2e/session-list-filter.e2e.test.ts",
+        "ui/src/e2e/session-management.rename-identity.e2e.test.ts",
+        "ui/src/lib/session-rename.ts",
+        "src/gateway/server-methods/sessions-delete.ts",
+        "src/gateway/server-methods/sessions-patch-archive.ts",
+        "src/gateway/server-methods/session-catalog-list.ts",
+        "src/gateway/server-methods/sessions-list-archived.test.ts",
+        "src/gateway/server-methods/sessions-search-scope.ts",
+        "src/gateway/server.sessions.archive-failed-worker.test.ts",
+        "src/gateway/server.sessions.delete-state-lifecycle.test.ts",
+        "src/gateway/server.sessions.archive-worktree-lifecycle.test.ts",
+        "src/config/sessions/session-mutation-conflict-error.ts"
+      ],
+      "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+      "reference_tree": "197c70097790e30087bbef323b0f2cc5148ab9b7",
+      "report": "docs/rebuild/PHASE_A_SESSION_CATALOG.md",
+      "execution_observed": false,
+      "coverage": "Análisis estático del catálogo, filtro por título, identidad al renombrar, archivo y ciclo de borrado. No se ejecutó OpenClaw.",
+      "source_files": [
+        {
+          "path": "ui/src/components/app-sidebar-session-list-render.tsx",
+          "bytes": 9375,
+          "sha256": "3265b60aefd62f7990b81bc1277423fff86f6a142c439d787f4b6f58e27a76de",
+          "git_blob_sha1": "47595289d233c8f25e0a39729a73f5d1be0ecbba"
+        },
+        {
+          "path": "ui/src/components/command-palette-session-search.ts",
+          "bytes": 4205,
+          "sha256": "61e4012d49e84d68e2786d22acac69b765a8b43c8613e8345845840e352ab9ba",
+          "git_blob_sha1": "0b2ee206981154b995427cc72a08738894c821a8"
+        },
+        {
+          "path": "ui/src/components/session-menu-view.tsx",
+          "bytes": 16400,
+          "sha256": "d55a897ff7697617fda52ce729cf08faf24783a9d6ab1576e14a9b4a68995cbc",
+          "git_blob_sha1": "7e5692378342ddd134d04b0154129a521bb9bb02"
+        },
+        {
+          "path": "ui/src/e2e/session-list-filter.e2e.test.ts",
+          "bytes": 10631,
+          "sha256": "2fe25189f62921316a77937663a78be340a0c576c88b511e0b2ef47588eb6abf",
+          "git_blob_sha1": "c8ca41442e4705a960bdf81dca4d4056f607fc73"
+        },
+        {
+          "path": "ui/src/e2e/session-management.rename-identity.e2e.test.ts",
+          "bytes": 3787,
+          "sha256": "6fe2aa49e43cee6784f119c5920dba9fe18581607220a3dc00d75c1dd9effd8b",
+          "git_blob_sha1": "dd0f35e2313ca732cc7e5cfac92d9be270f2c336"
+        },
+        {
+          "path": "ui/src/lib/session-rename.ts",
+          "bytes": 1223,
+          "sha256": "6747c87cb783027674d90230f52d9f782ea79f1e7365845f5efb5b371cf52940",
+          "git_blob_sha1": "9a406286ad60a49a916d61696cbdcd3bb683a731"
+        },
+        {
+          "path": "src/gateway/server-methods/sessions-delete.ts",
+          "bytes": 23954,
+          "sha256": "8028ecffc2c74f23b6945986f195d094ca8af49f47c1355ce311998bd6f48dd7",
+          "git_blob_sha1": "e12aa82b9a33b411d0106184adbaf6a45ef3c7c5"
+        },
+        {
+          "path": "src/gateway/server-methods/sessions-patch-archive.ts",
+          "bytes": 15873,
+          "sha256": "1d0726485b070b27058df89afbb57ebe818703c6f86adc0babd0b254a34ec99d",
+          "git_blob_sha1": "7a7ba49d43e7497c27e0b3ed997f1a69838b3a49"
+        },
+        {
+          "path": "src/gateway/server-methods/session-catalog-list.ts",
+          "bytes": 16039,
+          "sha256": "9512f4805457fe92ee2065ddd0f440f7eb666b1395e208fdb914ead5f947e536",
+          "git_blob_sha1": "dcc4d93a3c93f8c520c024c6be8e6fb17c7138ab"
+        },
+        {
+          "path": "src/gateway/server-methods/sessions-list-archived.test.ts",
+          "bytes": 8468,
+          "sha256": "0a3487b857619b888b9bd43e08bb6de68be52af7fd74d52c8e6bdd065ec28f7b",
+          "git_blob_sha1": "2269269911ea63fd64cbd60329e3cab1a5eeaa6f"
+        },
+        {
+          "path": "src/gateway/server-methods/sessions-search-scope.ts",
+          "bytes": 3245,
+          "sha256": "cb3e15b959c79e05fbcd2c1c99db24035e71f3e6b18afe819946a9d15a155b04",
+          "git_blob_sha1": "e33be6852e35641e8a610d1c3e825b4b31fa65c1"
+        },
+        {
+          "path": "src/gateway/server.sessions.archive-failed-worker.test.ts",
+          "bytes": 10903,
+          "sha256": "4ab32be0c64e9004d8d9ac65887140090217ebf2af03be00da924dd94d5c794f",
+          "git_blob_sha1": "7d839752c706b136ddc493725153148d7159ec00"
+        },
+        {
+          "path": "src/gateway/server.sessions.delete-state-lifecycle.test.ts",
+          "bytes": 26624,
+          "sha256": "92e591b1e0779af20f9e85113bd072a6de4f960973fd62f4c906b93fdbd64c71",
+          "git_blob_sha1": "23d7e16ab48820eb4d694715ee12d6d3efb98187"
+        },
+        {
+          "path": "src/gateway/server.sessions.archive-worktree-lifecycle.test.ts",
+          "bytes": 33077,
+          "sha256": "c5eec72ed5cdd5a0fc74cc62bd4214d6f8ce24247cf0383932325976c4156e11",
+          "git_blob_sha1": "04c67bdbfc04909a9f3e0bea6303c36c84678f8a"
+        },
+        {
+          "path": "src/config/sessions/session-mutation-conflict-error.ts",
+          "bytes": 1119,
+          "sha256": "8ec41cb7072a56c4f1dbd4ba213c7ac532bf15b2f195960a516ce236333a6f25",
+          "git_blob_sha1": "dd59ae16602ddf9255355b7525816f4ca3b8f4fc"
+        }
+      ],
+      "statistics": {
+        "relevant_files": 15,
+        "nested_asar_containers": 0,
+        "text_bytes_read": 184923,
+        "invalid_utf8_files": 0,
+        "parsed_javascript_files": 15,
+        "skipped_javascript_files": 0,
+        "visited_ast_nodes": 23246,
+        "findings": 579,
+        "modules": 0,
+        "parse_failures": 0
+      },
+      "semantic_unknowns": 5467,
+      "selected_observations": [
+        {
+          "source_path": "ui/src/components/app-sidebar-session-list-render.tsx",
+          "node_id": "jag_node_948568048b9432cda3e3f454c372f0ac20ff571d24d21c460214e4af90790769",
+          "observation_id": "jag_observation_0755a34ba201c9526dbb65327eaf129c1fe2a92ffc791eb97ba9d83abae0a39f",
+          "evidence_id": "ev_1856c8034c197c942da38344cc44f69ccfabd4266bb90d7296867f0784625ee4"
+        },
+        {
+          "source_path": "ui/src/components/command-palette-session-search.ts",
+          "node_id": "jag_node_548c9f6e036269f526712f8b9985bc34b45fa27fa97c48620693bb97d0963482",
+          "observation_id": "jag_observation_c61d6cdfc0e3a3437ef53cbe566f146951574ab6958aff0c151b5006a6675303",
+          "evidence_id": "ev_1856c8034c197c942da38344cc44f69ccfabd4266bb90d7296867f0784625ee4"
+        },
+        {
+          "source_path": "ui/src/components/session-menu-view.tsx",
+          "node_id": "jag_node_955afca718d00c41c6852de88df0d6934dabed68041e64be6723e75a83dea158",
+          "observation_id": "jag_observation_c0bcd58313500ed58a057fd6c8cf3a28d559f12e9a8fb2a6ed5a5ae7b563a8a2",
+          "evidence_id": "ev_1856c8034c197c942da38344cc44f69ccfabd4266bb90d7296867f0784625ee4"
+        },
+        {
+          "source_path": "ui/src/e2e/session-list-filter.e2e.test.ts",
+          "node_id": "jag_node_eac58a85065d9f379fa50a4f2e7b921f3f0ce49030f9f77c4c0f71ebe39fd6e2",
+          "observation_id": "jag_observation_b8814728a35757df33e2ee9301f05b8ee9cbb29ddeaf4370414b6dd9ea7be25e",
+          "evidence_id": "ev_1856c8034c197c942da38344cc44f69ccfabd4266bb90d7296867f0784625ee4"
+        },
+        {
+          "source_path": "ui/src/e2e/session-management.rename-identity.e2e.test.ts",
+          "node_id": "jag_node_f5ceb6cb60b423b87e37d5d50aa06be84fb4817ad0c4794216bdf2598f660226",
+          "observation_id": "jag_observation_23ae8ded366ccb5f3d4cfcbce8dea8c95b554bb31521c3673f1bf7105351ff5d",
+          "evidence_id": "ev_1856c8034c197c942da38344cc44f69ccfabd4266bb90d7296867f0784625ee4"
+        },
+        {
+          "source_path": "ui/src/lib/session-rename.ts",
+          "node_id": "jag_node_5ca088a9259f419a5694103b9c919040f8087c423b7a05734657a1d2a8def20d",
+          "observation_id": "jag_observation_d422aa4fc836c6699859b9eaad72dcdb02259ffde1390cae45bcd62bcc02d9ec",
+          "evidence_id": "ev_1856c8034c197c942da38344cc44f69ccfabd4266bb90d7296867f0784625ee4"
+        },
+        {
+          "source_path": "src/gateway/server-methods/sessions-delete.ts",
+          "node_id": "jag_node_ba666ed379c97a242cc59d104b8314f5ab3e6ba0813c82970a052181c7aee07c",
+          "observation_id": "jag_observation_a19158e0b3473fb755da08d0f1838df80ff571483ccc3e040fe117cd3987a096",
+          "evidence_id": "ev_1856c8034c197c942da38344cc44f69ccfabd4266bb90d7296867f0784625ee4"
+        },
+        {
+          "source_path": "src/gateway/server-methods/sessions-patch-archive.ts",
+          "node_id": "jag_node_13acef7aeeef8014b073832c5856749dafa71abc0fc5f6be86e41cebe8172fa4",
+          "observation_id": "jag_observation_d3cfc778268cde087167d7b534f582fd1a7c6d0a52dbee9af17b34fe100f6b63",
+          "evidence_id": "ev_1856c8034c197c942da38344cc44f69ccfabd4266bb90d7296867f0784625ee4"
+        },
+        {
+          "source_path": "src/gateway/server-methods/session-catalog-list.ts",
+          "node_id": "jag_node_615a70007acd4fb019ac1700489ccfa241c16e075f6bd59c2b049951c3477d1a",
+          "observation_id": "jag_observation_a688bc488248ce7f00d99ac0283df8064502e683133c670a467f83439d329679",
+          "evidence_id": "ev_1856c8034c197c942da38344cc44f69ccfabd4266bb90d7296867f0784625ee4"
+        },
+        {
+          "source_path": "src/gateway/server-methods/sessions-list-archived.test.ts",
+          "node_id": "jag_node_50b5aff72b65ec42802f8c697da8abf37c9c724256a3b8c0dde8cb25a239830f",
+          "observation_id": "jag_observation_859ff7b57a7fdfcd20641334583abf0637e44af6555fc0d96bef6e8310fcf7e3",
+          "evidence_id": "ev_1856c8034c197c942da38344cc44f69ccfabd4266bb90d7296867f0784625ee4"
+        },
+        {
+          "source_path": "src/gateway/server-methods/sessions-search-scope.ts",
+          "node_id": "jag_node_765fb987e3a41165415b1467fd70e47e1c3daf35b70710dbcc4bc200a64a195e",
+          "observation_id": "jag_observation_c07c35308890fb4f30bf3128ebcf28a05d029c6e2b58b0a09f0fe5716e21f0f8",
+          "evidence_id": "ev_1856c8034c197c942da38344cc44f69ccfabd4266bb90d7296867f0784625ee4"
+        },
+        {
+          "source_path": "src/gateway/server.sessions.archive-failed-worker.test.ts",
+          "node_id": "jag_node_26b5c8ea911167ff41c8ae6c20b89847f063390ab7668aa850c44f3050a1349c",
+          "observation_id": "jag_observation_4fd387b961976f3b4d966c4daa9e984fb39770a9e9dcfa50a34b4b91cd49ee02",
+          "evidence_id": "ev_1856c8034c197c942da38344cc44f69ccfabd4266bb90d7296867f0784625ee4"
+        },
+        {
+          "source_path": "src/gateway/server.sessions.delete-state-lifecycle.test.ts",
+          "node_id": "jag_node_74ca0af56054448efa08e26dac690bf8ce3d2c0fe59a25782e5c31e472da36a2",
+          "observation_id": "jag_observation_dfe8a917bc081cdcd8d04e4f38f0750e4d851b1cfcf2e881f15dbc5f6f54d280",
+          "evidence_id": "ev_1856c8034c197c942da38344cc44f69ccfabd4266bb90d7296867f0784625ee4"
+        },
+        {
+          "source_path": "src/gateway/server.sessions.archive-worktree-lifecycle.test.ts",
+          "node_id": "jag_node_452e615b21c83ce382750d44021e4d54e81e312c0dd6f73947f5224040fd450b",
+          "observation_id": "jag_observation_3c4a324ed6b1dbc9e75144df9d9b64ae1e35ac0fd269d9a382ed3d8758926ac5",
+          "evidence_id": "ev_1856c8034c197c942da38344cc44f69ccfabd4266bb90d7296867f0784625ee4"
+        },
+        {
+          "source_path": "src/config/sessions/session-mutation-conflict-error.ts",
+          "node_id": "jag_node_d89f6d9e89dfeb7ee8812eb68ef4ed1759f81519c3df6cc24fafd2e7dc0dd2d5",
+          "observation_id": "jag_observation_9fed0fe3b870490a93c393cd5ea3677c0d1fa458f6e88a48a27cd495cd44d6b6",
+          "evidence_id": "ev_1856c8034c197c942da38344cc44f69ccfabd4266bb90d7296867f0784625ee4"
+        }
+      ]
     }
   ],
   "remaining_parts": [
@@ -14550,7 +14776,8 @@
         "OC-40X",
         "OC-40Y",
         "OC-40Z",
-        "OC-42"
+        "OC-42",
+        "OC-50"
       ],
       "remaining_note": "OC-21A/21B add client identity/lock-recovery and compaction/rewind/fork source subsets. The complete gateway/API, ownership/session handlers and unselected dependencies remain unreviewed or unqualified. OC-22B1 adds source and dedicated desktop invocation shapes; full gateway/API, authentication routes and ownership handlers remain unreviewed or unqualified. OC-28 adds only the selected source contracts for product/session/worktree or local message identity. Full reference handlers, transports, interface behavior, dependencies and runtime qualification remain open. OC-38I/J añade consultas y acciones seleccionadas del gateway. La ejecución, los instaladores y los workers externos a la selección siguen abiertos. OC-38K/L registra fuentes seleccionadas del ciclo de publicación GitHub y su autoridad. La cobertura restante de la API y sus dependencias continúa abierta. OC-38Q estudia la identidad de la delegación de sistema, la vinculación de la propuesta a la ejecución y su retirada. Quedan abiertos los handlers no seleccionados y el runtime. OC-38W/X estudian autoridad, custodia, origen separado y retirada de portales por sesión. El runtime y las variantes externas quedan abiertos. OC-38Y añade contratos de captura del cliente solicitante, revalidación y correlación del diagnóstico de portal. La ejecución del gateway sigue abierta. OC-39C/D examinan los contratos seleccionados de configuración en lote, catálogo de grupos y asignación de responsabilidad. Los workers y clientes fuera de las selecciones y el runtime siguen abiertos. OC-39E/F examinan las rutas seleccionadas de envío, guía, reanudación y correlación de respuesta entre sesiones. Quedan abiertos los destinos no seleccionados y el runtime. OC-39G/H examinan el contexto privado y la continuidad del destino y la entrega al solicitante. Quedan abiertas las rutas de cliente y la ejecución de la referencia. OC-39J examina los límites de admisión, el inventario y el recibo del taller. Los clientes y el runtime quedan abiertos. OC-39K examina la dirección sobre el intento activo y la autoridad del controlador. La comprobación en ejecución sigue abierta. OC-39M examina la identidad del solicitante y la persistencia por perfil con precondiciones. La ejecución de la referencia sigue abierta. OC-40D reviews session ordering and group defaults. Other worktrees remain open. OC-40E reviews portal resource and header isolation in static test contracts. Dynamic apps remain open. OC-40J Contrasta la vinculación de una copia con la identidad de la PR y la rama en el gateway. OC-40M Se revisan redirecciones, origen y cabeceras de portales. La implementación sigue limitada al destino local. OC-40O Preferencias de carpeta y árbol Git de un grupo, con aplicación al iniciar otro chat. OC-40R estudia la vida del WebSocket de un portal. Quedan el uso bidireccional y la exposición remota. OC-40U Contrasta la revisión de copias de actualización por el dueño. Falta la administración remota completa. OC-40W Estudia solicitud y comprobación de la instancia de reinicio en el gateway. No cubre todos los modos de operación. OC-40X Estudia ocupación y traspaso al supervisor. No acredita el comportamiento de procesos externos a Jarvis. OC-40Y/Z cubren admisión y vigencia de la revisión de una actualización. La ejecución remota y los instaladores externos siguen pendientes. OC-42 identifica en el cliente los permisos de lectura y controles de identidad y rama al paginar un chat. No examina la ejecución del servidor."
     },
@@ -14706,7 +14933,7 @@
       "original_plan_id": "OC-11"
     }
   ],
-  "rea_parsed_unique_source_files": 727,
+  "rea_parsed_unique_source_files": 742,
   "remaining_parts_id_note": "Los scopes restantes usan SCOPE para no confundir etiquetas del plan inicial con lotes OC completados. Un lote estático no cierra un scope.",
   "rea_parsed_unique_source_paths": [
     "cli-parent-lifetime.mjs",
@@ -15129,6 +15356,7 @@
     "src/config/io.write.ts",
     "src/config/mutate.ts",
     "src/config/sessions/session-accessor.sqlite-owner.ts",
+    "src/config/sessions/session-mutation-conflict-error.ts",
     "src/config/sessions/session-parent-fork.ts",
     "src/cron/active-hours.ts",
     "src/cron/isolated-agent/run.event-trigger-automations-scope.test.ts",
@@ -15217,15 +15445,20 @@
     "src/gateway/server-methods/restart.test.ts",
     "src/gateway/server-methods/restart.ts",
     "src/gateway/server-methods/secrets.ts",
+    "src/gateway/server-methods/session-catalog-list.ts",
     "src/gateway/server-methods/session-create-project.ts",
+    "src/gateway/server-methods/sessions-delete.ts",
     "src/gateway/server-methods/sessions-groups.test.ts",
     "src/gateway/server-methods/sessions-groups.ts",
+    "src/gateway/server-methods/sessions-list-archived.test.ts",
     "src/gateway/server-methods/sessions-messaging.ts",
     "src/gateway/server-methods/sessions-mutations.ts",
+    "src/gateway/server-methods/sessions-patch-archive.ts",
     "src/gateway/server-methods/sessions-patch-engine.ts",
     "src/gateway/server-methods/sessions-patch-expectations.ts",
     "src/gateway/server-methods/sessions-patch-groups.ts",
     "src/gateway/server-methods/sessions-rewind.ts",
+    "src/gateway/server-methods/sessions-search-scope.ts",
     "src/gateway/server-methods/sessions.send-yield-resume.test.ts",
     "src/gateway/server-methods/skills-workshop.ts",
     "src/gateway/server-methods/skills-workspace-handler.ts",
@@ -15250,6 +15483,9 @@
     "src/gateway/server-runtime-state.portals.test.ts",
     "src/gateway/server-shutdown.ts",
     "src/gateway/server-tailscale.ts",
+    "src/gateway/server.sessions.archive-failed-worker.test.ts",
+    "src/gateway/server.sessions.archive-worktree-lifecycle.test.ts",
+    "src/gateway/server.sessions.delete-state-lifecycle.test.ts",
     "src/gateway/server.ts",
     "src/gateway/server/hooks-event-dispatch.ts",
     "src/gateway/server/hooks-request-handler.ts",
@@ -15413,17 +15649,23 @@
     "ui/src/app/gateway-canvas-surface.ts",
     "ui/src/app/theme-catalog.ts",
     "ui/src/app/theme-palette.ts",
+    "ui/src/components/app-sidebar-session-list-render.tsx",
     "ui/src/components/board/board-tabs.tsx",
     "ui/src/components/board/board-widget-cell-plugin.test.ts",
+    "ui/src/components/command-palette-session-search.ts",
     "ui/src/components/session-group-defaults-dialog.tsx",
+    "ui/src/components/session-menu-view.tsx",
     "ui/src/components/session-panel-toggle-buffer.ts",
+    "ui/src/e2e/session-list-filter.e2e.test.ts",
     "ui/src/e2e/session-management.group-defaults.e2e.test.ts",
+    "ui/src/e2e/session-management.rename-identity.e2e.test.ts",
     "ui/src/lib/chat/complete-history.ts",
     "ui/src/lib/chat/history-message-identity.ts",
     "ui/src/lib/chat/message-visibility.ts",
     "ui/src/lib/chat/sender-label.ts",
     "ui/src/lib/download.ts",
     "ui/src/lib/session-method-access.ts",
+    "ui/src/lib/session-rename.ts",
     "ui/src/lib/sessions/session-group-catalog.ts",
     "ui/src/pages/chat/chat-export.ts",
     "ui/src/pages/chat/chat-page-state.ts",

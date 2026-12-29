@@ -1,0 +1,480 @@
+{
+  "schema": "jarvis.qa.session-catalog.v1",
+  "date_utc": "2026-12-29",
+  "capability": "A-14",
+  "commit": "5f40464005e6019323650a9799cf1f333d7241d4",
+  "ci": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52433315953",
+  "ci_result": {
+    "ubuntu": {
+      "python_passed": 5853,
+      "python_skipped": 48,
+      "relay_passed": 11
+    },
+    "macos": {
+      "python_passed": 5900,
+      "python_skipped": 1,
+      "swift_passed": 1078
+    },
+    "self_contained_bundle": "success",
+    "wheel_sdist_isolated_install": "success"
+  },
+  "reference": {
+    "batch": "OC-50",
+    "report": "PHASE_A_SESSION_CATALOG.md",
+    "reference_executed": false
+  },
+  "method": "Jarvis QA Nativa desde CI, servicio de la misma revisión y Python externo, sin cuenta. REA sobre el binario exacto y accesibilidad de macOS acotada a su PID. Catálogo por IPC firmado. Disparadores SQLite en el perfil aislado.",
+  "initial": {
+    "ci": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52431420655",
+    "ci_conclusion": "cancelled",
+    "reason": "La segunda revisión sustituyó al primer commit al corregir el aviso que seguía visible y la etiqueta del selector de agente.",
+    "guard": {
+      "archive_sha256": "53ecc4420e8a4273f21da81fc2380adead297539705810e044c689a82a4b5ab5",
+      "binary_sha256": "3fa5a3b5eff635055ed0a29b4456a7b73bfa8366072983030895294690a1044f",
+      "budget_mib": 768,
+      "codesign": true,
+      "custody_scope": "owned_process_group_only",
+      "deadline_seconds": 600,
+      "detached": true,
+      "elapsed_seconds": 277.864,
+      "exit_code": 0,
+      "interrupted": false,
+      "measurement_mode": "apfs_volume_used",
+      "peak_temporary_bytes": 215392256,
+      "process_group_exited": true,
+      "source": "8d108c0bd2a63671fea96fd16663d27027230673",
+      "stop_reason": null,
+      "unchanged": true,
+      "zip_sha256": "400824e846465b88696a9699f270ec67add9ff2e8970bd2716b940d01a863f03"
+    },
+    "events": [
+      {
+        "event": "cleanup_fault",
+        "elapsed": 0.8,
+        "code": -32038
+      },
+      {
+        "event": "read",
+        "elapsed": 0.8,
+        "point": "seed",
+        "items": {
+          "Origen QA": false,
+          "Brújula Sur": false,
+          "Faro Norte": false
+        },
+        "groups": {
+          "Origen QA": "Atlas",
+          "Brújula Sur": "Atlas",
+          "Faro Norte": "Atlas"
+        },
+        "project_count": 1
+      },
+      {
+        "event": "native",
+        "elapsed": 3.9,
+        "phase": 1
+      },
+      {
+        "event": "read",
+        "elapsed": 7.4,
+        "point": "window1",
+        "items": {
+          "Origen QA": false,
+          "Brújula Sur": false,
+          "Faro Norte": false
+        },
+        "groups": {
+          "Origen QA": "Atlas",
+          "Brújula Sur": "Atlas",
+          "Faro Norte": "Atlas"
+        },
+        "project_count": 1
+      },
+      {
+        "event": "read",
+        "elapsed": 116.2,
+        "point": "window1",
+        "items": {
+          "Origen QA": false,
+          "Brújula Sur": false,
+          "Faro Norte": false
+        },
+        "groups": {
+          "Origen QA": "Atlas",
+          "Brújula Sur": "Atlas",
+          "Faro Norte": "Atlas"
+        },
+        "project_count": 1
+      },
+      {
+        "event": "read",
+        "elapsed": 160.5,
+        "point": "window1",
+        "items": {
+          "Origen QA": false,
+          "Brújula Sur": false,
+          "Luna Norte": true
+        },
+        "groups": {
+          "Origen QA": "Atlas",
+          "Brújula Sur": "Atlas",
+          "Luna Norte": "Atlas"
+        },
+        "project_count": 1
+      },
+      {
+        "event": "read",
+        "elapsed": 199.3,
+        "point": "window1",
+        "items": {
+          "Origen QA": false,
+          "Brújula Sur": false,
+          "Luna Norte": true,
+          "Chat temporal": false
+        },
+        "groups": {
+          "Origen QA": "Atlas",
+          "Brújula Sur": "Atlas",
+          "Luna Norte": "Atlas"
+        },
+        "project_count": 1
+      },
+      {
+        "event": "native_exit",
+        "elapsed": 206.9,
+        "rc": 0
+      },
+      {
+        "event": "native",
+        "elapsed": 208.7,
+        "phase": 2
+      },
+      {
+        "event": "read",
+        "elapsed": 212.2,
+        "point": "window2",
+        "items": {
+          "Origen QA": false,
+          "Brújula Sur": false,
+          "Luna Norte": true
+        },
+        "groups": {
+          "Origen QA": "Atlas",
+          "Brújula Sur": "Atlas",
+          "Luna Norte": "Atlas"
+        },
+        "project_count": 1
+      },
+      {
+        "event": "read",
+        "elapsed": 257.4,
+        "point": "window2",
+        "items": {
+          "Origen QA": false,
+          "Brújula Sur": false,
+          "Luna Norte": false
+        },
+        "groups": {
+          "Origen QA": "Atlas",
+          "Brújula Sur": "Atlas",
+          "Luna Norte": "Atlas"
+        },
+        "project_count": 1
+      },
+      {
+        "event": "native_exit",
+        "elapsed": 275.3,
+        "rc": 0
+      },
+      {
+        "event": "final",
+        "elapsed": 276.8,
+        "titles": [
+          [
+            "Brújula Sur",
+            0
+          ],
+          [
+            "Luna Norte",
+            0
+          ],
+          [
+            "Origen QA",
+            0
+          ]
+        ],
+        "integrity": "ok"
+      }
+    ],
+    "screens": [
+      {
+        "stage": "catalogo_inicial",
+        "rea": "ev_3f5375cdea011aa3201d59f7d4abc070a6bed40b6f7c5cb72716aeef130d437b"
+      },
+      {
+        "stage": "campo_ax_sin_edicion_confirmada",
+        "rea": "ev_a6aa1350e27afbf13adda7d094ce3427950b7faea53b1d8405aa5892c3c5ed1d",
+        "screenshot_sha256": "46ae5e3e0b07e72f0acfa9d40f2b12b089390457ca6db0e8a4a53ba9c1a98986"
+      },
+      {
+        "stage": "filtro_por_titulo_sin_tilde",
+        "rea": "ev_0519e6b9e33981857cb338317875bdcb57590c7ed406c59857d19b9b630a1f5f",
+        "screenshot_sha256": "324e4129e4346bbf13d3a1f4a2c99ef63507738c7a93dceee3af82b74321fff0"
+      },
+      {
+        "stage": "aborto_sqlite_y_nombre_intacto",
+        "rea": "ev_94555258d142065dba50cdcdca5818fd697fec1d91f8c29c9ec4929b0acc6ff9",
+        "screenshot_sha256": "de6ead40dc43cf612147a8a8f5274f19ed0fd2fdd124e74f7eb105f8b31d925f"
+      },
+      {
+        "stage": "guardado_con_aviso_obsoleto",
+        "rea": "ev_fb16e1b4de1c5943f217797a24a6e6c1dd817a2ae68385ecccaafb5f04b9c04a"
+      },
+      {
+        "stage": "archivada_con_aviso_obsoleto",
+        "rea": "ev_f7370e8a5607cd466842f9dd33120d624a2808b8ad26b41b83860cda8bd97de2",
+        "screenshot_sha256": "d24e836a3aacae816fa1eef7cb704c8205a558865b8bf08c14fc9a2383ec6a9a"
+      },
+      {
+        "stage": "temporal_antes_de_cerrar",
+        "rea": "ev_8cc589cc2185647da0b5a9fb8b87ca06dd3e316d1969b6ecbb4d33fb1c48d849"
+      },
+      {
+        "stage": "reinicio_sin_archivadas",
+        "rea": "ev_441fe48c0967bd082b3ce3db7619d9f0af9d3dab8fa46207c2d781b006c80086"
+      },
+      {
+        "stage": "archivada_visible_tras_reiniciar",
+        "rea": "ev_d480af4b8143cfcbcc0e6be2df7e76ad17d1454a30d9c8aaf4ab1c10afed9bcb",
+        "screenshot_sha256": "650cdd93cee5faffc5b7c9e83948083c3707b175f001d9f27d5494988ed64f86"
+      },
+      {
+        "stage": "restaurada",
+        "rea": "ev_8fc7f0c3bbb18462f74049749da884f35e766c8bcc9aa66d25beaba13a4e413b"
+      }
+    ]
+  },
+  "native": {
+    "guard": {
+      "archive_sha256": "b34e3426b935a72362d03b83182354a4e2f738c5227de549dd7f7c76c6f61e90",
+      "binary_sha256": "8805915001e4b956d06944ec4df16cc51bc4502ed8d3f5fd5decc018eca7d273",
+      "budget_mib": 768,
+      "codesign": true,
+      "custody_scope": "owned_process_group_only",
+      "deadline_seconds": 600,
+      "detached": true,
+      "elapsed_seconds": 166.012,
+      "exit_code": 0,
+      "interrupted": false,
+      "measurement_mode": "apfs_volume_used",
+      "peak_temporary_bytes": 215425024,
+      "process_group_exited": true,
+      "source": "5f40464005e6019323650a9799cf1f333d7241d4",
+      "stop_reason": null,
+      "unchanged": true,
+      "zip_sha256": "3debbf63e723c16c3d1f9f9dacbb6a15caff05e90898c4c49e4dbc54bef8984a"
+    },
+    "events": [
+      {
+        "event": "cleanup_fault",
+        "elapsed": 0.7,
+        "code": -32038
+      },
+      {
+        "event": "read",
+        "elapsed": 0.7,
+        "point": "seed",
+        "items": {
+          "Origen QA": false,
+          "Brújula Sur": false,
+          "Faro Norte": false
+        },
+        "groups": {
+          "Origen QA": "Atlas",
+          "Brújula Sur": "Atlas",
+          "Faro Norte": "Atlas"
+        },
+        "project_count": 1
+      },
+      {
+        "event": "native",
+        "elapsed": 3.6,
+        "phase": 1
+      },
+      {
+        "event": "read",
+        "elapsed": 7.1,
+        "point": "window1",
+        "items": {
+          "Origen QA": false,
+          "Brújula Sur": false,
+          "Faro Norte": false
+        },
+        "groups": {
+          "Origen QA": "Atlas",
+          "Brújula Sur": "Atlas",
+          "Faro Norte": "Atlas"
+        },
+        "project_count": 1
+      },
+      {
+        "event": "read",
+        "elapsed": 42.8,
+        "point": "window1",
+        "items": {
+          "Origen QA": false,
+          "Brújula Sur": false,
+          "Faro Norte": false
+        },
+        "groups": {
+          "Origen QA": "Atlas",
+          "Brújula Sur": "Atlas",
+          "Faro Norte": "Atlas"
+        },
+        "project_count": 1
+      },
+      {
+        "event": "read",
+        "elapsed": 98.8,
+        "point": "window1",
+        "items": {
+          "Origen QA": false,
+          "Brújula Sur": false,
+          "Luna Norte": true,
+          "Chat temporal": false
+        },
+        "groups": {
+          "Origen QA": "Atlas",
+          "Brújula Sur": "Atlas",
+          "Luna Norte": "Atlas"
+        },
+        "project_count": 1
+      },
+      {
+        "event": "native_exit",
+        "elapsed": 107.3,
+        "rc": 0
+      },
+      {
+        "event": "native",
+        "elapsed": 109.1,
+        "phase": 2
+      },
+      {
+        "event": "read",
+        "elapsed": 112.6,
+        "point": "window2",
+        "items": {
+          "Origen QA": false,
+          "Brújula Sur": false,
+          "Luna Norte": true
+        },
+        "groups": {
+          "Origen QA": "Atlas",
+          "Brújula Sur": "Atlas",
+          "Luna Norte": "Atlas"
+        },
+        "project_count": 1
+      },
+      {
+        "event": "read",
+        "elapsed": 146.9,
+        "point": "window2",
+        "items": {
+          "Origen QA": false,
+          "Brújula Sur": false,
+          "Luna Norte": false
+        },
+        "groups": {
+          "Origen QA": "Atlas",
+          "Brújula Sur": "Atlas",
+          "Luna Norte": "Atlas"
+        },
+        "project_count": 1
+      },
+      {
+        "event": "native_exit",
+        "elapsed": 163.6,
+        "rc": 0
+      },
+      {
+        "event": "final",
+        "elapsed": 165.1,
+        "titles": [
+          [
+            "Brújula Sur",
+            0
+          ],
+          [
+            "Luna Norte",
+            0
+          ],
+          [
+            "Origen QA",
+            0
+          ]
+        ],
+        "integrity": "ok"
+      }
+    ],
+    "screens": [
+      {
+        "stage": "catalogo_inicial",
+        "rea": "ev_26a94909da2e286d201553869a4e4bbfe261338e626cdef8882262977c3dcb73"
+      },
+      {
+        "stage": "aborto_sqlite_y_nombre_intacto",
+        "rea": "ev_809fe2c782989f44d5c177a9774f5e92da123965919519ad85aeeccc3ed0a551"
+      },
+      {
+        "stage": "nuevo_nombre_filtrado_sin_aviso",
+        "rea": "ev_de87e3109723d4a8cb7d8fa7f6e43b9c777d586f591d7a0861c404b6f954418c",
+        "screenshot_sha256": "de92bc082fa7450606c03b360defd4463f97b4a5f55f37fd36f87ec72d9b6025"
+      },
+      {
+        "stage": "archivada_sin_aviso",
+        "rea": "ev_cbf984e78df5a385692c1f34b80888cd9c44dff37295b9fd09c8fa33b6df98df",
+        "screenshot_sha256": "d0a3acbd41632cae164cccfc95af5973d3d74d96de17e27de3a981485f829884"
+      },
+      {
+        "stage": "temporal_antes_de_cerrar",
+        "rea": "ev_642cd874ceea12de3450b6c051406bbcd373eb0e599e8a5d78b9fa7b4ee96a2d"
+      },
+      {
+        "stage": "reinicio_sin_archivadas",
+        "rea": "ev_78dfdb481b2aa50cb0650f26b0d8bd321a8f8e249a52dc38054cf4ef6b0a7338"
+      },
+      {
+        "stage": "archivada_visible_tras_reiniciar",
+        "rea": "ev_d44e4994045d1f8907bd34fb42baed84672a7463313a368ba03f5364272615e0"
+      },
+      {
+        "stage": "restaurada",
+        "rea": "ev_9079cc8753bf1194be01ad2d4d15567601804c248f287aee6fd6e06df571ef2a"
+      }
+    ],
+    "integrity": "ok",
+    "search": {
+      "field": "título, grupo o carpeta del catálogo autorizado",
+      "old_title_matches": 0,
+      "new_title_matches": 1,
+      "diacritic_insensitive_first_run": true
+    },
+    "rename_fault": {
+      "submitted": "Fallo QA",
+      "preserved": "Faro Norte",
+      "visible_error": true,
+      "confirmed_retry": "Luna Norte",
+      "stale_error_after_success": false
+    },
+    "cleanup_fault": {
+      "removed": "Retirada QA",
+      "code": -32038,
+      "reappeared": false,
+      "remaining_durable": 3
+    },
+    "temporary_survived_restart": false,
+    "archived_on_reopen": true,
+    "restored_after_reopen": true
+  }
+}

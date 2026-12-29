@@ -209,5 +209,6 @@ y el desmontaje y retirada del volumen.
 La comprobación cubrió el servicio real en macOS mediante IPC firmado.
 El [segundo recorrido con Codex por IPC](qa/paso-2-codex-20261226.json)
 acreditó el orden, la fijación, la carpeta, el alta con árbol Git registrado
-y el rechazo al cambiar HEAD. Queda su presentación en la ventana.
+y el rechazo al cambiar HEAD. La [comprobación de A-14](PHASE_A_SESSION_CATALOG.md) acredita la presentación
+del grupo y del árbol registrado en la barra lateral y los fallos de persistencia.
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)

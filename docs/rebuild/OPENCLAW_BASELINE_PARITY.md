@@ -1,25 +1,27 @@
 # Jarvis · auditoría de cierre de la fase A
 
-**29 de diciembre de 2026, UTC** · [Reanudar en A-14](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
+**29 de diciembre de 2026, UTC** · [Reanudar en A-17](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
 
-La fase A sigue abierta. De las **68 familias de base**, 50 tienen un recorrido
-acreditado dentro de los límites de la tabla y 18 conservan trabajo concreto.
+La fase A sigue abierta. De las **68 familias de base**, 51 tienen un recorrido
+acreditado dentro de los límites de la tabla y 17 conservan trabajo concreto.
 Las otras 12 de las 80 familias corresponden a decisiones de alcance. Estas
 cifras cuentan familias por motivo principal, sin ponderar esfuerzo.
 
 | Estado de entrega | Familias | Interpretación |
 | --- | ---: | --- |
-| Cerrado | 48 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
-| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 50. |
+| Cerrado | 49 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
+| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 51. |
 | Desarrollo | 0 | Registrar aquí las brechas funcionales que revele la verificación. |
-| Verificación | 10 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
+| Verificación | 9 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
 | Entorno | 8 | Al menos una comprobación depende de permisos, cuentas, dispositivos o destino. |
 | Sin elegir | 12 | Opción sin seleccionar o plataforma aplazada. Se conserva en el inventario. |
 
 La referencia es OpenClaw `1e3ff306abaff29f03e7668d53b01c07f10294ac`.
-Los [158 lotes REA](REA_COVERAGE.json) abarcan 727 rutas TS/JS únicas y
+Los [159 lotes REA](REA_COVERAGE.json) abarcan 742 rutas TS/JS únicas y
 conservan las incógnitas. No se ejecutó la referencia. Las actas describen
-el artefacto y entorno de cada ensayo. El [acta de A-12](PHASE_A_CONTEXT_WINDOW.md)
+el artefacto y entorno de cada ensayo. El [acta de A-14](PHASE_A_SESSION_CATALOG.md) documenta el catálogo en macOS,
+los [fallos de persistencia](qa/a14-catalogo-20261229.json) y la [CI de 5f404640](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52433315953).
+El [acta de A-12](PHASE_A_CONTEXT_WINDOW.md)
 separa el presupuesto local y la ventana del proveedor, con [recibos](qa/a12-codex-20261229.json)
 y [CI de `ba997742`](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52414269902). El [acta de A-11](PHASE_A_TOOL_DISCOVERY.md)
 enlaza los [seis turnos con Codex](qa/a11-codex-20261228.json) y la
@@ -71,7 +73,7 @@ formales. El recuento de entrega está en `progress_snapshot.delivery_audit`.
 | A-11 · Catálogo efectivo, perfiles y tool search | Cerrado | En seis turnos del mismo chat, Codex encontró y describió la herramienta MCP. Una aprobación produjo una sola llamada. Tras la retirada, la búsqueda quedó vacía y la consulta por ID devolvió tool_not_offered. [1](OPENCLAW_TOOL_CROSSWALK.md) [2](../../src/jarvis_core/tool_discovery.py) [3](../../tests/test_delegation.py) [4](../../tests/test_tool_offer_limits.py) [5](PHASE_A_TOOL_DISCOVERY.md) [6](qa/a11-codex-20261228.json) [7](../../tests/test_tool_discovery_service.py) [8](../../tests/test_service_mcp.py) [9](../../tests/test_mcp_product.py) [10](../../tests/test_codex_tools.py) | Al retirar la herramienta cambió el hilo de Codex. Al pedirla por nombre, Codex comprobó su disponibilidad sin ejecutarla. CI verificó el rechazo de la llamada directa con un proveedor sintético. |
 | A-12 · Contexto, instrucciones y compactación | Verificación | En la ventana se revisó y aplicó la síntesis con dos confirmaciones. Tras reiniciar, Codex recuperó tres marcadores y el archivo por nombre. Los originales y tres recibos siguieron intactos, sin repetir la escritura. El diagnóstico registró 527.541 tokens frente a 475.000 anunciados. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_CORE_SESSIONS.md) [3](qa/fase-a-codex-20261226.json) [4](PHASE_A_CONTEXT_WINDOW.md) [5](qa/a12-codex-20261229.json) | **Acreditar un rechazo real de Codex por agotamiento de contexto. No repetir el diagnóstico grande sin nueva autorización.** El turno terminó correctamente. El rechazo de 32.001 bytes fue local y el error terminal del proveedor se probó con un simulador. Se consumió la única petición grande autorizada. |
 | A-13 · Recibos, procedencia y resultado verificado | Cerrado | Se distinguieron texto del modelo, acuse, efecto conocido, incertidumbre y verificación externa por bytes. Un informe MCP no se promovió a hecho verificado. [1](PHASE_A_TOOLS_MEMORY_MCP.md) [2](PHASE_A_MAC_BROWSER_CLOSEOUT.md) [3](qa/a64-pr2-adjunto-20261227.json) | La descarga independiente del PNG no cambia el campo verified del recibo. |
-| A-14 · Sesiones persistentes, temporales y catálogo | Verificación | Chat temporal ausente al reiniciar. Lotes, grupos, orden, fijación, carpeta, árbol Git y revisiones obsoletas verificados por IPC con Codex. [1](BASELINE_VERTICAL_SLICE.md) [2](PHASE_A_SESSIONS.md) [3](qa/sessions-codex-ipc-20261114.json) [4](qa/paso-2-codex-20261226.json) | **Cotejar en la interfaz el catálogo tras renombrar, buscar y archivar, la presentación de grupo y árbol y el fallo de persistencia sin resucitar una sesión.** Conservar los recibos de lote. No repetir las asignaciones válidas. |
+| A-14 · Sesiones persistentes, temporales y catálogo | Cerrado | La ventana confirmó búsqueda, cambio de título, archivo, restauración y grupo con árbol registrado. Tras reiniciar se conservaron los chats durables y desapareció el temporal. Los abortos SQLite conservaron el título anterior y el borrado confirmado. Se mantienen los lotes previos con Codex. [1](BASELINE_VERTICAL_SLICE.md) [2](PHASE_A_SESSIONS.md) [3](qa/sessions-codex-ipc-20261114.json) [4](qa/paso-2-codex-20261226.json) [5](PHASE_A_SESSION_CATALOG.md) [6](qa/a14-catalogo-20261229.json) | La búsqueda cubre el catálogo visible. La etiqueta Git acredita el registro. El vínculo residual queda para conciliación y bloquea lotes incompletos. |
 | A-15 · Historial, adjuntos, artefactos y transcripciones | Cerrado | Exportación Markdown de un chat persistente por su titular. IPC firmado, historial completo en orden, autor y hora, referencias locales cotejadas con los bytes y recibo SHA-256. La ventana de macOS y el servicio comprobaron descarte, guardado y aislamiento. Se rechazaron rutas no admitidas, otra identidad, cambios de revisión y adjuntos retirados. [Acta](PHASE_A_CONVERSATION_EXPORT.md) [Datos](../../tests/test_conversation_markdown.py) [Permisos](../../tests/test_conversation_export.py) [Ventana](../../native/JarvisDesktop/Tests/AppLayoutTests/ConversationExportTests.swift) | Perfil aislado con datos sintéticos y servicio real. La copia se guarda en la carpeta autorizada, sin incrustar adjuntos ni exportar chats temporales. El filtrado de credenciales reconoce patrones conocidos. A-66 trata las reuniones. |
 | A-16 · Ramas, fork, rewind y recuperación | Cerrado | Bifurcación y rebobinado sobre chats nuevos, linaje y recibos preservados, sin heredar autoridad ni revertir efectos externos. La recuperación conserva la interrupción. [1](PHASE_A_CORE_CLOSEOUT.md) [2](PHASE_A_CORE_SESSIONS.md) [3](qa/paso-2-codex-20261226.json) | App e IPC reales con modelo de prueba en el ensayo de ramas. |
 | A-17 · Usuarios, propiedad y colaboración | Verificación | Colaboración y revocación entre clientes firmados. La asignación de responsable persistió sin dar acceso al historial. Se rechazaron revisiones antiguas. [1](PHASE_A_PRODUCT_COORDINATION.md) [2](PHASE_A_SESSIONS.md) [3](qa/sessions-codex-ipc-20261114.json) | **Verificar en la ventana la atribución al solicitante y al aprobador en colaboración, y comprobar que retirar la membresía corta el acceso mostrado.** Una asignación administrativa no es una invitación. |

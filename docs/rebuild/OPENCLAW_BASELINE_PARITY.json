@@ -36,7 +36,7 @@
     "implementation_complete": false,
     "runtime_validation_of_reference_performed": false,
     "initial_jarvis_state": "Línea base original: núcleo Python con pruebas sintéticas. Conservar como historia del inicio; el avance actual se registra separadamente en progress_snapshot y BASELINE_VERTICAL_SLICE.md, sin cerrar paridad.",
-    "rea": "Inventario E### y 158 lotes REA con 727 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
+    "rea": "Inventario E### y 159 lotes REA con 742 rutas TS/JS únicas, según REA_COVERAGE.json. La referencia permanece sin ejecutar.",
     "method": "Catálogos canónicos, registros/manifests, entradas de arquitectura y contratos documentales fijados. Catálogos generados se contrastan con manifest disponible; no son evidencia runtime.",
     "limits": [
       "Censo funcional no equivale a lectura semántica de 59.267 archivos o certificación de 554 APIs.",
@@ -1012,7 +1012,7 @@
       "family": "sessions",
       "name": "Sesiones persistentes, temporales y catálogo",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-STATE",
@@ -1065,6 +1065,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "0d30b121, CI 52015665956. qa/paso-2-codex-20261226.json. Codex por IPC verificó el orden de chats y grupos, la fijación y la adhesión con denegación y aprobación por separado. Persistencia tras reiniciar."
+        },
+        {
+          "progress_id": "P-SESSION-CATALOG",
+          "scope": "La ventana confirmó búsqueda, cambio de título, archivo, restauración y grupo con árbol registrado. Tras reiniciar se conservaron los chats durables y desapareció el temporal. Los abortos SQLite conservaron el título anterior y el borrado confirmado. Se mantienen los lotes previos con Codex. La búsqueda cubre el catálogo visible. La etiqueta Git acredita el registro. El vínculo residual queda para conciliación y bloquea lotes incompletos."
         }
       ],
       "acceptance": {
@@ -1080,7 +1084,7 @@
         "E287",
         "E288"
       ],
-      "closure_status": "pendiente_verificacion",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_analysis": [
         {
           "batch_id": "OC-28B",
@@ -1113,18 +1117,27 @@
           "parent_evidence_id": "ev_7a2864050993644de414d22b39f292f73425909ea078fbcb2370cf08b20a0b4c",
           "summary_evidence_id": "ev_00a6c43ca5400885420f28de1f53794e24f8f04b559ba20595802bae6793ed3a",
           "scope": "Sesiones con carpeta propia registrada, control de árbol Git existente y alta independiente de un chat privado vacío. SQLite v4 y restauración inerte. Pendiente la comprobación con Codex real."
+        },
+        {
+          "batch_id": "OC-50",
+          "summary_record": "REA_COVERAGE.json",
+          "parent_evidence_id": "ev_6aacf05ed02f72a1fbbad07e3e9f4ac4bdce755118012d6ffbe2c5d0aa61e049",
+          "summary_evidence_id": "ev_d19efeda1f406ac85588b2b94763b99382bcdd2b54b9e8b4e5c5412e5be1f9b7",
+          "scope": "Análisis estático del catálogo, filtro por título, identidad al renombrar, archivo y ciclo de borrado. No se ejecutó OpenClaw."
         }
       ],
       "delivery_review": {
-        "state": "verificacion",
-        "verified": "Chat temporal ausente al reiniciar. Lotes, grupos, orden, fijación, carpeta, árbol Git y revisiones obsoletas verificados por IPC con Codex.",
-        "remaining": "Cotejar en la interfaz el catálogo tras renombrar, buscar y archivar, la presentación de grupo y árbol y el fallo de persistencia sin resucitar una sesión.",
-        "boundary": "Conservar los recibos de lote. No repetir las asignaciones válidas.",
+        "state": "cerrado",
+        "verified": "La ventana confirmó búsqueda, cambio de título, archivo, restauración y grupo con árbol registrado. Tras reiniciar se conservaron los chats durables y desapareció el temporal. Los abortos SQLite conservaron el título anterior y el borrado confirmado. Se mantienen los lotes previos con Codex.",
+        "remaining": null,
+        "boundary": "La búsqueda cubre el catálogo visible. La etiqueta Git acredita el registro. El vínculo residual queda para conciliación y bloquea lotes incompletos.",
         "evidence": [
           "BASELINE_VERTICAL_SLICE.md",
           "PHASE_A_SESSIONS.md",
           "qa/sessions-codex-ipc-20261114.json",
-          "qa/paso-2-codex-20261226.json"
+          "qa/paso-2-codex-20261226.json",
+          "PHASE_A_SESSION_CATALOG.md",
+          "qa/a14-catalogo-20261229.json"
         ]
       }
     },
@@ -16905,7 +16918,7 @@
   },
   "progress_snapshot": {
     "date": "2026-12-29",
-    "revision_scope": "Actualización A-12 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
+    "revision_scope": "Actualización A-14 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
     "complete_capability_count": 2,
     "complete_reference_parity": false,
     "authenticated_inference_verified": true,
@@ -18472,13 +18485,43 @@
         "ci_workflow": ".github/workflows/ci.yml",
         "ci_run": 52414269902,
         "ci_commit": "ba997742c5afc965b6e138510f7188128f93853e"
+      },
+      {
+        "id": "P-SESSION-CATALOG",
+        "component": "Catálogo en la ventana y recuperación tras fallos de escritura",
+        "status": "recorrido_verificado_con_limites",
+        "capability_ids": [
+          "A-14"
+        ],
+        "code": [
+          "native/JarvisDesktop/Sources/JarvisApp/Views/RenameSessionView.swift",
+          "native/JarvisDesktop/Sources/DesktopCore/ProductCoordinationModels.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Stores/ChatStore.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Views/ProductCoordinationView.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Views/SidebarView.swift",
+          "src/jarvis_core/product_management.py",
+          "src/jarvis_core/session_administration.py",
+          "src/jarvis_core/session_coordination.py",
+          "native/JarvisDesktop/Sources/JarvisApp/Models/SessionCatalog.swift"
+        ],
+        "tests": [
+          "native/JarvisDesktop/Tests/AppLayoutTests/ConversationSelectionTests.swift",
+          "native/JarvisDesktop/Tests/DesktopCoreTests/ProductProjectsTests.swift",
+          "native/JarvisDesktop/Tests/AppLayoutTests/SessionCatalogTests.swift",
+          "tests/test_session_catalog_persistence.py"
+        ],
+        "verified_scope": "La ventana confirmó búsqueda, cambio de título, archivo, restauración y grupo con árbol registrado. Tras reiniciar se conservaron los chats durables y desapareció el temporal. Los abortos SQLite conservaron el título anterior y el borrado confirmado. Se mantienen los lotes previos con Codex.",
+        "remaining": "La búsqueda cubre el catálogo visible. La etiqueta Git acredita el registro. El vínculo residual queda para conciliación y bloquea lotes incompletos.",
+        "ci_workflow": ".github/workflows/ci.yml",
+        "ci_run": 52433315953,
+        "ci_commit": "5f40464005e6019323650a9799cf1f333d7241d4"
       }
     ],
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
     "rea": {
       "source_file": "REA_COVERAGE.json",
-      "static_batches": 158,
-      "unique_typescript_paths_in_completed_batches": 722,
+      "static_batches": 159,
+      "unique_typescript_paths_in_completed_batches": 737,
       "global_status": "partial",
       "runtime_executed": false,
       "semantic_unknowns_remain": true,
@@ -18640,10 +18683,11 @@
         "OC-46",
         "OC-47",
         "OC-48",
-        "OC-49"
+        "OC-49",
+        "OC-50"
       ],
       "limits": "Contar rutas examinadas no significa comprensión semántica ni revisión global. IDs y evidencias completos en REA_COVERAGE.json/provenance.",
-      "unique_ts_js_paths_in_completed_batches": 727,
+      "unique_ts_js_paths_in_completed_batches": 742,
       "source_count_note": "Unión de rutas examinadas; no acredita semántica completa ni runtime."
     },
     "previous_detail_file": "PHASE_A_AUTOMATION_CLOSEOUT.md",
@@ -18668,8 +18712,8 @@
       "No cierra ninguna familia amplia ni revisión global de OpenClaw."
     ],
     "capability_status_counts": {
-      "recorrido_verificado_con_limites": 48,
-      "implementacion_parcial_contratos_probados": 18,
+      "recorrido_verificado_con_limites": 49,
+      "implementacion_parcial_contratos_probados": 17,
       "completa_cualificada": 2,
       "no_implementado": 12
     },
@@ -18705,7 +18749,7 @@
       "record": "PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json",
       "closeout": "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md"
     },
-    "latest_increment": "A-12",
+    "latest_increment": "A-14",
     "automation_qualification_basis": {
       "ci_commit": "14819831499ec4472bba506f820eb51f56b29149",
       "ci_run_id": 40877800263,
@@ -18729,8 +18773,8 @@
     "product_coordination_latest_ci_status": "success",
     "product_coordination_latest_ci_run_id": 52073438633,
     "product_coordination_os_notification_click_verified": true,
-    "latest_ci_commit": "ba997742c5afc965b6e138510f7188128f93853e",
-    "latest_ci_run": 52414269902,
+    "latest_ci_commit": "5f40464005e6019323650a9799cf1f333d7241d4",
+    "latest_ci_run": 52433315953,
     "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
     "tool_crosswalk": {
       "file": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
@@ -18757,19 +18801,19 @@
     "web_search_increment_file": "PHASE_A_WEB_SEARCH.md",
     "delivery_audit": {
       "date_utc": "2026-12-29",
-      "code_commit": "ba997742c5afc965b6e138510f7188128f93853e",
-      "ci_run": 52414269902,
-      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52414269902",
+      "code_commit": "5f40464005e6019323650a9799cf1f333d7241d4",
+      "ci_run": 52433315953,
+      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52433315953",
       "ci_result": {
         "ubuntu": {
-          "python_passed": 5848,
+          "python_passed": 5853,
           "python_skipped": 48,
           "relay_passed": 11
         },
         "macos": {
-          "python_passed": 5895,
+          "python_passed": 5900,
           "python_skipped": 1,
-          "swift_passed": 1070
+          "swift_passed": 1078
         },
         "self_contained_bundle": "success",
         "wheel_sdist_isolated_install": "success"
@@ -18777,10 +18821,10 @@
       "new_executions": true,
       "base_scope": "base_nativa_openclaw",
       "base_count": 68,
-      "open_base_count": 18,
+      "open_base_count": 17,
       "state_counts": {
-        "cerrado": 50,
-        "verificacion": 10,
+        "cerrado": 51,
+        "verificacion": 9,
         "entorno": 8,
         "desarrollo": 0,
         "sin_seleccionar": 12
@@ -18797,9 +18841,9 @@
         "sin_seleccionar": "Opción sin elegir, plataforma aplazada o proveedor adicional. Se conserva sin contabilizar como implementación."
       },
       "evidence_root": "docs/rebuild/",
-      "provenance": "La auditoría original reconstruyó el corte 3502350f. A-12 identifica el código de ba997742 y su CI remota. El acta PHASE_A_CONTEXT_WINDOW.md distingue la comprobación en la ventana, la medición de Codex y las pruebas de contrato.",
+      "provenance": "La auditoría original reconstruyó el corte 3502350f. A-14 identifica el código de 5f404640 y su CI remota. El acta PHASE_A_SESSION_CATALOG.md distingue el catálogo en la ventana, los fallos de SQLite y la evidencia previa con Codex.",
       "remaining_scope": "El recuento es por familia y motivo principal. Además de los recorridos abiertos queda conciliar las entradas aplicables de los catálogos, los límites y las diferencias con el contrato de cierre. No se declara paridad universal.",
-      "resume": "A-14",
+      "resume": "A-17",
       "backlog": "PHASE_A_BACKLOG.md#punto-de-reanudación",
       "phase_a_complete": false,
       "phase_b_started": false,
@@ -18833,7 +18877,8 @@
     "config_reload_increment_file": "docs/rebuild/PHASE_A_CONFIG_RELOAD.md",
     "approval_authority_increment_file": "docs/rebuild/PHASE_A_APPROVAL_AUTHORITY.md",
     "tool_discovery_increment_file": "docs/rebuild/PHASE_A_TOOL_DISCOVERY.md",
-    "context_window_increment_file": "PHASE_A_CONTEXT_WINDOW.md"
+    "context_window_increment_file": "PHASE_A_CONTEXT_WINDOW.md",
+    "session_catalog_increment_file": "PHASE_A_SESSION_CATALOG.md"
   },
   "target_decisions": {
     "date": "2026-10-24",
