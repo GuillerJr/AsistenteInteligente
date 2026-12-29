@@ -84,6 +84,10 @@ struct SidebarView: View {
             Text("Base independiente · Fase A")
                 .font(.caption).foregroundStyle(.secondary).padding(.bottom, 12)
         }
+        .onChange(of: store.sessions.map(\.scope)) { _, visible in
+            if let chat = renaming, !visible.contains(chat.scope) { renaming = nil }
+            if let chat = deleting, !visible.contains(chat.scope) { deleting = nil }
+        }
         .sheet(item: $renaming) { session in
             RenameSessionView(session: session, store: store)
         }

@@ -76,6 +76,15 @@ public struct SessionRunObservation: Equatable, Sendable {
         self.generation == generation && selectedScope == scope && observations[scope]?.runID == runID
     }
     public func remove(_ scope: SessionScope) { observations.removeValue(forKey: scope) }
+    /// Losing read access is neither settlement nor permission to resubmit.
+    /// Keep only the run identity for reconciliation if access is restored.
+    public func retireViewer(_ scope: SessionScope) {
+        if selectedScope == scope { select(nil) }
+        guard let previous = observations[scope], previous.isActive else { remove(scope); return }
+        observations[scope] = SessionRunObservation(scope: scope, runID: previous.runID,
+            phase: "disconnected", lastSequence: 0, streamingText: "",
+            acceptanceUnconfirmed: previous.acceptanceUnconfirmed)
+    }
     public func reset(retainingDurable: Bool = false) {
         generation += 1; selectedScope = nil
         if retainingDurable {

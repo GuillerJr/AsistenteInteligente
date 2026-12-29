@@ -37,12 +37,14 @@ private actor SelectionWire {
     var responses: [Result<RPCValue, RPCFailure>] = []
     var methods: [String] = []
     var offsets: [Int] = []
+    var workspaceRequests: [[String: RPCValue]] = []
     var beforeSecondPage: (@MainActor @Sendable () async -> Void)?
 
     func request(_ method: String, _ params: [String: RPCValue]) async throws -> RPCValue {
         methods.append(method)
         let reply = try XCTUnwrap(responses.first)
         responses.removeFirst()
+        if method == "workspace.get" { workspaceRequests.append(params) }
         if method == "sessions.list" {
             XCTAssertEqual(params["include_archived"]?.bool, true)
             XCTAssertNil(params["temporary"], "El catálogo incluye ambos tipos de chat.")
@@ -91,6 +93,87 @@ final class ConversationSelectionTests: XCTestCase {
 
     private func page(_ rows: [RPCValue], more: Bool = false) -> RPCValue {
         .object(["sessions": .array(rows), "has_more": .bool(more), "next_offset": .number(100)])
+    }
+
+    @MainActor func testMembershipLossRetiresViewerBeforeReadingRevokedWorkspace() async throws {
+        let first = try session("a", title: "Compartida"), second = try session("b", title: "Propia")
+        let wire = CatalogWire()
+        let store = ChatStore(request: { try await wire.request($0, $1) })
+        try configure(store, first: first, second: second)
+        let run = String(repeating: "c", count: 32)
+        store.connected = true
+        store.activeRunID = run
+        store.runPhase = "waiting_approval"
+        store.streamingText = "Contenido compartido"
+        store.runTracker.select(first.scope)
+        store.runTracker.record(scope: first.scope, runID: run, phase: store.runPhase)
+        try store.runTracker.append(scope: first.scope, runID: run, sequence: 1, delta: store.streamingText)
+        store.access.approvals = [try ApprovalOperation(.object([
+            "approval_id": .string(String(repeating: "e", count: 32)),
+            "session_id": .string(first.id), "run_id": .string(run),
+            "requester_client_id": .string(String(repeating: "a", count: 64)),
+            "tool_name": .string("workspace_write"), "arguments_json": .string("{}"),
+            "digest": .string(String(repeating: "d", count: 64)),
+            "expires_at": .number(Date().timeIntervalSince1970 + 60)
+        ]), expectedScope: first.scope, expectedRunID: run)]
+        store.sessionCore.setScope(first.scope)
+        store.delegation.setScope(first.scope)
+        await store.attachments.setScope(first.scope)
+        XCTAssertFalse(store.canChangeSession)
+        wire.responses = [
+            .success(page([row(second)])), .success(.object(["tools": .array([])])),
+            .success(.object(["workspace": .object(["path": .null, "available": .bool(false),
+                                                    "private_default": .bool(false)])]))
+        ]
+        try await store.refreshSessionAccess()
+        XCTAssertEqual(wire.methods, ["sessions.list", "tools.list", "workspace.get"])
+        XCTAssertEqual(wire.workspaceRequests, [[:]])
+        XCTAssertEqual(store.sessions, [second])
+        XCTAssertNil(store.selectedID)
+        XCTAssertTrue(store.messages.isEmpty && store.receipts.isEmpty && store.streamingText.isEmpty)
+        XCTAssertEqual(store.durableDraftSnapshot.value(for: first.scope), "")
+        XCTAssertEqual(store.durableDraftSnapshot.value(for: second.scope), "Borrador de B")
+        XCTAssertTrue(store.access.approvals.isEmpty)
+        XCTAssertNil(store.activeRunID)
+        XCTAssertFalse(store.canSend || store.canSupplyRunInput || store.canExportConversation)
+        XCTAssertTrue(store.ready && store.connected)
+        XCTAssertNil(store.attachments.scope)
+        XCTAssertNil(store.mcp.context)
+        XCTAssertNil(store.productCoordination.scope)
+        XCTAssertNil(store.productInteractions.scope)
+        XCTAssertNil(store.productProjects.scope)
+        XCTAssertNil(store.sessionCore.scope)
+        XCTAssertNil(store.delegation.scope)
+        XCTAssertNil(store.runTracker.selectedScope)
+        let parked = try XCTUnwrap(store.runTracker.observations[first.scope])
+        XCTAssertEqual(parked.runID, run)
+        XCTAssertEqual(parked.phase, "disconnected")
+        XCTAssertEqual(parked.streamingText, "")
+        XCTAssertEqual(parked.lastSequence, 0)
+        XCTAssertTrue(store.errorMessage?.contains("ya no está disponible") == true)
+    }
+
+    @MainActor func testRevokedOnlyConversationCannotBeReopenedFromPreviousSelection() async throws {
+        let chat = try session("a", title: "Única compartida")
+        let wire = CatalogWire()
+        let store = ChatStore(request: { try await wire.request($0, $1) })
+        store.sessions = [chat]; store.ready = true; store.connected = true
+        store.selectedID = chat.id; store.draft = "Privado"
+        store.messages = [ChatMessage(id: "A", role: "assistant", text: "Compartido")]
+        store.access.setContext(chat.scope)
+        wire.responses = [.success(page([])), .success(page([row(chat)]))]
+        try await store.refreshSessions()
+        XCTAssertTrue(store.sessions.isEmpty)
+        XCTAssertNil(store.selected)
+        XCTAssertTrue(store.messages.isEmpty)
+        await store.selectSession(chat.id)
+        XCTAssertEqual(wire.methods, ["sessions.list"])
+        // A later invitation must not replay the previous draft or selection.
+        try await store.refreshSessions()
+        XCTAssertEqual(store.sessions, [chat])
+        XCTAssertNil(store.selected)
+        XCTAssertEqual(store.durableDraftSnapshot.value(for: chat.scope), "")
+        XCTAssertEqual(wire.methods, ["sessions.list", "sessions.list"])
     }
 
     @MainActor func testCatalogWriteFailuresKeepSelectionAndRecoverFromAuthoritativePages() async throws {

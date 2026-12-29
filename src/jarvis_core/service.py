@@ -785,6 +785,9 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
 
     @profile_callback("run.event")
     def _event(self, context: RunContext, kind: str, payload: dict) -> None:
+        # Only the signed decision handler can emit attribution evidence.
+        if kind in {"approval.decision_requested", "approval.decision_recorded"}:
+            raise StateError("reserved_event_kind")
         if kind in {"usage.final", "usage.update"}:
             tokens = payload.get("run_total_tokens")
             if type(tokens) is int and 0 <= tokens <= 2**53 - 1:
@@ -1127,6 +1130,10 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
                         identity = authenticated_client.get()
                         if identity is not None and name.startswith("telegram."):
                             self.secrets.telegram_owner(identity)
+                        if (identity is not None and not self.product.enabled
+                                and ("session_id" in params
+                                     or name in {"sessions.list", "sessions.create"})):
+                            self.product.resume_memberships(identity)
                         # Previews and exports validate ownership. Generic workspace
                         # binding would claim an unbound chat even on a read.
                         if (name != "sessions.compact_preview"
@@ -2370,7 +2377,17 @@ class JarvisService(SessionWorkspaceMixin, ProductManagementAPI,
 
     async def get_run(self, params: dict) -> dict:
         _params(params, _BASE | {"run_id"}, {"session_id", "run_id"})
-        return {"run": self._run_value(self._ref(params), params["run_id"])}
+        ref = self._ref(params)
+        run = self._run_value(ref, params["run_id"])
+        # Project attribution only for signed UI/API reads. Keep client IDs out
+        # of tool outputs, model context and reports sent to other agents.
+        if run["action_receipts"] and authenticated_client.get() is not None:
+            decisions = self.store.approval_attributions(ref, run["run_id"])
+            for receipt in run["action_receipts"]:
+                receipt.pop("approval_attribution", None)
+                if decision := decisions.get(receipt.get("operation_id")):
+                    receipt["approval_attribution"] = decision
+        return {"run": run}
 
     async def cancel_run(self, params: dict) -> dict:
         _params(params, _BASE | {"run_id"}, {"session_id", "run_id"})

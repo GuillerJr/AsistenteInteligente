@@ -5,13 +5,14 @@ import SwiftUI
 
 struct ApprovalListView: View {
     @Bindable var access: AccessStore
+    let clientID: String?
 
     var body: some View {
         if !access.approvals.isEmpty {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(access.approvals) { operation in
-                        ApprovalCard(operation: operation, access: access)
+                        ApprovalCard(operation: operation, access: access, clientID: clientID)
                     }
                 }.padding(16)
             }.frame(maxHeight: 350)
@@ -22,6 +23,7 @@ struct ApprovalListView: View {
 private struct ApprovalCard: View {
     let operation: ApprovalOperation
     @Bindable var access: AccessStore
+    let clientID: String?
     @Environment(\.profilePalette) private var palette
 
     private var secondary: Color { palette?.color(.secondaryForeground) ?? .secondary }
@@ -92,9 +94,7 @@ private struct ApprovalCard: View {
                     Text(gatewayReview.detail).font(.caption).foregroundStyle(secondary)
                 }
                 if let requester = operation.requesterClientID {
-                    Text("Cliente solicitante: \(requester.prefix(12))…")
-                        .font(.caption.monospaced()).foregroundStyle(secondary)
-                        .help(requester).accessibilityLabel("Cliente solicitante: \(requester)")
+                    ClientAttributionLine(role: "Solicita", identity: requester, localClientID: clientID)
                 } else {
                     Text("Cliente solicitante no informado").font(.caption).foregroundStyle(secondary)
                 }

@@ -351,8 +351,28 @@ public struct SessionDrafts: Sendable {
     public var durableOnly: SessionDrafts { var copy = self; copy.clearTemporary(); return copy }
 }
 
+/// Set only for a recorded decision. A grant never proves the effect succeeded.
+public struct ApprovalAttribution: Equatable, Sendable {
+    public let requesterClientID: String
+    public let approverClientID: String
+    public let approvalID: String
+
+    init(_ value: RPCValue, operationID: String) throws {
+        guard value.object?.count == 5,
+              ManagementValidation.identifier(operationID),
+              value["operation_id"].string == operationID,
+              value["allow"].bool == true else {
+            throw RPCFailure.invalidResponse
+        }
+        requesterClientID = try ProductCoordinationValidation.id(value["requester_client_id"], client: true)
+        approverClientID = try ProductCoordinationValidation.id(value["approver_client_id"], client: true)
+        approvalID = try ProductCoordinationValidation.id(value["approval_id"])
+    }
+}
+
 public struct ActionReceipt: Identifiable, Equatable, Sendable {
     public let id: String
+    public let approval: ApprovalAttribution?
     public let toolName: String
     public let succeeded: Bool
     public let verified: Bool
@@ -370,6 +390,9 @@ public struct ActionReceipt: Identifiable, Equatable, Sendable {
               let output = value["output"].string, output.utf8.count <= 65_536,
               (!verified || succeeded), !(effect == "unknown" && (succeeded || verified))
         else { throw RPCFailure.invalidResponse }
+        let decision = value["approval_attribution"]
+        approval = decision == .null ? nil
+            : try ApprovalAttribution(decision, operationID: id)
         self.id = id; toolName = name; self.succeeded = succeeded; self.verified = verified
         unknown = effect == "unknown"; self.output = output; error = value["error"].string
         outputTruncated = value["output_truncated"].bool ?? false

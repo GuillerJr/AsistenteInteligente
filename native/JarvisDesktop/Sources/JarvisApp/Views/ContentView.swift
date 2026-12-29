@@ -17,6 +17,12 @@ import SwiftUI
         _inspector = State(initialValue: inspector ?? InspectorPresentation())
     }
 
+    private var selectedClientID: String? {
+        guard let snapshot = store.productCoordination.snapshot,
+              snapshot.binding.scope == store.selected?.scope else { return nil }
+        return snapshot.clientID
+    }
+
     var body: some View {
         Group {
             if store.isRecoveryOnly {
@@ -190,7 +196,7 @@ import SwiftUI
                 }.frame(maxHeight: 300)
             }
             if store.ready {
-                ApprovalListView(access: store.access)
+                ApprovalListView(access: store.access, clientID: selectedClientID)
                 if store.delegation.scope == store.selected?.scope {
                     DelegatedApprovalsView(coordination: store.delegation)
                 }
@@ -213,7 +219,7 @@ import SwiftUI
                     .padding(.horizontal, 24).padding(.vertical, 8)
             }
             if !store.receipts.isEmpty {
-                ReceiptListView(receipts: store.receipts)
+                ReceiptListView(receipts: store.receipts, clientID: selectedClientID)
                     .padding(.horizontal, 24)
             }
             if let error = store.access.errorMessage {

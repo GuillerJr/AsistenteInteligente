@@ -99,6 +99,23 @@ class ProductService:
         self._assert_client(identity, write=True)
         if self.enabled:
             return
+        self._open_domains(identity)
+        if identity == self.primary_owner:
+            self._default_workspace(identity, temporary=temporary)
+
+    def resume_memberships(self, identity):
+        # The first call after restart can be a catalog or receipt read.
+        # Never expose shared history while waiting for product.initialize.
+        try:
+            (self.service.directory / "session-coordination.sqlite3").lstat()
+        except FileNotFoundError:
+            return
+        except OSError:
+            raise CoordinationError("coordination_database_invalid") from None
+        self._assert_client(identity)
+        self._open_domains(identity)
+
+    def _open_domains(self, identity):
         service = self.service
         self.coordination = SessionCoordinationStore(
             service.directory / "session-coordination.sqlite3",
@@ -125,8 +142,6 @@ class ProductService:
         ]
         self.primary_owner = owners[0] if owners else identity
         self.enabled = True
-        if identity == self.primary_owner:
-            self._default_workspace(identity, temporary=temporary)
 
     def _default_workspace(self, identity, *, temporary=False):
         if identity != self.primary_owner:

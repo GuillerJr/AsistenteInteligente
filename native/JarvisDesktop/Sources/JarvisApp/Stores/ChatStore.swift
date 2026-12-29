@@ -699,14 +699,11 @@ final class ChatStore {
         }
         try await refreshStatus()
         guard !maintenance.monitorPaused, !channelRestoration.monitorPaused, !memoryRestoration.monitorPaused, !memoryIntelligence.monitorPaused, !recovery.monitorPaused, !restored.monitorPaused, !handoffPreparing else { return }
-        try await access.refreshCatalog()
-        synchronizeMemoryIntelligenceContext()
+        try await refreshSessionAccess()
         guard !maintenance.monitorPaused, !channelRestoration.monitorPaused, !memoryRestoration.monitorPaused, !memoryIntelligence.monitorPaused, !recovery.monitorPaused, !restored.monitorPaused, !handoffPreparing else { return }
         try await mcp.refresh()
         guard !maintenance.monitorPaused, !channelRestoration.monitorPaused, !memoryRestoration.monitorPaused, !memoryIntelligence.monitorPaused, !recovery.monitorPaused, !restored.monitorPaused, !handoffPreparing else { return }
         try await management.refresh()
-        guard !maintenance.monitorPaused, !channelRestoration.monitorPaused, !memoryRestoration.monitorPaused, !memoryIntelligence.monitorPaused, !recovery.monitorPaused, !restored.monitorPaused, !handoffPreparing else { return }
-        if canChangeSession { try await refreshSessions() }
         guard !maintenance.monitorPaused, !channelRestoration.monitorPaused, !memoryRestoration.monitorPaused, !memoryIntelligence.monitorPaused, !recovery.monitorPaused, !restored.monitorPaused, !handoffPreparing else { return }
         try await refreshSelectedConversation()
         await refreshProductState()
@@ -798,8 +795,8 @@ final class ChatStore {
 
     private func refreshColdRecoveryState() async throws {
         localProfileStatus = try await readLocalStatus()
-        try await management.refresh(); try await access.refreshCatalog(); synchronizeMemoryIntelligenceContext(); try await mcp.refresh()
         try await refreshSessions()
+        try await management.refresh(); try await access.refreshCatalog(); synchronizeMemoryIntelligenceContext(); try await mcp.refresh()
         try await refreshSelectedConversation()
         ready = true; connected = false
         statusText = "Servicio recuperado · chat en pausa · revisa la conexión en General"
@@ -843,6 +840,17 @@ final class ChatStore {
         statusText = !local.providerQueryAllowed ? "Perfil local abierto · elige conectar tu cuenta de ChatGPT" : accountConnected ? "Codex con ChatGPT conectado" : RunPresentation.providerDiagnostic(result["provider"]["error_code"].string) ?? "Inicia sesión con ChatGPT"
     }
 
+    // Membership can disappear while this client still shows a run or a card.
+    // A scoped read can then fail every time, so reconcile visibility first.
+    func refreshSessionAccess() async throws {
+        if !busy { try await refreshSessions() }
+        guard !maintenance.monitorPaused, !channelRestoration.monitorPaused, !memoryRestoration.monitorPaused,
+              !memoryIntelligence.monitorPaused, !recovery.monitorPaused, !restored.monitorPaused,
+              !handoffPreparing else { return }
+        try await access.refreshCatalog()
+        synchronizeMemoryIntelligenceContext()
+    }
+
     func refreshSessions() async throws {
         // A read spans multiple IPC calls. A newer read, selection or write
         // supersedes every page already collected by this one.
@@ -873,10 +881,15 @@ final class ChatStore {
         // Without a temporary filter the service lists both storage modes.
         // Never resurrect a missing or no-longer-readable temporary chat.
         let visible = Set(catalog.map(\.scope))
-        let missing = sessions.map(\.scope).filter { !visible.contains($0) }
+        let missing = Set(sessions.map(\.scope)).subtracting(visible)
+        let lostSelection = selected.map { missing.contains($0.scope) } ?? false
         for scope in missing { retireSession(scope) }
         sessions = catalog
+        if lostSelection {
+            errorMessage = "Esta conversación ya no está disponible para este cliente. Se cerró su vista local."
+        }
         synchronizeMemoryIntelligenceContext()
+        if let scope = attachments.scope, missing.contains(scope) { await attachments.setScope(nil) }
         if let context = mcp.context, missing.contains(context) { await mcp.setContext(nil) }
     }
 
@@ -1454,12 +1467,14 @@ final class ChatStore {
         await productInteractions.refresh()
         if let scope = selected?.scope { registerNotificationReader(scope, runID: activeRunID ?? observedConversationRunID ?? "host") }
         for observation in runTracker.active where observation.scope != selected?.scope {
+            guard sessions.contains(where: { $0.scope == observation.scope }) else { continue }
             guard let receipt = await runTracker.refresh(scope: observation.scope, runID: observation.runID,
                 request: { [weak self] method, params in
                     guard let self else { throw RPCFailure.disconnected }
                     return try await self.rpc(method, params)
                 }) else { continue }
             guard !stopping, observation.scope != selected?.scope,
+                  sessions.contains(where: { $0.scope == observation.scope }),
                   runTracker.observations[observation.scope]?.runID == observation.runID else { continue }
             productCoordination.observeRunReceipt(receipt, scope: observation.scope)
             productProjects.observeRunReceipt(receipt, scope: observation.scope)
@@ -1777,6 +1792,7 @@ final class ChatStore {
             retireSession(session.scope)
             sessions.removeAll(where: { $0.scope == session.scope })
             synchronizeMemoryIntelligenceContext()
+            if attachments.scope == session.scope { await attachments.setScope(nil) }
             if mcp.context == session.scope { await mcp.setContext(nil) }
         } catch { report(error) }
         busy = false
@@ -1786,8 +1802,21 @@ final class ChatStore {
 
     private func retireSession(_ scope: SessionScope) {
         drafts.remove(scope)
-        if !isSessionRunning(scope) { runTracker.remove(scope) }
+        if selected?.scope == scope {
+            // Revoke this viewer without cancelling another client's turn.
+            parkSelectedRun()
+            talkRunID = nil; talkSession = nil
+            stopVoice(); dictationNotice = nil; runInputNotice = nil
+            memoryRecallRefresh?.cancel(); memoryRecallRequestedContext = nil
+        }
+        runTracker.retireViewer(scope)
+        parkedSubmissions.removeValue(forKey: scope)
+        if pendingQueue?.session.scope == scope { pendingQueue = nil }
         sidebarBindings.removeValue(forKey: scope)
+        if pendingProductNavigation?.navigation.scope == scope { pendingProductNavigation = nil }
+        for key in Array(notificationStores.keys) where notificationStores[key]?.scope == scope {
+            notificationStores.removeValue(forKey: key)?.close()
+        }
         productNotifications.remove(scope: scope)
         guard selected?.scope == scope else { return }
         conversationRefresh?.setScope(nil)

@@ -905,6 +905,51 @@ class StateStore(SessionContextMixin, SessionSendRecords, SessionYieldRecords):
             ).fetchall()
             return tuple(EventRecord(**dict(row)) for row in rows)
 
+    def approval_attributions(self, ref: SessionRef, run_id: str) -> dict[str, dict]:
+        """Project a unique, accepted host decision for each exact operation.
+
+        The signed decision handler writes the request and acknowledgement
+        synchronously, in order. A request alone is never proof of approval.
+        """
+        self._ref(ref)
+        _identity(run_id)
+        with self._transaction(ref.temporary) as connection:
+            self._run(connection, ref, run_id)
+            # A run has at most 100 steps. Never project a truncated history.
+            pairs = connection.execute(
+                "SELECT q.payload_json,a.payload_json FROM events q JOIN events a "
+                "ON a.run_id=q.run_id AND a.sequence=q.sequence+1 "
+                "WHERE q.run_id=? AND q.kind='approval.decision_requested' "
+                "AND a.kind='approval.decision_recorded' LIMIT 101", (run_id,),
+            ).fetchall()
+        if len(pairs) > 100:
+            return {}
+        result, ambiguous, reviews = {}, set(), {}
+        for request, acknowledgement in pairs:
+            ask, ack = json.loads(request), json.loads(acknowledgement)
+            if not isinstance(ask, dict) or not isinstance(ack, dict):
+                continue
+            operation, review = ask.get("operation_id"), ask.get("approval_id")
+            requester, approver = ask.get("requester_client_id"), ask.get("approver_client_id")
+            if (ask.get("allow") is not True or ack.get("accepted") is not True
+                    or ask.get("grants_model_identity") is not False
+                    or ack.get("approval_id") != review or ack.get("approver_client_id") != approver
+                    or not all(isinstance(key, str) and re.fullmatch(r"[a-f0-9]{32}", key)
+                               for key in (operation, review))
+                    or not all(isinstance(key, str) and re.fullmatch(r"[a-f0-9]{64}", key)
+                               for key in (requester, approver, ask.get("digest")))):
+                continue
+            if operation in result:
+                ambiguous.add(operation)
+            if review in reviews:
+                ambiguous.update((reviews[review], operation))
+            reviews[review] = operation
+            result[operation] = {
+                "operation_id": operation, "approval_id": review, "allow": True,
+                "requester_client_id": requester, "approver_client_id": approver,
+            }
+        return {key: row for key, row in result.items() if key not in ambiguous}
+
     def list_coordination_events(self, ref: SessionRef, *, limit: int = 20,
                                  offset: int = 0) -> tuple[EventRecord, ...]:
         """Read bounded creation records for this session, without replaying runs."""

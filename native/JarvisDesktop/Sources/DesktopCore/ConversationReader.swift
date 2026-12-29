@@ -39,7 +39,9 @@ public struct ConversationRun: Equatable, Sendable {
             throw RPCFailure.invalidResponse
         }
         let receipts = try ManagementValidation.rows(value["action_receipts"], limit: 256, parse: ActionReceipt.init)
-        guard Set(receipts.map(\.id)).count == receipts.count else { throw RPCFailure.invalidResponse }
+        let decisions = receipts.compactMap { $0.approval?.approvalID }
+        guard Set(receipts.map(\.id)).count == receipts.count,
+              Set(decisions).count == decisions.count else { throw RPCFailure.invalidResponse }
         if value["error"] != .null {
             guard let error = value["error"].string, error.utf8.count <= 512 else { throw RPCFailure.invalidResponse }
         }

@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ReceiptListView: View {
     let receipts: [ActionReceipt]
+    var clientID: String? = nil
 
     var body: some View {
         DisclosureGroup("Recibos de herramientas (\(receipts.count))") {
@@ -13,6 +14,15 @@ struct ReceiptListView: View {
                             Label(receipt.label, systemImage: receipt.unknown ? "questionmark.circle" : receipt.verified ? "checkmark.seal" : "doc.text")
                                 .font(.callout.weight(.semibold))
                             Text(receipt.toolName).font(.caption).foregroundStyle(.secondary)
+                            if let decision = receipt.approval {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    ClientAttributionLine(role: "Solicitó", identity: decision.requesterClientID,
+                                                          localClientID: clientID)
+                                    ClientAttributionLine(role: "Aprobó",
+                                                          identity: decision.approverClientID, localClientID: clientID)
+                                }
+                                Divider()
+                            }
                             if let search = WebSearchReceipt(receipt) {
                                 WebSearchReceiptDetails(receipt: search)
                             } else if !receipt.output.isEmpty {
@@ -57,5 +67,24 @@ private struct WebSearchReceiptDetails: View {
                 }.accessibilityElement(children: .contain)
             }
         }
+    }
+}
+
+/// Always identify the signed client. Display names and tool output cannot supply attribution.
+struct ClientAttributionLine: View {
+    let role: String
+    let identity: String
+    let localClientID: String?
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(role).font(.caption.weight(.medium))
+            if identity == localClientID {
+                Text("Este cliente").font(.caption).foregroundStyle(.secondary)
+            }
+            Text(verbatim: identity).font(.caption.monospaced())
+                .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
