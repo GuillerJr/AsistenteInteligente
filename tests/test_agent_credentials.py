@@ -69,6 +69,12 @@ async def test_references_leases_and_model_connections_are_bound_to_the_chat_age
         assert ticket["agent_id"] == agent
         with pytest.raises(RpcError):
             await decide(client, ticket, value=token, agent_id="jarvis")
+        # A rejected mutation also advances the profile generation. The
+        # original review must not be replayable, even without the override.
+        with pytest.raises(RpcError, match="profile_generation_stale"):
+            await decide(client, ticket, value=token)
+        assert (await client.call("secrets.status"))["vault"]["secrets"] == records
+        ticket = await review(client, "put", target=("github", GH_TARGET), agent_id=agent)
         record = (await decide(client, ticket, value=token))["secret"]
         assert record["agent_id"] == agent
         records.append(record)
