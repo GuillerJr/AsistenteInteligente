@@ -270,6 +270,7 @@ public struct ProductCoordinationSnapshot: Equatable, Sendable {
     public let context: ProductInteractionBinding
     public let clientID: String
     public let binding: ProductSessionBinding
+    public let gitWorkspaceIDs: Set<String>
     public let workspaces: [ProductWorkspaceDescriptor]
     public let sessions: [ProductSessionBinding]
     public let inbox: [ProductAgentMessage]
@@ -289,6 +290,16 @@ public struct ProductCoordinationSnapshot: Equatable, Sendable {
         binding = try ProductSessionBinding(value["binding"])
         workspaces = try ManagementValidation.rows(value["workspaces"], limit: 64,
                                                     parse: ProductWorkspaceDescriptor.init)
+        // Registration evidence only. A current checkout still needs live verification.
+        let projects = (value["projects"].array ?? []).compactMap { try? ProductProjectDescriptor($0) }
+        gitWorkspaceIDs = Set(workspaces.filter { folder in
+            projects.contains { project in
+                !project.archived && project.temporary == expectedScope.temporary
+                    && folder.temporary == project.temporary
+                    && folder.path.utf8.elementsEqual(project.root.utf8)
+                    && folder.identity == project.rootIdentity
+            }
+        }.map(\.id))
         sessions = try ManagementValidation.rows(value["sessions"], limit: 1000,
                                                    parse: ProductSessionBinding.init)
         inbox = try ManagementValidation.rows(value["inbox"]["messages"], limit: 100,

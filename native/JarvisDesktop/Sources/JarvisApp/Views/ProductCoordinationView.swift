@@ -300,6 +300,10 @@ struct ProductCoordinationView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text(workspace.name).font(.headline)
+                        if snapshot.gitWorkspaceIDs.contains(workspace.id) {
+                            Label("Árbol Git registrado", systemImage: "arrow.triangle.branch")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                         Spacer()
                         Button("Nueva conversación aquí", systemImage: "plus") { onCreateSession(workspace.id) }
                             .disabled(!canCreateSession || store.isChanging)

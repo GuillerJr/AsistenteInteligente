@@ -634,15 +634,9 @@ class ProductManagementAPI:
         data["workspaces"] = self.product.coordination.list_workspaces(
             actor.client_id, temporary=ref.temporary
         )
-        data["sessions"] = [
-            dict(
-                row,
-                title=self.store.get_session(SessionRef(row["session_id"], row["temporary"])).title,
-            )
-            for row in self.product.coordination.list_sessions(
-                actor.client_id, temporary=ref.temporary
-            )
-        ]
+        data["sessions"] = self.product.coordination.list_sessions(
+            actor.client_id, temporary=ref.temporary, include_titles=True
+        )
         data["inbox"] = self.product.coordination.inbox(actor.client_id, ref)
         try:
             data["budget"] = self.product.coordination.get_budget(actor.client_id, ref)

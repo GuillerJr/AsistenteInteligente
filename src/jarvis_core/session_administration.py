@@ -16,7 +16,7 @@ from jarvis_core.session_group_workspace import (
     saved_directory,
     validate_directory,
 )
-from jarvis_core.state import SessionRef
+from jarvis_core.state import SessionRef, StateError
 from jarvis_core.workspace import WorkspaceError, WorkspaceTools
 
 ADMIN_BATCH_LIMIT = 8
@@ -185,8 +185,19 @@ class CoordinationAdministration:
         except CoordinationError:
             return None
 
-    def _admin_session(self, connection, row):
-        record = self.assert_session(SessionRef(row["session_id"]))
+    def _catalog_record(self, ref):
+        # State deletion commits before link cleanup in a different database.
+        # Only skip confirmed orphans on reads. A storage failure must surface.
+        try:
+            return self.assert_session(ref)
+        except StateError as exc:
+            if exc.code != "session_not_found":
+                raise
+            return None
+
+    def _admin_session(self, connection, row, *, record=None):
+        if record is None:
+            record = self.assert_session(SessionRef(row["session_id"]))
         assignment = connection.execute(
             "SELECT kind,assignee_id AS id,assigned_by FROM session_assignments WHERE session_id=?",
             (row["session_id"],)).fetchone()
@@ -195,14 +206,20 @@ class CoordinationAdministration:
                 "group": row["group_name"], "archived": record.archived,
                 "assignment": None if assignment is None else dict(assignment)}
 
-    def _admin_group(self, connection, scope, name, *, with_targets=False):
+    def _admin_group(self, connection, scope, name, *, with_targets=False, catalog=False):
         group = connection.execute(
             "SELECT g.group_id,g.revision,p.position,p.default_pinned FROM session_groups g "
             "LEFT JOIN group_preferences p ON g.group_id=p.group_id "
             "WHERE g.owner_id=? AND g.workspace_id=? AND g.name=?", (*scope, name)).fetchone()
-        count = connection.execute(
-            "SELECT count(*) FROM session_links WHERE owner_id=? AND workspace_id=? "
-            "AND group_name=?", (*scope, name)).fetchone()[0]
+        members = " FROM session_links WHERE owner_id=? AND workspace_id=? AND group_name=?"
+        if catalog or with_targets:
+            rows = connection.execute("SELECT session_id,revision" + members +
+                                      " ORDER BY session_id", (*scope, name)).fetchall()
+            lookup = self._catalog_record if catalog else self.assert_session
+            records = [lookup(SessionRef(row["session_id"])) for row in rows]
+            count = sum(record is not None for record in records)
+        else:
+            count = connection.execute("SELECT count(*)" + members, (*scope, name)).fetchone()[0]
         if group is None and not count:
             return None
         summary = {"name": name, "group_id": group["group_id"] if group else None,
@@ -218,13 +235,11 @@ class CoordinationAdministration:
         if not with_targets:
             return summary
         targets = None
-        if count <= ADMIN_BATCH_LIMIT:
-            rows = connection.execute(
-                "SELECT session_id,revision FROM session_links WHERE owner_id=? AND workspace_id=? "
-                "AND group_name=? ORDER BY session_id", (*scope, name))
+        # Never offer a group operation on a partial set of its stored links.
+        if count <= ADMIN_BATCH_LIMIT and count == len(rows):
             targets = [{"session_id": row["session_id"], "expected_revision": row["revision"],
-                        "expected_title": self._admin_title(self.assert_session(
-                            SessionRef(row["session_id"])))} for row in rows]
+                        "expected_title": self._admin_title(record)}
+                       for row, record in zip(rows, records, strict=True)]
             if any(target["expected_title"] is None for target in targets):
                 targets = None
         return {**summary, "targets": targets}
@@ -256,14 +271,20 @@ class CoordinationAdministration:
                     "AND g.workspace_id=? LEFT JOIN group_preferences p ON p.group_id=g.group_id "
                     "ORDER BY p.position IS NULL,p.position,catalog.name LIMIT ? OFFSET ?",
                     (*scope, *scope, *scope, limit + 1, offset)).fetchall()
-                groups = [self._admin_group(connection, scope, row[0]) for row in names[:limit]]
+                groups = [group for row in names[:limit]
+                          if (group := self._admin_group(connection, scope, row[0], catalog=True))]
                 more_groups = len(names) > limit
             else:
-                selected = self._admin_group(connection, scope, group_name, with_targets=True)
+                selected = self._admin_group(connection, scope, group_name, with_targets=True,
+                                             catalog=True)
                 groups = [] if selected is None else [selected]
                 more_groups = False
-            result = {**origin, "sessions": [self._admin_session(connection, row)
-                                             for row in rows[:limit]], "groups": groups,
+            sessions = []
+            for row in rows[:limit]:
+                record = self._catalog_record(SessionRef(row["session_id"]))
+                if record is not None:
+                    sessions.append(self._admin_session(connection, row, record=record))
+            result = {**origin, "sessions": sessions, "groups": groups,
                       "next_offset": offset + limit, "has_more": len(rows) > limit or more_groups}
             if guard is not None:
                 guard()

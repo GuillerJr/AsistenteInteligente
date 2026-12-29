@@ -623,3 +623,25 @@ final class ProductProjectsTests: XCTestCase {
         XCTAssertEqual(writes, 1); XCTAssertEqual(reads, 2)
     }
 }
+
+final class RegisteredCatalogTreeTests: XCTestCase {
+    func testOnlyActiveProjectWithSameRootIdentityAndScopeGetsGitLabel() throws {
+        let row = ProjectsFixture.row()
+        let folder = "/synthetic/selected-workspace"
+        func ids(root: String, inode: Int = 2, temporary: Bool = false, archived: Bool = false) throws -> Set<String> {
+            let pin = CoordinationFixture.replacing(row["pin"], [
+                "root": .string(root), "root_identity": .array([.number(1), .number(Double(inode))])
+            ])
+            let project = CoordinationFixture.replacing(row, [
+                "pin": pin, "archived": .bool(archived), "temporary": .bool(temporary)
+            ])
+            let value = CoordinationFixture.replacing(CoordinationFixture.snapshot(), ["projects": .array([project])])
+            return try ProductCoordinationSnapshot(value, expectedScope: CoordinationFixture.scope).gitWorkspaceIDs
+        }
+        XCTAssertEqual(try ids(root: folder), [CoordinationFixture.workspace])
+        XCTAssertTrue(try ids(root: folder, inode: 3).isEmpty)
+        XCTAssertTrue(try ids(root: folder + "-copy").isEmpty)
+        XCTAssertTrue(try ids(root: folder, temporary: true).isEmpty)
+        XCTAssertTrue(try ids(root: folder, archived: true).isEmpty)
+    }
+}

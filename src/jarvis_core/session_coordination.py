@@ -554,7 +554,8 @@ class SessionCoordinationStore(
                     finally:
                         self._release_files()
 
-    def list_sessions(self, client_id, *, temporary=False, workspace_id=None, group=None):
+    def list_sessions(self, client_id, *, temporary=False, workspace_id=None, group=None,
+                      include_titles=False):
         self._client(client_id)
         if workspace_id is not None:
             identity(workspace_id)
@@ -569,8 +570,13 @@ class SessionCoordinationStore(
                 (client_id, client_id, workspace_id, workspace_id, group, group)).fetchall()
             result = []
             for row in rows:
-                self.assert_session(SessionRef(row["session_id"], temporary))
-                result.append(self._session_value(connection, row, temporary))
+                record = self._catalog_record(SessionRef(row["session_id"], temporary))
+                if record is None:
+                    continue
+                value = self._session_value(connection, row, temporary)
+                if include_titles:
+                    value["title"] = record.title
+                result.append(value)
             return result
 
     def set_member(self, client_id, ref, *, member_id, role, expected_revision):

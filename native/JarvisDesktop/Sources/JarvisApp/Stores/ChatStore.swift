@@ -6,8 +6,10 @@ import Observation
 @MainActor @Observable
 final class ChatStore {
     let screen = ScreenPresentation()
+    @ObservationIgnored private var catalogReadID = UUID()
     var sessions: [ChatSession] = [] {
         didSet {
+            catalogReadID = UUID()
             screen.synchronizePrimary(selected?.scope)
             screen.retainReference(in: sessions)
             if selected?.archived != false || selected?.temporary != false { releaseReceipt = nil }
@@ -84,6 +86,17 @@ final class ChatStore {
     let runTracker = SessionRunTracker()
     var sidebarBindings: [SessionScope: ProductSessionBinding] = [:]
     var sidebarWorkspaces: [String: String] = [:]
+    var sidebarGitWorkspaceIDs: Set<String> = []
+    private var temporarySidebarWorkspaces: [String: String] = [:]
+    private var temporarySidebarGitWorkspaceIDs: Set<String> = []
+
+    func sidebarWorkspaceName(_ id: String, temporary: Bool) -> String? {
+        (temporary ? temporarySidebarWorkspaces : sidebarWorkspaces)[id]
+    }
+
+    func sidebarHasGit(_ id: String, temporary: Bool) -> Bool {
+        (temporary ? temporarySidebarGitWorkspaceIDs : sidebarGitWorkspaceIDs).contains(id)
+    }
     private let notificationCenter: MacProductNotificationCenter
     let productNotifications: ProductNotificationDelivery
     let automation = NativeAutomationHost()
@@ -819,27 +832,41 @@ final class ChatStore {
         statusText = !local.providerQueryAllowed ? "Perfil local abierto · elige conectar tu cuenta de ChatGPT" : accountConnected ? "Codex con ChatGPT conectado" : RunPresentation.providerDiagnostic(result["provider"]["error_code"].string) ?? "Inicia sesión con ChatGPT"
     }
 
-    private func refreshSessions() async throws {
-        var persistent: [ChatSession] = []
+    func refreshSessions() async throws {
+        // A read spans multiple IPC calls. A newer read, selection or write
+        // supersedes every page already collected by this one.
+        let readID = UUID()
+        catalogReadID = readID
+        var catalog: [ChatSession] = []
+        var ids = Set<String>()
         var offset = 0
         var complete = false
         for _ in 0..<50 {
             let result = try await rpc("sessions.list", ["offset": .number(Double(offset)),
                                                          "include_archived": .bool(true)])
-            guard let list = result["sessions"].array else { throw RPCFailure.invalidResponse }
-            let page = list.compactMap(ChatSession.init)
-            guard page.count == list.count else { throw RPCFailure.invalidResponse }
-            persistent += page
-            if result["has_more"].bool != true { complete = true; break }
-            guard let next = result["next_offset"].integer, next > offset else {
+            guard catalogReadID == readID else { return }
+            try Task.checkCancellation()
+            guard let list = result["sessions"].array, let more = result["has_more"].bool else {
                 throw RPCFailure.invalidResponse
             }
+            for row in list {
+                guard let session = ChatSession(row), row["archived"].bool != nil,
+                      ids.insert(session.id).inserted else { throw RPCFailure.invalidResponse }
+                catalog.append(session)
+            }
+            if !more { complete = true; break }
+            guard let next = result["next_offset"].integer, next > offset else { throw RPCFailure.invalidResponse }
             offset = next
         }
         guard complete else { throw RPCFailure.oversized }
-        let temporary = sessions.filter(\.temporary)
-        sessions = persistent + temporary.filter { candidate in !persistent.contains { $0.id == candidate.id } }
+        // Without a temporary filter the service lists both storage modes.
+        // Never resurrect a missing or no-longer-readable temporary chat.
+        let visible = Set(catalog.map(\.scope))
+        let missing = sessions.map(\.scope).filter { !visible.contains($0) }
+        for scope in missing { retireSession(scope) }
+        sessions = catalog
         synchronizeMemoryIntelligenceContext()
+        if let context = mcp.context, missing.contains(context) { await mcp.setContext(nil) }
     }
 
     func createSession(temporary: Bool) async {
@@ -848,6 +875,7 @@ final class ChatStore {
 
     private func createSession(temporary: Bool, duringStartup: Bool, workspaceID: String? = nil) async {
         guard duringStartup ? canInitializeSession : canNavigateSession else { return }
+        catalogReadID = UUID()
         stopVoice(); dictationNotice = nil
         guard management.agents.contains(where: { $0.id == newAgentID }) else {
             errorMessage = "Selecciona un agente disponible para la conversación nueva."; return
@@ -898,6 +926,7 @@ final class ChatStore {
     }
 
     private func beginSessionSelection() {
+        catalogReadID = UUID()
         conversationRefresh?.setScope(nil)
         stopVoice(); dictationNotice = nil
         parkSelectedRun()
@@ -1133,10 +1162,6 @@ final class ChatStore {
         await createSession(temporary: workspace.temporary, duringStartup: false, workspaceID: workspaceID)
         guard let selected, selected.scope != previous else { return }
         await productCoordination.refresh()
-        if let snapshot = productCoordination.snapshot {
-            for binding in snapshot.sessions { sidebarBindings[binding.scope] = binding }
-            for workspace in snapshot.workspaces { sidebarWorkspaces[workspace.id] = workspace.name }
-        }
         await refreshProductWorkspace()
     }
 
@@ -1442,9 +1467,25 @@ final class ChatStore {
     }
 
     private func cacheProductSidebar() {
-        guard let snapshot = productCoordination.snapshot else { return }
-        for binding in snapshot.sessions { sidebarBindings[binding.scope] = binding }
-        for workspace in snapshot.workspaces { sidebarWorkspaces[workspace.id] = workspace.name }
+        guard let scope = selected?.scope, productCoordination.scope == scope else { return }
+        let snapshot = productCoordination.snapshot
+        guard snapshot != nil || productCoordination.errorMessage != nil else { return }
+        // A snapshot replaces one storage mode, including revoked memberships.
+        // The same folder can have a different name or Git state in each mode.
+        let visible = Set(sessions.map(\.scope))
+        var bindings = sidebarBindings.filter { $0.key.temporary != scope.temporary && visible.contains($0.key) }
+        for binding in snapshot?.sessions ?? [] where visible.contains(binding.scope) {
+            bindings[binding.scope] = binding
+        }
+        sidebarBindings = bindings
+        let names = Dictionary(uniqueKeysWithValues: (snapshot?.workspaces ?? []).map { ($0.id, $0.name) })
+        if scope.temporary {
+            temporarySidebarWorkspaces = names
+            temporarySidebarGitWorkspaceIDs = snapshot?.gitWorkspaceIDs ?? []
+        } else {
+            sidebarWorkspaces = names
+            sidebarGitWorkspaceIDs = snapshot?.gitWorkspaceIDs ?? []
+        }
     }
 
     private func registerNotificationReader(_ scope: SessionScope, runID: String) {
@@ -1462,7 +1503,8 @@ final class ChatStore {
         productNotifications.close()
         for store in notificationStores.values { store.close() }
         notificationStores = [:]
-        sidebarBindings = [:]; sidebarWorkspaces = [:]
+        sidebarBindings = [:]; sidebarWorkspaces = [:]; sidebarGitWorkspaceIDs = []
+        temporarySidebarWorkspaces = [:]; temporarySidebarGitWorkspaceIDs = []
         runTracker.reset(retainingDurable: retainingRuns)
         parkedSubmissions = retainingRuns ? parkedSubmissions.filter { !$0.key.temporary } : [:]
     }
@@ -1688,12 +1730,18 @@ final class ChatStore {
     }
 
     private func updateSession(_ parameters: [String: RPCValue]) async -> Bool {
+        catalogReadID = UUID()
         busy = true
         defer { busy = false }
         do {
             let result = try await rpc("sessions.update", parameters)
             guard let value = ChatSession(result["session"]),
-                  let index = sessions.firstIndex(where: { $0.id == value.id }) else {
+                  result["session"]["archived"].bool != nil,
+                  parameters["session_id"]?.string == value.id,
+                  parameters["temporary"]?.bool == value.temporary,
+                  parameters["title"] == nil || parameters["title"]?.string == value.title,
+                  parameters["archived"] == nil || parameters["archived"]?.bool == value.archived,
+                  let index = sessions.firstIndex(where: { $0.scope == value.scope }) else {
                 throw RPCFailure.invalidResponse
             }
             sessions[index] = value
@@ -1703,28 +1751,37 @@ final class ChatStore {
 
     func deleteSession(_ session: ChatSession) async {
         guard canChangeSession, !isSessionRunning(session.scope) else { return }
+        catalogReadID = UUID()
         if selectedID == session.id { conversationRefresh?.setScope(nil) }
         if selectedID == session.id { stopVoice(); dictationNotice = nil }
         busy = true
         do {
             let result = try await rpc("sessions.delete", scope(session))
             guard result["deleted"].bool == true else { throw RPCFailure.invalidResponse }
-            sessions.removeAll(where: { $0.id == session.id })
-            drafts.remove(session.scope)
-            runTracker.remove(session.scope); sidebarBindings.removeValue(forKey: session.scope)
-            productNotifications.remove(scope: session.scope)
-            if selectedID == session.id {
-                selectedID = nil; messages = []; activities = []; streamingText = ""; receipts = []
-                access.setContext(nil)
-                management.setContext(nil)
-                sessionCore.setScope(nil)
-                delegation.setScope(nil)
-                synchronizeMemoryIntelligenceContext()
-            }
+            retireSession(session.scope)
+            sessions.removeAll(where: { $0.scope == session.scope })
+            synchronizeMemoryIntelligenceContext()
+            if mcp.context == session.scope { await mcp.setContext(nil) }
         } catch { report(error) }
         busy = false
         conversationRefresh?.setScope(selected?.scope)
         if selectedID == nil, let first = sessions.first { await selectSession(first.id) }
+    }
+
+    private func retireSession(_ scope: SessionScope) {
+        drafts.remove(scope)
+        if !isSessionRunning(scope) { runTracker.remove(scope) }
+        sidebarBindings.removeValue(forKey: scope)
+        productNotifications.remove(scope: scope)
+        guard selected?.scope == scope else { return }
+        conversationRefresh?.setScope(nil)
+        selectedID = nil; messages = []; activities = []; streamingText = ""; receipts = []
+        observedConversationRunID = nil
+        access.setContext(nil)
+        management.setContext(nil)
+        sessionCore.setScope(nil)
+        delegation.setScope(nil)
+        synchronizeProductContext()
     }
 
     func login() async {
