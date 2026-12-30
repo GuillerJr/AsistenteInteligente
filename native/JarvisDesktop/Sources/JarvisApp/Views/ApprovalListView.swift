@@ -9,13 +9,19 @@ struct ApprovalListView: View {
 
     var body: some View {
         if !access.approvals.isEmpty {
+            let reviewingPatch = access.approvals.contains { $0.toolName == WorkspacePatchReview.toolName }
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(access.approvals) { operation in
                         ApprovalCard(operation: operation, access: access, clientID: clientID)
                     }
                 }.padding(16)
-            }.frame(maxHeight: 350)
+            }
+            // Keep the permission controls with the hashes at the default window size.
+            // The list can still scroll in small panes or with expanded arguments.
+            .frame(maxHeight: 350)
+            .layoutPriority(reviewingPatch ? 1 : 0)
+            .scrollIndicators(reviewingPatch ? .visible : .automatic, axes: .vertical)
         }
     }
 }

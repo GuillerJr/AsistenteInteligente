@@ -238,6 +238,29 @@ async def test_mode_sync_failure_does_not_replay_or_claim_success(patch_bundle, 
     assert path.read_bytes() == data and stat.S_IMODE(path.stat().st_mode) == 0o700
 
 
+async def test_denied_mode_records_a_decision_without_an_execution_receipt(capabilities):
+    service, client, peer, _ = capabilities
+    ref = await create_session(client)
+    path = service._workspace_path / NAME
+    data = b"A\x00\xff\x80D"
+    path.write_bytes(data)
+    path.chmod(0o740)
+    inode = path.stat().st_ino
+    peer.plans["retirar permiso"] = [("workspace_patch", mode(data, 0o740))]
+    run = (await client.call("runs.start", {**ref, "message": "retirar permiso"}))["run_id"]
+    ticket = await pending(client, ref, run)
+    assert (await fixture_decision(client, ref, ticket, allow=False))["accepted"]
+    result = await settled(client, ref, run)
+    assert result["status"] == "failed" and result["error"] == "approval_denied"
+    assert result["cleanup_confirmed"] and not result["action_receipts"]
+    events = (await client.call("events.poll", {**ref, "run_id": run}))["events"]
+    [decision] = [e["payload"] for e in events if e["kind"] == "approval.decision_requested"]
+    assert not decision["allow"] and decision["approval_id"] == ticket["approval_id"]
+    assert decision["digest"] == ticket["digest"] and decision["remember"] == "operation"
+    assert path.stat().st_ino == inode and path.read_bytes() == data
+    assert stat.S_IMODE(path.stat().st_mode) == 0o740
+
+
 async def test_service_requires_separate_one_time_approvals_for_binary_and_mode(capabilities):
     service, client, peer, _ = capabilities
     ref = await create_session(client)
