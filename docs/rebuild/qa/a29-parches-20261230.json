@@ -1,0 +1,291 @@
+{
+  "schema": "jarvis.qa.workspace-patch.v1",
+  "date_utc": "2026-12-30",
+  "capability": "A-29",
+  "commit": "94fe4aee8296fa474dd8e4c020bce0664f99b367",
+  "ci": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52654055618",
+  "reference_batch": "OC-40I",
+  "reference_commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+  "reference_source_hashes_matched": 6,
+  "native_qa_artifact": 18201462131,
+  "scope": "Ventana real de Jarvis en macOS, IPC firmado y APFS en un perfil aislado. El proveedor de herramientas y el indicador de cuenta eran sintéticos. Las decisiones se tomaron en la tarjeta del chat de prueba. El archivo no se ejecutó.",
+  "previous_codex_run": "paso-2-codex-20261226.json",
+  "ci_result": {
+    "ubuntu": {
+      "python_passed": 5877,
+      "python_skipped": 48,
+      "relay_passed": 11
+    },
+    "macos": {
+      "python_passed": 5924,
+      "python_skipped": 1,
+      "swift_passed": 1086
+    },
+    "self_contained_bundle": "success",
+    "wheel_sdist_isolated_install": "success"
+  },
+  "window": {
+    "width": 1040,
+    "height": 720,
+    "buttons_visible_without_scrolling": true,
+    "arguments_expanded": false
+  },
+  "review_details": [
+    {
+      "stage": "binario",
+      "detail": "Archivo · mi muestra.bin\nSHA-256 inicial esperado · e12e115acf4552b2568b55e93cbd39394c4ef81c82447fafc997882a02d23677\nPermisos esperados · 0640\nDesde el byte 1 (base 0) · Quitar 2 bytes · Insertar 3 bytes\nSHA-256 final esperado · 3abf3302547882b4e7b27545e0ff1935ea68161567bc024a3c221d6f7e017682\nPermisos finales · 0640 · Sin ejecución",
+      "chosen": "Aplicar parche"
+    },
+    {
+      "stage": "conceder",
+      "detail": "Archivo · mi muestra.bin\nSHA-256 inicial esperado · 3abf3302547882b4e7b27545e0ff1935ea68161567bc024a3c221d6f7e017682\nPermisos esperados · 0640\nModo Git · 100644 → 100755\nPermisos finales · 0740\nJarvis conservará los bytes y no ejecutará el archivo.",
+      "chosen": "Cambiar permisos"
+    },
+    {
+      "stage": "retirar",
+      "detail": "Archivo · mi muestra.bin\nSHA-256 inicial esperado · 3abf3302547882b4e7b27545e0ff1935ea68161567bc024a3c221d6f7e017682\nPermisos esperados · 0740\nModo Git · 100755 → 100644\nPermisos finales · 0640\nJarvis conservará los bytes y no ejecutará el archivo.",
+      "chosen": "Rechazar"
+    }
+  ],
+  "native": {
+    "guard": {
+      "archive_sha256": "12bdc9852fd43c58b70cd170be60ef0e8619b5f86ecc510641c277fadaf706fb",
+      "binary_sha256": "127029a19e2870d40656d5e48868cc49ea3d965d9d42f0b11e6876ab3b8d0f17",
+      "budget_mib": 768,
+      "codesign": true,
+      "custody_scope": "owned_process_group_only",
+      "deadline_seconds": 600,
+      "detached": true,
+      "elapsed_seconds": 128.576,
+      "exit_code": 0,
+      "interrupted": false,
+      "measurement_mode": "apfs_volume_used",
+      "peak_temporary_bytes": 215576576,
+      "process_group_exited": true,
+      "source": "94fe4aee8296fa474dd8e4c020bce0664f99b367",
+      "stop_reason": null,
+      "unchanged": true,
+      "zip_sha256": "b4eafed01bd2bad5674a00968ce29a9a8e3cfb8f5ceec26abbc557e7507241f3"
+    },
+    "events": [
+      {
+        "event": "initial",
+        "elapsed": 0.1,
+        "file": "mi muestra.bin",
+        "bytes": 4,
+        "sha256": "e12e115acf4552b2568b55e93cbd39394c4ef81c82447fafc997882a02d23677",
+        "permissions": "0640"
+      },
+      {
+        "event": "native",
+        "elapsed": 3,
+        "phase": 1
+      },
+      {
+        "event": "ready",
+        "elapsed": 7,
+        "phase": "launch1",
+        "bytes": 4,
+        "sha256": "e12e115acf4552b2568b55e93cbd39394c4ef81c82447fafc997882a02d23677",
+        "permissions": "0640"
+      },
+      {
+        "event": "pending",
+        "elapsed": 27.2,
+        "stage": "binario",
+        "run": "2da805e95b994dfdadc8af20565807d3",
+        "review": "29ce70bda07847c6b0678d2d222b9411",
+        "operation": "c2414e91bc9e4554a4fd3fc76a093c54",
+        "fresh": true,
+        "digest": "e1e484c0efd6fb46e6e0582756f3c9cd7366f80c9dd049cd30d77856db114e22",
+        "expected": "3abf3302547882b4e7b27545e0ff1935ea68161567bc024a3c221d6f7e017682",
+        "bytes": 4,
+        "sha256": "e12e115acf4552b2568b55e93cbd39394c4ef81c82447fafc997882a02d23677",
+        "permissions": "0640"
+      },
+      {
+        "event": "unchanged",
+        "elapsed": 39.1,
+        "stage": "binario",
+        "awaiting_decision": true,
+        "bytes": 4,
+        "sha256": "e12e115acf4552b2568b55e93cbd39394c4ef81c82447fafc997882a02d23677",
+        "permissions": "0640"
+      },
+      {
+        "event": "decision",
+        "elapsed": 55.8,
+        "stage": "binario",
+        "status": "completed",
+        "cleanup": true,
+        "success": true,
+        "verified": true,
+        "review": "29ce70bda07847c6b0678d2d222b9411",
+        "accepted": true,
+        "applied": true,
+        "remember": "operation",
+        "operation": "c2414e91bc9e4554a4fd3fc76a093c54",
+        "error": null,
+        "inode_unchanged": false,
+        "bytes": 5,
+        "sha256": "3abf3302547882b4e7b27545e0ff1935ea68161567bc024a3c221d6f7e017682",
+        "permissions": "0640"
+      },
+      {
+        "event": "checked",
+        "elapsed": 55.8,
+        "stage": "binario",
+        "receipt_count": 1,
+        "no_pending": true
+      },
+      {
+        "event": "pending",
+        "elapsed": 59.3,
+        "stage": "conceder",
+        "run": "7a39ac1844984080b69a8dec0cf671e8",
+        "review": "4695832b95bd4275a7dbae46e226d92f",
+        "operation": "4782673c131c4623b0ad16f555ccd0cc",
+        "fresh": true,
+        "digest": "833edb1cd7e8375aa91d25156659e73588115cff4b96d3291ffdc97fa9813407",
+        "expected": "0740",
+        "bytes": 5,
+        "sha256": "3abf3302547882b4e7b27545e0ff1935ea68161567bc024a3c221d6f7e017682",
+        "permissions": "0640"
+      },
+      {
+        "event": "unchanged",
+        "elapsed": 71.6,
+        "stage": "conceder",
+        "awaiting_decision": true,
+        "bytes": 5,
+        "sha256": "3abf3302547882b4e7b27545e0ff1935ea68161567bc024a3c221d6f7e017682",
+        "permissions": "0640"
+      },
+      {
+        "event": "decision",
+        "elapsed": 87.9,
+        "stage": "conceder",
+        "status": "completed",
+        "cleanup": true,
+        "success": true,
+        "verified": true,
+        "review": "4695832b95bd4275a7dbae46e226d92f",
+        "accepted": true,
+        "applied": true,
+        "remember": "operation",
+        "operation": "4782673c131c4623b0ad16f555ccd0cc",
+        "error": null,
+        "inode_unchanged": true,
+        "bytes": 5,
+        "sha256": "3abf3302547882b4e7b27545e0ff1935ea68161567bc024a3c221d6f7e017682",
+        "permissions": "0740"
+      },
+      {
+        "event": "checked",
+        "elapsed": 87.9,
+        "stage": "conceder",
+        "receipt_count": 1,
+        "no_pending": true
+      },
+      {
+        "event": "pending",
+        "elapsed": 91.8,
+        "stage": "retirar",
+        "run": "a943c38efb974407b6b64d4b49c48047",
+        "review": "bb21a017863d4791b2477964ccd637d3",
+        "operation": "4d872806fa604850a9213f5c2db1d4c7",
+        "fresh": true,
+        "digest": "f9947876a22762742ea28fa06aeb6d6a95c6e5708b748d0c863c6435d044c8fd",
+        "expected": "0640",
+        "bytes": 5,
+        "sha256": "3abf3302547882b4e7b27545e0ff1935ea68161567bc024a3c221d6f7e017682",
+        "permissions": "0740"
+      },
+      {
+        "event": "unchanged",
+        "elapsed": 103.9,
+        "stage": "retirar",
+        "awaiting_decision": true,
+        "bytes": 5,
+        "sha256": "3abf3302547882b4e7b27545e0ff1935ea68161567bc024a3c221d6f7e017682",
+        "permissions": "0740"
+      },
+      {
+        "event": "decision",
+        "elapsed": 119.2,
+        "stage": "retirar",
+        "status": "failed",
+        "cleanup": true,
+        "success": null,
+        "verified": null,
+        "review": "bb21a017863d4791b2477964ccd637d3",
+        "accepted": true,
+        "applied": false,
+        "remember": "operation",
+        "operation": "4d872806fa604850a9213f5c2db1d4c7",
+        "error": "approval_denied",
+        "inode_unchanged": true,
+        "bytes": 5,
+        "sha256": "3abf3302547882b4e7b27545e0ff1935ea68161567bc024a3c221d6f7e017682",
+        "permissions": "0740"
+      },
+      {
+        "event": "checked",
+        "elapsed": 119.2,
+        "stage": "retirar",
+        "receipt_count": 0,
+        "no_pending": true
+      },
+      {
+        "event": "native_exit",
+        "elapsed": 126.1,
+        "rc": 0
+      },
+      {
+        "event": "final",
+        "elapsed": 127.6,
+        "three_distinct_decisions": true,
+        "titles": [
+          [
+            "A29 · Parches de prueba",
+            0
+          ]
+        ],
+        "integrity": "ok"
+      }
+    ],
+    "screens": [
+      {
+        "stage": "Chat de prueba",
+        "rea": "ev_8b5d0e8e4f1a07d8b02f386c06b0c549a7367d811c1beb11efb93dd41555e7fc"
+      },
+      {
+        "stage": "Propuesta binaria",
+        "rea": "ev_04f2ebb9e19f3b46ffe02a98973bee5864c915d93c024cf67ed326a8969183bb",
+        "screenshot_sha256": "908eab7390330938875d25668657e67f35610cf8485010ba7f01510a0e651530"
+      },
+      {
+        "stage": "Aplicar parche",
+        "rea": "ev_ab7756379e30a07e2b5729bf6b17ebe04ff1a0dad4fa7e480c6961f96ce3129e"
+      },
+      {
+        "stage": "Propuesta de cambio de modo",
+        "rea": "ev_d5eb47e3377a3622306690c05689034c0315c838c0d16e2bd79916e377ab9506",
+        "screenshot_sha256": "80a6d164a1286e5525bdbf45ba9f0b738a95d471cbdce528411037928ab44157"
+      },
+      {
+        "stage": "Cambiar permisos",
+        "rea": "ev_7d35c14ed66e85a44369e300257450da687eb97d1dc7bfcc8444f7d542f6d358"
+      },
+      {
+        "stage": "Propuesta de retirada",
+        "rea": "ev_d29d3ec56f5f8dc9df3fd3a9ac246eff266d5bb139b8ca66bac8ab16ae3360c5",
+        "screenshot_sha256": "de6317dbfdecec447166163f7e50e64d54599ddf5f57b1a8ccaa50ab7864bd75"
+      },
+      {
+        "stage": "Rechazar retirada",
+        "rea": "ev_beff44b23d535d85168c31348dfbd55cb769fb3e0a193e686b4868443b19d487"
+      }
+    ]
+  }
+}

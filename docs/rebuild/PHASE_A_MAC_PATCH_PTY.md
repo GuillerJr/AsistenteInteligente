@@ -102,8 +102,8 @@ el contenido esperado y el inodo tras los cambios de modo y el reinicio.
 El [recorrido con Codex por IPC](qa/paso-2-codex-20261226.json) confirmó
 los permisos, los recibos de alta y edición y el rechazo por versión
 obsoleta. El archivo de seis bytes conservó su huella y su inodo al
-alternar los permisos y reabrir el perfil. Nunca se ejecutó. Queda
-comprobar la presentación de las tarjetas en la ventana de Jarvis.
+alternar los permisos y reabrir el perfil. Nunca se ejecutó. La [prueba de la ventana](#revisión-nativa-en-macos)
+complementa este recorrido por IPC.
 
 El modo Git se calcula con el bit de ejecución del dueño. Tanto `0641`
 como `0650` corresponden a `100644`. Los parches binarios y la publicación
@@ -122,8 +122,42 @@ la verificación de modos, la cancelación, el fallo de sincronización y dos
 decisiones independientes por IPC. El
 [contrato de revisión nativa](../../native/JarvisDesktop/Tests/AppLayoutTests/WorkspacePatchReviewTests.swift)
 comprueba la descripción de permisos y las restricciones de cada solicitud.
-Tras el ensayo con Codex por IPC descrito arriba, queda comprobar en la
-ventana la presentación de las dos decisiones.
+
+### Revisión nativa en macOS
+
+El 30 de diciembre de 2026 UTC, REA observó la ventana de Jarvis de
+`94fe4aee` en un perfil aislado. Se cotejaron las seis huellas del lote
+OC-40I con los archivos de la referencia fijada. La prueba usó la app de
+[CI](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52654055618), el servicio de Jarvis por IPC firmado, SQLite y un archivo
+real en APFS. Un proveedor sintético local propuso las operaciones.
+El indicador de conexión del perfil de prueba también era simulado.
+La prueba con Codex del 26 de diciembre se conserva por separado.
+
+En la primera revisión de `8f3cc67d` los botones quedaban fuera del área
+visible al abrir la tarjeta. El comprobador también esperaba un recibo de
+ejecución al rechazar. Se corrigió esa expectativa. En la revisión final,
+con la ventana de 1040 × 720 y los argumentos plegados, la tarjeta tuvo
+espacio para mostrar las huellas y ambos botones sin desplazarse.
+Los [recibos de la prueba](qa/a29-parches-20261230.json) conservan el texto de las propuestas,
+los identificadores de REA y las huellas de las vistas previas.
+
+| Decisión sobre `mi muestra.bin` | Vista previa | Resultado comprobado |
+| --- | --- | --- |
+| Aplicar parche | Desde la posición 1, contando desde cero, retirar 2 bytes e insertar 3. SHA-256 inicial y final esperados. Permisos `0640`. | De 4 a 5 bytes. Huella final idéntica a la propuesta, permisos `0640` y un recibo verificado. |
+| Cambiar permisos | Huella del archivo editado, modo Git `100644` → `100755` y permisos `0640` → `0740`. | Solo se añadió ejecución al dueño. Huella e inodo intactos y otro recibo verificado. |
+| Rechazar | Retirada de ejecución, modo Git `100755` → `100644` y permisos `0740` → `0640`. | Decisión registrada con `approval_denied` y cero recibos de ejecución. Huella, inodo y permisos `0740` intactos. |
+
+En cada espera se comprobó que el archivo seguía intacto. Cada operación
+tuvo un identificador de revisión propio y no dejó solicitudes pendientes.
+El archivo nunca se ejecutó. SQLite devolvió `ok` al cierre y el volumen
+temporal se desmontó dentro del límite de 768 MiB y 600 segundos.
+
+Los cuatro casos nuevos de Python cubren una ruta en blanco, el rechazo
+antes de pedir permiso si el prefijo más la inserción supera 32.000 bytes,
+el límite exacto con espacios en el nombre y la denegación sin ejecución.
+Los dos de Swift comprueban las dos tarjetas con las mismas huellas y el
+límite con los bytes decodificados. La CI del código pasó en Ubuntu y macOS.
+El cierre de A-29 tiene el alcance de la [matriz](OPENCLAW_BASELINE_PARITY.md).
 
 ## Publicación de descargas revisadas
 

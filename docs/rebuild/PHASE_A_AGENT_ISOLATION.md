@@ -87,4 +87,4 @@ y el bot de Telegram siguen siendo del perfil. La prueba no acredita
 aislamiento entre usuarios del sistema, procesos arbitrarios ni cuentas
 independientes de Codex. No se inició una sesión de ChatGPT ni se enviaron
 credenciales reales a GitHub o Telegram. El [backlog](PHASE_A_BACKLOG.md)
-conserva el recorrido previo con Codex y continúa en A-29.
+conserva el recorrido previo con Codex y señala la siguiente comprobación.

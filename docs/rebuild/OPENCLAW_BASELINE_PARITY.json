@@ -2030,7 +2030,7 @@
       "family": "files",
       "name": "Listar, leer, escribir, editar y aplicar parches",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-TOOLS",
@@ -2055,6 +2055,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "0d30b121, CI 52015665956. qa/paso-2-codex-20261226.json. Codex verificó alta y edición por rango de un binario inerte. Rechazo de SHA anterior, cambio de modo denegado y permisos 0600 a 0700 a 0600. Persistencia de bytes e inodo."
+        },
+        {
+          "progress_id": "P-PATCH-REVIEW",
+          "scope": "Archivos reales, diff y parches de texto. Codex por IPC comprobó parches binarios y cambios de modo separados con detección de revisión obsoleta. En macOS se comprobaron el rango en bytes, ambas huellas y los permisos antes de decidir. La edición y el cambio de modo tuvieron aprobaciones propias. Rechazar la retirada conservó el archivo. Hasta 32.000 bytes. Sin ejecutar el archivo. El recorrido de Codex y la comprobación de la ventana con un proveedor sintético son pruebas distintas."
         }
       ],
       "acceptance": {
@@ -2069,7 +2073,7 @@
         "E041",
         "ev_e6487a9f6786e546c9ba11309b8d8f72bc80eafb6eff7e15a2207da4c4dc654e"
       ],
-      "closure_status": "pendiente_verificacion",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_analysis": [
         {
           "batch_id": "OC-40I",
@@ -2080,14 +2084,15 @@
         }
       ],
       "delivery_review": {
-        "state": "verificacion",
-        "verified": "Archivos reales, diff y parches de texto. Codex por IPC comprobó parches binarios y cambios de modo separados con detección de revisión obsoleta.",
-        "remaining": "Comprobar solo la presentación de bytes, huella y permisos en la tarjeta nativa antes de decidir.",
-        "boundary": "El formato binario admitido es acotado. No habilita ejecutar el resultado.",
+        "state": "cerrado",
+        "verified": "Archivos reales, diff y parches de texto. Codex por IPC comprobó parches binarios y cambios de modo separados con detección de revisión obsoleta. En macOS se comprobaron el rango en bytes, ambas huellas y los permisos antes de decidir. La edición y el cambio de modo tuvieron aprobaciones propias. Rechazar la retirada conservó el archivo.",
+        "remaining": null,
+        "boundary": "Hasta 32.000 bytes. Sin ejecutar el archivo. El recorrido de Codex y la comprobación de la ventana con un proveedor sintético son pruebas distintas.",
         "evidence": [
           "PHASE_A_MAC_BROWSER_CLOSEOUT.md",
           "PHASE_A_MAC_PATCH_PTY.md",
-          "qa/paso-2-codex-20261226.json"
+          "qa/paso-2-codex-20261226.json",
+          "qa/a29-parches-20261230.json"
         ]
       }
     },
@@ -3920,7 +3925,7 @@
         "state": "verificacion",
         "verified": "J6 acreditó el aislamiento de chats. División, foco, navegación y acuse de ventana exacta. Cuatro paneles en CI y selección de portal por ID con Codex real.",
         "remaining": "Completar cuatro paneles con Codex en la app, las demás superficies del inspector y la revisión visual por teclado de las tarjetas de tareas y flujos ya probados por IPC.",
-        "boundary": "Cotejar las tarjetas de grupo, parche y GitHub en A-14, A-29 y A-64 una sola vez.",
+        "boundary": "Conservar la revisión visual del parche de A-29. Cotejar el grupo con A-14 y GitHub con A-64 sin duplicar pruebas.",
         "evidence": [
           "PHASE_A_SCREEN.md",
           "qa/product-background-native-20261107-j6/SNAPSHOT.json",
@@ -16943,8 +16948,8 @@
     ]
   },
   "progress_snapshot": {
-    "date": "2026-12-29",
-    "revision_scope": "Actualización A-19 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
+    "date": "2026-12-30",
+    "revision_scope": "Actualización A-29 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
     "complete_capability_count": 2,
     "complete_reference_parity": false,
     "authenticated_inference_verified": true,
@@ -18610,6 +18615,28 @@
         "ci_workflow": ".github/workflows/ci.yml",
         "ci_run": 52454902324,
         "ci_commit": "c291784fe591147e54464c67ee5782f514be3b36"
+      },
+      {
+        "id": "P-PATCH-REVIEW",
+        "component": "Revisión de bytes, huellas y permisos de archivos en la ventana de Jarvis",
+        "status": "recorrido_verificado_con_limites",
+        "capability_ids": [
+          "A-29"
+        ],
+        "code": [
+          "native/JarvisDesktop/Sources/DesktopCore/WorkspacePatchReview.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Views/ApprovalListView.swift",
+          "src/jarvis_core/workspace_binary.py"
+        ],
+        "tests": [
+          "native/JarvisDesktop/Tests/AppLayoutTests/WorkspacePatchReviewTests.swift",
+          "tests/test_workspace_binary.py"
+        ],
+        "verified_scope": "Archivos reales, diff y parches de texto. Codex por IPC comprobó parches binarios y cambios de modo separados con detección de revisión obsoleta. En macOS se comprobaron el rango en bytes, ambas huellas y los permisos antes de decidir. La edición y el cambio de modo tuvieron aprobaciones propias. Rechazar la retirada conservó el archivo.",
+        "remaining": "Hasta 32.000 bytes. Sin ejecutar el archivo. El recorrido de Codex y la comprobación de la ventana con un proveedor sintético son pruebas distintas.",
+        "ci_workflow": ".github/workflows/ci.yml",
+        "ci_run": 52654055618,
+        "ci_commit": "94fe4aee8296fa474dd8e4c020bce0664f99b367"
       }
     ],
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
@@ -18809,8 +18836,8 @@
       "No cierra ninguna familia amplia ni revisión global de OpenClaw."
     ],
     "capability_status_counts": {
-      "recorrido_verificado_con_limites": 51,
-      "implementacion_parcial_contratos_probados": 15,
+      "recorrido_verificado_con_limites": 52,
+      "implementacion_parcial_contratos_probados": 14,
       "completa_cualificada": 2,
       "no_implementado": 12
     },
@@ -18846,7 +18873,7 @@
       "record": "PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json",
       "closeout": "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md"
     },
-    "latest_increment": "A-19",
+    "latest_increment": "A-29",
     "automation_qualification_basis": {
       "ci_commit": "14819831499ec4472bba506f820eb51f56b29149",
       "ci_run_id": 40877800263,
@@ -18870,8 +18897,8 @@
     "product_coordination_latest_ci_status": "success",
     "product_coordination_latest_ci_run_id": 52073438633,
     "product_coordination_os_notification_click_verified": true,
-    "latest_ci_commit": "c291784fe591147e54464c67ee5782f514be3b36",
-    "latest_ci_run": 52454902324,
+    "latest_ci_commit": "94fe4aee8296fa474dd8e4c020bce0664f99b367",
+    "latest_ci_run": 52654055618,
     "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
     "tool_crosswalk": {
       "file": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
@@ -18897,20 +18924,20 @@
     "tts_increment_file": "PHASE_A_TTS.md",
     "web_search_increment_file": "PHASE_A_WEB_SEARCH.md",
     "delivery_audit": {
-      "date_utc": "2026-12-29",
-      "code_commit": "c291784fe591147e54464c67ee5782f514be3b36",
-      "ci_run": 52454902324,
-      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52454902324",
+      "date_utc": "2026-12-30",
+      "code_commit": "94fe4aee8296fa474dd8e4c020bce0664f99b367",
+      "ci_run": 52654055618,
+      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52654055618",
       "ci_result": {
         "ubuntu": {
-          "python_passed": 5873,
+          "python_passed": 5877,
           "python_skipped": 48,
           "relay_passed": 11
         },
         "macos": {
-          "python_passed": 5920,
+          "python_passed": 5924,
           "python_skipped": 1,
-          "swift_passed": 1084
+          "swift_passed": 1086
         },
         "self_contained_bundle": "success",
         "wheel_sdist_isolated_install": "success"
@@ -18918,10 +18945,10 @@
       "new_executions": true,
       "base_scope": "base_nativa_openclaw",
       "base_count": 68,
-      "open_base_count": 15,
+      "open_base_count": 14,
       "state_counts": {
-        "cerrado": 53,
-        "verificacion": 7,
+        "cerrado": 54,
+        "verificacion": 6,
         "entorno": 8,
         "desarrollo": 0,
         "sin_seleccionar": 12
@@ -18938,9 +18965,9 @@
         "sin_seleccionar": "Opción sin elegir, plataforma aplazada o proveedor adicional. Se conserva sin contabilizar como implementación."
       },
       "evidence_root": "docs/rebuild/",
-      "provenance": "La auditoría original reconstruyó el corte 3502350f. A-19 identifica el código de c291784f y su CI remota. El acta PHASE_A_AGENT_ISOLATION.md documenta dos chats en carpetas separadas con memoria y credenciales sintéticas.",
+      "provenance": "La auditoría original reconstruyó el corte 3502350f. A-29 identifica el código de 94fe4aee y su CI remota. El acta PHASE_A_MAC_PATCH_PTY.md distingue el recorrido previo de Codex por IPC y la revisión nativa de un archivo sintético en macOS.",
       "remaining_scope": "El recuento es por familia y motivo principal. Además de los recorridos abiertos queda conciliar las entradas aplicables de los catálogos, los límites y las diferencias con el contrato de cierre. No se declara paridad universal.",
-      "resume": "A-29",
+      "resume": "A-35",
       "backlog": "PHASE_A_BACKLOG.md#punto-de-reanudación",
       "phase_a_complete": false,
       "phase_b_started": false,
@@ -18977,7 +19004,8 @@
     "context_window_increment_file": "PHASE_A_CONTEXT_WINDOW.md",
     "session_catalog_increment_file": "PHASE_A_SESSION_CATALOG.md",
     "collaboration_attribution_increment_file": "PHASE_A_COLLABORATION.md",
-    "agent_isolation_increment_file": "PHASE_A_AGENT_ISOLATION.md"
+    "agent_isolation_increment_file": "PHASE_A_AGENT_ISOLATION.md",
+    "patch_review_increment_file": "PHASE_A_MAC_PATCH_PTY.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

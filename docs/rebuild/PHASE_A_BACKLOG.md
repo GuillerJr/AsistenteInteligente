@@ -9,10 +9,17 @@ propias de la fase B esperan el cierre del alcance acordado de la fase A.
 
 ## Punto de reanudación
 
-**A-29 · Tarjeta nativa del parche.** Verificar en la ventana de Jarvis
-que se vean los bytes, la huella y los permisos antes de decidir sobre
-un parche binario y un cambio de modo. Conservar las [pruebas por IPC](qa/paso-2-codex-20261226.json)
-y el rechazo de revisiones obsoletas ya acreditado.
+**A-35 · Acción individual del relay de Chrome.** En un perfil de prueba
+con Codex real, obtener una referencia de la pestaña vinculada, dejarla
+obsoleta y comprobar que una llamada individual a `browser_action` se
+rechaza sin efecto. Cotejar el recibo y el estado de la página. Conservar
+el [lote y la descarga ya acreditados](qa/relay-portales-reinicio-20261226.json).
+
+**A-29 · Recorrido cerrado con límites.** La [ventana nativa](PHASE_A_MAC_PATCH_PTY.md#revisión-nativa-en-macos)
+mostró los bytes, las huellas y los permisos del parche. El cambio de modo
+se autorizó aparte. La retirada rechazada dejó intacto el archivo.
+Conservar los [recibos](qa/a29-parches-20261230.json), la [CI de 94fe4aee](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52654055618)
+y la [prueba previa con Codex por IPC](qa/paso-2-codex-20261226.json).
 
 **A-19 · Recorrido cerrado con límites.** La [prueba de dos agentes](PHASE_A_AGENT_ISOLATION.md)
 comprobó el acceso propio y el rechazo cruzado para archivos, notas y
@@ -96,7 +103,7 @@ comprobó revisión, rechazo y guardado. El cliente ajeno, el cambio de chat,
 la ruta no admitida y el adjunto retirado no autorizan una copia. Conservar
 estos resultados salvo regresión o cambio de contrato.
 
-## Auditoría de cierre · 29 de diciembre de 2026 UTC
+## Auditoría de cierre · 30 de diciembre de 2026 UTC
 
 La [matriz legible](OPENCLAW_BASELINE_PARITY.md) registra cada fuente y
 límite. En el [JSON](OPENCLAW_BASELINE_PARITY.json) manda `delivery_review`
@@ -105,9 +112,9 @@ originales y las 68 de base mantienen su alcance. La fase A sigue abierta.
 
 | Disposición de la entrega | Familias | Qué hacer |
 | --- | ---: | --- |
-| Recorridos cerrados | 53 | Conservar 51 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
+| Recorridos cerrados | 54 | Conservar 52 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
 | Desarrollo identificado | 0 | Registrar las nuevas brechas que se demuestren al verificar. |
-| Verificación | 7 | Buscar primero la evidencia que falta en el índice y comprobar solo la diferencia. |
+| Verificación | 6 | Buscar primero la evidencia que falta en el índice y comprobar solo la diferencia. |
 | Entorno | 8 | Avanzar los tramos autónomos y reservar los demás para el recurso disponible. |
 | Sin selección o aplazadas | 12 | Mantener el inventario sin activarlas ni contarlas como entregadas. |
 
@@ -122,14 +129,14 @@ se conserva como antecedente. Cada acta acredita su propia revisión.
 
 ### Verificaciones que se pueden preparar con un Mac
 
-Las filas siguientes son las 7 familias de verificación. Una falta de
+Las filas siguientes son las 6 familias de verificación. Una falta de
 trazabilidad se resuelve enlazando el caso existente cuando cubre el criterio.
 
 | Familias | Evidencia que falta reunir |
 | --- | --- |
 | A-70, A-73 | Cotejar un fallo posterior al despacho, la consulta de cambios del asistente, el tráfico con telemetría desactivada y las defensas usando las pruebas enlazadas. |
 | A-12 | Acreditar un rechazo real de Codex por agotamiento de contexto. No repetir el diagnóstico grande sin nueva autorización. [Evidencia](PHASE_A_CONTEXT_WINDOW.md) |
-| A-29, A-35 | Presentación nativa del parche binario y del cambio de modo. En el relay falta la acción individual con referencia obsoleta y Codex. El lote ya pasó. |
+| A-35 | En el relay falta la acción individual con referencia obsoleta y Codex. El lote ya pasó. |
 | A-60, A-61 | Cuatro paneles con Codex, acceso por teclado a inspector y tarjetas de tareas y flujos. Importación visual de widgets y de temas por selector, extensión y HTTPS real. Conservar la evidencia de diseño y persistencia. |
 
 ### Casos condicionados por el entorno

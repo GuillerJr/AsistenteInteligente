@@ -1,25 +1,27 @@
 # Jarvis · auditoría de cierre de la fase A
 
-**29 de diciembre de 2026, UTC** · [Reanudar en A-29](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
+**30 de diciembre de 2026, UTC** · [Reanudar en A-35](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
 
-La fase A sigue abierta. De las **68 familias de base**, 53 tienen un recorrido
-acreditado dentro de los límites de la tabla y 15 conservan trabajo concreto.
+La fase A sigue abierta. De las **68 familias de base**, 54 tienen un recorrido
+acreditado dentro de los límites de la tabla y 14 conservan trabajo concreto.
 Las otras 12 de las 80 familias corresponden a decisiones de alcance. Estas
 cifras cuentan familias por motivo principal, sin ponderar esfuerzo.
 
 | Estado de entrega | Familias | Interpretación |
 | --- | ---: | --- |
-| Cerrado | 51 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
-| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 53. |
+| Cerrado | 52 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
+| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 54. |
 | Desarrollo | 0 | Registrar aquí las brechas funcionales que revele la verificación. |
-| Verificación | 7 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
+| Verificación | 6 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
 | Entorno | 8 | Al menos una comprobación depende de permisos, cuentas, dispositivos o destino. |
 | Sin elegir | 12 | Opción sin seleccionar o plataforma aplazada. Se conserva en el inventario. |
 
 La referencia es OpenClaw `1e3ff306abaff29f03e7668d53b01c07f10294ac`.
 Los [161 lotes REA](REA_COVERAGE.json) abarcan 768 rutas TS/JS únicas y
 conservan las incógnitas. No se ejecutó la referencia. Las actas describen
-el artefacto y entorno de cada ensayo. El [acta de A-19](PHASE_A_AGENT_ISOLATION.md) registra el aislamiento entre agentes,
+el artefacto y entorno de cada ensayo. El [acta de A-29](PHASE_A_MAC_PATCH_PTY.md#revisión-nativa-en-macos) recoge las tres decisiones sobre el archivo,
+los [recibos del perfil de prueba](qa/a29-parches-20261230.json) y la [CI de 94fe4aee](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52654055618).
+El [acta de A-19](PHASE_A_AGENT_ISOLATION.md) registra el aislamiento entre agentes,
 los [recibos del perfil de prueba](qa/a19-agentes-20261229.json) y la [CI de c291784f](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52454902324).
 El [acta de A-17](PHASE_A_COLLABORATION.md) documenta la colaboración en macOS,
 los [recibos de la prueba](qa/a17-colaboracion-20261229.json) y la [CI de 558a0b9b](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52441404100).
@@ -97,7 +99,7 @@ formales. El recuento de entrega está en `progress_snapshot.delivery_audit`.
 | A-26 · Recuperación activa, flush y mantenimiento | Cerrado | Recuperación por turno con Codex, mantenimiento y reconstrucción del índice local. Se conservan fuentes y revisiones. [1](PHASE_A_MEMORY_INTELLIGENCE.md) [2](PHASE_A_MEMORY_QUALIFICATION.json) [3](PHASE_A_MEMORY_RECONCILIATION.md) | Las notas recuperadas son datos. Los casos de interrupción y conflictos se complementan con contratos. |
 | A-27 · Motores opcionales, wiki y migración | Sin elegir | Sin integración elegida. [1](PHASE_A_TARGETS.md) [2](PHASE_A_MEMORY_INTELLIGENCE.md) | **Elegir motor adicional, wiki o corpus externo antes de integrar.** No reabre la memoria local. |
 | A-28 · Almacenamiento, transacciones, migración y privacidad | Cerrado | Recuperación de SQLite, WAL y journals en copias, activación local, migración de memoria y reconciliación controlada sin rearmar canales. [1](PHASE_A_RECOVERY_NATIVE_CLOSEOUT.json) [2](PHASE_A_RECONCILIATION_CLOSEOUT.json) [3](PHASE_A_WAL_RESTORE_LIVE.json) | Matriz finita de recuperación. No acredita cifrado de todo el perfil ni migración de datos personales. |
-| A-29 · Listar, leer, escribir, editar y aplicar parches | Verificación | Archivos reales, diff y parches de texto. Codex por IPC comprobó parches binarios y cambios de modo separados con detección de revisión obsoleta. [1](PHASE_A_MAC_BROWSER_CLOSEOUT.md) [2](PHASE_A_MAC_PATCH_PTY.md) [3](qa/paso-2-codex-20261226.json) | **Comprobar solo la presentación de bytes, huella y permisos en la tarjeta nativa antes de decidir.** El formato binario admitido es acotado. No habilita ejecutar el resultado. |
+| A-29 · Listar, leer, escribir, editar y aplicar parches | Cerrado | Archivos reales, diff y parches de texto. Codex por IPC comprobó parches binarios y cambios de modo separados con detección de revisión obsoleta. En macOS se comprobaron el rango en bytes, ambas huellas y los permisos antes de decidir. La edición y el cambio de modo tuvieron aprobaciones propias. Rechazar la retirada conservó el archivo. [1](PHASE_A_MAC_BROWSER_CLOSEOUT.md) [2](PHASE_A_MAC_PATCH_PTY.md) [3](qa/paso-2-codex-20261226.json) [4](qa/a29-parches-20261230.json) | Hasta 32.000 bytes. Sin ejecutar el archivo. El recorrido de Codex y la comprobación de la ventana con un proveedor sintético son pruebas distintas. |
 | A-30 · Exec, procesos, stdin, terminal y cancelación | Cerrado | Programa real en PTY, entrada, tamaño, señales, salida y cancelación. La revocación y los plazos tienen cobertura en el contrato. [1](PHASE_A_MAC_PATCH_PTY.md) [2](PHASE_A_MAC_BROWSER_CLOSEOUT.md) | Se admite un único proceso. La política bloquea crear hijos, incluso en un intérprete. |
 
 ### A-31 a A-40
@@ -143,7 +145,7 @@ formales. El recuento de entrega está en `progress_snapshot.delivery_audit`.
 | A-57 · Generación de imagen, música y video | Sin elegir | Sin integración elegida. [1](PHASE_A_TARGETS.md) [2](REA_OC26_MEDIA_CONTRACTS.md) | **Elegir explícitamente modalidades, motor de generación y condiciones de uso.** El análisis de medios y la síntesis del habla tienen otros criterios. |
 | A-58 · Reproducción y acceso a recursos de medios | Cerrado | Vista previa y reproducción local, pausa, búsqueda y elección de salida. Desconexión de auriculares y protección frente al salto al altavoz. Guardado de WAV con huella. [1](PHASE_A_TELEGRAM_VOICE_MEDIA.md) [2](PHASE_A_TELEGRAM_VOICE_MEDIA_QUALIFICATION.json) [3](PHASE_A_TTS.md) | Dispositivos y corpus de la prueba en macOS. |
 | A-59 · App macOS nativa bajo marca Jarvis | Cerrado | Aplicación SwiftUI en macOS, ventana, menú, atajo y ciclo del servicio. Conversación real, cancelación y recuperación en perfil de prueba. [1](PHASE_A_DISTRIBUTION_RESIDENT.md) [2](PHASE_A_SYSTEM_ASSISTANT.md) | La instalación habitual permanece intacta. La entrega se sigue en A-72. |
-| A-60 · Gestión de sesiones, paneles y ajustes | Verificación | J6 acreditó el aislamiento de chats. División, foco, navegación y acuse de ventana exacta. Cuatro paneles en CI y selección de portal por ID con Codex real. [1](PHASE_A_SCREEN.md) [2](qa/product-background-native-20261107-j6/SNAPSHOT.json) [3](qa/relay-portales-reinicio-20261226.json) [4](qa/paso-2-codex-20261226.json) | **Completar cuatro paneles con Codex en la app, las demás superficies del inspector y la revisión visual por teclado de las tarjetas de tareas y flujos ya probados por IPC.** Cotejar las tarjetas de grupo, parche y GitHub en A-14, A-29 y A-64 una sola vez. |
+| A-60 · Gestión de sesiones, paneles y ajustes | Verificación | J6 acreditó el aislamiento de chats. División, foco, navegación y acuse de ventana exacta. Cuatro paneles en CI y selección de portal por ID con Codex real. [1](PHASE_A_SCREEN.md) [2](qa/product-background-native-20261107-j6/SNAPSHOT.json) [3](qa/relay-portales-reinicio-20261226.json) [4](qa/paso-2-codex-20261226.json) | **Completar cuatro paneles con Codex en la app, las demás superficies del inspector y la revisión visual por teclado de las tarjetas de tareas y flujos ya probados por IPC.** Conservar la revisión visual del parche de A-29. Cotejar el grupo con A-14 y GitHub con A-64 sin duplicar pruebas. |
 
 ### A-61 a A-70
 
