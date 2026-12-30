@@ -249,6 +249,9 @@ final class NativeScreenIntegrationTests: XCTestCase {
         XCTAssertEqual(store.screen.references, original)
         XCTAssertEqual(store.screen.focusedPane, .quaternary)
         _ = try await apply("focus", .tertiary)
+        try await waitFor("foco de teclado en C antes de navegar") {
+            Self.keyboardPane(in: hosting) == .tertiary
+        }
         let changed = try await apply("navigate", .quaternary, target: fifth)
         XCTAssertEqual(changed["focused_pane"].string, "quaternary")
         XCTAssertEqual(changed["additional_panes"]["quaternary"]["scope"], .object(fifth.params))
@@ -257,8 +260,8 @@ final class NativeScreenIntegrationTests: XCTestCase {
         XCTAssertEqual(store.screen.references[.secondary], original[.secondary])
         XCTAssertEqual(store.screen.references[.quaternary]?.reference.scope, fifth)
         XCTAssertEqual(store.screen.references[.quaternary]?.reference.messages.first?.text, "Transcripción de E")
-        try await waitFor("cuatro transcripciones tras navegar solo en el cuarto panel") {
-            Self.hasFourTranscripts(in: hosting)
+        try await waitFor("cuatro transcripciones y foco de teclado en E tras navegar") {
+            Self.hasFourTranscripts(in: hosting) && Self.keyboardPane(in: hosting) == .quaternary
         }
         let window = try XCTUnwrap(hosting.window)
         let navigated = store.screen.references
@@ -269,11 +272,13 @@ final class NativeScreenIntegrationTests: XCTestCase {
         try await present(window, in: NSApplication.shared, store: store,
                           description: "la misma ventana con los cuatro chats") {
             store.screen.isCurrentWindow && Self.hasFourTranscripts(in: hosting)
+                && Self.keyboardPane(in: hosting) == .quaternary
         }
         let restored = try await invoke(client, source: source, args: ["action": .string("status")])
         XCTAssertEqual(restored, changed, "Recuperar la ventana no debe devolver el foco a C ni consumir revisión.")
         XCTAssertEqual(store.screen.references, navigated)
         XCTAssertEqual(store.screen.focusedPane, .quaternary)
+        XCTAssertEqual(Self.keyboardPane(in: hosting), .quaternary)
         XCTAssertEqual(store.messages.first?.text, "Transcripción de B")
         let docked = try await apply("dock_right", .quaternary)
         XCTAssertEqual(docked["additional_panes"]["quaternary"]["split"].string, "right")
@@ -433,6 +438,19 @@ final class NativeScreenIntegrationTests: XCTestCase {
             pending.append(contentsOf: view.subviews)
         }
         return result
+    }
+
+    private static func keyboardPane(in hosting: NSView) -> ScreenPane? {
+        guard let window = hosting.window, window.isKeyWindow else { return nil }
+        hosting.layoutSubtreeIfNeeded()
+        var pending = [hosting]
+        while let view = pending.popLast() {
+            if let probe = view as? ScreenWindowProbe.WindowView, probe.window === window {
+                return probe.keyboardPane
+            }
+            pending.append(contentsOf: view.subviews)
+        }
+        return nil
     }
 
     private static func regions(in hosting: NSView) -> [ScreenPane: [NSRect]] {

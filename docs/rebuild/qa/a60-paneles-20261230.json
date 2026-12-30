@@ -1,0 +1,1400 @@
+{
+  "schema": "jarvis.qa.screen.v1",
+  "date_utc": "2026-12-30",
+  "capability": "A-60",
+  "commit": "c2b4fe7e5a8cd3c9dd5eeb296e74383653417087",
+  "tests_commit": "e4b3fe5f02101f31e47648c471d4cbaf0df36b4d",
+  "ci": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52680274862",
+  "reference": {
+    "set": "OC-38Z",
+    "commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+    "parent": "ev_40a28114f2248b682c41ff4d4701406fb99a5dbeeff74d66a8e20fde39eb64e3",
+    "summary": "ev_6959738de52fb8a28a463000c3622112d76204b83d7bf7720397c6f4e977c1cf",
+    "sha256": "09b59ef0131fe4b7f29b7b875ac02bff8033804e1c0e11c422f5e10094634c3f",
+    "statistics": {
+      "relevant_files": 6,
+      "nested_asar_containers": 0,
+      "text_bytes_read": 79401,
+      "invalid_utf8_files": 0,
+      "parsed_javascript_files": 6,
+      "skipped_javascript_files": 0,
+      "visited_ast_nodes": 10646,
+      "findings": 223,
+      "modules": 0,
+      "parse_failures": 0
+    },
+    "semantic_unknowns": 2150,
+    "runtime": false
+  },
+  "artifact": {
+    "id": 18209834135,
+    "commit": "232fb9cee6198240b90db8808c26bad62fbe5bd5",
+    "run": 52675217371,
+    "sha256": "4c498b406941dcf2c4304f1532ce76417d44d00149783f7c53ebdad1f6d5db2f",
+    "binary": "cf5b6b4fa2bea49ae158b74fc95badd5b65ab38d9e1e6ed20ab6de9d730cbc85"
+  },
+  "inspector": {
+    "initial_menu": "Herramientas",
+    "previous": "Herramientas",
+    "forward_and_wrap": [
+      "Memoria",
+      "MCP",
+      "Agentes",
+      "Skills",
+      "Plugins",
+      "Programador",
+      "Procesos",
+      "Portales",
+      "Telegram",
+      "Mac y navegador",
+      "Pestañas del navegador",
+      "Actividad y panel",
+      "Conversaciones y colaboración",
+      "Proyectos y GitHub",
+      "Contexto y ramas",
+      "Clientes locales",
+      "Delegación y objetivos",
+      "Turno y cola",
+      "Herramientas",
+      "Memoria"
+    ],
+    "closed": true,
+    "views": [
+      {
+        "surface": "Turno y cola",
+        "content": "Turno y cola"
+      },
+      {
+        "surface": "Herramientas",
+        "content": "Herramientas de la base"
+      },
+      {
+        "surface": "Memoria",
+        "content": "Notas"
+      },
+      {
+        "surface": "MCP",
+        "content": "Servidores MCP"
+      },
+      {
+        "surface": "Agentes",
+        "content": "Agentes"
+      },
+      {
+        "surface": "Skills",
+        "content": "Skills locales"
+      },
+      {
+        "surface": "Plugins",
+        "content": "Plugins de Jarvis"
+      },
+      {
+        "surface": "Programador",
+        "content": "Programador"
+      },
+      {
+        "surface": "Procesos",
+        "content": "Procesos de esta conversación"
+      },
+      {
+        "surface": "Portales",
+        "content": "Portales del chat"
+      },
+      {
+        "surface": "Telegram",
+        "content": "Telegram"
+      },
+      {
+        "surface": "Mac y navegador",
+        "content": "Mac y navegador"
+      },
+      {
+        "surface": "Pestañas del navegador",
+        "content": "Pestañas del navegador"
+      },
+      {
+        "surface": "Actividad y panel",
+        "content": "Permitir avisos de macOS…"
+      },
+      {
+        "surface": "Conversaciones y colaboración",
+        "content": "Conversaciones y colaboración"
+      },
+      {
+        "surface": "Proyectos y GitHub",
+        "content": "Proyectos y GitHub"
+      },
+      {
+        "surface": "Contexto y ramas",
+        "content": "Contexto y ramas"
+      },
+      {
+        "surface": "Clientes locales",
+        "content": "Clientes locales firmados"
+      },
+      {
+        "surface": "Delegación y objetivos",
+        "content": "Delegación y objetivos"
+      }
+    ]
+  },
+  "native": {
+    "guard": {
+      "archive_sha256": "6de09ec6b13a777266ed85524c2151fd1ecd1e458c0d1e510990484f148518d1",
+      "binary_sha256": "cf5b6b4fa2bea49ae158b74fc95badd5b65ab38d9e1e6ed20ab6de9d730cbc85",
+      "budget_mib": 768,
+      "codesign": true,
+      "custody_scope": "owned_process_group_only",
+      "deadline_seconds": 600,
+      "detached": true,
+      "elapsed_seconds": 554.488,
+      "exit_code": 0,
+      "interrupted": false,
+      "measurement_mode": "apfs_volume_used",
+      "peak_temporary_bytes": 224198656,
+      "process_group_exited": true,
+      "source": "232fb9cee6198240b90db8808c26bad62fbe5bd5",
+      "stop_reason": null,
+      "unchanged": true,
+      "zip_sha256": "4c498b406941dcf2c4304f1532ce76417d44d00149783f7c53ebdad1f6d5db2f"
+    },
+    "screens": [
+      {
+        "stage": "memory",
+        "rea": "ev_fa10812bb9753c58c141337f631fe834a5d68e60f97c4cb0a9948641b712aa0e",
+        "sha256": "86daacc2f8709e28b300364666e1a30f68a7a0769132d4875d72ddfcad328f47",
+        "nodes": 97,
+        "limited": false,
+        "gaps": 0,
+        "window_matches": true
+      },
+      {
+        "stage": "queue",
+        "rea": "ev_63830b0c9bcbc6a72c520c0e391862a1f9ee06592d50318ae5d12898288e439e",
+        "sha256": "ad978aad6fff01c791e025909db169dff15a7fd0b23ee155d516eae8b4bff65b",
+        "nodes": 89,
+        "limited": false,
+        "gaps": 0,
+        "window_matches": true
+      },
+      {
+        "stage": "abcd",
+        "rea": "ev_7f0e8c97413f8aec5d43a84e164a01c98e0ee9dce53c54d56c628ba3a9acd012",
+        "sha256": "76bcd9698a75891ec91fccb0cbe36809160165934cc471abca70a5f91a967afe",
+        "nodes": 106,
+        "limited": false,
+        "gaps": 0,
+        "window_matches": true
+      },
+      {
+        "stage": "abce",
+        "rea": "ev_c8dad3744b9e7ce7737578ef5a5c5ca45fabf74f287b59c82b20de3d9e239396",
+        "sha256": "e822a0f8a371c6722ac458b72945d9f64011e5df1384194f8fb8fb2f1f6d56fe",
+        "nodes": 107,
+        "limited": false,
+        "gaps": 0,
+        "window_matches": true
+      }
+    ],
+    "before": [
+      {
+        "pane": "primary",
+        "bounds": [
+          311,
+          126,
+          666,
+          24
+        ],
+        "text": "A60 TEXTO A",
+        "text_bounds": [
+          315,
+          214,
+          84,
+          16
+        ]
+      },
+      {
+        "pane": "secondary",
+        "bounds": [
+          1002,
+          114,
+          380,
+          483
+        ],
+        "text": "A60 TEXTO B",
+        "text_bounds": [
+          1016,
+          200,
+          78,
+          15
+        ]
+      },
+      {
+        "pane": "tertiary",
+        "bounds": [
+          287,
+          598,
+          547,
+          272
+        ],
+        "text": "A60 TEXTO C",
+        "text_bounds": [
+          301,
+          684,
+          78,
+          15
+        ]
+      },
+      {
+        "pane": "quaternary",
+        "bounds": [
+          835,
+          598,
+          547,
+          272
+        ],
+        "text": "A60 TEXTO D",
+        "text_bounds": [
+          849,
+          684,
+          78,
+          15
+        ]
+      }
+    ],
+    "after": [
+      {
+        "pane": "primary",
+        "bounds": [
+          311,
+          126,
+          666,
+          24
+        ],
+        "text": "A60 TEXTO A",
+        "text_bounds": [
+          315,
+          214,
+          84,
+          16
+        ]
+      },
+      {
+        "pane": "secondary",
+        "bounds": [
+          1002,
+          114,
+          380,
+          483
+        ],
+        "text": "A60 TEXTO B",
+        "text_bounds": [
+          1016,
+          200,
+          78,
+          15
+        ]
+      },
+      {
+        "pane": "tertiary",
+        "bounds": [
+          287,
+          598,
+          547,
+          272
+        ],
+        "text": "A60 TEXTO C",
+        "text_bounds": [
+          301,
+          684,
+          78,
+          15
+        ]
+      },
+      {
+        "pane": "quaternary",
+        "bounds": [
+          835,
+          598,
+          547,
+          272
+        ],
+        "text": "A60 TEXTO E",
+        "text_bounds": [
+          849,
+          684,
+          76,
+          15
+        ]
+      }
+    ],
+    "keyboard": [
+      "jarvis.screen.primary",
+      "jarvis.screen.secondary",
+      "jarvis.screen.tertiary",
+      "jarvis.screen.quaternary"
+    ],
+    "close": [
+      [
+        "jarvis.screen.primary",
+        "jarvis.screen.secondary",
+        "jarvis.screen.quaternary"
+      ],
+      [
+        "jarvis.screen.primary",
+        "jarvis.screen.quaternary"
+      ],
+      [
+        "jarvis.screen.primary"
+      ]
+    ],
+    "window_check": {
+      "event": "receipt",
+      "elapsed": 548.5,
+      "tool": "screen",
+      "action": "status",
+      "operation_sha256": "1c31185b8cd186759d5a7ea1de2f2fe42fc37d22f121b3ffc1262bf988ceda5a",
+      "run_sha256": "c2b94afd8a421167ee9a2642d5745328f48a814a1a34dde2530e35193e7891d6",
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "output_bytes": 0,
+      "succeeded": false,
+      "verified": false,
+      "effect_status": "known",
+      "error": "screen_window_unavailable",
+      "event_matches": true
+    },
+    "integrity": "ok",
+    "order": "La prueba manual de paneles, inspector y atajos se realizó antes de la primera conexión. El primer status posterior al acceso oficial fue rechazado."
+  },
+  "codex": {
+    "runs": 16,
+    "integrity": "ok",
+    "model": "codex-cli 0.180.0-alpha.5.1",
+    "receipts": [
+      {
+        "tool": "screen",
+        "action": "status",
+        "mode": "ipc",
+        "exact": true,
+        "operation_sha256": "2b0343b61f2f86db5e46b1141a656fd6297aff3f5339e2577a2f8de25b2992b0",
+        "approval_sha256": "ea83ee5d3260094fd498e7ae96793b36abf5e5b27c1e3650d024ab1298037874",
+        "arguments_digest": "9f7181285b537157ae8a892bda837ac8fbda97a5907014eac0be0dfb3c89f47a",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "e242bb364716b039d5108a1cda624d3906204c028d5733d168ead3e51a1efb0a",
+        "output_sha256": "516f31b42250b27b4723392c568d3e7c42f2a4e3286c2e30423b5fab35b1e55e",
+        "verified": true,
+        "view": {
+          "hash_matches": true,
+          "window_sha256": "34302379927cea703f8d5552a8a9baf8799036b3152133887277c0ebf41dffd9",
+          "revision": 1,
+          "primary": "A",
+          "secondary": null,
+          "split": null,
+          "extra": {},
+          "focus": "primary",
+          "sidebar": true,
+          "inspector": null,
+          "placement": null
+        },
+        "sqlite_match": true
+      },
+      {
+        "tool": "screen",
+        "action": "split_right",
+        "mode": "ipc",
+        "exact": true,
+        "operation_sha256": "6783babc19e1cfbff0da2b7d10d7dd4b782a286b80eceeab024a10fdce5a2d98",
+        "approval_sha256": "92e6b2719963155254ab192954ea7b162c0d9308a638381c505cee2a4013fb9f",
+        "arguments_digest": "f3853db4cc0f1698e127126a00343fde4d0f10c6051e0e05e1e0d6402928dddd",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "8ba7a97e830fda44daf68387b743ff9f7ff9c827b055845e4136f34ea31a6fd3",
+        "output_sha256": "a82a6cdc31d0788180bee0df134e33d7326e8ba71b30a2fb178ae8f7076d38cf",
+        "verified": true,
+        "view": {
+          "hash_matches": true,
+          "window_sha256": "34302379927cea703f8d5552a8a9baf8799036b3152133887277c0ebf41dffd9",
+          "revision": 2,
+          "primary": "A",
+          "secondary": "B",
+          "split": "right",
+          "extra": {},
+          "focus": "secondary",
+          "sidebar": true,
+          "inspector": null,
+          "placement": null
+        },
+        "sqlite_match": true
+      },
+      {
+        "tool": "screen",
+        "action": "status",
+        "mode": "ipc",
+        "exact": true,
+        "operation_sha256": "40e0686c7f04d0b6bb7c603a5d7077d337f13fe4b0234e5bc823032f9efade18",
+        "approval_sha256": "4c900d58a796c84e19b7b03af8643f2d402b0536ed5555703df9682919e5c5cc",
+        "arguments_digest": "db61a783f74c31f69fb6b44e4023e99a1868551443354ad3e1bbe8bcb470aa5d",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "ff565edb6c469ba540e3a0631869016902d5700c8727c51774268a0ab65a17bb",
+        "output_sha256": "e447c9854595fd202c2a7e285cea1c768652298da3bb0f8496a01dbaf073370e",
+        "verified": true,
+        "view": {
+          "hash_matches": true,
+          "window_sha256": "34302379927cea703f8d5552a8a9baf8799036b3152133887277c0ebf41dffd9",
+          "revision": 2,
+          "primary": "A",
+          "secondary": "B",
+          "split": "right",
+          "extra": {},
+          "focus": "secondary",
+          "sidebar": true,
+          "inspector": null,
+          "placement": null
+        },
+        "sqlite_match": true
+      },
+      {
+        "tool": "screen",
+        "action": "split_down",
+        "mode": "ipc",
+        "exact": true,
+        "operation_sha256": "60a41f002c589a90e711cd47ca1c1ea69ef756293d4e44dd86f07f279ccc7a26",
+        "approval_sha256": "8a43c36b3d20a56f58ceffb285631c1ba6312a2cae3703f1d2f8cc143246d79b",
+        "arguments_digest": "958b15a55f80db9baef3994954cb756ea1976427106cabba95bc99bf9902fed5",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "2ff5b73614999b230bdc1132721ffb22790600db969b5a65dfccdd3ffa14f173",
+        "output_sha256": "e8e9743249ee1447b52e1d996435d65dd24a2f8c6b39389fb18ac438ae030763",
+        "verified": true,
+        "view": {
+          "hash_matches": true,
+          "window_sha256": "34302379927cea703f8d5552a8a9baf8799036b3152133887277c0ebf41dffd9",
+          "revision": 3,
+          "primary": "A",
+          "secondary": "B",
+          "split": "right",
+          "extra": {
+            "tertiary": {
+              "chat": "C",
+              "dock": "down"
+            }
+          },
+          "focus": "tertiary",
+          "sidebar": true,
+          "inspector": null,
+          "placement": null
+        },
+        "sqlite_match": true
+      },
+      {
+        "tool": "screen",
+        "action": "split_down",
+        "mode": "ipc",
+        "exact": true,
+        "operation_sha256": "1ab734e082eee487dc212a785b84ddff8bbf97f8ea1b52f574bee72632695a68",
+        "approval_sha256": "3a0a1575be580a446ec2660c595fce0d477198688fa7e3812e01e58e7d677889",
+        "arguments_digest": "58da6f0d305dfed394cf4e3f201a94911e16b1cf6299b784b1c397ec958e4daf",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "ba23994deecc4dfd9ef02746786a5577b7c09f228e37e8cf35306bea55b7d097",
+        "output_sha256": "a5e638d378c07b3ade033b273e423eb4732a8109b277b263fa748fb8083fe88a",
+        "verified": true,
+        "view": {
+          "hash_matches": true,
+          "window_sha256": "34302379927cea703f8d5552a8a9baf8799036b3152133887277c0ebf41dffd9",
+          "revision": 4,
+          "primary": "A",
+          "secondary": "B",
+          "split": "right",
+          "extra": {
+            "tertiary": {
+              "chat": "C",
+              "dock": "down"
+            },
+            "quaternary": {
+              "chat": "D",
+              "dock": "down"
+            }
+          },
+          "focus": "quaternary",
+          "sidebar": true,
+          "inspector": null,
+          "placement": null
+        },
+        "sqlite_match": true
+      },
+      {
+        "tool": "screen",
+        "action": "focus",
+        "mode": "ipc",
+        "exact": true,
+        "operation_sha256": "ad01bca9a81302f0ff025b355fced10d5a88b3df5242bb83227140bc64871602",
+        "approval_sha256": "8c596f3b3cce9773f8aebfb8b627dd17bbbb751fb3735ce18ab585a565904996",
+        "arguments_digest": "e1db73420ad3690ea9f947f239c17dd4f53899b9103d452b582147dd3c753109",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "af99f2146c59769cd13df2b3fb77a3348d516ad73839afd385ef9175e5ddb630",
+        "output_sha256": "703b190b558cc5404a5256384a25cb06051b47df9c949c2e374420ef9930f612",
+        "verified": true,
+        "view": {
+          "hash_matches": true,
+          "window_sha256": "34302379927cea703f8d5552a8a9baf8799036b3152133887277c0ebf41dffd9",
+          "revision": 5,
+          "primary": "A",
+          "secondary": "B",
+          "split": "right",
+          "extra": {
+            "tertiary": {
+              "chat": "C",
+              "dock": "down"
+            },
+            "quaternary": {
+              "chat": "D",
+              "dock": "down"
+            }
+          },
+          "focus": "tertiary",
+          "sidebar": true,
+          "inspector": null,
+          "placement": null
+        },
+        "sqlite_match": true
+      },
+      {
+        "tool": "screen",
+        "action": "navigate",
+        "mode": "ipc",
+        "exact": true,
+        "operation_sha256": "7159a29a04dc81cfce4171ccbfeb2a0359c39a8a7aaf47875952b2bddba7f568",
+        "approval_sha256": "b68448e76fd465aed2972916e483c80f36ebc7b34cce80d537cdf6d1d612d147",
+        "arguments_digest": "75be589c1474a4be9b90c117d1afd50839805d091562ff2084fb5816941c19fb",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "c7904861692ad172fbfe01f407f93b1eb503eef8f3036b062b154e849fc06361",
+        "output_sha256": "cb3f9484c738edd208d1b20da6b67ef1e8993dddc81c7fbc9eb7f502ea92db88",
+        "verified": true,
+        "view": {
+          "hash_matches": true,
+          "window_sha256": "34302379927cea703f8d5552a8a9baf8799036b3152133887277c0ebf41dffd9",
+          "revision": 6,
+          "primary": "A",
+          "secondary": "B",
+          "split": "right",
+          "extra": {
+            "quaternary": {
+              "chat": "E",
+              "dock": "down"
+            },
+            "tertiary": {
+              "chat": "C",
+              "dock": "down"
+            }
+          },
+          "focus": "quaternary",
+          "sidebar": true,
+          "inspector": null,
+          "placement": null
+        },
+        "sqlite_match": true
+      },
+      {
+        "tool": "screen",
+        "action": "status",
+        "mode": "ipc",
+        "exact": true,
+        "operation_sha256": "e6713839ab4b9f010f8b211a37aa5f6031c7124fd8f8548cfe6dc6cb26008099",
+        "approval_sha256": "0395957fab5a2737a5d41e1ab0333dec629275feb7cfdb7c316ecdc6e90b0885",
+        "arguments_digest": "d1710412cc0ba26481248e7cbf3cfa2eea429d10417ce6464bcbc6573c823617",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "495553c88660445ae387e373ddb88d65080fcd17e66273a7ea5dae976797a3e5",
+        "output_sha256": "5668294695ead15dc44412f17058835677b47976598986d3c1693576ef79431f",
+        "verified": true,
+        "view": {
+          "hash_matches": true,
+          "window_sha256": "34302379927cea703f8d5552a8a9baf8799036b3152133887277c0ebf41dffd9",
+          "revision": 7,
+          "primary": "A",
+          "secondary": "B",
+          "split": "right",
+          "extra": {
+            "tertiary": {
+              "chat": "C",
+              "dock": "down"
+            },
+            "quaternary": {
+              "chat": "E",
+              "dock": "down"
+            }
+          },
+          "focus": "tertiary",
+          "sidebar": true,
+          "inspector": null,
+          "placement": null
+        },
+        "sqlite_match": true
+      },
+      {
+        "tool": "screen",
+        "action": "status",
+        "mode": "ipc",
+        "exact": true,
+        "operation_sha256": "d7315b59cfa835d19e556003d0fa329da300e2566940da16af9717bf94dc10ab",
+        "approval_sha256": "3a25a484863680eaef8e303dda081a16d09d51c6502a6afb047479baae4340eb",
+        "arguments_digest": "2ff8a2f5c4ce38a3a4dcd60992015ae6c2553bf9ba16793fc632e5470ad0301f",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "3603f1d97e13cf3a988c10043488491629709aec88e33d313da2d2f0b3bc6c85",
+        "output_sha256": "2c52ae722f33bba0f645f7a4ddbe890cee6f881fdead3033adf97c7e4ed784bd",
+        "verified": true,
+        "view": {
+          "hash_matches": true,
+          "window_sha256": "34302379927cea703f8d5552a8a9baf8799036b3152133887277c0ebf41dffd9",
+          "revision": 11,
+          "primary": "A",
+          "secondary": "B",
+          "split": "right",
+          "extra": {
+            "quaternary": {
+              "chat": "E",
+              "dock": "down"
+            },
+            "tertiary": {
+              "chat": "C",
+              "dock": "down"
+            }
+          },
+          "focus": "quaternary",
+          "sidebar": true,
+          "inspector": null,
+          "placement": null
+        },
+        "sqlite_match": true
+      },
+      {
+        "tool": "automations",
+        "action": "flow_create",
+        "mode": "keyboard",
+        "exact": true,
+        "operation_sha256": "786f70069d151a32786c6a6c5999ef3962eea6c58ae515f7a338024c276051ac",
+        "approval_sha256": "5f992586ff4a0bf232475be9d6aab74e009019a2dd6437f076e9b8190ec44e23",
+        "arguments_digest": "575a791d120c3c4bef3162f58b663a4992f36162349cc940fd7d228c22e97d0d",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "6d3cb43518439ebebdbb1e2ee1737da0890414e5e35d3e1ef1c7aa3a52458026",
+        "output_sha256": "a7d54017a999ae3f27813e0bc913ed5ed5fb894f7f86b92fc2cd2cbe2f17b8a9",
+        "verified": true,
+        "flow": {
+          "status": "paused",
+          "count": 2,
+          "cursor": 0
+        },
+        "sqlite_match": true
+      },
+      {
+        "tool": "screen",
+        "action": "status",
+        "mode": "ipc",
+        "exact": true,
+        "operation_sha256": "3bda35afbd88c9336e3bf0273143fc6933d67c152de16d9b587a980ab47f9cd8",
+        "approval_sha256": "9df1be8fbd0b3b6c11ef872b0fce20a86470dbd514d1691d4c35b494d6b81698",
+        "arguments_digest": "be41354cbbe9d9e2cb56e03dae97102ba9caad5d9ac82390b5ace2b64b2bf9d3",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "a5569b6595e857f67757ca16a73b02be11944649752214a12f1d240ec7820bd1",
+        "output_sha256": "2c5f028447224e41849bb31b2f5b764a5d4f0e8df199f0061d8f000429a0af05",
+        "verified": true,
+        "view": {
+          "hash_matches": true,
+          "window_sha256": "34302379927cea703f8d5552a8a9baf8799036b3152133887277c0ebf41dffd9",
+          "revision": 14,
+          "primary": "A",
+          "secondary": null,
+          "split": null,
+          "extra": {},
+          "focus": "primary",
+          "sidebar": true,
+          "inspector": null,
+          "placement": null
+        },
+        "sqlite_match": true
+      },
+      {
+        "tool": "screen",
+        "action": "show_surface",
+        "mode": "ipc",
+        "exact": true,
+        "operation_sha256": "fe50c861bf98cc7ea7605182fea1ed67a6f62098e3100bd10c4380902ac0531d",
+        "approval_sha256": "8668a1ea65ade2a00349ab04fee71a740c58e91b45197a99158063324faf6d1a",
+        "arguments_digest": "07210b427298229763bd31c441809f3a88af7debb0eeb44f7a231bd9e5fff268",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "b73177d618ef91d5460dfaf4207992aef949fa9519cd35b1dcac35a3231d5770",
+        "output_sha256": "2998c6d42f46a1ac1f2125a5b5e06351d6dde926740790c063f0d4640c19a8fa",
+        "verified": true,
+        "view": {
+          "hash_matches": true,
+          "window_sha256": "34302379927cea703f8d5552a8a9baf8799036b3152133887277c0ebf41dffd9",
+          "revision": 15,
+          "primary": "A",
+          "secondary": null,
+          "split": null,
+          "extra": {},
+          "focus": "primary",
+          "sidebar": true,
+          "inspector": "memory",
+          "placement": "expanded"
+        },
+        "sqlite_match": true
+      }
+    ],
+    "audit": {
+      "event": "audit",
+      "elapsed": 20.9,
+      "untouched": [
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "tasks": 0,
+      "enabled": []
+    },
+    "exit": 0,
+    "screens": [
+      {
+        "stage": "codexABCD",
+        "rea": "ev_a15de77118d4f13738f25185bc4e4b839e51554953a793aa040997b5a20ce118",
+        "sha256": "6f26d8c2cf15a7324eb2199d940bd8ddedb3fc713dfa167e00e1e96f4d52f076",
+        "nodes": 121,
+        "limited": false,
+        "gaps": 0,
+        "window_matches": true
+      },
+      {
+        "stage": "codexFocus",
+        "rea": "ev_f5f3cc79985401736441da89643571c774f40a759b2ea11740447f584b3da014",
+        "sha256": "c7c2c1a59b6a15c02d6480d5f4f77fe28e45d71abd763b4dc3a4a9edd2474db6",
+        "nodes": 121,
+        "limited": false,
+        "gaps": 0,
+        "window_matches": true
+      },
+      {
+        "stage": "codexE",
+        "rea": "ev_e003b4c99298714a50ac0a4ef74b1f181c80c24bd6726eb0cf77eeae59223663",
+        "sha256": "ec327c74e0da7a63145989cd22f06543de457879a4fb17f530031137e42c4a2c",
+        "nodes": 121,
+        "limited": false,
+        "gaps": 0,
+        "window_matches": true
+      },
+      {
+        "stage": "add",
+        "rea": "ev_b169843701da0c3ff8cf9ab311734a8db4610a0e8b3dad4421bd220c731dcced",
+        "sha256": "73aa2d52189ea312fb9b6c8d38d941778818649a98dfc59e51401637f7e55392",
+        "nodes": 109,
+        "limited": false,
+        "gaps": 0,
+        "window_matches": true
+      },
+      {
+        "stage": "flow",
+        "rea": "ev_c07914f0c51582dfd97b98657294d19138a9471dda755a21134b840bd45c0063",
+        "sha256": "20d5a7cbad5375f17f1cd48291b4a9289cb805af7278da9208e476fadcb386b6",
+        "nodes": 122,
+        "limited": false,
+        "gaps": 0,
+        "window_matches": true
+      },
+      {
+        "stage": "memory-codex",
+        "rea": "ev_3d6675e75f5943ea8519d50b3560f79617ca77ad685a47be94c3f4634af14918",
+        "sha256": "d35f52d96496403690e7470d0125f8640bf4b1b921b3bedf4b8a018e99bebbe9",
+        "nodes": 131,
+        "limited": false,
+        "gaps": 0,
+        "window_matches": true
+      }
+    ],
+    "keyboard": [
+      "jarvis.screen.primary",
+      "jarvis.screen.secondary",
+      "jarvis.screen.tertiary",
+      "jarvis.screen.quaternary"
+    ],
+    "close": [
+      [
+        "jarvis.screen.primary",
+        "jarvis.screen.secondary",
+        "jarvis.screen.tertiary"
+      ],
+      [
+        "jarvis.screen.primary",
+        "jarvis.screen.secondary"
+      ],
+      [
+        "jarvis.screen.primary"
+      ]
+    ],
+    "focus_on_C": "jarvis.screen.tertiary",
+    "after_navigation_on_reactivation": "jarvis.screen.tertiary",
+    "shortcut_closed_memory": true,
+    "task": {
+      "event": "add_rejection_verified",
+      "elapsed": 0,
+      "operation_sha256": "6b7575f58da27662ead7bdf2cf98aa70f78435a9df9666944492024e06fb0384",
+      "accepted": true,
+      "tasks": 0,
+      "prior_card": {
+        "event": "card",
+        "elapsed": 12.9,
+        "tool": "automations",
+        "action": "add",
+        "exact": true,
+        "operation_sha256": "6b7575f58da27662ead7bdf2cf98aa70f78435a9df9666944492024e06fb0384",
+        "approval_sha256": "3951c8aa9abb57367ae4913cfef0ab21c15e3edaa752df2c71980cf5315cee4f",
+        "arguments_digest": "215e0193d3ebda7dcc6276ca20bfeddcbe1b5485377125f79bf2e010b8b780c7",
+        "mode": "keyboard"
+      },
+      "tab": [
+        "Panel principal",
+        "Rechazar"
+      ],
+      "key": "Space"
+    },
+    "flow": {
+      "tab": [
+        "Panel principal",
+        "Rechazar",
+        "Permitir esta operación"
+      ],
+      "key": "Space"
+    },
+    "stages": [
+      {
+        "archive_sha256": "6de09ec6b13a777266ed85524c2151fd1ecd1e458c0d1e510990484f148518d1",
+        "binary_sha256": "cf5b6b4fa2bea49ae158b74fc95badd5b65ab38d9e1e6ed20ab6de9d730cbc85",
+        "budget_mib": 768,
+        "codesign": true,
+        "custody_scope": "owned_process_group_only",
+        "deadline_seconds": 600,
+        "detached": false,
+        "elapsed_seconds": 112.353,
+        "exit_code": -15,
+        "interrupted": true,
+        "measurement_mode": "apfs_volume_used",
+        "peak_temporary_bytes": 221589504,
+        "process_group_exited": true,
+        "source": "232fb9cee6198240b90db8808c26bad62fbe5bd5",
+        "stop_reason": "global_storage_guard",
+        "unchanged": true,
+        "zip_sha256": "4c498b406941dcf2c4304f1532ce76417d44d00149783f7c53ebdad1f6d5db2f"
+      },
+      {
+        "archive_sha256": "6de09ec6b13a777266ed85524c2151fd1ecd1e458c0d1e510990484f148518d1",
+        "binary_sha256": "cf5b6b4fa2bea49ae158b74fc95badd5b65ab38d9e1e6ed20ab6de9d730cbc85",
+        "budget_mib": 768,
+        "codesign": true,
+        "custody_scope": "owned_process_group_only",
+        "deadline_seconds": 600,
+        "detached": false,
+        "elapsed_seconds": 133.657,
+        "exit_code": -15,
+        "interrupted": true,
+        "measurement_mode": "apfs_volume_used",
+        "peak_temporary_bytes": 234127360,
+        "process_group_exited": true,
+        "source": "232fb9cee6198240b90db8808c26bad62fbe5bd5",
+        "stop_reason": "global_storage_guard",
+        "unchanged": true,
+        "zip_sha256": "4c498b406941dcf2c4304f1532ce76417d44d00149783f7c53ebdad1f6d5db2f"
+      },
+      {
+        "archive_sha256": "6de09ec6b13a777266ed85524c2151fd1ecd1e458c0d1e510990484f148518d1",
+        "binary_sha256": "cf5b6b4fa2bea49ae158b74fc95badd5b65ab38d9e1e6ed20ab6de9d730cbc85",
+        "budget_mib": 768,
+        "codesign": true,
+        "custody_scope": "owned_process_group_only",
+        "deadline_seconds": 290,
+        "detached": false,
+        "elapsed_seconds": 25.917,
+        "exit_code": -15,
+        "interrupted": true,
+        "measurement_mode": "apfs_volume_used",
+        "peak_temporary_bytes": 234487808,
+        "process_group_exited": true,
+        "source": "232fb9cee6198240b90db8808c26bad62fbe5bd5",
+        "stop_reason": "global_storage_guard",
+        "unchanged": true,
+        "zip_sha256": "4c498b406941dcf2c4304f1532ce76417d44d00149783f7c53ebdad1f6d5db2f"
+      },
+      {
+        "archive_sha256": "6de09ec6b13a777266ed85524c2151fd1ecd1e458c0d1e510990484f148518d1",
+        "binary_sha256": "cf5b6b4fa2bea49ae158b74fc95badd5b65ab38d9e1e6ed20ab6de9d730cbc85",
+        "budget_mib": 768,
+        "codesign": true,
+        "custody_scope": "owned_process_group_only",
+        "deadline_seconds": 175,
+        "detached": true,
+        "elapsed_seconds": 60.31,
+        "exit_code": 0,
+        "interrupted": false,
+        "measurement_mode": "apfs_volume_used",
+        "peak_temporary_bytes": 236314624,
+        "process_group_exited": true,
+        "source": "232fb9cee6198240b90db8808c26bad62fbe5bd5",
+        "stop_reason": null,
+        "unchanged": true,
+        "zip_sha256": "4c498b406941dcf2c4304f1532ce76417d44d00149783f7c53ebdad1f6d5db2f"
+      }
+    ],
+    "interruptions": [
+      {
+        "event": "problem",
+        "elapsed": 3.7,
+        "task": "login",
+        "kind": "AssertionError",
+        "lines": [
+          271,
+          489,
+          236,
+          56
+        ],
+        "rpc": null
+      },
+      {
+        "event": "problem",
+        "elapsed": 105.5,
+        "task": "build",
+        "kind": "AssertionError",
+        "lines": [
+          489,
+          239,
+          202,
+          194,
+          150
+        ],
+        "rpc": null
+      },
+      {
+        "event": "pending_declined",
+        "elapsed": 0,
+        "run_sha256": "5400268074e099ac8ff06cf9d0280a1a642b198d13e85ebc72f147359467ebc2"
+      },
+      {
+        "event": "pending_declined",
+        "elapsed": 0,
+        "run_sha256": "952f848f2cfeafa43f4ec3f0a105af9ac410c2833f14c27c1bd3fafdd9a5c4c8"
+      }
+    ],
+    "note": "Un mismo volumen de QA y una misma ventana. La conexión ya estaba activa y el control del ensayo rechazó una solicitud redundante de acceso. El control de primer plano rechazó un intento. Tres paradas por caída del espacio global. Se descartaron las dos solicitudes de pantalla que seguían pendientes. Se cotejó el rechazo de la tarea con el evento por IPC firmado antes de pasar al flujo. El último tramo cerró el proceso y desmontó el volumen.",
+    "mode": "Codex oficial con ChatGPT en Jarvis QA. Conversaciones sintéticas, decisiones por operación, observación de la ventana limitada al PID y al ejecutable de prueba."
+  },
+  "before_ci": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52675217371",
+  "reactivation": {
+    "runs": 7,
+    "integrity": "ok",
+    "model": "codex-cli 0.180.0-alpha.5.1",
+    "receipts": [
+      {
+        "tool": "screen",
+        "action": "status",
+        "mode": "ipc",
+        "exact": true,
+        "operation_sha256": "dd281d4d140cf88ab0222b761af7ad96a53186feb088b7c96dcf3c5544c3cb4a",
+        "approval_sha256": "b474116738297b0eb30b3d0789618140f489dcbc1d2c3560d770f6d75ab5ce84",
+        "arguments_digest": "6a7e4a0bfcdb8ed8b8e64760e8f0c173ea5f7441c41a4893dfd26b249e455280",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "e4d5f9129dfd981c7ceae08edbb584bbcb698e8653115071711354015c46475f",
+        "output_sha256": "6d4e71c39d57b16671b43db489cd305ea09e3614e647bd7506fcb03ea50f73d0",
+        "verified": true,
+        "view": {
+          "hash_matches": true,
+          "window_sha256": "15e4d1948d38785d080e932fef5b9a84e046a85be8a342f8b9e75ab264ba871a",
+          "revision": 1,
+          "primary": "A",
+          "secondary": null,
+          "split": null,
+          "extra": {},
+          "focus": "primary",
+          "sidebar": true,
+          "inspector": null,
+          "placement": null
+        },
+        "sqlite_match": true
+      },
+      {
+        "tool": "screen",
+        "action": "split_right",
+        "mode": "ipc",
+        "exact": true,
+        "operation_sha256": "1a788cd0897d12b7b89c2b4007854df59d2690fc864f2e8876e945e991711856",
+        "approval_sha256": "269f150210d3368c8ba1986274c67aa715a918029cc1ec15e038dc52a6c4f83f",
+        "arguments_digest": "425202f8ea237a25dbd4251ffb6687c38ed9ac59a202ba38f3fef3f55df11eeb",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "6c853057febe75f0b06f9d271eea631a1da98b6c779204030b10d1d5fb198844",
+        "output_sha256": "a26559abf6cbb362283ee59174431fa94b701b4192c4764d1fdeca5eb672fb96",
+        "verified": true,
+        "view": {
+          "hash_matches": true,
+          "window_sha256": "15e4d1948d38785d080e932fef5b9a84e046a85be8a342f8b9e75ab264ba871a",
+          "revision": 2,
+          "primary": "A",
+          "secondary": "B",
+          "split": "right",
+          "extra": {},
+          "focus": "secondary",
+          "sidebar": true,
+          "inspector": null,
+          "placement": null
+        },
+        "sqlite_match": true
+      },
+      {
+        "tool": "screen",
+        "action": "split_down",
+        "mode": "ipc",
+        "exact": true,
+        "operation_sha256": "1c68c9f80f6eba6a50090e08976404fdc783007edb0b1e5a16e9c279803731cf",
+        "approval_sha256": "ae589938677d17af0b5b74a36edb41948589678178c3639f4326960d3633d268",
+        "arguments_digest": "742524166bc753fc2ad8839a770856c47de50ed13e45cec9d75a636e01d4ac80",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "a5cbe2cd4e0e2827b4587026bb389f98744f0901745229dda239061dfe42131b",
+        "output_sha256": "93abb720d5acc8bff19c868f84b5134ff79d8f9b6469a95cb2a07a6285faf787",
+        "verified": true,
+        "view": {
+          "hash_matches": true,
+          "window_sha256": "15e4d1948d38785d080e932fef5b9a84e046a85be8a342f8b9e75ab264ba871a",
+          "revision": 3,
+          "primary": "A",
+          "secondary": "B",
+          "split": "right",
+          "extra": {
+            "tertiary": {
+              "chat": "C",
+              "dock": "down"
+            }
+          },
+          "focus": "tertiary",
+          "sidebar": true,
+          "inspector": null,
+          "placement": null
+        },
+        "sqlite_match": true
+      },
+      {
+        "tool": "screen",
+        "action": "split_down",
+        "mode": "ipc",
+        "exact": true,
+        "operation_sha256": "959ac81e97e18e7cb3f623389488a43dc75e8ef6f73d143b2703dd65cc0c1d4b",
+        "approval_sha256": "b9ea05d67587f6ae73daab53caf418af0050caa11d21123f999bccd750500d1b",
+        "arguments_digest": "257ffbb47a8e630b57b2c2a928227743bdbb9955a5ec18d5bab1b310f747858b",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "980e6d42b65496912567be6faacca241df35fa2e5c73b73cf024d3563ba1a095",
+        "output_sha256": "1091aefa281fbcdf1d6c89d2a1090221be958736f16974a23a1bf6bc45ece3eb",
+        "verified": true,
+        "view": {
+          "hash_matches": true,
+          "window_sha256": "15e4d1948d38785d080e932fef5b9a84e046a85be8a342f8b9e75ab264ba871a",
+          "revision": 4,
+          "primary": "A",
+          "secondary": "B",
+          "split": "right",
+          "extra": {
+            "tertiary": {
+              "chat": "C",
+              "dock": "down"
+            },
+            "quaternary": {
+              "chat": "D",
+              "dock": "down"
+            }
+          },
+          "focus": "quaternary",
+          "sidebar": true,
+          "inspector": null,
+          "placement": null
+        },
+        "sqlite_match": true
+      },
+      {
+        "tool": "screen",
+        "action": "focus",
+        "mode": "ipc",
+        "exact": true,
+        "operation_sha256": "85231c80c081a4e9165e98fb50936ec272493a3dba54cedec5b23897c7bf96e6",
+        "approval_sha256": "e287c55ffcedca6bfb53bad409cf4579cf0b74752eac32e8ec03a339101a8e58",
+        "arguments_digest": "51f6f80cd36bbf3db9654f889af2f9491c93a6b4129122dd27f112774b8201dd",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "ebb4baa130c754dfce3d08dac4891dfbde4e891877a9bbd82f5f6b2af6e06436",
+        "output_sha256": "1870a679a2c1d1322704d15564b142699b4210faa961eca074982f59f8b889ff",
+        "verified": true,
+        "view": {
+          "hash_matches": true,
+          "window_sha256": "15e4d1948d38785d080e932fef5b9a84e046a85be8a342f8b9e75ab264ba871a",
+          "revision": 5,
+          "primary": "A",
+          "secondary": "B",
+          "split": "right",
+          "extra": {
+            "quaternary": {
+              "chat": "D",
+              "dock": "down"
+            },
+            "tertiary": {
+              "chat": "C",
+              "dock": "down"
+            }
+          },
+          "focus": "tertiary",
+          "sidebar": true,
+          "inspector": null,
+          "placement": null
+        },
+        "sqlite_match": true
+      },
+      {
+        "tool": "screen",
+        "action": "navigate",
+        "mode": "ipc",
+        "exact": true,
+        "operation_sha256": "3d6912ba2f6ae1b730f9f4f6272ad066f1935ab72a16e3ce32168569071f7d41",
+        "approval_sha256": "8b725019a2b4ac4510ceda9a2720d0a498de55f3ed1b8ab4ea8054e0434ad5ad",
+        "arguments_digest": "fdf72670e5ee596f3f17b6fcfe616f48f874b845aa57c29a24b5603270a5677a",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "170e8c84649af5330d129e1d6e10b342677b9dde44b6eba6745d19e2fd0e55df",
+        "output_sha256": "cfd3c02fd79040d94ba075cbfe4eb616e1d9a2658533959f0370ac0caba3475c",
+        "verified": true,
+        "view": {
+          "hash_matches": true,
+          "window_sha256": "15e4d1948d38785d080e932fef5b9a84e046a85be8a342f8b9e75ab264ba871a",
+          "revision": 6,
+          "primary": "A",
+          "secondary": "B",
+          "split": "right",
+          "extra": {
+            "tertiary": {
+              "chat": "C",
+              "dock": "down"
+            },
+            "quaternary": {
+              "chat": "E",
+              "dock": "down"
+            }
+          },
+          "focus": "quaternary",
+          "sidebar": true,
+          "inspector": null,
+          "placement": null
+        },
+        "sqlite_match": true
+      },
+      {
+        "tool": "screen",
+        "action": "status",
+        "mode": "ipc",
+        "exact": true,
+        "operation_sha256": "7112de404be8ba85e4304e28b8c952543b9cd07e3d7f9cb4b8e2eed66491e20b",
+        "approval_sha256": "c086b0553930da6bd0e6093b2764408671ae71b503783e7c9393feae147a1d6a",
+        "arguments_digest": "26a75b5fdcf6085829658f00a23fdf30ad64d9f92b45438bc8636eb0d76faacc",
+        "completed": true,
+        "source": "model",
+        "clean": true,
+        "decision_matches": true,
+        "run_sha256": "3333ef32f68ff50315f578b508d0b1df99617572d2fc6c5b976552c99a3ba68e",
+        "output_sha256": "f26170f77df96457a446e2152722a3472079fbceba6fca28aba5ebfa39667263",
+        "verified": true,
+        "view": {
+          "hash_matches": true,
+          "window_sha256": "15e4d1948d38785d080e932fef5b9a84e046a85be8a342f8b9e75ab264ba871a",
+          "revision": 6,
+          "primary": "A",
+          "secondary": "B",
+          "split": "right",
+          "extra": {
+            "quaternary": {
+              "chat": "E",
+              "dock": "down"
+            },
+            "tertiary": {
+              "chat": "C",
+              "dock": "down"
+            }
+          },
+          "focus": "quaternary",
+          "sidebar": true,
+          "inspector": null,
+          "placement": null
+        },
+        "sqlite_match": true
+      }
+    ],
+    "audit": {
+      "event": "audit",
+      "elapsed": 78.2,
+      "untouched": [
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "tasks": 0,
+      "enabled": []
+    },
+    "exit": 0,
+    "real_codex_rerun": true,
+    "artifact_id": 18213405609,
+    "guard": {
+      "archive_sha256": "fee04b0d5a8806f7fe64b36b8af712c8e2dd0f09037edfce3548f96ce87b8b8d",
+      "binary_sha256": "4f92afc190f5ed3245a92bd0fd1dc890a65bc8ff2ee29786628f324378e3840b",
+      "budget_mib": 768,
+      "codesign": true,
+      "custody_scope": "owned_process_group_only",
+      "deadline_seconds": 252,
+      "detached": true,
+      "elapsed_seconds": 123.487,
+      "exit_code": 0,
+      "interrupted": false,
+      "measurement_mode": "apfs_volume_used",
+      "peak_temporary_bytes": 226476032,
+      "process_group_exited": true,
+      "source": "c2b4fe7e5a8cd3c9dd5eeb296e74383653417087",
+      "stop_reason": null,
+      "unchanged": true,
+      "zip_sha256": "7073ad56d7d575e2112eddd62c3036d03c8447dcc4088604303dc20a07247589"
+    },
+    "screens": [
+      {
+        "stage": "reactivated",
+        "rea": "ev_0636782b22710601286ef6ab4e837a48ff75a94a2f908d4667fee36e95c25d63",
+        "sha256": "bce38384143ec8137bc2d200622d326ff3bc5547580ab2f41803ce83daa1fb4d",
+        "nodes": 120,
+        "limited": false,
+        "gaps": 0,
+        "window_matches": true
+      }
+    ],
+    "keyboard": [
+      "jarvis.screen.primary",
+      "jarvis.screen.secondary",
+      "jarvis.screen.tertiary",
+      "jarvis.screen.quaternary"
+    ],
+    "state_check": {
+      "event": "focus_retained",
+      "elapsed": 100.1,
+      "revision": 6,
+      "restored_view_identical": true
+    },
+    "window_observations": [
+      {
+        "stage": "initial",
+        "same_window": true,
+        "active": true,
+        "keyboard": "jarvis.screen.quaternary",
+        "active_pane": [
+          "Cuarto panel · Solo lectura · Activo"
+        ],
+        "visible": [
+          "A60 TEXTO B",
+          "A60 TEXTO C",
+          "A60 TEXTO E"
+        ]
+      },
+      {
+        "stage": "hidden",
+        "active": false
+      },
+      {
+        "stage": "reactivated",
+        "same_window": true,
+        "active": true,
+        "keyboard": "jarvis.screen.quaternary",
+        "active_pane": [
+          "Cuarto panel · Solo lectura · Activo"
+        ],
+        "visible": [
+          "A60 TEXTO B",
+          "A60 TEXTO C",
+          "A60 TEXTO E"
+        ]
+      },
+      {
+        "stage": "settled",
+        "same_window": true,
+        "active": true,
+        "keyboard": "jarvis.screen.quaternary",
+        "active_pane": [
+          "Cuarto panel · Solo lectura · Activo"
+        ],
+        "visible": [
+          "A60 TEXTO B",
+          "A60 TEXTO C",
+          "A60 TEXTO E"
+        ]
+      }
+    ],
+    "ci_fixture": "NativeScreenIntegrationTests.testSignedScreenActionsRenderInTheExactKeyWindow",
+    "note": "Apertura y navegación por Codex con ChatGPT. La consulta firmada posterior a ocultar y reactivar Jarvis devolvió el mismo estado. Se comparó el JSON decodificado porque el orden de las claves puede cambiar. Un intento de acceso anterior venció y se descartó un arranque con el Mac bloqueado. Las comprobaciones de integración en CI usan un proveedor sintético."
+  },
+  "ci_result": {
+    "ubuntu": {
+      "python_passed": 5884,
+      "python_skipped": 48,
+      "relay_passed": 13
+    },
+    "macos": {
+      "python_passed": 5931,
+      "python_skipped": 1,
+      "swift_passed": 1088
+    },
+    "self_contained_bundle": "success",
+    "wheel_sdist_isolated_install": "success"
+  }
+}

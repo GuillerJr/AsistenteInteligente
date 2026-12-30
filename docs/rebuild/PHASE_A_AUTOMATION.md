@@ -229,8 +229,9 @@ estos datos antes de cada paso y de las acciones que solicite.
   Una restauración conserva el historial y desactiva el trabajo pendiente.
 
 Se añadieron [pruebas de IPC y persistencia](../../tests/test_model_automation_flows.py)
-y pruebas nativas de la revisión en `ScheduleActionReviewTests`. Queda
-la revisión visual de estas tarjetas en macOS.
+y pruebas nativas de la revisión en `ScheduleActionReviewTests`. La [revisión en macOS](PHASE_A_SCREEN.md#cuatro-paneles-y-teclado-en-macos)
+comprobó con Codex real el rechazo de una tarea y la creación de un flujo en
+pausa mediante Tab y Espacio.
 
 ### Recibos y reanudación después del reinicio
 

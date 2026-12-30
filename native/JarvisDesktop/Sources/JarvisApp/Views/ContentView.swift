@@ -371,7 +371,7 @@ import SwiftUI
         .focusedSceneValue(\.screenKeyboard, screenKeyboard)
         .sheet(item: $exportFlow) { flow in ConversationExportSheet(flow: flow) }
         .frame(minWidth: 720, minHeight: 520)
-        .background { ScreenWindowProbe(didMove: bindScreenWindow) }
+        .background { ScreenWindowProbe(keyboardPane: keyboardPane, didMove: bindScreenWindow) }
         .onAppear { attachScreen() }
         .onDisappear {
             store.stopVoice()
@@ -552,7 +552,8 @@ import SwiftUI
     var restoring: UUID?
 }
 
-@MainActor private struct ScreenWindowProbe: NSViewRepresentable {
+@MainActor struct ScreenWindowProbe: NSViewRepresentable {
+    let keyboardPane: ScreenPane?
     let didMove: (NSWindow?) -> Void
 
     func makeNSView(context: Context) -> WindowView {
@@ -561,10 +562,15 @@ import SwiftUI
         return view
     }
 
-    func updateNSView(_ view: WindowView, context: Context) { view.didMove = didMove }
+    func updateNSView(_ view: WindowView, context: Context) {
+        view.didMove = didMove
+        view.keyboardPane = keyboardPane
+    }
     static func dismantleNSView(_ view: WindowView, coordinator: ()) { view.didMove = nil }
 
     final class WindowView: NSView {
+        // Mirrors SwiftUI's FocusState, independently of the requested screen layout.
+        fileprivate(set) var keyboardPane: ScreenPane?
         var didMove: ((NSWindow?) -> Void)?
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()

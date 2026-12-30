@@ -3800,7 +3800,7 @@
       "family": "ui",
       "name": "Gestión de sesiones, paneles y ajustes",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-NATIVE",
@@ -3885,6 +3885,10 @@
         {
           "progress_id": "P-TOOL-CROSSWALK",
           "scope": "2fde21fc. qa/relay-portales-reinicio-20261226.json. OC-40S. Codex real y ventana nativa. Se cotejaron ID, revisión, acuse v4 y marca visible del segundo portal homónimo de A antes de abrir conexiones."
+        },
+        {
+          "progress_id": "P-SCREEN-KEYBOARD",
+          "scope": "qa/a60-paneles-20261230.json. El cambio de D a E conservó el principal, B y C. Se cotejaron los recibos con SQLite y la ventana con REA y Accesibilidad. La tarea rechazada no se creó. El flujo de dos pasos quedó en pausa sin ejecutar ninguno."
         }
       ],
       "acceptance": {
@@ -3902,7 +3906,7 @@
         "ev_c52b7b4f29b8e20a45d473d7e54b24a8b964f6e719578f6a6060c1a1a8dda907",
         "ev_3c7e85f98d2003f2c62bf8ddd2c7391d57822db6e0cfa4b98c74ac78a1cc2355"
       ],
-      "closure_status": "pendiente_verificacion",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_analysis": [
         {
           "batch_id": "OC-38Y",
@@ -3927,15 +3931,16 @@
         }
       ],
       "delivery_review": {
-        "state": "verificacion",
-        "verified": "J6 acreditó el aislamiento de chats. División, foco, navegación y acuse de ventana exacta. Cuatro paneles en CI y selección de portal por ID con Codex real.",
-        "remaining": "Completar cuatro paneles con Codex en la app, las demás superficies del inspector y la revisión visual por teclado de las tarjetas de tareas y flujos ya probados por IPC.",
-        "boundary": "Conservar la revisión visual del parche de A-29. Cotejar el grupo con A-14 y GitHub con A-64 sin duplicar pruebas.",
+        "state": "cerrado",
+        "verified": "J6 acreditó el aislamiento de chats. Codex real abrió cuatro chats en la misma ventana, enfocó el tercero y sustituyó solo el cuarto. Acuse, foco y revisión tras recuperar la ventana. Selección de portal por ID, 19 vistas del inspector y decisiones con Tab y Espacio en las tarjetas de tarea y flujo.",
+        "remaining": null,
+        "boundary": "Solo el panel principal admite escritura. Se revisó la selección y el contenido visible de cada vista. Las operaciones internas de cada herramienta conservan su propio alcance. A-14, A-29 y A-64 se evalúan por separado.",
         "evidence": [
           "PHASE_A_SCREEN.md",
           "qa/product-background-native-20261107-j6/SNAPSHOT.json",
           "qa/relay-portales-reinicio-20261226.json",
-          "qa/paso-2-codex-20261226.json"
+          "qa/paso-2-codex-20261226.json",
+          "qa/a60-paneles-20261230.json"
         ]
       }
     },
@@ -16954,7 +16959,7 @@
   },
   "progress_snapshot": {
     "date": "2026-12-30",
-    "revision_scope": "Actualización A-35 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
+    "revision_scope": "Actualización A-60 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
     "complete_capability_count": 2,
     "complete_reference_parity": false,
     "authenticated_inference_verified": true,
@@ -18666,6 +18671,33 @@
         "ci_workflow": ".github/workflows/ci.yml",
         "ci_run": 52664974155,
         "ci_commit": "2467e50764126f4d2525530fc648ebeaab88f8c2"
+      },
+      {
+        "id": "P-SCREEN-KEYBOARD",
+        "component": "Cuatro chats, navegación y decisiones por teclado en la ventana nativa de Jarvis",
+        "status": "recorrido_verificado_con_limites",
+        "capability_ids": [
+          "A-60"
+        ],
+        "code": [
+          "native/JarvisDesktop/Sources/JarvisApp/App/JarvisApp.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Views/ContentView.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Stores/ScreenPresentation.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Views/ScreenCommands.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Views/ApprovalListView.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Views/InspectorViewport.swift",
+          "native/JarvisDesktop/Sources/JarvisApp/Views/ScheduleActionReview.swift"
+        ],
+        "tests": [
+          "tests/test_screen_tools.py",
+          "native/JarvisDesktop/Tests/AppLayoutTests/NativeScreenIntegrationTests.swift",
+          "native/JarvisDesktop/Tests/AppLayoutTests/ScreenPresentationTests.swift"
+        ],
+        "verified_scope": "J6 acreditó el aislamiento de chats. Codex real abrió cuatro chats en la misma ventana, enfocó el tercero y sustituyó solo el cuarto. Acuse, foco y revisión tras recuperar la ventana. Selección de portal por ID, 19 vistas del inspector y decisiones con Tab y Espacio en las tarjetas de tarea y flujo.",
+        "remaining": "Solo el panel principal admite escritura. Se revisó la selección y el contenido visible de cada vista. Las operaciones internas de cada herramienta conservan su propio alcance. A-14, A-29 y A-64 se evalúan por separado.",
+        "ci_workflow": ".github/workflows/ci.yml",
+        "ci_run": 52680274862,
+        "ci_commit": "c2b4fe7e5a8cd3c9dd5eeb296e74383653417087"
       }
     ],
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
@@ -18865,8 +18897,8 @@
       "No cierra ninguna familia amplia ni revisión global de OpenClaw."
     ],
     "capability_status_counts": {
-      "recorrido_verificado_con_limites": 53,
-      "implementacion_parcial_contratos_probados": 13,
+      "recorrido_verificado_con_limites": 54,
+      "implementacion_parcial_contratos_probados": 12,
       "completa_cualificada": 2,
       "no_implementado": 12
     },
@@ -18902,7 +18934,7 @@
       "record": "PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json",
       "closeout": "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md"
     },
-    "latest_increment": "A-35",
+    "latest_increment": "A-60",
     "automation_qualification_basis": {
       "ci_commit": "14819831499ec4472bba506f820eb51f56b29149",
       "ci_run_id": 40877800263,
@@ -18926,8 +18958,8 @@
     "product_coordination_latest_ci_status": "success",
     "product_coordination_latest_ci_run_id": 52073438633,
     "product_coordination_os_notification_click_verified": true,
-    "latest_ci_commit": "2467e50764126f4d2525530fc648ebeaab88f8c2",
-    "latest_ci_run": 52664974155,
+    "latest_ci_commit": "c2b4fe7e5a8cd3c9dd5eeb296e74383653417087",
+    "latest_ci_run": 52680274862,
     "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
     "tool_crosswalk": {
       "file": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
@@ -18954,19 +18986,19 @@
     "web_search_increment_file": "PHASE_A_WEB_SEARCH.md",
     "delivery_audit": {
       "date_utc": "2026-12-30",
-      "code_commit": "2467e50764126f4d2525530fc648ebeaab88f8c2",
-      "ci_run": 52664974155,
-      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52664974155",
+      "code_commit": "c2b4fe7e5a8cd3c9dd5eeb296e74383653417087",
+      "ci_run": 52680274862,
+      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52680274862",
       "ci_result": {
         "ubuntu": {
-          "python_passed": 5877,
+          "python_passed": 5884,
           "python_skipped": 48,
           "relay_passed": 13
         },
         "macos": {
-          "python_passed": 5924,
+          "python_passed": 5931,
           "python_skipped": 1,
-          "swift_passed": 1086
+          "swift_passed": 1088
         },
         "self_contained_bundle": "success",
         "wheel_sdist_isolated_install": "success"
@@ -18974,10 +19006,10 @@
       "new_executions": true,
       "base_scope": "base_nativa_openclaw",
       "base_count": 68,
-      "open_base_count": 13,
+      "open_base_count": 12,
       "state_counts": {
-        "cerrado": 55,
-        "verificacion": 5,
+        "cerrado": 56,
+        "verificacion": 4,
         "entorno": 8,
         "desarrollo": 0,
         "sin_seleccionar": 12
@@ -18994,9 +19026,9 @@
         "sin_seleccionar": "Opción sin elegir, plataforma aplazada o proveedor adicional. Se conserva sin contabilizar como implementación."
       },
       "evidence_root": "docs/rebuild/",
-      "provenance": "La auditoría original reconstruyó el corte 3502350f. A-35 documenta el rechazo de una acción individual con Codex real en PHASE_A_BROWSER_AUTOMATION.md. Los artefactos son de 7eea5d6a. La revisión 2467e507 añade las regresiones sin cambiar el producto.",
+      "provenance": "La auditoría original reconstruyó el corte 3502350f. A-60 cruza en PHASE_A_SCREEN.md la prueba nativa con Codex real de 232fb9ce y la corrección del foco en c2b4fe7e.",
       "remaining_scope": "El recuento es por familia y motivo principal. Además de los recorridos abiertos queda conciliar las entradas aplicables de los catálogos, los límites y las diferencias con el contrato de cierre. No se declara paridad universal.",
-      "resume": "A-60",
+      "resume": "A-61",
       "backlog": "PHASE_A_BACKLOG.md#punto-de-reanudación",
       "phase_a_complete": false,
       "phase_b_started": false,
@@ -19035,7 +19067,8 @@
     "collaboration_attribution_increment_file": "PHASE_A_COLLABORATION.md",
     "agent_isolation_increment_file": "PHASE_A_AGENT_ISOLATION.md",
     "patch_review_increment_file": "PHASE_A_MAC_PATCH_PTY.md",
-    "browser_stale_action_increment_file": "PHASE_A_BROWSER_AUTOMATION.md"
+    "browser_stale_action_increment_file": "PHASE_A_BROWSER_AUTOMATION.md",
+    "screen_keyboard_increment_file": "PHASE_A_SCREEN.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

@@ -9,12 +9,17 @@ propias de la fase B esperan el cierre del alcance acordado de la fase A.
 
 ## Punto de reanudación
 
-**A-60 · Cuatro paneles en la ventana de Jarvis.** Usar un perfil de prueba
-con Codex real. Verificar las cuatro transcripciones, el foco, la navegación
-y el acuse de la ventana exacta. Completar la revisión visual de las demás
-superficies del inspector y el acceso por teclado a las tarjetas de tareas
-y flujos. Conservar la [evidencia previa](PHASE_A_SCREEN.md) y la selección
-de portal por ID. La revisión del parche quedó cerrada en A-29.
+**A-61 · Importación en la ventana de Jarvis.** Comprobar la importación de
+un widget en el [panel](PHASE_A_PRODUCT_COORDINATION.md) y la de
+[temas](PHASE_A_THEME.md) desde el selector de archivos, una extensión y
+una URL HTTPS pública de QA con huella. Conservar la evidencia previa
+de orden, tamaño, persistencia y rechazo. No repetir la prueba de A-60.
+
+**A-60 · Recorrido cerrado con límites.** En [cuatro paneles](PHASE_A_SCREEN.md#cuatro-paneles-y-teclado-en-macos),
+Codex real enfocó C y sustituyó D por E. Se comprobó la recuperación del foco,
+el recorrido de las 19 vistas del inspector y las dos decisiones por teclado.
+Conservar los [recibos de la ventana y del servicio](qa/a60-paneles-20261230.json), la [CI de c2b4fe7e](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52680274862)
+y la selección anterior de un portal por ID.
 
 **A-35 · Recorrido cerrado con límites.** La [acción individual del relay](PHASE_A_BROWSER_AUTOMATION.md#acción-individual-con-una-referencia-obsoleta)
 con Codex real recibió `browser_snapshot_stale` antes de escribir.
@@ -119,9 +124,9 @@ originales y las 68 de base mantienen su alcance. La fase A sigue abierta.
 
 | Disposición de la entrega | Familias | Qué hacer |
 | --- | ---: | --- |
-| Recorridos cerrados | 55 | Conservar 53 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
+| Recorridos cerrados | 56 | Conservar 54 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
 | Desarrollo identificado | 0 | Registrar las nuevas brechas que se demuestren al verificar. |
-| Verificación | 5 | Buscar primero la evidencia que falta en el índice y comprobar solo la diferencia. |
+| Verificación | 4 | Buscar primero la evidencia que falta en el índice y comprobar solo la diferencia. |
 | Entorno | 8 | Avanzar los tramos autónomos y reservar los demás para el recurso disponible. |
 | Sin selección o aplazadas | 12 | Mantener el inventario sin activarlas ni contarlas como entregadas. |
 
@@ -136,14 +141,14 @@ se conserva como antecedente. Cada acta acredita su propia revisión.
 
 ### Verificaciones que se pueden preparar con un Mac
 
-Las filas siguientes son las 5 familias de verificación. Una falta de
+Las filas siguientes son las 4 familias de verificación. Una falta de
 trazabilidad se resuelve enlazando el caso existente cuando cubre el criterio.
 
 | Familias | Evidencia que falta reunir |
 | --- | --- |
 | A-70, A-73 | Cotejar un fallo posterior al despacho, la consulta de cambios del asistente, el tráfico con telemetría desactivada y las defensas usando las pruebas enlazadas. |
 | A-12 | Acreditar un rechazo real de Codex por agotamiento de contexto. No repetir el diagnóstico grande sin nueva autorización. [Evidencia](PHASE_A_CONTEXT_WINDOW.md) |
-| A-60, A-61 | Cuatro paneles con Codex, acceso por teclado a inspector y tarjetas de tareas y flujos. Importación visual de widgets y de temas por selector, extensión y HTTPS real. Conservar la evidencia de diseño y persistencia. |
+| A-61 | Importación visual de widgets y de temas por selector, extensión y HTTPS real. Conservar la evidencia de diseño y persistencia. |
 
 ### Casos condicionados por el entorno
 
@@ -222,7 +227,7 @@ límites del recorrido.
 | 13 `pdf` | A-56 Documentos, A-58 Acceso a medios | Descarga HTTPS directa con URL y huella, y aprobación separada para inspeccionar. El caso Y ya acreditó PDF raster local y vídeo con Codex real. [PDF público](PHASE_A_PUBLIC_PDF.md) | El envío nativo a otros proveedores requiere elegirlos. | Con Codex real, la descarga de W3C conservó URL, bytes y SHA-256 y quedó aislada del otro chat. Otra aprobación autorizó la inspección de ese adjunto y la respuesta citó `page:1`. [Evidencia](PHASE_A_PUBLIC_PDF.md#verificación-con-un-pdf-público-y-codex-real) |
 | 14 `plugins` | A-42 Ciclo de vida, A-43 Catálogo e instalación | Catálogo HTTPS y paquetes declarativos con huellas. Instalación, actualización, configuración, reversión y retirada revisadas. [Catálogo](PHASE_A_PLUGIN_CATALOG.md) | ClawHub, npm y extensiones ejecutables requieren un contrato de admisión y una fuente elegida. | Pasaron en macOS las cinco operaciones con catálogo HTTPS público de QA y transporte de producción. Se confirmaron las huellas, la configuración conservada y la retirada de acceso al historial y al recurso. [Evidencia](PHASE_A_PLUGIN_CATALOG.md#verificación-con-https-público-y-transporte-de-producción) |
 | 15 `portal` | A-62 Portales y vistas | WebKit y un servicio HTTP de prueba acreditaron el GET exacto, el aislamiento por IPC firmado, el cierre y la caducidad a los 15 s. El cierre en curso corta los sockets sin detener el origen ni el portal del otro chat. [Portales](PHASE_A_PORTAL.md#cualificación-del-portal-local-con-navegador) | Admite hasta ocho rutas estáticas previamente aprobadas del mismo origen. Admite hasta cuatro redirecciones en el orden aprobado. Añade [texto en vivo](PHASE_A_PORTAL.md#texto-en-vivo) por WebSocket de solo lectura. Quedan las aplicaciones dinámicas y el canal bidireccional. LAN, ingress y nodos remotos requieren definir el alcance. | El recorrido local pedido está comprobado con navegador real y recursos de QA. La CI de 8e03ec23 aprobó WebKit con redirecciones, CSS e imagen. La [prueba local](PHASE_A_PORTAL.md#portales-con-el-mismo-destino) incluye tres enlaces al mismo servicio. Codex seleccionó el segundo por ID en la ventana nativa. Se cotejó la marca visible. El cierre conservó la emisión de B en el lector local. |
-| 16 `screen` | A-60 Sesiones y paneles, A-37 Superficies relacionada | La ventana nativa de QA acreditó dos paneles apilados, foco, navegación entre chats, cierre y acuse de la ventana exacta mediante IPC firmado. El secundario conserva sólo lectura. [Pantallas](PHASE_A_SCREEN.md#cualificación-de-la-ventana-nativa) | Se amplía a cuatro paneles y a las 19 vistas del inspector, con posición revisada. [Selección por ID](PHASE_A_SCREEN.md#selección-de-un-portal-del-chat) en Portales con acuse v4. | La CI de 8e03ec23 acreditó cuatro transcripciones en la ventana exacta. Codex real seleccionó el segundo enlace en la ventana nativa con acuse v4. Quedan los cuatro paneles con Codex y la revisión visual de las demás superficies. |
+| 16 `screen` | A-60 Sesiones y paneles, A-37 Superficies relacionada | La ventana nativa de QA acreditó dos paneles apilados, foco, navegación entre chats, cierre y acuse de la ventana exacta mediante IPC firmado. El secundario conserva sólo lectura. [Pantallas](PHASE_A_SCREEN.md#cualificación-de-la-ventana-nativa) | Se amplía a cuatro paneles y a las 19 vistas del inspector, con posición revisada. [Selección por ID](PHASE_A_SCREEN.md#selección-de-un-portal-del-chat) en Portales con acuse v4. | La CI de 8e03ec23 acreditó cuatro transcripciones en la ventana exacta. Codex real seleccionó el segundo enlace en la ventana nativa con acuse v4. [A-60](PHASE_A_SCREEN.md#cuatro-paneles-y-teclado-en-macos) acreditó cuatro chats con Codex, el foco al recuperar la ventana, la navegación y el teclado. |
 | 17 `secrets` | A-38 Secretos | La prueba nativa acreditó el campo de desbloqueo protegido y el reinicio bloqueado. El ensayo con el adaptador de Tavily y datos de prueba comprobó la revocación antes del siguiente despacho y los recibos sin valores secretos. [Bóveda](PHASE_A_SECRETS.md#cualificación-de-la-bóveda-local) · [Búsqueda actual sin clave](PHASE_A_WEB_SEARCH.md) | Quedan el Llavero de macOS, los orígenes `env`, `file` y `exec`, y la salida genérica. | Quedan por comprobar el alta, la rotación en la app y el uso de referencias con cuentas reales. El dueño escribe la frase de paso y las credenciales de esas cuentas. La revocación en el emisor es independiente. |
 
 ### Sesiones, herramientas del perfil y resultados
@@ -1343,7 +1348,8 @@ cada recorrido.
   el caso de dos ventanas AppKit con chats sintéticos e IPC firmado.
   La división, el foco y la navegación conservaron la identidad de la
   ventana vinculada. El cambio con la otra ventana activa se rechazó.
-  Quedan las disposiciones de más paneles y la equivalencia amplia de A-60.
+  La [prueba posterior de A-60](PHASE_A_SCREEN.md#cuatro-paneles-y-teclado-en-macos)
+  amplió el recorrido a cuatro paneles con Codex real.
   [Resultados](PHASE_A_SCREEN.md#cualificación-de-la-ventana-nativa)
 - **Cerrado para la bóveda local y dos adaptadores**. `secrets`, punto 17.
   OpenClaw `1e3ff30`, lotes estáticos REA OC-39A/B. Jarvis guarda

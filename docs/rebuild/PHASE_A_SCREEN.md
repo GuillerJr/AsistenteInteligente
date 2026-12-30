@@ -150,7 +150,7 @@ operaciones antiguas. Una posición cambiada, un destino distinto, campos
 adicionales o el uso de un acuse antiguo para una operación nueva dejan
 el efecto sin confirmar. Se añadieron casos por IPC, pruebas de selección
 y revisión en Swift y una prueba de la ventana con el inspector de memoria.
-La comprobación manual del inspector de memoria con Codex real sigue pendiente.
+Codex real abrió Memoria en posición expandida en el [ensayo de A-60](#cuatro-paneles-y-teclado-en-macos).
 
 ## Selección de un portal del chat
 
@@ -240,6 +240,90 @@ aprobó las 925 pruebas Swift. El caso de la ventana exacta tardó 5,343 s y
 verificó las cuatro transcripciones con los rectángulos de SwiftUI de cada
 panel asociados a la ventana activa. Se probaron foco, navegación y cierre,
 además de los cambios de tamaño y de posición del inspector de memoria.
-Queda repetir la disposición de cuatro paneles con AppKit y Codex real y
-completar las comprobaciones visuales de las demás superficies del inspector.
+
+## Cuatro paneles y teclado en macOS
+
+El 30 de diciembre de 2026 se contrastaron los seis archivos de OC-38Z
+con sus objetos Git y se repitió la lectura estática acotada con REA.
+La huella de conjunto coincide. Persisten las 2.150 incógnitas semánticas.
+Los [recibos de A-60](qa/a60-paneles-20261230.json) distinguen la referencia, las ventanas de QA,
+sus huellas y los resultados de Codex con ChatGPT. Los ensayos usaron la
+app de QA de GitHub Actions, un servicio local y conversaciones sintéticas
+en un Mac. La prueba de escritorio utiliza Python externo. La compilación
+autocontenida se comprueba por separado en CI.
+
+### Uso del teclado
+
+| Atajo | Acción en la ventana activa |
+| --- | --- |
+| ⌥⌘1 a ⌥⌘4 | Enfocar el principal o una referencia abierta. |
+| ⌥⌘I | Mostrar u ocultar el inspector. |
+| ⌥⌘↓ y ⌥⌘↑ | Pasar a la vista siguiente o anterior con el inspector abierto. Al llegar al extremo, volver al otro lado. |
+| Tab y Espacio | Elegir y pulsar un botón de decisión en la tarjeta de automatización. |
+
+Los comandos pertenecen a la escena vinculada. El inspector conserva
+las restricciones de una app MCP en curso. Solo se escribe en el chat
+principal. Se revisaron el selector y el contenido accesible de las
+19 vistas, el recorrido circular y el cambio de sentido. Codex abrió
+Memoria en modo expandido y el atajo ocultó el inspector. La selección
+de una vista no acredita todas sus operaciones internas.
+
+### Ventana y recibos
+
+En la [primera compilación de los atajos](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52675217371) se verificaron
+primero por menú los cuatro textos A, B, C y D en regiones distintas.
+El cierre del tercero conservó el cuarto en su posición lógica. La consulta
+al terminar el acceso oficial devolvió `screen_window_unavailable`.
+Se conservó el rechazo sin contarlo como acuse positivo.
+
+En otro perfil, Codex consultó la ventana, abrió B a la derecha, C y D
+abajo, enfocó C y cambió D por E. Las solicitudes se aprobaron una por una.
+Los mensajes de B, C, D y E conservaron su texto inicial. La consulta tras
+recorrer los cuatro atajos confirmó el cuarto panel activo. Al cerrar las
+referencias se conservó A. Con el teclado se rechazó una tarea periódica
+y se permitió guardar un flujo de dos pasos. Quedaron cero tareas y el
+flujo en pausa en el paso cero. Empezar requiere otra aprobación.
+
+El supervisor detuvo tres tramos por caída del espacio libre global.
+El máximo medido en el volumen privado fue de 225,4 MiB
+sobre 768 MiB. La medida global no permite atribuir la diferencia a
+Jarvis. Se verificó la identidad de los cinco chats y de la misma ventana
+al retomar. Se rechazaron dos solicitudes inconclusas. Los doce recibos
+de operación coinciden con los eventos y SQLite. Se cerró el proceso y
+se desmontó el volumen. El acta conserva huellas sin transcripciones
+del proveedor, credenciales ni capturas completas.
+
+### Recuperación del foco
+
+La navegación entregó el cuarto panel en la revisión 6. Al reactivar la
+ventana, Accesibilidad indicó el tercero y la siguiente consulta confirmó
+esa desviación en la revisión 7. Ahora Jarvis descarta eventos de foco de
+ventanas inactivas y concilia la referencia al volver a la ventana vinculada.
+El ajuste respeta las solicitudes nuevas y los campos de edición.
+
+La [CI de c2b4fe7e](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52680274862) cambia el foco de C a E al navegar, activa
+una segunda ventana de control y exige el mismo estado firmado al volver,
+incluidos los cuatro destinos, el foco y la revisión. El servicio rechaza
+un cierre basado en una revisión anterior aunque el foco haya vuelto
+a su posición original. Los [contratos Python](../../tests/test_screen_tools.py)
+cubren el rechazo de acuses con destino, distribución, foco o revisión
+incompatibles. Los [casos del inspector](../../native/JarvisDesktop/Tests/AppLayoutTests/ScreenPresentationTests.swift)
+cubren las vistas, sus posiciones y la caducidad de una revisión anterior.
+
+El ensayo local de la versión corregida usó Codex real. Un intento de
+acceso anterior venció y se descartó un arranque con el Mac bloqueado.
+Con el Mac desbloqueado, Jarvis conectó el perfil nuevo a ChatGPT.
+Los siete recibos corresponden a la consulta inicial, la apertura de
+tres referencias, el foco en C, la navegación de D a E y la consulta final.
+Tras ocultar y reactivar Jarvis, Accesibilidad señaló el cuarto panel
+con E y REA observó B, C y E en la misma ventana de A. La consulta de
+Codex confirmó el mismo estado y la misma revisión 6. Se cotejaron los
+objetos completos sin depender del orden de sus claves. Los cuatro
+atajos llevaron el foco de teclado al panel indicado.
+
+El ejecutor de CI usa un proveedor sintético. La ampliación del caso
+de AppKit en el cierre de A-60 observa también el `FocusState` de SwiftUI
+al enfocar C, pasar a E y volver a la ventana. Los recuentos del acta
+y la prueba local de la corrección corresponden a `c2b4fe7e`.
+
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)
