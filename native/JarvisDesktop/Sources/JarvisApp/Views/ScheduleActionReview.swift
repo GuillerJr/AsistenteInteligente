@@ -2,6 +2,27 @@ import DesktopCore
 import Foundation
 import SwiftUI
 
+/// Standard buttons can be skipped by Tab when macOS keyboard navigation is off.
+/// Space is local to the focused decision. Moving focus never grants permission.
+struct ScheduleDecisionFocus: ViewModifier {
+    let enabled: Bool
+    let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
+    @FocusState private var focused: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.focusable(isEnabled, interactions: .edit)
+                .focused($focused)
+                .onKeyPress(.space, phases: .down) { key in
+                    guard focused, isEnabled, key.modifiers.isEmpty else { return .ignored }
+                    action()
+                    return .handled
+                }
+        } else { content }
+    }
+}
+
 /// The signed arguments remain visible on the card, including the exact prompt.
 struct ScheduleActionReview {
     let title: String

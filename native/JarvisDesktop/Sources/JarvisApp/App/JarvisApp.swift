@@ -25,6 +25,7 @@ struct JarvisApp: App {
         }
         .defaultSize(width: 1040, height: 720)
         .commands {
+            ScreenCommands()
             CommandGroup(replacing: .newItem) {
                 Button("Nueva conversación") { let origin = store; Task { await origin.createSession(temporary: false) } }
                     .keyboardShortcut("n")

@@ -9,7 +9,9 @@ struct ApprovalListView: View {
 
     var body: some View {
         if !access.approvals.isEmpty {
-            let reviewingPatch = access.approvals.contains { $0.toolName == WorkspacePatchReview.toolName }
+            let needsReviewSpace = access.approvals.contains {
+                $0.toolName == WorkspacePatchReview.toolName || $0.toolName == "automations"
+            }
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(access.approvals) { operation in
@@ -20,8 +22,8 @@ struct ApprovalListView: View {
             // Keep the permission controls with the hashes at the default window size.
             // The list can still scroll in small panes or with expanded arguments.
             .frame(maxHeight: 350)
-            .layoutPriority(reviewingPatch ? 1 : 0)
-            .scrollIndicators(reviewingPatch ? .visible : .automatic, axes: .vertical)
+            .layoutPriority(needsReviewSpace ? 1 : 0)
+            .scrollIndicators(needsReviewSpace ? .visible : .automatic, axes: .vertical)
         }
     }
 }
@@ -196,15 +198,7 @@ private struct ApprovalCard: View {
                     Text(expired ? "Solicitud caducada" : "Válida hasta \(operation.expiresAt.formatted(date: .omitted, time: .standard))")
                         .font(.caption2).foregroundStyle(secondary)
                     Spacer()
-                    Button("Rechazar") { Task { await access.decide(operation, allow: false) } }
-                        .disabled(access.decidingIDs.contains(operation.id))
-                    Button {
-                        Task { await access.decide(operation, allow: true) }
-                    } label: {
-                        Text(buttonTitle).modifier(ProfileThemeAccentLabel())
-                    }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(expired || !canApprove || access.decidingIDs.contains(operation.id))
+                    decisionButtons(buttonTitle, canAllow: !expired && canApprove)
                     if !oneTime {
                         Menu("Recordar permiso…") {
                             Button("En esta conversación") { Task { await access.decide(operation, allow: true, remember: "session") } }
@@ -218,6 +212,25 @@ private struct ApprovalCard: View {
             .padding(14).modifier(ProfileThemePanel(cornerRadius: 12))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("jarvis.approval.\(operation.id)")
+        }
+    }
+
+    private func decisionButtons(_ title: String, canAllow: Bool) -> some View {
+        let isSchedule = operation.toolName == "automations"
+        let deciding = access.decidingIDs.contains(operation.id)
+        func decide(_ allow: Bool) {
+            Task { await access.decide(operation, allow: allow) }
+        }
+        return Group {
+            Button("Rechazar") { decide(false) }
+                .modifier(ScheduleDecisionFocus(enabled: isSchedule, action: { decide(false) }))
+                .disabled(deciding)
+            Button { decide(true) } label: {
+                Text(title).modifier(ProfileThemeAccentLabel())
+            }
+            .buttonStyle(.borderedProminent)
+            .modifier(ScheduleDecisionFocus(enabled: isSchedule, action: { decide(true) }))
+            .disabled(!canAllow || deciding)
         }
     }
 

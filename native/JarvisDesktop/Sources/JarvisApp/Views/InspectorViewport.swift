@@ -45,6 +45,12 @@ final class InspectorPresentation {
     init(isPresented: Bool = false, selection: String = "tools", memoryPage: MemoryPanelPage = .notes) {
         self.isPresented = isPresented; self.selection = selection; self.memoryPage = memoryPage
     }
+
+    func step(backward: Bool) {
+        let keys = ScreenSurface.allCases.compactMap(\.inspectorKey)
+        guard isPresented, let current = keys.firstIndex(of: selection) else { return }
+        selection = keys[(current + (backward ? keys.count - 1 : 1)) % keys.count]
+    }
 }
 
 /// A SwiftUI divider, not another NSSplitView/inspector hosting child.

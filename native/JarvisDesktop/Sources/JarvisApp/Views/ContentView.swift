@@ -42,6 +42,27 @@ import SwiftUI
         screenAttachment.map(store.screen.isAttached) == true
     }
 
+    private var canSwitchInspector: Bool {
+        !store.mcp.appSurfaceVisible || (store.mcp.app == nil && !store.mcp.appRequestPending
+            && !store.mcp.appCleanupUnconfirmed)
+    }
+
+    private var screenKeyboard: ScreenKeyboardActions? {
+        guard ownsScreen, store.ready, store.selected != nil, exportFlow == nil else { return nil }
+        return ScreenKeyboardActions(panes: [.primary] + store.screen.openPanes,
+                                     showingInspector: inspector.isPresented,
+                                     inspectorAvailable: canSwitchInspector) { command in
+            guard ownsScreen, store.screen.isCurrentWindow, store.ready, store.selected != nil,
+                  exportFlow == nil else { return }
+            switch command {
+            case .focus(let pane): store.screen.focus(pane)
+            case .toggleInspector: if canSwitchInspector { inspector.isPresented.toggle() }
+            case .previousSurface: if canSwitchInspector { inspector.step(backward: true) }
+            case .nextSurface: if canSwitchInspector { inspector.step(backward: false) }
+            }
+        }
+    }
+
     private var exportAction: ConversationExportAction {
         ConversationExportAction(enabled: store.canExportConversation && exportFlow == nil) {
             if exportFlow == nil { exportFlow = store.makeConversationExport() }
@@ -347,6 +368,7 @@ import SwiftUI
         }
         .coordinateSpace(name: "jarvis.chat.layout")
         .focusedSceneValue(\.conversationExport, exportAction)
+        .focusedSceneValue(\.screenKeyboard, screenKeyboard)
         .sheet(item: $exportFlow) { flow in ConversationExportSheet(flow: flow) }
         .frame(minWidth: 720, minHeight: 520)
         .background { ScreenWindowProbe(didMove: bindScreenWindow) }
@@ -407,6 +429,7 @@ import SwiftUI
                             if let key = surface.inspectorKey { Text(surface.label).tag(key) }
                         }
                     }.pickerStyle(.menu)
+                    .accessibilityLabel("Vista del inspector")
                     Menu {
                         Picker("Posición", selection: $inspector.placement) {
                             ForEach(ScreenPlacement.allCases, id: \.rawValue) { mode in

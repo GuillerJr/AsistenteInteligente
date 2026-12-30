@@ -173,6 +173,39 @@ final class ScreenPresentationTests: XCTestCase {
         } catch is CancellationError {}
     }
 
+    func testKeyboardCyclesOnlyInspectorSurfacesAndInvalidatesThePriorReview() async throws {
+        let screen = ScreenPresentation()
+        let inspector = InspectorPresentation(isPresented: false, selection: "automation")
+        _ = screen.attach(inspector: inspector, primary: first)
+        screen.showReference(reference(second), split: .right, pane: .secondary)
+        let original = screen.references
+        let keys = ScreenSurface.allCases.compactMap(\.inspectorKey)
+        XCTAssertEqual(Set(keys).count, 19)
+        let hiddenRevision = screen.revision
+        inspector.step(backward: false)
+        XCTAssertEqual(screen.revision, hiddenRevision)
+        inspector.isPresented = true
+        let old = try request("close_pane", screen, ["pane": .string("secondary")])
+        for key in keys {
+            XCTAssertEqual(inspector.selection, key)
+            let revision = screen.revision
+            inspector.step(backward: false)
+            let status = try await invoke("status", screen: screen)
+            XCTAssertEqual(status["screen"]["revision"].integer, revision + 1)
+            XCTAssertEqual(status["screen"]["focused_pane"].string, "secondary")
+            XCTAssertEqual(screen.references, original)
+        }
+        XCTAssertEqual(inspector.selection, "automation")
+        inspector.step(backward: true)
+        XCTAssertEqual(inspector.selection, "telegram")
+        do {
+            _ = try await screen.execute(old, source: first, authorize: { XCTFail() },
+                                         read: { self.reference($0) }, navigate: { _, _ in XCTFail() })
+            XCTFail("No debe cerrar otro panel con una revisión anterior.")
+        } catch let issue as ScreenIssue { XCTAssertEqual(issue, .contextChanged) }
+        XCTAssertEqual(screen.references, original)
+    }
+
     func testEveryInspectorSurfaceUsesTheSameReviewedDestinationAndDock() async throws {
         let screen = ScreenPresentation(), inspector = InspectorPresentation()
         _ = screen.attach(inspector: inspector, primary: first)
