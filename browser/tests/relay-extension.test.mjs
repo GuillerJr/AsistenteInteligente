@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { setImmediate } from "node:timers/promises";
 import test from "node:test";
+import { createContext, runInContext } from "node:vm";
 import { pairingURL, pageOrigin, subprotocol, validatedCommand } from "../jarvis-relay-extension/protocol.js";
 import { installRelay } from "../jarvis-relay-extension/worker.js";
 
@@ -74,6 +75,70 @@ test("relay recognizes the four actual Swift scripts and exact isolated context"
   assert.equal(await validatedCommand("Runtime.evaluate", evaluate("upload", {
     ...payloads.upload, filename: "../qa.txt",
   }), lease), null);
+});
+
+// Run the actual Swift scripts accepted by the relay in one synthetic document.
+// Keep the context across evaluations, as Chrome does for the isolated world.
+function clickDocument() {
+  const lease = { origin, contextID: 18, dialog: null, binding: null };
+  const records = [], clicks = [];
+  const button = {
+    tagName: "BUTTON", textContent: "Prueba", isConnected: true, value: "original",
+    getAttribute: () => null, matches: () => false, closest: () => null,
+    getBoundingClientRect: () => ({ width: 100, height: 24 }),
+    click() { clicks.push(this.value); },
+  };
+  const world = createContext({
+    TextEncoder, location: { origin, href: page }, HTMLInputElement: class {},
+    document: { title: "Prueba", querySelectorAll: () => [button] },
+    getComputedStyle: () => ({ display: "block", visibility: "visible" }),
+    MutationObserver: class {
+      observe() {}
+      disconnect() {}
+      takeRecords() { return records.splice(0); }
+    },
+  });
+  async function run(kind, payload) {
+    const input = evaluate(kind, { expected_origin: origin, ...payload });
+    const command = await validatedCommand("Runtime.evaluate", input, lease);
+    assert.ok(command, kind);
+    return JSON.parse(runInContext(command.params.expression, world));
+  }
+  async function observe(id) {
+    const view = await run("observe", { snapshot: id });
+    assert.equal(view.elements.length, 1);
+    return { action: "click", snapshot_id: view.snapshot_id, ref: view.elements[0].ref };
+  }
+  return { run, observe, button, records, clicks };
+}
+
+test("a single click rechecks pending mutations and the element fingerprint after inspection", async () => {
+  for (const change of ["pending mutation", "value only"]) {
+    const { run, observe, button, records, clicks } = clickDocument();
+    const target = await observe(snapshot);
+    assert.equal((await run("inspect", target)).element.value, "original");
+    // A pending mutation can leave the button unchanged. A property write can
+    // change its fingerprint without producing a mutation record.
+    if (change === "pending mutation") records.push({ type: "childList" });
+    else button.value = "changed";
+    assert.deepEqual(await run("action", target), { error: "stale" }, change);
+    assert.deepEqual(clicks, [], change);
+    assert.deepEqual(await run("inspect", target), { error: "stale" }, change);
+  }
+});
+
+test("reusing the same ref in a new observation cannot redirect or replay a single click", async () => {
+  const { run, observe, clicks } = clickDocument();
+  const old = await observe(snapshot);
+  const current = await observe("c".repeat(32));
+  assert.equal(old.ref, current.ref);
+  assert.notEqual(old.snapshot_id, current.snapshot_id);
+  assert.deepEqual(await run("inspect", old), { error: "stale" });
+  assert.deepEqual(await run("action", old), { error: "stale" });
+  assert.deepEqual(clicks, []);
+  assert.deepEqual(await run("action", current), { dispatched: true, verified: false });
+  assert.deepEqual(await run("action", current), { error: "stale" });
+  assert.deepEqual(clicks, ["original"]);
 });
 
 function fixture() {

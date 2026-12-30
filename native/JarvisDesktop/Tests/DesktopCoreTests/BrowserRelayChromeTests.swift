@@ -108,7 +108,47 @@ final class BrowserRelayChromeTests: XCTestCase {
         ], session: owner))
         XCTAssertEqual(attached["mode"].string, "extension_relay")
         let tab = try XCTUnwrap(attached["tab_id"].string)
-        let field = try XCTUnwrap(attached["elements"].array?.first { $0["label"].string == "Primer campo del lote" })
+        func element(_ snapshot: RPCValue, _ label: String) throws -> RPCValue {
+            try XCTUnwrap(snapshot["elements"].array?.first { $0["label"].string == label })
+        }
+        @MainActor
+        func rejectStaleFill(_ snapshot: RPCValue, field: RPCValue) async throws {
+            browser.beforeEffect = { _ in XCTFail("Una referencia obsoleta no debe llegar al despacho.") }
+            defer { browser.beforeEffect = nil }
+            do {
+                _ = try await browser.execute("browser_action", arguments: args([
+                    "tab_id": .string(tab), "expected_origin": .string(origin),
+                    "snapshot_id": snapshot["snapshot_id"], "ref": field["ref"],
+                    "action": .string("fill"), "text": .string("NO ESCRIBIR")
+                ], session: owner))
+                XCTFail("La referencia obsoleta debe rechazarse.")
+            } catch { XCTAssertEqual(error as? BrowserAutomationError, .staleSnapshot) }
+        }
+
+        // The replacement occupies the same slot and keeps the label and URL.
+        // A ref alone would target a different input in the new snapshot.
+        let label = "Segundo campo del lote"
+        let original = try element(attached, label)
+        let replace = try element(attached, "Sustituir segundo campo")
+        let clicked = try await browser.execute("browser_action", arguments: args([
+            "tab_id": .string(tab), "expected_origin": .string(origin),
+            "snapshot_id": attached["snapshot_id"], "ref": replace["ref"], "action": .string("click")
+        ], session: owner))
+        XCTAssertEqual(clicked["action_dispatched"].bool, true)
+        let replaced = clicked["observation"]
+        XCTAssertTrue(replaced["text"].string?.contains("CAMPO SUSTITUIDO") == true)
+        XCTAssertEqual(replaced["url"], attached["url"])
+        XCTAssertNotEqual(replaced["snapshot_id"], attached["snapshot_id"])
+        let clone = try element(replaced, label)
+        XCTAssertEqual(clone["ref"], original["ref"])
+        XCTAssertEqual(clone["value"].string, "")
+        try await rejectStaleFill(attached, field: original)
+        let current = try await browser.execute("browser_observe", arguments: args([
+            "tab_id": .string(tab), "expected_origin": .string(origin)
+        ], session: owner))
+        XCTAssertEqual(current["url"], replaced["url"])
+        XCTAssertEqual(try element(current, label)["value"].string, "")
+
         let download: [String: RPCValue] = ["tab_id": .string(tab), "expected_origin": .string(origin),
                                             "url": .string(origin + "/download")]
         do {
@@ -123,15 +163,8 @@ final class BrowserRelayChromeTests: XCTestCase {
         XCTAssertEqual(moved["mode"].string, "extension_relay")
         XCTAssertTrue(moved["url"].string == origin + "/other")
         XCTAssertTrue(moved["text"].string?.contains("OTRA PAGINA") == true)
-        XCTAssertNotEqual(moved["snapshot_id"], attached["snapshot_id"])
-        do {
-            _ = try await browser.execute("browser_action", arguments: args([
-                "tab_id": .string(tab), "expected_origin": .string(origin),
-                "snapshot_id": attached["snapshot_id"], "ref": field["ref"],
-                "action": .string("fill"), "text": .string("NO ESCRIBIR")
-            ], session: owner))
-            XCTFail("La navegación debe invalidar las referencias anteriores.")
-        } catch { XCTAssertEqual(error as? BrowserAutomationError, .staleSnapshot) }
+        XCTAssertNotEqual(moved["snapshot_id"], current["snapshot_id"])
+        try await rejectStaleFill(current, field: element(current, label))
         browser.beforeEffect = { _ in throw BrowserAutomationError.cancelled }
         do {
             _ = try await browser.execute("browser_download", arguments: args(download, session: owner))
