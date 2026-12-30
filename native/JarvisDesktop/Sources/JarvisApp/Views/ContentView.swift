@@ -276,7 +276,7 @@ import SwiftUI
             ComposerView(store: store,
                          focusOnAppear: !ownsScreen || store.screen.focusedPane == .primary,
                          onFocus: {
-                if ownsScreen { store.screen.observeFocus(.primary) }
+                if ownsScreen && store.screen.isCurrentWindow { store.screen.observeFocus(.primary) }
             }).padding(20)
         }
         .foregroundStyle(palette?.color(.foreground) ?? .primary)
@@ -387,17 +387,43 @@ import SwiftUI
             accessibilityPane = store.screen.focusedPane
         }
         .onChange(of: keyboardPane) { _, pane in
-            guard ownsScreen, let pane else { return }
+            guard ownsScreen, store.screen.isCurrentWindow, let pane,
+                  screenWindow.restoring == nil, pane == keyboardPane else { return }
             store.screen.observeFocus(pane)
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { notification in
+            guard let window = notification.object as? NSWindow, window === screenWindow.window,
+                  ownsScreen, store.screen.focusedPane != .primary else { return }
+            screenWindow.restoring = UUID()
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
-            if (notification.object as? NSWindow) === screenWindow.window { attachScreen() }
+            guard let window = notification.object as? NSWindow, window === screenWindow.window else { return }
+            attachScreen()
+            restorePaneFocus()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { notification in
             if (notification.object as? NSWindow)?.identifier?.rawValue == "jarvis.main" {
                 store.stopVoice(); store.telegram.clearSecretInput()
             }
             if (notification.object as? NSWindow) === screenWindow.window { detachScreen() }
+        }
+    }
+
+    private func restorePaneFocus() {
+        guard let token = screenWindow.restoring else { return }
+        let viewID = store.screen.viewID
+        let request = store.screen.focusRequest
+        // AppKit can restore an older first responder as the window becomes key.
+        // Reconcile that echo without publishing a new command or stealing a field.
+        Task { @MainActor in
+            await Task.yield()
+            guard screenWindow.restoring == token else { return }
+            screenWindow.restoring = nil
+            guard ownsScreen, store.screen.isCurrentWindow, store.screen.viewID == viewID,
+                  store.screen.focusRequest == request, keyboardPane != nil,
+                  store.screen.focusedPane != .primary else { return }
+            keyboardPane = store.screen.focusedPane
+            accessibilityPane = store.screen.focusedPane
         }
     }
 
@@ -415,6 +441,7 @@ import SwiftUI
     }
 
     private func detachScreen() {
+        screenWindow.restoring = nil
         guard let screenAttachment else { return }
         store.screen.detach(screenAttachment)
         self.screenAttachment = nil
@@ -522,6 +549,7 @@ import SwiftUI
 
 @MainActor private final class ScreenWindowReference {
     weak var window: NSWindow?
+    var restoring: UUID?
 }
 
 @MainActor private struct ScreenWindowProbe: NSViewRepresentable {

@@ -176,6 +176,7 @@ final class ScreenPresentationTests: XCTestCase {
     func testKeyboardCyclesOnlyInspectorSurfacesAndInvalidatesThePriorReview() async throws {
         let screen = ScreenPresentation()
         let inspector = InspectorPresentation(isPresented: false, selection: "automation")
+        defer { withExtendedLifetime(inspector) {} }
         _ = screen.attach(inspector: inspector, primary: first)
         screen.showReference(reference(second), split: .right, pane: .secondary)
         let original = screen.references

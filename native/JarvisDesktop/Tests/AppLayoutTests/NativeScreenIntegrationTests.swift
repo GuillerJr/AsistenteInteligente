@@ -17,6 +17,7 @@ final class NativeScreenIntegrationTests: XCTestCase {
         let second = try XCTUnwrap(ChatSession(rows["second"]))
         let third = try XCTUnwrap(ChatSession(rows["third"]))
         let fourth = try XCTUnwrap(ChatSession(rows["fourth"]))
+        let fifth = try XCTUnwrap(ChatSession(rows["fifth"]))
         let store = ChatStore(request: { method, params in
             guard method != "portal.link" else {
                 XCTFail("Destacar el portal no permite obtener su enlace.")
@@ -24,8 +25,8 @@ final class NativeScreenIntegrationTests: XCTestCase {
             }
             return try await client.call(method, params: params)
         })
-        store.sessions = [first, second, third, fourth]
-        XCTAssertEqual(Set(store.sessions.map(\.id)).count, 4)
+        store.sessions = [first, second, third, fourth, fifth]
+        XCTAssertEqual(Set(store.sessions.map(\.id)).count, 5)
         store.selectedID = first.id
         store.messages = [ChatMessage(id: "first-message", role: "assistant", text: "Transcripción de A")]
         store.ready = true
@@ -118,7 +119,8 @@ final class NativeScreenIntegrationTests: XCTestCase {
 
         try await exerciseFourPanes(client, store: store, hosting: hosting, viewID: viewID,
                                     source: second.scope, other: first.scope,
-                                    third: third.scope, fourth: fourth.scope)
+                                    third: third.scope, fourth: fourth.scope,
+                                    fifth: fifth.scope, controlWindow: other)
         let closed = try await invoke(client, source: second.scope, args: command("close_pane", screen: store.screen,
             fields: ["pane": .string("secondary")]))
         assertLayout(closed, viewID: viewID, revision: store.screen.revision, primary: second.scope,
@@ -195,7 +197,8 @@ final class NativeScreenIntegrationTests: XCTestCase {
 
     private func exerciseFourPanes(_ client: LocalRPCClient, store: ChatStore, hosting: NSView,
                                    viewID: String, source: SessionScope, other: SessionScope,
-                                   third: SessionScope, fourth: SessionScope) async throws {
+                                   third: SessionScope, fourth: SessionScope,
+                                   fifth: SessionScope, controlWindow: NSWindow) async throws {
         @MainActor func apply(_ action: String, _ pane: ScreenPane,
                               target: SessionScope? = nil) async throws -> RPCValue {
             var fields: [String: RPCValue] = ["pane": .string(pane.rawValue)]
@@ -245,21 +248,38 @@ final class NativeScreenIntegrationTests: XCTestCase {
         XCTAssertEqual(store.screen.revision, revision)
         XCTAssertEqual(store.screen.references, original)
         XCTAssertEqual(store.screen.focusedPane, .quaternary)
-        let changed = try await apply("navigate", .quaternary, target: source)
-        XCTAssertEqual(changed["additional_panes"]["quaternary"]["scope"], .object(source.params))
+        _ = try await apply("focus", .tertiary)
+        let changed = try await apply("navigate", .quaternary, target: fifth)
+        XCTAssertEqual(changed["focused_pane"].string, "quaternary")
+        XCTAssertEqual(changed["additional_panes"]["quaternary"]["scope"], .object(fifth.params))
         XCTAssertEqual(changed["additional_panes"]["tertiary"], opened["additional_panes"]["tertiary"])
         XCTAssertEqual(store.screen.references[.tertiary], original[.tertiary])
         XCTAssertEqual(store.screen.references[.secondary], original[.secondary])
-        XCTAssertEqual(store.screen.references[.quaternary]?.reference.scope, source)
-        XCTAssertEqual(store.screen.references[.quaternary]?.reference.messages.first?.text, "Transcripción de B")
+        XCTAssertEqual(store.screen.references[.quaternary]?.reference.scope, fifth)
+        XCTAssertEqual(store.screen.references[.quaternary]?.reference.messages.first?.text, "Transcripción de E")
         try await waitFor("cuatro transcripciones tras navegar solo en el cuarto panel") {
             Self.hasFourTranscripts(in: hosting)
         }
+        let window = try XCTUnwrap(hosting.window)
+        let navigated = store.screen.references
+        try await present(controlWindow, in: NSApplication.shared, store: store,
+                          description: "ventana de control tras navegar") {
+            window.isVisible && !store.screen.isCurrentWindow
+        }
+        try await present(window, in: NSApplication.shared, store: store,
+                          description: "la misma ventana con los cuatro chats") {
+            store.screen.isCurrentWindow && Self.hasFourTranscripts(in: hosting)
+        }
+        let restored = try await invoke(client, source: source, args: ["action": .string("status")])
+        XCTAssertEqual(restored, changed, "Recuperar la ventana no debe devolver el foco a C ni consumir revisión.")
+        XCTAssertEqual(store.screen.references, navigated)
+        XCTAssertEqual(store.screen.focusedPane, .quaternary)
+        XCTAssertEqual(store.messages.first?.text, "Transcripción de B")
         let docked = try await apply("dock_right", .quaternary)
         XCTAssertEqual(docked["additional_panes"]["quaternary"]["split"].string, "right")
         let middle = try await apply("close_pane", .tertiary)
         XCTAssertNil(middle["additional_panes"].object?["tertiary"])
-        XCTAssertEqual(middle["additional_panes"]["quaternary"]["scope"], .object(source.params))
+        XCTAssertEqual(middle["additional_panes"]["quaternary"]["scope"], .object(fifth.params))
         XCTAssertEqual(middle["focused_pane"].string, "quaternary")
         let remaining = try await apply("close_pane", .quaternary)
         XCTAssertEqual(remaining["additional_panes"], .object([:]))
@@ -554,7 +574,7 @@ async def main():
     peer = ScreenPeer()
     service = JarvisService(pathlib.Path(sys.argv[1]), peer)
     chats = {}
-    for key, marker in zip(("first", "second", "third", "fourth"), "ABCD", strict=True):
+    for key, marker in zip(("first", "second", "third", "fourth", "fifth"), "ABCDE", strict=True):
         chat = service.store.create_session(f"Conversación de prueba {marker}", temporary=key == "fourth")
         service.store.append_message(chat.ref, "assistant", f"Transcripción de {marker}")
         chats[key] = {"session_id": chat.ref.session_id, "temporary": chat.ref.temporary,
