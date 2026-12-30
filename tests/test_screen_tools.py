@@ -52,6 +52,16 @@ def multipane_receipt(args, state):
     return {**receipt(args, state), "schema": "jarvis.screen.v2", "pane": args["pane"]}
 
 
+def four_pane_receipt(args, primary, second, third, fourth, *, revision, focused):
+    state = layout(
+        primary, revision=revision, focused_pane=focused, secondary=second, split="right",
+        additional_panes={"tertiary": {"scope": third, "split": "down"},
+                          "quaternary": {"scope": fourth, "split": "right"}},
+        surface="queue", placement="down",
+    )
+    return {**receipt(args, state), "schema": "jarvis.screen.v3", "pane": args.get("pane")}
+
+
 async def begin(client, model, ref, args):
     return await pending(client, model, ref, "screen", args, "Operación " + uuid4().hex)
 
@@ -159,6 +169,75 @@ async def test_four_panes_retain_named_slots_and_acknowledge_the_exact_dock(scre
         output = json.loads(model.replies[-1]["contentItems"][0]["text"])["output"]
         assert json.loads(output)["screen"] == state
         assert action["output_sha256"] == hashlib.sha256(output.encode()).hexdigest()
+
+
+async def test_four_pane_v3_focus_and_navigation_keep_transcripts_in_their_chats(screen_service):
+    _, client, model, _ = screen_service
+    source, second, third = await session(client), await session(client), await session(client)
+    fourth, destination = await session(client), await session(client, temporary=True)
+    before = []
+    for index, ref in enumerate((second, third, fourth, destination), start=2):
+        marker = f"TRANSCRIPCIÓN A60 {index}"
+        run = await client.call("runs.start", {**ref, "message": marker})
+        assert (await settled(client, ref, run["run_id"]))["status"] == "completed"
+        messages = (await client.call("sessions.messages", ref))["messages"]
+        assert messages[0]["text"] == marker
+        before.append((ref, messages))
+
+    steps = [
+        ({"action": "status"}, 17, "primary", fourth),
+        (change("focus", 17, pane="quaternary"), 18, "quaternary", fourth),
+        (change("navigate", 18, pane="quaternary", **target(destination)),
+         19, "quaternary", destination),
+    ]
+    for args, revision, focused, visible in steps:
+        run, card = await begin(client, model, source, args)
+        assert card["arguments"] == args
+        assert not (await client.call("approvals.decide", choice(visible, card)))["accepted"]
+        params = await dispatch(client, source, card)
+        result = four_pane_receipt(args, source, second, third, visible,
+                                   revision=revision, focused=focused)
+        action = await complete(client, source, run, params, result)
+        assert action["verified"] and action["succeeded"]
+        output = json.loads(model.replies[-1]["contentItems"][0]["text"])["output"]
+        assert json.loads(output) == {"action": args["action"], "screen": result["screen"]}
+        assert action["output_sha256"] == hashlib.sha256(output.encode()).hexdigest()
+        assert action["output_bytes"] == len(output.encode()) > 512
+        assert json.loads(action["output"]) == {"action": args["action"]}
+
+    for ref, messages in before:
+        assert (await client.call("sessions.messages", ref))["messages"] == messages
+    messages = (await client.call("sessions.messages", source))["messages"]
+    assert all("TRANSCRIPCIÓN A60" not in row["text"] for row in messages)
+
+
+@pytest.mark.parametrize("fault", ["window", "revision", "focus", "destination", "temporary"])
+async def test_four_pane_navigation_rejects_a_mismatched_v3_ack(screen_service, fault):
+    _, client, model, _ = screen_service
+    source, second = await session(client), await session(client)
+    third, fourth = await session(client), await session(client, temporary=True)
+    args = change("navigate", 17, pane="quaternary", **target(fourth))
+    run, card = await begin(client, model, source, args)
+    params = await dispatch(client, source, card)
+    result = four_pane_receipt(args, source, second, third, fourth,
+                               revision=18, focused="quaternary")
+    state = result["screen"]
+    if fault == "window":
+        state["view_id"] = uuid4().hex
+    elif fault == "revision":
+        state["revision"] = 17
+    elif fault == "focus":
+        state["focused_pane"] = "tertiary"
+    elif fault == "destination":
+        state["additional_panes"]["quaternary"]["scope"] = third
+    else:
+        state["additional_panes"]["quaternary"]["scope"] = {**fourth, "temporary": False}
+    action = await complete(client, source, run, params, result)
+    assert not action["succeeded"] and not action["verified"]
+    assert action["error"] == "screen_operation_unconfirmed"
+    assert action["effect_status"] == "unknown"
+    assert second["session_id"] not in json.dumps([action, model.replies])
+    assert not (await client.call("automation.poll", {"host_id": HOST}))["tasks"]
 
 
 @pytest.mark.parametrize("problem", [
@@ -445,7 +524,8 @@ async def test_retired_destination_cannot_be_claimed_by_the_worker(screen_servic
     assert not action["succeeded"] and action["effect_status"] == "known"
 
 
-async def test_approved_navigation_cannot_target_another_owners_private_chat(screen_service):
+@pytest.mark.parametrize("private_slot", ["navigation_target", "background_pane"])
+async def test_navigation_rejects_another_owners_private_chat(screen_service, private_slot):
     _, client, model, root = screen_service
     await client.call("product.initialize", {})
     ref = await session(client)
@@ -462,12 +542,25 @@ async def test_approved_navigation_cannot_target_another_owners_private_chat(scr
         with pytest.raises(RpcError):
             await client.call("sessions.messages", private)
 
-        args = change("navigate", pane="primary", **target(private))
-        run_id, card = await begin(client, model, ref, args)
-        assert (await client.call("approvals.decide", choice(ref, card)))["accepted"]
-        [action] = (await settled(client, ref, run_id))["action_receipts"]
-        assert action["error"] == "screen_context_unavailable"
-        assert not action["succeeded"] and action["effect_status"] == "known"
+        if private_slot == "navigation_target":
+            args = change("navigate", pane="primary", **target(private))
+            run_id, card = await begin(client, model, ref, args)
+            assert (await client.call("approvals.decide", choice(ref, card)))["accepted"]
+            [action] = (await settled(client, ref, run_id))["action_receipts"]
+            assert action["error"] == "screen_context_unavailable"
+            assert not action["succeeded"] and action["effect_status"] == "known"
+        else:
+            # Even a valid navigation must not disclose an unrelated private pane.
+            second, third = await session(client), await session(client)
+            args = change("navigate", pane="secondary", **target(second))
+            run_id, card = await begin(client, model, ref, args)
+            params = await dispatch(client, ref, card)
+            result = four_pane_receipt(args, ref, second, third, private,
+                                       revision=2, focused="secondary")
+            action = await complete(client, ref, run_id, params, result)
+            assert action["error"] == "screen_operation_unconfirmed"
+            assert not action["succeeded"] and action["effect_status"] == "unknown"
+            assert private["session_id"] not in json.dumps([action, model.replies])
         assert not (await client.call("automation.poll", {"host_id": HOST}))["tasks"]
         assert (await other.call("sessions.messages", private))["messages"] == []
 

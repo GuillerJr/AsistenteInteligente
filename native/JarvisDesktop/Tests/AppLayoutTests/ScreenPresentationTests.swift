@@ -325,6 +325,48 @@ final class ScreenPresentationTests: XCTestCase {
         XCTAssertEqual(screen.revision, revision + 1)
     }
 
+    func testObservedFocusInvalidatesPendingNavigationWithoutSendingFocusBack() async throws {
+        let (store, inspector) = try navigationFixture()
+        defer { withExtendedLifetime(inspector) {} }
+        let screen = store.screen
+        screen.showReference(reference(second), split: .down, pane: .secondary)
+        screen.showReference(reference(first), split: .right, pane: .tertiary)
+        screen.showReference(reference(first), split: .down, pane: .quaternary)
+        let original = screen.references
+        let revision = screen.revision
+        let focusRequest = screen.focusRequest
+        let operation = try request("navigate", screen, [
+            "pane": .string("quaternary"), "target_session_id": .string(second.sessionID),
+            "target_temporary": .bool(second.temporary)
+        ])
+        do {
+            _ = try await screen.execute(operation, source: first, authorize: {}, read: { scope in
+                // The same observer receives keyboard changes and echoes of programmatic focus.
+                screen.observeFocus(.quaternary)
+                XCTAssertEqual(screen.revision, revision)
+                screen.observeFocus(.secondary)
+                screen.observeFocus(.secondary)
+                return self.reference(scope)
+            }, navigate: { _, _ in XCTFail("El foco no debe navegar en el panel principal.") })
+            XCTFail("La navegación revisada antes del cambio de foco debe caducar.")
+        } catch let issue as ScreenIssue { XCTAssertEqual(issue, .contextChanged) }
+        let status = try await invoke("status", screen: screen)
+        XCTAssertEqual(status["screen"]["view_id"].string, operation.viewID)
+        XCTAssertEqual(status["screen"]["revision"].integer, revision + 1)
+        XCTAssertEqual(status["screen"]["focused_pane"].string, "secondary")
+        XCTAssertEqual(screen.focusRequest, focusRequest)
+        XCTAssertEqual(screen.references, original)
+        XCTAssertEqual(store.selected?.scope, first)
+        XCTAssertEqual(store.mcp.context, first)
+        XCTAssertEqual(store.draft, "Borrador A")
+
+        screen.close(.secondary)
+        screen.observeFocus(.secondary)
+        XCTAssertEqual(screen.focusedPane, .primary)
+        XCTAssertEqual(screen.focusRequest, focusRequest + 1)
+        XCTAssertEqual(screen.revision, revision + 2)
+    }
+
     func testReadOfClosedAndReopenedSlotCannotReplaceNewerTranscript() async throws {
         let screen = ScreenPresentation(), inspector = InspectorPresentation()
         _ = screen.attach(inspector: inspector, primary: first)
