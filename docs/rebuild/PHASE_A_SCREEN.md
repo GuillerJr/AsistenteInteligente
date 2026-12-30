@@ -321,17 +321,21 @@ Codex confirmó el mismo estado y la misma revisión 6. Se cotejaron los
 objetos completos sin depender del orden de sus claves. Los cuatro
 atajos llevaron el foco de teclado al panel indicado.
 
-El ejecutor de CI usa un proveedor sintético. La ampliación del caso
-de AppKit en el cierre de A-60 observa también el `FocusState` de SwiftUI
-al enfocar C, pasar a E y volver a la ventana. Los recuentos del acta
-y la prueba local de la corrección corresponden a `c2b4fe7e`.
+### Qué comprueba cada entorno
 
-En [la ejecución de a4101028](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52686041177)
-la lectura adicional desde una vista de fondo terminó con
-`InvalidTransition` en el caso de AppKit. El diagnóstico no identificó
-el panel de la transición. La prueba escucha ahora los cambios de
-`FocusState` en la vista de chat y procesa los eventos de activación de
-AppKit bajo el mismo plazo que las demás comprobaciones de ventana.
-Si vence, registra el panel observado y el solicitado.
+En CI, XCTest aloja la conversación en una `NSHostingView` con un proveedor
+sintético. La lectura adicional desde una vista de fondo terminó con
+`InvalidTransition` en [a4101028](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52686041177).
+En [b464ac08](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52689663100)
+la ventana estaba visible y activa, pero el observador de `FocusState`
+no registró el tercer panel. Se retiró ese observador de diagnóstico.
+
+El [caso de AppKit](../../native/JarvisDesktop/Tests/AppLayoutTests/NativeScreenIntegrationTests.swift)
+exige una solicitud de foco por orden, ninguna por el rechazo ni por
+la reactivación, cuatro regiones visibles y el mismo estado firmado
+al volver. Python coteja la navegación desde el tercer panel con la
+consulta posterior. Para acreditar qué panel recibió el teclado se
+compararon los datos de Accesibilidad en el Mac y los acuses de Codex
+real. El acta identifica la compilación `c2b4fe7e` usada en ese recorrido.
 
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)

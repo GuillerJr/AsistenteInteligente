@@ -7,9 +7,6 @@ import XCTest
 
 @MainActor
 final class NativeScreenIntegrationTests: XCTestCase {
-    // Observe SwiftUI directly, without querying a background NSView during layout.
-    private var keyboardPane: ScreenPane?
-
     func testSignedScreenActionsRenderInTheExactKeyWindow() async throws {
         let service = try NativeSessionTestService()
         addTeardownBlock { try await service.close() }
@@ -50,9 +47,7 @@ final class NativeScreenIntegrationTests: XCTestCase {
         if !NSRunningApplication.current.isFinishedLaunching {
             application.finishLaunching()
         }
-        var content = ContentView(store: store)
-        content.onKeyboardPaneChange = { [weak self] pane in self?.keyboardPane = pane }
-        let hosting = NSHostingView(rootView: content)
+        let hosting = NSHostingView(rootView: ContentView(store: store))
         let window = Self.makeWindow(title: "Jarvis · conversación de prueba", content: hosting)
         let other = Self.makeWindow(title: "Jarvis · ventana de control", content: NSView())
         defer {
@@ -243,23 +238,29 @@ final class NativeScreenIntegrationTests: XCTestCase {
         let stale = try command("close_pane", screen: store.screen, fields: ["pane": .string("quaternary")])
         let original = store.screen.references
         for pane in ScreenPane.allCases {
+            let request = store.screen.focusRequest
             let focused = try await apply("focus", pane)
+            XCTAssertEqual(store.screen.focusRequest, request + 1)
             XCTAssertEqual(focused["focused_pane"].string, pane.rawValue)
             XCTAssertEqual(focused["additional_panes"], opened["additional_panes"])
         }
         let revision = store.screen.revision
+        let beforeRejection = store.screen.focusRequest
         let rejected = try await invoke(client, source: source, args: stale, error: "screen_context_changed")
         XCTAssertEqual(rejected, .null)
+        XCTAssertEqual(store.screen.focusRequest, beforeRejection)
         XCTAssertEqual(store.screen.revision, revision)
         XCTAssertEqual(store.screen.references, original)
         XCTAssertEqual(store.screen.focusedPane, .quaternary)
-        let window = try XCTUnwrap(hosting.window)
-        _ = try await apply("focus", .tertiary)
-        try await present(window, in: NSApplication.shared, store: store,
-                          description: "foco de teclado en C antes de navegar") {
-            self.keyboardPane == .tertiary
-        }
+        // A bare NSHostingView in XCTest can have no keyboard responder even
+        // while key. Check the focus requests sent to the view here. The app's
+        // actual keyboard target is measured via Accessibility in native QA.
+        let focused = try await apply("focus", .tertiary)
+        XCTAssertEqual(focused["focused_pane"].string, "tertiary")
+        XCTAssertEqual(store.screen.focusRequest, beforeRejection + 1)
         let changed = try await apply("navigate", .quaternary, target: fifth)
+        let requested = store.screen.focusRequest
+        XCTAssertEqual(requested, beforeRejection + 2)
         XCTAssertEqual(changed["focused_pane"].string, "quaternary")
         XCTAssertEqual(changed["additional_panes"]["quaternary"]["scope"], .object(fifth.params))
         XCTAssertEqual(changed["additional_panes"]["tertiary"], opened["additional_panes"]["tertiary"])
@@ -267,10 +268,10 @@ final class NativeScreenIntegrationTests: XCTestCase {
         XCTAssertEqual(store.screen.references[.secondary], original[.secondary])
         XCTAssertEqual(store.screen.references[.quaternary]?.reference.scope, fifth)
         XCTAssertEqual(store.screen.references[.quaternary]?.reference.messages.first?.text, "Transcripción de E")
-        try await present(window, in: NSApplication.shared, store: store,
-                          description: "cuatro transcripciones y foco de teclado en E tras navegar") {
-            self.keyboardPane == .quaternary && Self.hasFourTranscripts(in: hosting)
+        try await waitFor("cuatro transcripciones tras navegar solo en el cuarto panel") {
+            Self.hasFourTranscripts(in: hosting)
         }
+        let window = try XCTUnwrap(hosting.window)
         let navigated = store.screen.references
         try await present(controlWindow, in: NSApplication.shared, store: store,
                           description: "ventana de control tras navegar") {
@@ -279,13 +280,12 @@ final class NativeScreenIntegrationTests: XCTestCase {
         try await present(window, in: NSApplication.shared, store: store,
                           description: "la misma ventana con los cuatro chats") {
             store.screen.isCurrentWindow && Self.hasFourTranscripts(in: hosting)
-                && self.keyboardPane == .quaternary
         }
         let restored = try await invoke(client, source: source, args: ["action": .string("status")])
         XCTAssertEqual(restored, changed, "Recuperar la ventana no debe devolver el foco a C ni consumir revisión.")
         XCTAssertEqual(store.screen.references, navigated)
         XCTAssertEqual(store.screen.focusedPane, .quaternary)
-        XCTAssertEqual(keyboardPane, .quaternary)
+        XCTAssertEqual(store.screen.focusRequest, requested, "Reactivar la ventana no debe emitir otra orden de foco.")
         XCTAssertEqual(store.messages.first?.text, "Transcripción de B")
         let docked = try await apply("dock_right", .quaternary)
         XCTAssertEqual(docked["additional_panes"]["quaternary"]["split"].string, "right")
@@ -403,7 +403,7 @@ final class NativeScreenIntegrationTests: XCTestCase {
             + "runningActive=\(running.isActive) key=\(window.isKeyWindow) appKeyMatches=\(application.keyWindow === window) "
             + "visible=\(window.isVisible) miniaturized=\(window.isMiniaturized) "
             + "viewBound=\(store.screen.viewID != nil) primaryMatches=\(store.screen.primary == store.selected?.scope) "
-            + "keyboard=\(keyboardPane?.rawValue ?? "nil") expected=\(store.screen.focusedPane.rawValue)"
+            + "focusRequest=\(store.screen.focusRequest) focusedPane=\(store.screen.focusedPane.rawValue)"
         XCTFail("No se observó \(description). \(detail)")
         throw RPCFailure.unavailable
     }

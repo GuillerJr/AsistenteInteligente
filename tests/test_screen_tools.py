@@ -187,9 +187,12 @@ async def test_four_pane_v3_focus_and_navigation_keep_transcripts_in_their_chats
     steps = [
         ({"action": "status"}, 17, "primary", fourth),
         (change("focus", 17, pane="quaternary"), 18, "quaternary", fourth),
-        (change("navigate", 18, pane="quaternary", **target(destination)),
-         19, "quaternary", destination),
+        (change("focus", 18, pane="tertiary"), 19, "tertiary", fourth),
+        (change("navigate", 19, pane="quaternary", **target(destination)),
+         20, "quaternary", destination),
+        ({"action": "status"}, 20, "quaternary", destination),
     ]
+    delivered = []
     for args, revision, focused, visible in steps:
         run, card = await begin(client, model, source, args)
         assert card["arguments"] == args
@@ -200,11 +203,16 @@ async def test_four_pane_v3_focus_and_navigation_keep_transcripts_in_their_chats
         action = await complete(client, source, run, params, result)
         assert action["verified"] and action["succeeded"]
         output = json.loads(model.replies[-1]["contentItems"][0]["text"])["output"]
-        assert json.loads(output) == {"action": args["action"], "screen": result["screen"]}
+        decoded = json.loads(output)
+        assert decoded == {"action": args["action"], "screen": result["screen"]}
+        delivered.append(decoded["screen"])
         assert action["output_sha256"] == hashlib.sha256(output.encode()).hexdigest()
         assert action["output_bytes"] == len(output.encode()) > 512
         assert json.loads(action["output"]) == {"action": args["action"]}
 
+    assert delivered[-2] == delivered[-1]
+    assert delivered[-3]["focused_pane"] == "tertiary"
+    assert delivered[-1]["focused_pane"] == "quaternary"
     for ref, messages in before:
         assert (await client.call("sessions.messages", ref))["messages"] == messages
     messages = (await client.call("sessions.messages", source))["messages"]

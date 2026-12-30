@@ -9,7 +9,6 @@ import SwiftUI
     @State private var screenAttachment: UUID?
     @State private var screenWindow = ScreenWindowReference()
     @FocusState private var keyboardPane: ScreenPane?
-    var onKeyboardPaneChange: ((ScreenPane?) -> Void)?
     @AccessibilityFocusState private var accessibilityPane: ScreenPane?
     @Environment(\.profilePalette) private var palette
 
@@ -388,7 +387,6 @@ import SwiftUI
             accessibilityPane = store.screen.focusedPane
         }
         .onChange(of: keyboardPane) { _, pane in
-            onKeyboardPaneChange?(pane)
             guard ownsScreen, store.screen.isCurrentWindow, let pane,
                   screenWindow.restoring == nil, pane == keyboardPane else { return }
             store.screen.observeFocus(pane)
