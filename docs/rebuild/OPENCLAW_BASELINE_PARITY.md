@@ -1,25 +1,27 @@
 # Jarvis · auditoría de cierre de la fase A
 
-**30 de diciembre de 2026, UTC** · [Reanudar en A-35](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
+**30 de diciembre de 2026, UTC** · [Reanudar en A-60](PHASE_A_BACKLOG.md#punto-de-reanudación) · [Matriz y criterios por familia](OPENCLAW_BASELINE_PARITY.json)
 
-La fase A sigue abierta. De las **68 familias de base**, 54 tienen un recorrido
-acreditado dentro de los límites de la tabla y 14 conservan trabajo concreto.
+La fase A sigue abierta. De las **68 familias de base**, 55 tienen un recorrido
+acreditado dentro de los límites de la tabla y 13 conservan trabajo concreto.
 Las otras 12 de las 80 familias corresponden a decisiones de alcance. Estas
 cifras cuentan familias por motivo principal, sin ponderar esfuerzo.
 
 | Estado de entrega | Familias | Interpretación |
 | --- | ---: | --- |
-| Cerrado | 52 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
-| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 54. |
+| Cerrado | 53 | Conservar el resultado de esa integración. Las variantes de la última columna quedan fuera de la prueba. |
+| Cualificada | 2 | A-21 y A-23 mantienen su cualificación formal con límites. Ya están incluidas en las 55. |
 | Desarrollo | 0 | Registrar aquí las brechas funcionales que revele la verificación. |
-| Verificación | 6 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
+| Verificación | 5 | Hay implementación. Falta vincular evidencia o comprobar un caso delimitado. |
 | Entorno | 8 | Al menos una comprobación depende de permisos, cuentas, dispositivos o destino. |
 | Sin elegir | 12 | Opción sin seleccionar o plataforma aplazada. Se conserva en el inventario. |
 
 La referencia es OpenClaw `1e3ff306abaff29f03e7668d53b01c07f10294ac`.
 Los [161 lotes REA](REA_COVERAGE.json) abarcan 768 rutas TS/JS únicas y
 conservan las incógnitas. No se ejecutó la referencia. Las actas describen
-el artefacto y entorno de cada ensayo. El [acta de A-29](PHASE_A_MAC_PATCH_PTY.md#revisión-nativa-en-macos) recoge las tres decisiones sobre el archivo,
+el artefacto y entorno de cada ensayo. El [acta de A-35](PHASE_A_BROWSER_AUTOMATION.md#acción-individual-con-una-referencia-obsoleta) vincula el rechazo en el relay de Chrome con los
+[recibos de Codex y las lecturas de ambas pestañas](qa/a35-accion-chrome-20261230.json) y la [CI de 2467e507](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52664974155).
+El [acta de A-29](PHASE_A_MAC_PATCH_PTY.md#revisión-nativa-en-macos) recoge las tres decisiones sobre el archivo,
 los [recibos del perfil de prueba](qa/a29-parches-20261230.json) y la [CI de 94fe4aee](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52654055618).
 El [acta de A-19](PHASE_A_AGENT_ISOLATION.md) registra el aislamiento entre agentes,
 los [recibos del perfil de prueba](qa/a19-agentes-20261229.json) y la [CI de c291784f](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52454902324).
@@ -110,7 +112,7 @@ formales. El recuento de entrega está en `progress_snapshot.delivery_audit`.
 | A-32 · Modo de código y llamadas compuestas | Sin elegir | Sin integración elegida. [1](REA_OC29_CODEX_CODE_MODE.md) | **Requiere elegir el experimento de ejecución compuesta.** Codex conversacional y herramientas individuales siguen disponibles. |
 | A-33 · Búsqueda web, extracción y referencias | Cerrado | Codex real y Parallel Search sin clave, tres fuentes en el recibo y apertura en Chrome de la URL exacta de IANA. Lectura HTTPS con controles de destino y tamaño. [1](PHASE_A_WEB_SEARCH.md) [2](PHASE_A_CHANNELS_VOICE_WEB.md) | La búsqueda usa un servicio externo sujeto a cuota. Tavily se descartó. |
 | A-34 · Navegador administrado, perfiles y pestañas | Cerrado | WebKit y Chrome aislados con Codex real, navegación, carga revisada de archivo, diálogo y lote. Validación de destino antes de actuar. [1](PHASE_A_BROWSER_AUTOMATION.md) [2](qa/browser-codex-native-20261111.json) | Diálogos del marco principal. La pestaña adjunta pertenece a A-35. |
-| A-35 · Navegador existente y relay | Verificación | Una pestaña de Chrome con Codex y relay 0.2.0. Aislamiento, revocación, lote obsoleto, rechazo sin tráfico y descarga de 28 bytes con huella. [1](PHASE_A_BROWSER_AUTOMATION.md) [2](qa/browser-extension-codex-native-20261112.json) [3](qa/relay-portales-reinicio-20261226.json) | **Acreditar el rechazo sin efecto de una referencia obsoleta en una acción individual browser_action con Codex.** No repetir el lote ni la descarga. Una pestaña y un origen por vínculo. |
+| A-35 · Navegador existente y relay | Cerrado | Una pestaña de Chrome con Codex y relay 0.2.0. Aislamiento, revocación, lote obsoleto, rechazo sin tráfico y descarga de 28 bytes con huella. Tras navegar, Codex solicitó un solo relleno con la instantánea anterior. Jarvis devolvió browser_snapshot_stale. Los campos del destino y del control conservaron su valor y registraron cero eventos. [1](PHASE_A_BROWSER_AUTOMATION.md) [2](qa/browser-extension-codex-native-20261112.json) [3](qa/relay-portales-reinicio-20261226.json) [4](qa/a35-accion-chrome-20261230.json) | Una pestaña vinculada a un chat y un origen. Rechazo previo al despacho en el host de Jarvis. Prueba en páginas locales sintéticas. |
 | A-36 · Observación y acciones reales del escritorio | Cerrado | Observación y acción sobre ventana de prueba con permisos macOS. Codex real grabó y reprodujo la secuencia, con parada por cambio de destino y revocación. [1](PHASE_A_MAC_AUTOMATION.md) [2](PHASE_A_MAC_BROWSER_CLOSEOUT.md) [3](qa/computer-codex-native-20261116.json) | Se comprueba el efecto en la ventana. No se conserva una grabación global. |
 | A-37 · Pantallas, paneles, ventanas y UI móvil | Entorno | Selección exacta de ventana, control de foco entre pasos y captura nativa de la ventana sintética por dos perfiles del Mac. [1](PHASE_A_MAC_AUTOMATION.md) [2](PHASE_A_REMOTE_NODES.md) [3](qa/computer-codex-native-20261116.json) | **Con otra pantalla disponible, verificar que un cambio o desconexión de monitor invalida el destino elegido sin redirigir la acción.** El ensayo acredita una superficie macOS. Varios monitores quedan sin acreditar y móvil depende de A-74. |
 | A-38 · Preguntas y secretos invisibles al modelo | Entorno | Campo protegido, bóveda local bloqueada al reiniciar, revocación antes del siguiente uso y recibos sin valor secreto. Adaptador bajo prueba controlada. [1](PHASE_A_SECRETS.md) | **Con una cuenta de QA elegida, crear, usar, rotar y revocar una referencia desde la app. Cotejar el siguiente uso denegado y la ausencia de valores en los recibos.** El dueño introduce credenciales. Adaptadores de Llavero, entorno, archivo y ejecución requieren alcance propio. |

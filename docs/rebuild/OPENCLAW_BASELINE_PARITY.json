@@ -2314,7 +2314,7 @@
       "family": "browser",
       "name": "Navegador existente y relay",
       "scope": "base_nativa_openclaw",
-      "current_status": "implementacion_parcial_contratos_probados",
+      "current_status": "recorrido_verificado_con_limites",
       "implementation_evidence": [
         {
           "progress_id": "P-BROWSER-AUTOMATION",
@@ -2347,6 +2347,10 @@
         {
           "progress_id": "P-BROWSER-AUTOMATION",
           "scope": "2fde21fc. qa/relay-portales-reinicio-20261226.json. OC-40C. Chrome aislado, relay 0.2.0 y Codex real. Se rechazaron el lote obsoleto y la observación cruzada y tras revocar. Denegación sin GET y una escritura aprobada de 28 bytes con SHA-256 cotejado. El caso individual se prueba aparte con proveedor sintético."
+        },
+        {
+          "progress_id": "P-BROWSER-STALE-ACTION",
+          "scope": "qa/a35-accion-chrome-20261230.json. Chrome y Codex reales con el relay 0.2.0. Se aprobaron por separado el enlace, la navegación y el relleno en el mismo chat. El rechazo de browser_action con referencia r1 de la instantánea anterior quedó registrado con efecto conocido en el evento y en SQLite. Los dos campos mantuvieron el valor BASE y no hubo eventos ni avisos de escritura."
         }
       ],
       "acceptance": {
@@ -2361,7 +2365,7 @@
         "E051",
         "ev_3c7e85f98d2003f2c62bf8ddd2c7391d57822db6e0cfa4b98c74ac78a1cc2355"
       ],
-      "closure_status": "pendiente_verificacion",
+      "closure_status": "recorrido_cerrado_con_limites",
       "reference_analysis": [
         {
           "batch_id": "OC-39S",
@@ -2386,14 +2390,15 @@
         }
       ],
       "delivery_review": {
-        "state": "verificacion",
-        "verified": "Una pestaña de Chrome con Codex y relay 0.2.0. Aislamiento, revocación, lote obsoleto, rechazo sin tráfico y descarga de 28 bytes con huella.",
-        "remaining": "Acreditar el rechazo sin efecto de una referencia obsoleta en una acción individual browser_action con Codex.",
-        "boundary": "No repetir el lote ni la descarga. Una pestaña y un origen por vínculo.",
+        "state": "cerrado",
+        "verified": "Una pestaña de Chrome con Codex y relay 0.2.0. Aislamiento, revocación, lote obsoleto, rechazo sin tráfico y descarga de 28 bytes con huella. Tras navegar, Codex solicitó un solo relleno con la instantánea anterior. Jarvis devolvió browser_snapshot_stale. Los campos del destino y del control conservaron su valor y registraron cero eventos.",
+        "remaining": null,
+        "boundary": "Una pestaña vinculada a un chat y un origen. Rechazo previo al despacho en el host de Jarvis. Prueba en páginas locales sintéticas.",
         "evidence": [
           "PHASE_A_BROWSER_AUTOMATION.md",
           "qa/browser-extension-codex-native-20261112.json",
-          "qa/relay-portales-reinicio-20261226.json"
+          "qa/relay-portales-reinicio-20261226.json",
+          "qa/a35-accion-chrome-20261230.json"
         ]
       }
     },
@@ -16949,7 +16954,7 @@
   },
   "progress_snapshot": {
     "date": "2026-12-30",
-    "revision_scope": "Actualización A-29 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
+    "revision_scope": "Actualización A-35 sobre la auditoría documental de las 80 familias y las 74 herramientas. delivery_review prevalece sobre las descripciones históricas. El alcance de cada comprobación queda ligado a su respectivo artefacto.",
     "complete_capability_count": 2,
     "complete_reference_parity": false,
     "authenticated_inference_verified": true,
@@ -18637,6 +18642,30 @@
         "ci_workflow": ".github/workflows/ci.yml",
         "ci_run": 52654055618,
         "ci_commit": "94fe4aee8296fa474dd8e4c020bce0664f99b367"
+      },
+      {
+        "id": "P-BROWSER-STALE-ACTION",
+        "component": "Rechazo de una acción individual con una referencia de otro documento en el relay de Chrome",
+        "status": "recorrido_verificado_con_limites",
+        "capability_ids": [
+          "A-35"
+        ],
+        "code": [
+          "native/JarvisDesktop/Sources/DesktopCore/BrowserAutomationExecutor.swift",
+          "native/JarvisDesktop/Sources/DesktopCore/BrowserAutomationScripts.swift",
+          "native/JarvisDesktop/Sources/DesktopCore/NativeAutomationHost.swift",
+          "browser/jarvis-relay-extension/protocol.js",
+          "browser/jarvis-relay-extension/worker.js"
+        ],
+        "tests": [
+          "browser/tests/relay-extension.test.mjs",
+          "native/JarvisDesktop/Tests/DesktopCoreTests/BrowserRelayChromeTests.swift"
+        ],
+        "verified_scope": "Una pestaña de Chrome con Codex y relay 0.2.0. Aislamiento, revocación, lote obsoleto, rechazo sin tráfico y descarga de 28 bytes con huella. Tras navegar, Codex solicitó un solo relleno con la instantánea anterior. Jarvis devolvió browser_snapshot_stale. Los campos del destino y del control conservaron su valor y registraron cero eventos.",
+        "remaining": "Una pestaña vinculada a un chat y un origen. Rechazo previo al despacho en el host de Jarvis. Prueba en páginas locales sintéticas.",
+        "ci_workflow": ".github/workflows/ci.yml",
+        "ci_run": 52664974155,
+        "ci_commit": "2467e50764126f4d2525530fc648ebeaab88f8c2"
       }
     ],
     "detail_file": "PHASE_A_PRODUCT_COORDINATION.md",
@@ -18836,8 +18865,8 @@
       "No cierra ninguna familia amplia ni revisión global de OpenClaw."
     ],
     "capability_status_counts": {
-      "recorrido_verificado_con_limites": 52,
-      "implementacion_parcial_contratos_probados": 14,
+      "recorrido_verificado_con_limites": 53,
+      "implementacion_parcial_contratos_probados": 13,
       "completa_cualificada": 2,
       "no_implementado": 12
     },
@@ -18873,7 +18902,7 @@
       "record": "PHASE_A_MCP_EXTENSIONS_QUALIFICATION.json",
       "closeout": "PHASE_A_MCP_EXTENSIONS_CLOSEOUT.md"
     },
-    "latest_increment": "A-29",
+    "latest_increment": "A-35",
     "automation_qualification_basis": {
       "ci_commit": "14819831499ec4472bba506f820eb51f56b29149",
       "ci_run_id": 40877800263,
@@ -18897,8 +18926,8 @@
     "product_coordination_latest_ci_status": "success",
     "product_coordination_latest_ci_run_id": 52073438633,
     "product_coordination_os_notification_click_verified": true,
-    "latest_ci_commit": "94fe4aee8296fa474dd8e4c020bce0664f99b367",
-    "latest_ci_run": 52654055618,
+    "latest_ci_commit": "2467e50764126f4d2525530fc648ebeaab88f8c2",
+    "latest_ci_run": 52664974155,
     "remote_nodes_increment_file": "docs/rebuild/PHASE_A_REMOTE_NODES.md",
     "tool_crosswalk": {
       "file": "docs/rebuild/OPENCLAW_TOOL_CROSSWALK.md",
@@ -18925,14 +18954,14 @@
     "web_search_increment_file": "PHASE_A_WEB_SEARCH.md",
     "delivery_audit": {
       "date_utc": "2026-12-30",
-      "code_commit": "94fe4aee8296fa474dd8e4c020bce0664f99b367",
-      "ci_run": 52654055618,
-      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52654055618",
+      "code_commit": "2467e50764126f4d2525530fc648ebeaab88f8c2",
+      "ci_run": 52664974155,
+      "ci_url": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52664974155",
       "ci_result": {
         "ubuntu": {
           "python_passed": 5877,
           "python_skipped": 48,
-          "relay_passed": 11
+          "relay_passed": 13
         },
         "macos": {
           "python_passed": 5924,
@@ -18945,10 +18974,10 @@
       "new_executions": true,
       "base_scope": "base_nativa_openclaw",
       "base_count": 68,
-      "open_base_count": 14,
+      "open_base_count": 13,
       "state_counts": {
-        "cerrado": 54,
-        "verificacion": 6,
+        "cerrado": 55,
+        "verificacion": 5,
         "entorno": 8,
         "desarrollo": 0,
         "sin_seleccionar": 12
@@ -18965,9 +18994,9 @@
         "sin_seleccionar": "Opción sin elegir, plataforma aplazada o proveedor adicional. Se conserva sin contabilizar como implementación."
       },
       "evidence_root": "docs/rebuild/",
-      "provenance": "La auditoría original reconstruyó el corte 3502350f. A-29 identifica el código de 94fe4aee y su CI remota. El acta PHASE_A_MAC_PATCH_PTY.md distingue el recorrido previo de Codex por IPC y la revisión nativa de un archivo sintético en macOS.",
+      "provenance": "La auditoría original reconstruyó el corte 3502350f. A-35 documenta el rechazo de una acción individual con Codex real en PHASE_A_BROWSER_AUTOMATION.md. Los artefactos son de 7eea5d6a. La revisión 2467e507 añade las regresiones sin cambiar el producto.",
       "remaining_scope": "El recuento es por familia y motivo principal. Además de los recorridos abiertos queda conciliar las entradas aplicables de los catálogos, los límites y las diferencias con el contrato de cierre. No se declara paridad universal.",
-      "resume": "A-35",
+      "resume": "A-60",
       "backlog": "PHASE_A_BACKLOG.md#punto-de-reanudación",
       "phase_a_complete": false,
       "phase_b_started": false,
@@ -19005,7 +19034,8 @@
     "session_catalog_increment_file": "PHASE_A_SESSION_CATALOG.md",
     "collaboration_attribution_increment_file": "PHASE_A_COLLABORATION.md",
     "agent_isolation_increment_file": "PHASE_A_AGENT_ISOLATION.md",
-    "patch_review_increment_file": "PHASE_A_MAC_PATCH_PTY.md"
+    "patch_review_increment_file": "PHASE_A_MAC_PATCH_PTY.md",
+    "browser_stale_action_increment_file": "PHASE_A_BROWSER_AUTOMATION.md"
   },
   "target_decisions": {
     "date": "2026-10-24",

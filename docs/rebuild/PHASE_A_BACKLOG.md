@@ -9,11 +9,18 @@ propias de la fase B esperan el cierre del alcance acordado de la fase A.
 
 ## Punto de reanudación
 
-**A-35 · Acción individual del relay de Chrome.** En un perfil de prueba
-con Codex real, obtener una referencia de la pestaña vinculada, dejarla
-obsoleta y comprobar que una llamada individual a `browser_action` se
-rechaza sin efecto. Cotejar el recibo y el estado de la página. Conservar
-el [lote y la descarga ya acreditados](qa/relay-portales-reinicio-20261226.json).
+**A-60 · Cuatro paneles en la ventana de Jarvis.** Usar un perfil de prueba
+con Codex real. Verificar las cuatro transcripciones, el foco, la navegación
+y el acuse de la ventana exacta. Completar la revisión visual de las demás
+superficies del inspector y el acceso por teclado a las tarjetas de tareas
+y flujos. Conservar la [evidencia previa](PHASE_A_SCREEN.md) y la selección
+de portal por ID. La revisión del parche quedó cerrada en A-29.
+
+**A-35 · Recorrido cerrado con límites.** La [acción individual del relay](PHASE_A_BROWSER_AUTOMATION.md#acción-individual-con-una-referencia-obsoleta)
+con Codex real recibió `browser_snapshot_stale` antes de escribir.
+La página de destino y la pestaña de control conservaron el valor inicial.
+Conservar los [tres recibos](qa/a35-accion-chrome-20261230.json), la [CI de 2467e507](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52664974155)
+y el [lote y la descarga anteriores](qa/relay-portales-reinicio-20261226.json).
 
 **A-29 · Recorrido cerrado con límites.** La [ventana nativa](PHASE_A_MAC_PATCH_PTY.md#revisión-nativa-en-macos)
 mostró los bytes, las huellas y los permisos del parche. El cambio de modo
@@ -112,9 +119,9 @@ originales y las 68 de base mantienen su alcance. La fase A sigue abierta.
 
 | Disposición de la entrega | Familias | Qué hacer |
 | --- | ---: | --- |
-| Recorridos cerrados | 54 | Conservar 52 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
+| Recorridos cerrados | 55 | Conservar 53 recorridos acreditados y dos cualificaciones formales, A-21 y A-23. |
 | Desarrollo identificado | 0 | Registrar las nuevas brechas que se demuestren al verificar. |
-| Verificación | 6 | Buscar primero la evidencia que falta en el índice y comprobar solo la diferencia. |
+| Verificación | 5 | Buscar primero la evidencia que falta en el índice y comprobar solo la diferencia. |
 | Entorno | 8 | Avanzar los tramos autónomos y reservar los demás para el recurso disponible. |
 | Sin selección o aplazadas | 12 | Mantener el inventario sin activarlas ni contarlas como entregadas. |
 
@@ -129,14 +136,13 @@ se conserva como antecedente. Cada acta acredita su propia revisión.
 
 ### Verificaciones que se pueden preparar con un Mac
 
-Las filas siguientes son las 6 familias de verificación. Una falta de
+Las filas siguientes son las 5 familias de verificación. Una falta de
 trazabilidad se resuelve enlazando el caso existente cuando cubre el criterio.
 
 | Familias | Evidencia que falta reunir |
 | --- | --- |
 | A-70, A-73 | Cotejar un fallo posterior al despacho, la consulta de cambios del asistente, el tráfico con telemetría desactivada y las defensas usando las pruebas enlazadas. |
 | A-12 | Acreditar un rechazo real de Codex por agotamiento de contexto. No repetir el diagnóstico grande sin nueva autorización. [Evidencia](PHASE_A_CONTEXT_WINDOW.md) |
-| A-35 | En el relay falta la acción individual con referencia obsoleta y Codex. El lote ya pasó. |
 | A-60, A-61 | Cuatro paneles con Codex, acceso por teclado a inspector y tarjetas de tareas y flujos. Importación visual de widgets y de temas por selector, extensión y HTTPS real. Conservar la evidencia de diseño y persistencia. |
 
 ### Casos condicionados por el entorno
@@ -198,7 +204,7 @@ límites del recorrido.
 | --- | --- | --- | --- | --- |
 | 1 `agents_wait` | A-20 Subagentes y objetivos | Espera acotada del objetivo exacto en el mismo chat privado. Reserva parcial del mensaje y asignación independiente de fondo con aprobación. [Contrato](PHASE_A_CORE_DELEGATION.md#delegación-en-segundo-plano-con-presupuesto) | Con Codex real, la relectura recuperó el informe sin volver a cargar al hijo. El consumo incierto bloqueó otra petición facturable. [Presupuesto](PHASE_A_A20_NATIVE.md#presupuesto-y-cesión-al-hijo-con-codex) | Sin reparto, Codex real agotó un plazo de un segundo y cancelar una espera de 25 segundos dejó al hijo pendiente. Una consulta posterior recuperó el resultado y se verificó el archivo. [Cualificación nativa](PHASE_A_A20_NATIVE.md) |
 | 2 `automations` | A-46 Automatizaciones, A-47 Flujos | Continuación única y rearme de la ocurrencia activa con aprobación y limpieza confirmada. Desde el chat permite consultar, programar, editar, pausar, reactivar, ejecutar y retirar tareas privadas. [Automatización](PHASE_A_AUTOMATION.md#continuaciones-y-rearme-desde-el-chat) | Incluye control de secuencias de hasta 16 pasos, con edición en pausa. | Con [Codex por IPC](qa/paso-2-codex-20261226.json) pasaron el control de tareas, la ejecución anticipada, la edición en pausa y la reanudación sin repetir el primer paso. Falta revisar las tarjetas nativas. Codex real acreditó la continuación al vencer el plazo, el rearme con aprobación nueva, la persistencia tras reiniciar y la ejecución única al reactivar el programador. [Evidencia](PHASE_A_AUTOMATION.md#cualificación-con-codex-real-por-ipc-firmado) |
-| 3 `browser` | A-34 Navegador administrado, A-35 Navegador existente | Cargas, diálogos principales y lotes revisados en WebKit y CDP. Relay de Chrome con invitación de un uso, una pestaña y un chat. La versión 0.2.0 añade navegación del mismo origen y descarga limitada. [Relay](PHASE_A_BROWSER_AUTOMATION.md#enlace-de-una-pestaña-con-la-extensión-de-chrome) | Fuera del relay actual: otras pestañas o perfiles, grupos, otros orígenes y diálogos de otros marcos. | Chrome aislado con la 0.2.0 confirmó la [huella de descarga en CI](PHASE_A_BROWSER_AUTOMATION.md#chrome-aislado-en-ci). La [prueba con Codex y la extensión 0.2.0](PHASE_A_BROWSER_AUTOMATION.md#relay-020-con-codex-y-escritura-en-el-espacio-de-trabajo) verificó la navegación, el rechazo del lote obsoleto, la denegación sin tráfico y una sola escritura con huella correcta. Falta la acción individual con referencia obsoleta y Codex. Codex real comprobó WebKit, Chrome por CDP directo y Chrome por extensión. En el relay, la segunda pestaña no recibió efectos y se rechazó la referencia desde otro chat y después de revocar. [Evidencia del relay](PHASE_A_BROWSER_AUTOMATION.md#cualificación-del-relay-con-codex-real) |
+| 3 `browser` | A-34 Navegador administrado, A-35 Navegador existente | Cargas, diálogos principales y lotes revisados en WebKit y CDP. Relay de Chrome con invitación de un uso, una pestaña y un chat. La versión 0.2.0 añade navegación del mismo origen y descarga limitada. [Relay](PHASE_A_BROWSER_AUTOMATION.md#enlace-de-una-pestaña-con-la-extensión-de-chrome) | Fuera del relay actual: otras pestañas o perfiles, grupos, otros orígenes y diálogos de otros marcos. | Chrome aislado con la 0.2.0 confirmó la [huella de descarga en CI](PHASE_A_BROWSER_AUTOMATION.md#chrome-aislado-en-ci). La [prueba con Codex y la extensión 0.2.0](PHASE_A_BROWSER_AUTOMATION.md#relay-020-con-codex-y-escritura-en-el-espacio-de-trabajo) verificó la navegación, el rechazo del lote obsoleto, la denegación sin tráfico y una sola escritura con huella correcta. La [acción individual con Codex](PHASE_A_BROWSER_AUTOMATION.md#acción-individual-con-una-referencia-obsoleta) rechazó la instantánea anterior sin alterar el destino ni la pestaña de control. Codex real comprobó WebKit, Chrome por CDP directo y Chrome por extensión. En el relay, la segunda pestaña no recibió efectos y se rechazó la referencia desde otro chat y después de revocar. [Evidencia del relay](PHASE_A_BROWSER_AUTOMATION.md#cualificación-del-relay-con-codex-real) |
 | 4 `canvas` | A-52 Superficies del nodo, A-62 Portales y vistas, A-61 relacionada | Mostrar, navegar y ocultar HTTPS público en WebKit aislado, con doble revisión. [Canvas remoto](PHASE_A_REMOTE_NODES.md#canvas-remoto) | El recorrido elegido está completo en código. Queda abierta la variante de canvas interactivo con contenido propio y otros destinos. | El nodo nativo abrió dos páginas, mantuvo la identidad de la ventana al navegar y la cerró por orden y al revocar. En dos equipos físicos queda repetirlo por LAN y confirmar la ventana y el cierre en el Mac de destino. [Evidencia](PHASE_A_REMOTE_NODES.md#dos-perfiles-en-un-mac) |
 | 5 `computer` | A-36 Escritorio, A-37 Superficies | Registro y reproducción de hasta ocho acciones AX verificadas en una ventana. La corrección comprueba el foco antes de cada despacho. [Secuencias](PHASE_A_MAC_AUTOMATION.md#secuencias-de-interacción) | Grabación global y reproducción entre ventanas quedan fuera del contrato. | Codex real acreditó grabación, reproducción, parada por reemplazo y revocación entre pasos. El binario corregido detuvo la secuencia al cambiar el foco y completó una reproducción válida con Jarvis en primer plano. [Evidencia](PHASE_A_MAC_AUTOMATION.md#cualificación-de-secuencias-con-codex-real) |
 | 6 `conversations_turn` | A-50 Conversaciones externas y A2A | Envío aprobado por Telegram y retorno de la respuesta directa al turno exacto desde el acuse. [Intercambios](PHASE_A_TELEGRAM_VOICE_MEDIA.md#intercambios-correlacionados) | El [intercambio entre servicios](PHASE_A_AUTHENTICATED_EXCHANGE.md) usa dos perfiles del mismo Mac. | Codex y un bot real acreditaron en una ruta privada la correlación, el descarte de un mensaje sin cita durante la espera y el de una cita exacta tras el vencimiento. La cita a un padre distinto quedó ambigua en real. Destinos adicionales y otros equipos quedan fuera de esa prueba. [Evidencia](PHASE_A_TELEGRAM_VOICE_MEDIA.md#prueba-con-bot-real) |

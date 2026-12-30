@@ -505,8 +505,8 @@ turno. Se cotejaron los efectos con Chrome, el servidor de prueba y el archivo.
    Cambió el identificador del documento y la pestaña de control siguió intacta.
 2. Un lote de un paso con la referencia anterior recibió
    `browser_snapshot_stale` con efecto `known`. La llamada real fue
-   `browser_action_batch`. Queda comprobar por separado el mismo rechazo
-   con la acción individual `browser_action` y Codex real.
+   `browser_action_batch`. La [acción individual con Codex](#acción-individual-con-una-referencia-obsoleta)
+   se comprobó el 30 de diciembre.
 3. Denegar la primera descarga evitó tanto la petición al servidor como la
    creación del archivo. Con una aprobación nueva hubo un único GET a
    `/download`. Los 28 bytes escritos en el espacio de trabajo coincidieron
@@ -514,3 +514,57 @@ turno. Se cotejaron los efectos con Chrome, el servidor de prueba y el archivo.
    `af8367f1183107d6d4dec5e99bcadcb7957ccb330455996cb42f75471cc83e6a`.
 4. Tras revocar desde la ventana emergente de la extensión, A recibió
    `browser_tab_unavailable` al observar de nuevo. No hubo otra descarga.
+
+### Acción individual con una referencia obsoleta
+
+El 30 de diciembre de 2026 UTC, Jarvis rechazó una escritura sobre un
+campo que conservaba la misma etiqueta y referencia `r1` después de
+navegar. La versión del documento había cambiado. La ventana de Jarvis
+mostró `browser_snapshot_stale` y los dos campos conservaron `BASE`.
+
+Se usaron el cliente oficial Codex con ChatGPT, Chrome 159.0.8154.113 en
+un perfil nuevo sin interfaz gráfica, la extensión de Jarvis 0.2.0 y la
+app de desarrollo de [CI de 7eea5d6a](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52659360807) con Python externo.
+Se verificaron las huellas de ambos artefactos, la firma local del bundle
+y la coincidencia de los seis archivos de la extensión con el repositorio.
+El perfil aislado solo admitió como excepción el origen HTTP local de la
+prueba. La [revisión 2467e507](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52664974155) añade exclusivamente pruebas.
+La app, la extensión y el núcleo se mantuvieron idénticos.
+
+| Turno aprobado por IPC firmado | Qué se comprobó |
+| --- | --- |
+| `browser_attach_relay` | La extensión vinculó al chat una pestaña en `/batch`. Su campo «Campo A35» tenía la referencia `r1`. La otra pestaña quedó fuera del enlace. |
+| `browser_navigate` | La misma pestaña cargó `/other` en el mismo origen. La referencia `r1` y la etiqueta coincidían con las anteriores, pero cambió `snapshot_id`. |
+| `browser_action` | Codex pidió una sola acción `fill` con `MARCADOR A35` y la instantánea anterior. La solicitud exacta se aprobó. El host de Jarvis la rechazó antes de despachar la escritura a Chrome. |
+
+La [comprobación de identidad](../../native/JarvisDesktop/Sources/DesktopCore/BrowserAutomationExecutor.swift)
+precede al despacho. El [host nativo](../../native/JarvisDesktop/Sources/DesktopCore/NativeAutomationHost.swift)
+informó de un efecto conocido con `succeeded=false` y `verified=false`.
+No se confundió el rechazo con una denegación de permiso ni con pérdida
+del acuse. El turno del modelo terminó normalmente.
+
+Se leyeron ambos campos directamente en Chrome antes de aprobar el relleno
+y tras el rechazo. Los contadores de entrada, cambio, clic, teclado,
+pegado y envío siguieron a cero. El servidor recibió una carga de cada
+página y ninguna notificación de escritura. Se cotejaron los identificadores
+de operación y las huellas de los tres recibos con los eventos del chat
+y con SQLite al cerrar la app. No hubo reintento ni lote. La prueba de
+descarga anterior se conserva por separado.
+
+Los [recibos y las evidencias de REA](qa/a35-accion-chrome-20261230.json) distinguen la ventana
+nativa, los efectos observados en Chrome y la lectura estática. Se volvieron
+a analizar los cinco archivos de OC-40C y la extensión publicada. Ambas
+huellas de conjunto coinciden con el [ensayo anterior](qa/relay-portales-reinicio-20261226.json).
+La referencia orienta la comprobación del documento y del alcance de la
+pestaña. No se ejecutó OpenClaw. Se conservan 1.123 y 866 incógnitas
+semánticas, respectivamente.
+
+Las [dos pruebas de JavaScript](../../browser/tests/relay-extension.test.mjs)
+ejercitan los scripts de Jarvis en un documento sintético. Cubren una
+mutación pendiente, el cambio de valor tras inspeccionar y la reutilización
+de una referencia con otra instantánea. Un clic válido se ejecuta una vez.
+La [prueba ampliada de Swift](../../native/JarvisDesktop/Tests/DesktopCoreTests/BrowserRelayChromeTests.swift)
+usa Chrome real en CI y un campo sustituido por un clon en la misma URL.
+Comprueba que el campo siga vacío y que ninguna referencia antigua alcance
+el punto previo a la escritura, también tras navegar. El cierre de A-35
+se limita a una pestaña, un chat y un origen por vínculo.

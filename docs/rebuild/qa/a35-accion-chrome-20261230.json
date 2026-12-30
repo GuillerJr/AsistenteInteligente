@@ -1,0 +1,442 @@
+{
+  "schema": "jarvis.qa.chrome-stale-action.v1",
+  "date_utc": "2026-12-30",
+  "capability": "A-35",
+  "commit": "2467e50764126f4d2525530fc648ebeaab88f8c2",
+  "ci": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52664974155",
+  "artifact_commit": "7eea5d6a72166e4833da7f296a853ab0ef6e9d86",
+  "artifact_ci": "https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52659360807",
+  "artifacts": [
+    {
+      "id": 18203765335,
+      "name": "jarvis-native-qa-7eea5d6a72166e4833da7f296a853ab0ef6e9d86",
+      "bytes": 12246721,
+      "sha256": "320fd00b670e181135b09238ba67887e68a349efdb36139b6ab656cdbfca8e2e"
+    },
+    {
+      "id": 18202582402,
+      "name": "jarvis-chrome-extension-7eea5d6a72166e4833da7f296a853ab0ef6e9d86",
+      "bytes": 10972,
+      "sha256": "a2792e6aeed6253386a6ad3e9acde0b5a48434b19fc8a5e34432e52ea7e0f3e5"
+    }
+  ],
+  "reference": {
+    "commit": "1e3ff306abaff29f03e7668d53b01c07f10294ac",
+    "mode": "Relectura estática de OC-40C y de la extensión de Jarvis publicada en CI. Sin ejecutar OpenClaw ni ampliar el inventario.",
+    "analyses": [
+      {
+        "set": "jarvis-relay-extension-0.2.0",
+        "artifact_sha256": "2cd9a280dbed3fc42d8731fdfea0e77763ef5d58dba169db51d330361e9597ca",
+        "evidence_id": "ev_f4e0a50b6474f269b96af17cdf6291acb0209897e995ce5b16e896c01e518bc9",
+        "parent_evidence_id": "ev_13a766c0a4c21ac529a04c84f170791f79356f04cde9d79d1bd5be2c8f4ec510",
+        "statistics": {
+          "relevant_files": 5,
+          "nested_asar_containers": 0,
+          "text_bytes_read": 30106,
+          "invalid_utf8_files": 0,
+          "parsed_javascript_files": 3,
+          "skipped_javascript_files": 0,
+          "visited_ast_nodes": 4583,
+          "findings": 43,
+          "modules": 0,
+          "parse_failures": 0
+        },
+        "semantic_unknowns": 866
+      },
+      {
+        "set": "OC-40C",
+        "artifact_sha256": "64f9f58ae943ba8adfe72c04e6ff170d0cf3ddd8615a5c6eaa25a97d05d23283",
+        "evidence_id": "ev_e9d40a4888f5966a587fc2f0656da0674cefb166c35bfcaeb8ef263be88eeb83",
+        "parent_evidence_id": "ev_58e2515cc381faded2a8455f365bf3ee46079511c92deee3f9cdd05bfe342f04",
+        "statistics": {
+          "relevant_files": 5,
+          "nested_asar_containers": 0,
+          "text_bytes_read": 38361,
+          "invalid_utf8_files": 0,
+          "parsed_javascript_files": 5,
+          "skipped_javascript_files": 0,
+          "visited_ast_nodes": 5109,
+          "findings": 48,
+          "modules": 0,
+          "parse_failures": 0
+        },
+        "semantic_unknowns": 1123,
+        "source_sha256": {
+          "extensions/browser/chrome-extension/modules/tab-access-events.js": "c2f64fe04f17e41269f56c80e3b6a3cbd3d2e119bc943b84098b32e583759975",
+          "extensions/browser/chrome-extension/modules/tab-access-command-scope.js": "e92c4b80f461deb9836f850e2d0c9d33afe80926bc9b79651603a665ac08b9a7",
+          "extensions/browser/chrome-extension/modules/tab-document-provenance.js": "ef9b98cae4d8ab536a565def6bf315774ee43806f07582f187ca9cad7a40bb12",
+          "extensions/browser/chrome-extension/modules/tab-access-events.navigation.test.ts": "ecb1483b44ba25e30047af80c5c190efd51a71e9482ce309c19f26dbbd795db3",
+          "extensions/browser/src/browser/navigation-guard.ts": "75209649b388220702116b09989d7f166c59b3665415da1a4650efaaafd9e4b2"
+        }
+      }
+    ]
+  },
+  "scope": {
+    "provider": "Codex oficial con ChatGPT",
+    "session": "Un chat en un perfil nuevo de Jarvis QA Nativa con el servicio Python de desarrollo por IPC firmado.",
+    "chrome": "Chrome real sin interfaz gráfica, perfil desechable por pipe, dos pestañas de prueba del mismo servidor HTTP local y solo una vinculada al relay 0.2.0.",
+    "policy": "El dueño autorizó la cuenta. Las tres aprobaciones por operación se limitaron a los argumentos exactos de esta prueba sintética. El código de vinculación se entregó al popup, fuera del chat.",
+    "evidence": "Se observaron el destino y el control en Chrome antes de aprobar y después de recibir la respuesta. Se compararon las decisiones, eventos y salidas con los recibos durables de SQLite. La ventana mostró browser_snapshot_stale.",
+    "limit": "La comprobación de la instantánea en el host de Jarvis precede al despacho. No acredita sitios externos, otras ventanas o todos los cambios posibles de una página."
+  },
+  "ci_result": {
+    "ubuntu": {
+      "python_passed": 5877,
+      "python_skipped": 48,
+      "relay_passed": 13
+    },
+    "macos": {
+      "python_passed": 5924,
+      "python_skipped": 1,
+      "swift_passed": 1086
+    },
+    "self_contained_bundle": "success",
+    "wheel_sdist_isolated_install": "success"
+  },
+  "test_jobs": {
+    "ubuntu": 162982239074,
+    "macos": 162982238733,
+    "chrome_relay_marker": "af8367f1183107d6d4dec5e99bcadcb7957ccb330455996cb42f75471cc83e6a"
+  },
+  "native": {
+    "guard": {
+      "archive_sha256": "a6633ea4e439d972a8a2b076d7550f274113330bb5bdc49bfc2a3bbfb5850a25",
+      "binary_sha256": "43cc2f7302fb659c75d7d2027a2287657d3a4d914a436a64b40a55faa8852cdb",
+      "budget_mib": 768,
+      "codesign": true,
+      "custody_scope": "owned_process_group_only",
+      "deadline_seconds": 600,
+      "detached": true,
+      "elapsed_seconds": 373.543,
+      "exit_code": 0,
+      "interrupted": false,
+      "measurement_mode": "apfs_volume_used",
+      "peak_temporary_bytes": 230305792,
+      "process_group_exited": true,
+      "source": "7eea5d6a72166e4833da7f296a853ab0ef6e9d86",
+      "stop_reason": null,
+      "unchanged": true,
+      "zip_sha256": "320fd00b670e181135b09238ba67887e68a349efdb36139b6ab656cdbfca8e2e"
+    },
+    "events": [
+      {
+        "event": "native",
+        "elapsed": 1.3,
+        "phase": 1
+      },
+      {
+        "event": "ready",
+        "elapsed": 3.9,
+        "chrome": "Chrome/159.0.8154.113",
+        "codex": "codex-cli 0.180.0-alpha.5.1",
+        "initially_connected": false
+      },
+      {
+        "event": "paired",
+        "elapsed": 76.4,
+        "pages": 2,
+        "requests": {
+          "/other?unlinked": 1,
+          "/batch": 1
+        }
+      },
+      {
+        "event": "target_ready",
+        "elapsed": 80.6,
+        "paired": true
+      },
+      {
+        "event": "login_page",
+        "elapsed": 84.3,
+        "opened": true
+      },
+      {
+        "event": "connection",
+        "elapsed": 106.9,
+        "chatgpt": false,
+        "paired": true
+      },
+      {
+        "event": "connection",
+        "elapsed": 317.1,
+        "chatgpt": true,
+        "paired": true
+      },
+      {
+        "event": "start",
+        "elapsed": 323.7,
+        "tool": "browser_attach_relay",
+        "run_sha256": "74e7389bdca6d8abbc0eeb3772fb3cad7330d58b144bbd1b909affb1600895b2"
+      },
+      {
+        "event": "approval",
+        "elapsed": 329.5,
+        "tool": "browser_attach_relay",
+        "matches": true,
+        "operation_sha256": "4ce05e8bd37bf0b203fb4c794256cc64903eca1a885b22e60eddf7cfc940cfc1",
+        "approval_sha256": "1997af0f2a1f3b29d0c8cbdfbdae0514d5cf7e8bd54fb561ee5ed54cfd3feef1",
+        "arguments_digest": "002fac0be748c6e8213211e50ecba06cd1a40b4e958491e2124bce941a7a7190",
+        "snapshot_matches": true
+      },
+      {
+        "event": "settled",
+        "elapsed": 331.4,
+        "tool": "browser_attach_relay",
+        "status": "completed",
+        "clean": true,
+        "receipt_count": 1,
+        "source": "model",
+        "error": null,
+        "codes": [
+          null
+        ]
+      },
+      {
+        "event": "receipt",
+        "elapsed": 331.4,
+        "tool": "browser_attach_relay",
+        "operation_sha256": "4ce05e8bd37bf0b203fb4c794256cc64903eca1a885b22e60eddf7cfc940cfc1",
+        "run_sha256": "74e7389bdca6d8abbc0eeb3772fb3cad7330d58b144bbd1b909affb1600895b2",
+        "output_sha256": "34c08473e8dcb9b5620ae9b41151db77c0238b3e87aa3c5c41ccf2b85d9b7dc6",
+        "output_bytes": 627,
+        "succeeded": true,
+        "verified": false,
+        "effect_status": "known",
+        "error": null,
+        "schema": "jarvis.browser.v1",
+        "event_matches": true,
+        "decision_matches": true,
+        "remember": "operation",
+        "no_pending": true
+      },
+      {
+        "event": "start",
+        "elapsed": 331.4,
+        "tool": "browser_navigate",
+        "run_sha256": "026acb2cb78332bf17e9e7c2060de402aad0f1bb05787645577a45b2f98fdab0"
+      },
+      {
+        "event": "approval",
+        "elapsed": 335.3,
+        "tool": "browser_navigate",
+        "matches": true,
+        "operation_sha256": "f229d42590c1b70daf47428d2985b5ddd348a90a21ce472999a36c8925dc6c8e",
+        "approval_sha256": "2e4c6d3fc7e198082380cfdafd0324051b977c43512a472b00317bfaff7a4ba7",
+        "arguments_digest": "059541860ad90bc7632daac7f878ee5cd327cbe0d9dd9cbe97e339d329904647",
+        "snapshot_matches": true
+      },
+      {
+        "event": "settled",
+        "elapsed": 337.9,
+        "tool": "browser_navigate",
+        "status": "completed",
+        "clean": true,
+        "receipt_count": 1,
+        "source": "model",
+        "error": null,
+        "codes": [
+          null
+        ]
+      },
+      {
+        "event": "receipt",
+        "elapsed": 337.9,
+        "tool": "browser_navigate",
+        "operation_sha256": "f229d42590c1b70daf47428d2985b5ddd348a90a21ce472999a36c8925dc6c8e",
+        "run_sha256": "026acb2cb78332bf17e9e7c2060de402aad0f1bb05787645577a45b2f98fdab0",
+        "output_sha256": "28cf6d2e1d677ca37f233e9ecff0680f1689aa894e7ff517b0673954afe88619",
+        "output_bytes": 627,
+        "succeeded": true,
+        "verified": false,
+        "effect_status": "known",
+        "error": null,
+        "schema": "jarvis.browser.v1",
+        "event_matches": true,
+        "decision_matches": true,
+        "remember": "operation",
+        "no_pending": true
+      },
+      {
+        "event": "target",
+        "elapsed": 337.9,
+        "tab_sha256": "cb861470e2f59a7e4dcc7a90547f6d85e1cc800658b403d61210921f5c54bb63",
+        "mode": "extension_relay",
+        "previous": "/batch",
+        "current": "/other",
+        "previous_snapshot_sha256": "0577882b167d6707241c0fec4b777889a0ddf1176ba35d2447e415af763bea7e",
+        "current_snapshot_sha256": "0714b151d7ee7b46894e0fb153ec8bb83e4e3f433d7fe5fe780f0aaded054226",
+        "ref": "r1",
+        "same_label": true,
+        "same_tab": true
+      },
+      {
+        "event": "start",
+        "elapsed": 338,
+        "tool": "browser_action",
+        "run_sha256": "023e4dc0f82d2c9abb938e307ed45292efc66935267caee64ac47f5f6d3fab55"
+      },
+      {
+        "event": "approval",
+        "elapsed": 342.4,
+        "tool": "browser_action",
+        "matches": true,
+        "operation_sha256": "259d46f186f0e233c50ae6affd90292f76cf3f8b1ad4cf891681af8f4fbf74c3",
+        "approval_sha256": "aa197d53e32347c204afa10f8f15cd89029dbf5744e585c9f2271240b7490e5a",
+        "arguments_digest": "c963d78113e21142b62757101e6fe7691127c58be3b7c0c54bcdd2d640135e47",
+        "snapshot_matches": true
+      },
+      {
+        "event": "browser_check",
+        "elapsed": 342.4,
+        "stage": "before_approval",
+        "pages": [
+          {
+            "value": "BASE",
+            "events": 0,
+            "marker": "A35 DESTINO"
+          },
+          {
+            "value": "BASE",
+            "events": 0,
+            "marker": "A35 CONTROL"
+          }
+        ],
+        "requests": {
+          "/other?unlinked": 1,
+          "/batch": 1,
+          "/other": 1
+        },
+        "effect_posts": 0
+      },
+      {
+        "event": "settled",
+        "elapsed": 346,
+        "tool": "browser_action",
+        "status": "completed",
+        "clean": true,
+        "receipt_count": 1,
+        "source": "model",
+        "error": null,
+        "codes": [
+          "browser_snapshot_stale"
+        ]
+      },
+      {
+        "event": "receipt",
+        "elapsed": 346,
+        "tool": "browser_action",
+        "operation_sha256": "259d46f186f0e233c50ae6affd90292f76cf3f8b1ad4cf891681af8f4fbf74c3",
+        "run_sha256": "023e4dc0f82d2c9abb938e307ed45292efc66935267caee64ac47f5f6d3fab55",
+        "output_sha256": "5a5a99702152b62bc86958e8e96982dcdb0ae13bae1b029671c9c649862b549c",
+        "output_bytes": 122,
+        "succeeded": false,
+        "verified": false,
+        "effect_status": "known",
+        "error": "browser_snapshot_stale",
+        "schema": "jarvis.browser.v1",
+        "event_matches": true,
+        "decision_matches": true,
+        "remember": "operation",
+        "no_pending": true
+      },
+      {
+        "event": "browser_check",
+        "elapsed": 346.7,
+        "stage": "after_rejection",
+        "pages": [
+          {
+            "value": "BASE",
+            "events": 0,
+            "marker": "A35 DESTINO"
+          },
+          {
+            "value": "BASE",
+            "events": 0,
+            "marker": "A35 CONTROL"
+          }
+        ],
+        "requests": {
+          "/other?unlinked": 1,
+          "/batch": 1,
+          "/other": 1
+        },
+        "effect_posts": 0
+      },
+      {
+        "event": "verified",
+        "elapsed": 346.7,
+        "failure": {
+          "schema": "jarvis.browser.v1",
+          "error": "browser_snapshot_stale",
+          "succeeded": false,
+          "effect_status": "known",
+          "verified": false
+        },
+        "old_snapshot": true,
+        "command": "fill",
+        "unchanged": true,
+        "single_action": true
+      },
+      {
+        "event": "chrome_exit",
+        "elapsed": 370.7,
+        "rc": 0
+      },
+      {
+        "event": "native_exit",
+        "elapsed": 371.5,
+        "rc": 0,
+        "launch": 0
+      },
+      {
+        "event": "final",
+        "elapsed": 373,
+        "confirmed": true,
+        "integrity": "ok",
+        "runs": 3,
+        "durable": [
+          {
+            "tool": "browser_attach_relay",
+            "operation_sha256": "4ce05e8bd37bf0b203fb4c794256cc64903eca1a885b22e60eddf7cfc940cfc1",
+            "output_sha256": "34c08473e8dcb9b5620ae9b41151db77c0238b3e87aa3c5c41ccf2b85d9b7dc6",
+            "error": null
+          },
+          {
+            "tool": "browser_navigate",
+            "operation_sha256": "f229d42590c1b70daf47428d2985b5ddd348a90a21ce472999a36c8925dc6c8e",
+            "output_sha256": "28cf6d2e1d677ca37f233e9ecff0680f1689aa894e7ff517b0673954afe88619",
+            "error": null
+          },
+          {
+            "tool": "browser_action",
+            "operation_sha256": "259d46f186f0e233c50ae6affd90292f76cf3f8b1ad4cf891681af8f4fbf74c3",
+            "output_sha256": "5a5a99702152b62bc86958e8e96982dcdb0ae13bae1b029671c9c649862b549c",
+            "error": "browser_snapshot_stale"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "stage": "Chat A35 de prueba",
+        "rea": "ev_d72a2989a12c88ae876eedfa819d225dd2e0d151ad061ac2f9e6474a8edd2ab7"
+      },
+      {
+        "stage": "Gestionar",
+        "rea": "ev_7f509d253d0b5952b5610d035f0d339e374ed25fc4dd0a20ee1de23327ec124b"
+      },
+      {
+        "stage": "Mac y navegador",
+        "rea": "ev_64b8e20d43b32e45201f75ef9554ec3b6d5e6c887a374885a97368abe4785114"
+      },
+      {
+        "stage": "Pestaña vinculada al chat",
+        "rea": "ev_4da1809656844d7e4df205a144f744c6aa041d259490a2bdcfbc2a7315a6ec6b"
+      },
+      {
+        "stage": "Resultado",
+        "rea": "ev_9114993348bf037d80eb1157dff62dc55974fea8f33856c5ebc2cb91d39e6d13"
+      }
+    ]
+  }
+}
