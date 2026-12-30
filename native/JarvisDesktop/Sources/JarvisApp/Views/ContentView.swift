@@ -9,6 +9,7 @@ import SwiftUI
     @State private var screenAttachment: UUID?
     @State private var screenWindow = ScreenWindowReference()
     @FocusState private var keyboardPane: ScreenPane?
+    var onKeyboardPaneChange: ((ScreenPane?) -> Void)?
     @AccessibilityFocusState private var accessibilityPane: ScreenPane?
     @Environment(\.profilePalette) private var palette
 
@@ -371,7 +372,7 @@ import SwiftUI
         .focusedSceneValue(\.screenKeyboard, screenKeyboard)
         .sheet(item: $exportFlow) { flow in ConversationExportSheet(flow: flow) }
         .frame(minWidth: 720, minHeight: 520)
-        .background { ScreenWindowProbe(keyboardPane: keyboardPane, didMove: bindScreenWindow) }
+        .background { ScreenWindowProbe(didMove: bindScreenWindow) }
         .onAppear { attachScreen() }
         .onDisappear {
             store.stopVoice()
@@ -387,6 +388,7 @@ import SwiftUI
             accessibilityPane = store.screen.focusedPane
         }
         .onChange(of: keyboardPane) { _, pane in
+            onKeyboardPaneChange?(pane)
             guard ownsScreen, store.screen.isCurrentWindow, let pane,
                   screenWindow.restoring == nil, pane == keyboardPane else { return }
             store.screen.observeFocus(pane)
@@ -552,8 +554,7 @@ import SwiftUI
     var restoring: UUID?
 }
 
-@MainActor struct ScreenWindowProbe: NSViewRepresentable {
-    let keyboardPane: ScreenPane?
+@MainActor private struct ScreenWindowProbe: NSViewRepresentable {
     let didMove: (NSWindow?) -> Void
 
     func makeNSView(context: Context) -> WindowView {
@@ -562,15 +563,10 @@ import SwiftUI
         return view
     }
 
-    func updateNSView(_ view: WindowView, context: Context) {
-        view.didMove = didMove
-        view.keyboardPane = keyboardPane
-    }
+    func updateNSView(_ view: WindowView, context: Context) { view.didMove = didMove }
     static func dismantleNSView(_ view: WindowView, coordinator: ()) { view.didMove = nil }
 
     final class WindowView: NSView {
-        // Mirrors SwiftUI's FocusState, independently of the requested screen layout.
-        fileprivate(set) var keyboardPane: ScreenPane?
         var didMove: ((NSWindow?) -> Void)?
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()

@@ -326,4 +326,12 @@ de AppKit en el cierre de A-60 observa también el `FocusState` de SwiftUI
 al enfocar C, pasar a E y volver a la ventana. Los recuentos del acta
 y la prueba local de la corrección corresponden a `c2b4fe7e`.
 
+En [la ejecución de a4101028](https://github.com/GuillerJr/AsistenteInteligente/actions/runs/52686041177)
+la lectura adicional desde una vista de fondo terminó con
+`InvalidTransition` en el caso de AppKit. El diagnóstico no identificó
+el panel de la transición. La prueba escucha ahora los cambios de
+`FocusState` en la vista de chat y procesa los eventos de activación de
+AppKit bajo el mismo plazo que las demás comprobaciones de ventana.
+Si vence, registra el panel observado y el solicitado.
+
 [Matriz de paridad](OPENCLAW_BASELINE_PARITY.json)
