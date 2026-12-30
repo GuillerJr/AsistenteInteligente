@@ -39,6 +39,36 @@ def mode(data, before=0o600):
             "expected_sha256": {NAME: sha(data)}}
 
 
+@pytest.mark.parametrize("path,offset,insert", [
+    (NAME, 31_999, b"XY"),
+    ("   ", 0, b"X"),
+])
+async def test_unreviewable_binary_never_requests_approval(patch_bundle, path, offset, insert):
+    root, _, authority, _ = patch_bundle
+    original = b"A" * offset
+    target = root / path
+    target.write_bytes(original)
+    target.chmod(0o600)
+    args = binary(original, insert, offset=offset, path=path)
+    result = await invoke(patch_bundle, args, before=lambda: pytest.fail("Unexpected approval"))
+    assert result.error == "invalid_tool_arguments" and not authority.list_pending()
+    assert target.read_bytes() == original
+
+
+async def test_exact_binary_limit_with_spaced_name_still_requires_review(patch_bundle):
+    root, *_ = patch_bundle
+    target = root / "mi muestra.bin"
+    original = b"A" * 31_999
+    target.write_bytes(original)
+    target.chmod(0o640)
+    args = binary(original, b"B", offset=len(original), permissions="0640", path=target.name)
+    denied = await invoke(patch_bundle, args, allow=False)
+    assert denied.error == "approval_denied" and target.read_bytes() == original
+    result = await invoke(patch_bundle, args)
+    assert result.verified and target.read_bytes() == original + b"B"
+    assert stat.S_IMODE(target.stat().st_mode) == 0o640
+
+
 async def test_create_splice_metadata_and_delete_range_without_disclosing_bytes(patch_bundle):
     root, _, _, catalog = patch_bundle
     original = b"\x00\xff\x80\x01\x00"

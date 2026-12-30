@@ -4,6 +4,7 @@ import Foundation
 public struct WorkspacePatchReview: Sendable {
     public static let toolName = "workspace_patch"
     public let title: String
+    public let approvalButtonTitle: String
     public let detail: String
     public let isText: Bool
 
@@ -15,6 +16,7 @@ public struct WorkspacePatchReview: Sendable {
         if let text = fields["patch"]?.string {
             guard (1...96_000).contains(text.utf8.count) else { return nil }
             title = "Aplicar parche de texto"
+            approvalButtonTitle = "Aplicar parche"
             detail = "Se comprobará cada archivo antes de publicar los cambios."
             isText = true
             return
@@ -31,7 +33,7 @@ public struct WorkspacePatchReview: Sendable {
         let mode: Int
         if binary && previous == .null && value["expected_permissions"] == .null {
             mode = 0o600
-            lines.append("Archivo nuevo · permisos 0600")
+            lines.append("Archivo nuevo")
         } else {
             guard let digest = previous.string, ManagementValidation.hash(digest),
                   let permissions = value["expected_permissions"].string,
@@ -40,8 +42,8 @@ public struct WorkspacePatchReview: Sendable {
                   let current = Int(permissions, radix: 8),
                   current & 0o622 == 0o600 else { return nil }
             mode = current
-            lines.append("SHA-256 actual · \(digest)")
-            lines.append("Permisos actuales · \(permissions)")
+            lines.append("SHA-256 inicial esperado · \(digest)")
+            lines.append("Permisos esperados · \(permissions)")
         }
         if binary {
             guard Set(keys) == ["path", "offset", "remove_bytes", "base64", "result_sha256", "expected_permissions"],
@@ -54,9 +56,11 @@ public struct WorkspacePatchReview: Sendable {
                   let final = value["result_sha256"].string, ManagementValidation.hash(final)
             else { return nil }
             title = "Aplicar parche binario"
-            lines.append("Desde el byte \(offset) · Quitar \(removed) bytes · Insertar \(data.count) bytes")
-            lines.append("SHA-256 final · \(final)")
-            lines.append("El archivo quedará sin permiso de ejecución.")
+            approvalButtonTitle = "Aplicar parche"
+            func bytes(_ count: Int) -> String { count == 1 ? "1 byte" : "\(count) bytes" }
+            lines.append("Desde el byte \(offset) (base 0) · Quitar \(bytes(removed)) · Insertar \(bytes(data.count))")
+            lines.append("SHA-256 final esperado · \(final)")
+            lines.append("Permisos finales · \(String(format: "%04o", mode)) · Sin ejecución")
         } else {
             guard Set(keys) == ["path", "expected_permissions", "old_mode", "new_mode"],
                   let old = value["old_mode"].string, let new = value["new_mode"].string,
@@ -64,6 +68,7 @@ public struct WorkspacePatchReview: Sendable {
                   new == (old == "100644" ? "100755" : "100644") else { return nil }
             let grant = new == "100755"
             title = grant ? "Permitir la ejecución al dueño" : "Retirar el permiso de ejecución a todos"
+            approvalButtonTitle = "Cambiar permisos"
             let permissions = grant ? (mode | 0o100) : (mode & ~0o111)
             lines.append("Modo Git · \(old) → \(new)")
             lines.append("Permisos finales · \(String(format: "%04o", permissions))")

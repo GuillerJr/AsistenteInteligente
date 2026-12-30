@@ -56,7 +56,7 @@ private struct ApprovalCard: View {
         let canApprove = DesktopSequenceReview.supports(operation.toolName)
             ? sequence != nil : access.mayApprove(operation)
         let waitsForTelegram = operation.telegramDestination?.timeoutSeconds != nil
-        let actionButton = github?.upload != nil ? "Subir archivo a GitHub" : gatewayReview?.requestButton
+        let actionButton = github?.upload != nil ? "Subir archivo a GitHub" : (patch?.approvalButtonTitle ?? gatewayReview?.requestButton)
         let standardButtonTitle = actionButton ?? (waitsForTelegram ? "Enviar y esperar respuesta"
             : (sequence?.isReplay == true ? "Reproducir secuencia"
                 : isPDFDownload ? "Descargar PDF" : "Permitir esta operación"))
@@ -127,10 +127,14 @@ private struct ApprovalCard: View {
                     Text(verbatim: screen.detail(source: operation.scope))
                         .font(.caption).textSelection(.enabled)
                     DisclosureGroup("Argumentos exactos") { exactArguments }.font(.caption)
-                } else if let patch {
-                    Text(verbatim: patch.detail).font(.caption).textSelection(.enabled)
-                    if patch.isText { exactArguments }
-                    else { DisclosureGroup("Argumentos exactos") { exactArguments }.font(.caption) }
+                } else if operation.toolName == WorkspacePatchReview.toolName {
+                    // Invalid patches must not fall through to the raw payload.
+                    if let patch {
+                        Text(verbatim: patch.detail).font(.caption).textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if patch.isText { exactArguments }
+                        else { DisclosureGroup("Argumentos exactos") { exactArguments }.font(.caption) }
+                    }
                 } else if let review = operation.sessionsReview {
                     SessionApprovalDetails(review: review, source: operation.scope)
                     DisclosureGroup("Argumentos exactos") { exactArguments }.font(.caption)
@@ -213,6 +217,7 @@ private struct ApprovalCard: View {
 
     private var fallbackTitle: String {
         switch operation.toolName {
+        case WorkspacePatchReview.toolName: "Revisar parche"
         case "github_pull_request": pullRequestReadTitle
         case "agents_delegate": operation.isBackgroundDelegation
             ? "Delegar en segundo plano" : "Delegar tareas"
@@ -240,6 +245,9 @@ private struct ApprovalCard: View {
     }
 
     private var unavailableReview: String {
+        if operation.toolName == WorkspacePatchReview.toolName {
+            return "No se pudo validar el parche. Rechaza esta solicitud y pide una nueva."
+        }
         if operation.toolName == "github_publish" {
             return "No se pudo verificar el origen o el destino de la publicación. Rechaza la solicitud y pide otra."
         }

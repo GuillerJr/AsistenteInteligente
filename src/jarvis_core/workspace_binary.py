@@ -88,7 +88,8 @@ def parse_extended(arguments: Mapping) -> BinaryPatch | ModeChange:
         raise WorkspaceError("workspace_patch_arguments_invalid")
     path = value["path"]
     _parts(path)
-    if not path.isprintable() or not isinstance(hashes, Mapping) or set(hashes) != {path}:
+    if (not path.strip() or not path.isprintable()
+            or not isinstance(hashes, Mapping) or set(hashes) != {path}):
         raise WorkspaceError("workspace_patch_versions_required")
     digest, expected = hashes[path], value["expected_permissions"]
     if digest is None and kind == "binary" and expected is None:
@@ -121,6 +122,10 @@ def parse_extended(arguments: Mapping) -> BinaryPatch | ModeChange:
         raise WorkspaceError("workspace_patch_base64_invalid") from None
     if len(data) > _LIMIT or base64.b64encode(data).decode("ascii") != text:
         raise WorkspaceError("workspace_patch_base64_invalid")
+    # Even if the entire suffix is removed, the prefix and insertion must fit.
+    # The complete result is checked again against the actual file at execution.
+    if offset + len(data) > _LIMIT:
+        raise WorkspaceError("workspace_file_limit")
     return BinaryPatch(path, permissions, offset, remove, data, result)
 
 
